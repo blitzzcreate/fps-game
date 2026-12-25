@@ -146,7 +146,9 @@ const gundeck = () => {
       deckBox('deck_l', -8, 1.6, -32, 32), deckBox('deck_r', 3.8, 8, -32, 32), deckBox('deck_mr', 1.6, 3.8, 18, 32), deckBox('deck_mf', 1.6, 3.8, -32, -14),
       span('trench_floor', 'pit', 1.6, 3.8, T - 0.3, T, -10, 14, { surface: 'metal' }), slope('trench_ramp_r', 'ramp', 2.7, 2.2, 18, D, 14, T, { surface: 'grate' }), slope('trench_ramp_f', 'ramp', 2.7, 2.2, -14, D, -10, T, { surface: 'grate' }),
       span('trench_wall_l', 'pit', 1.3, 1.6, T - 0.3, D - 0.6, -14, 18), span('trench_wall_r', 'pit', 3.8, 4.1, T - 0.3, D - 0.6, -14, 18),
-      hull(W, L), ...rails(1, W, -32, 32),
+      // The hull is split so the service trench keeps its full 1.15 m of depth.
+      span('hull_l', 'hull', -6.8, 1.3, 2.4, D - 0.62, -31.6, 31.6), span('hull_r', 'hull', 4.1, 6.8, 2.4, D - 0.62, -31.6, 31.6), span('hull_c', 'hull', 1.3, 4.1, 2.4, T - 0.32, -31.6, 31.6),
+      ...rails(1, W, -32, 32),
       span('battery_carriage', 'carriage', -7.7, -5.9, D + 0.12, D + 1.05, -1.4, 1.4, dyn({ surface: 'armor' })),
       cyl('lance_plinth', 'plinth', -1.4, -21.5, 2.4, 0.4), cyl('lance_base', 'machinery', -1.4, -21.5, 0.95, 1.7, { y0: D + 0.4 }),
       ...[[-2.4, 20], [5.9, 10.5], [-2.6, 7], [5.9, -3.5], [-2.6, -6], [5.8, -17]].map(([x, z], i) => on(`bulwark_${i + 1}`, 'bulwark', x, z, 2.8, 1.2, 0.7, { surface: 'armor' })),
