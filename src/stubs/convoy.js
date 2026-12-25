@@ -5,5 +5,5 @@ export function create(ctx) {
   const mats = {}, dynamic = []; for (const P of [...ctx.convoy.cars, ...ctx.convoy.outriders]) for (const c of P.colliders) {
     const m = new Mesh(c.type === 'cyl' ? new CylinderGeometry(c.half.x, c.half.x, c.half.y * 2, 28) : new BoxGeometry(c.half.x * 2, c.half.y * 2, c.half.z * 2), (mats[c.kind] ??= new MeshStandardMaterial({ color: COL[c.kind] ?? 0x888888, roughness: 0.75, metalness: 0.15 }))); m.position.copy(c.center); m.quaternion.copy(c.quat); m.castShadow = m.receiveShadow = true; m.name = c.name; P.object3D.add(m); if (c.tags.includes('dynamic')) dynamic.push([c, m]);
   }
-  return { update() { for (const [c, m] of dynamic) { m.position.copy(c.center); m.visible = c.enabled; } } };
+  return { door(id, name, open) { const c = ctx.convoy.get(id).collider(name); c.enabled = !open; }, shutter() {}, couplingBlast() {}, gantry: { setActive() {} }, vents: { setActive() {} }, barrels: [], update() { for (const [c, m] of dynamic) { m.position.copy(c.center); m.visible = c.enabled; } } };
 }
