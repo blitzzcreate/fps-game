@@ -1,0 +1,4083 @@
+{
+ "deckY": 7,
+ "outriderDeckY": 6,
+ "gap": 3.5,
+ "cars": [
+  {
+   "id": "tail",
+   "name": "Cargo Tail",
+   "size": [
+    14,
+    7,
+    46
+   ],
+   "colliders": [
+    {
+     "name": "deck_rear",
+     "type": "box",
+     "kind": "deck",
+     "c": [
+      0,
+      6.7,
+      10
+     ],
+     "s": [
+      14,
+      0.6,
+      26
+     ],
+     "surface": "grate"
+    },
+    {
+     "name": "deck_front",
+     "type": "box",
+     "kind": "deck",
+     "c": [
+      0,
+      6.7,
+      -14.8
+     ],
+     "s": [
+      14,
+      0.6,
+      16.4
+     ],
+     "surface": "grate"
+    },
+    {
+     "name": "deck_beam",
+     "type": "box",
+     "kind": "deck",
+     "c": [
+      6.3,
+      6.7,
+      -4.8
+     ],
+     "s": [
+      1.4,
+      0.6,
+      3.6
+     ],
+     "surface": "grate"
+    },
+    {
+     "name": "pit_floor",
+     "type": "box",
+     "kind": "pit",
+     "c": [
+      -0.7,
+      4.5,
+      -4.8
+     ],
+     "s": [
+      12.6,
+      0.3,
+      3.6
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "pit_wall_r",
+     "type": "box",
+     "kind": "pit",
+     "c": [
+      -0.7,
+      5.525,
+      -2.85
+     ],
+     "s": [
+      12.6,
+      1.75,
+      0.3
+     ]
+    },
+    {
+     "name": "pit_wall_f",
+     "type": "box",
+     "kind": "pit",
+     "c": [
+      -0.7,
+      5.525,
+      -6.75
+     ],
+     "s": [
+      12.6,
+      1.75,
+      0.3
+     ]
+    },
+    {
+     "name": "pit_wall_l",
+     "type": "box",
+     "kind": "pit",
+     "c": [
+      -6.85,
+      5.525,
+      -4.8
+     ],
+     "s": [
+      0.3,
+      1.75,
+      3.6
+     ]
+    },
+    {
+     "name": "pit_wall_s",
+     "type": "box",
+     "kind": "pit",
+     "c": [
+      5.75,
+      5.525,
+      -4.8
+     ],
+     "s": [
+      0.3,
+      1.75,
+      3.6
+     ]
+    },
+    {
+     "name": "pit_crate",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -4.2,
+      5.25,
+      -5.85
+     ],
+     "s": [
+      1.2,
+      1.2,
+      1.2
+     ]
+    },
+    {
+     "name": "hull_r",
+     "type": "box",
+     "kind": "hull",
+     "c": [
+      0,
+      4.39,
+      9.95
+     ],
+     "s": [
+      11.6,
+      3.98,
+      25.3
+     ]
+    },
+    {
+     "name": "hull_f",
+     "type": "box",
+     "kind": "hull",
+     "c": [
+      0,
+      4.39,
+      -14.75
+     ],
+     "s": [
+      11.6,
+      3.98,
+      15.7
+     ]
+    },
+    {
+     "name": "rail_l_0",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      -6.88,
+      7.525,
+      0
+     ],
+     "s": [
+      0.12,
+      1.05,
+      46
+     ]
+    },
+    {
+     "name": "rail_r_0",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      6.88,
+      7.525,
+      0
+     ],
+     "s": [
+      0.12,
+      1.05,
+      46
+     ]
+    },
+    {
+     "name": "rail_stern",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      0,
+      7.525,
+      22.88
+     ],
+     "s": [
+      13.8,
+      1.05,
+      0.12
+     ]
+    },
+    {
+     "name": "stern_winch",
+     "type": "box",
+     "kind": "machinery",
+     "c": [
+      -4.2,
+      7.65,
+      19.6
+     ],
+     "s": [
+      2.6,
+      1.3,
+      1.8
+     ]
+    },
+    {
+     "name": "stern_mast",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      5.6,
+      10.75,
+      21.2
+     ],
+     "s": [
+      0.7,
+      7.5,
+      0.7
+     ]
+    },
+    {
+     "name": "cont_1",
+     "type": "box",
+     "kind": "container",
+     "c": [
+      -4.9,
+      8.3,
+      11
+     ],
+     "s": [
+      2.44,
+      2.6,
+      6.06
+     ]
+    },
+    {
+     "name": "cont_2",
+     "type": "box",
+     "kind": "container",
+     "c": [
+      0,
+      8.3,
+      11
+     ],
+     "s": [
+      2.44,
+      2.6,
+      6.06
+     ]
+    },
+    {
+     "name": "cont_2_top",
+     "type": "box",
+     "kind": "container",
+     "c": [
+      0,
+      10.9,
+      11
+     ],
+     "s": [
+      2.44,
+      2.6,
+      6.06
+     ]
+    },
+    {
+     "name": "cont_3",
+     "type": "box",
+     "kind": "container",
+     "c": [
+      4.9,
+      8.3,
+      11
+     ],
+     "s": [
+      2.44,
+      2.6,
+      6.06
+     ]
+    },
+    {
+     "name": "slide_beam_1",
+     "type": "box",
+     "kind": "girder",
+     "c": [
+      0,
+      8.9,
+      7.2
+     ],
+     "s": [
+      14,
+      1.7,
+      0.8
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "beam_prop_l",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -6.45,
+      7.525,
+      7.2
+     ],
+     "s": [
+      0.8,
+      1.05,
+      0.8
+     ]
+    },
+    {
+     "name": "beam_prop_r",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      6.45,
+      7.525,
+      7.2
+     ],
+     "s": [
+      0.8,
+      1.05,
+      0.8
+     ]
+    },
+    {
+     "name": "crate_b1",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -4.6,
+      7.65,
+      3.4
+     ],
+     "s": [
+      1.3,
+      1.3,
+      1.3
+     ]
+    },
+    {
+     "name": "crate_b2",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -3.2,
+      7.4,
+      3.7
+     ],
+     "s": [
+      1.3,
+      0.8,
+      1.3
+     ]
+    },
+    {
+     "name": "cover_b1",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      1.6,
+      7.575,
+      1.4
+     ],
+     "s": [
+      2.8,
+      1.15,
+      0.7
+     ],
+     "surface": "armor"
+    },
+    {
+     "name": "cover_b2",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -2.4,
+      7.575,
+      -1.1
+     ],
+     "s": [
+      2.8,
+      1.15,
+      0.7
+     ],
+     "surface": "armor"
+    },
+    {
+     "name": "generator_1",
+     "type": "box",
+     "kind": "machinery",
+     "c": [
+      5.2,
+      7.8,
+      3.9
+     ],
+     "s": [
+      2.4,
+      1.6,
+      1.6
+     ]
+    },
+    {
+     "name": "cont_4",
+     "type": "box",
+     "kind": "container",
+     "c": [
+      -5.1,
+      8.3,
+      -13
+     ],
+     "s": [
+      2.44,
+      2.6,
+      6.06
+     ]
+    },
+    {
+     "name": "cont_5",
+     "type": "box",
+     "kind": "container",
+     "c": [
+      -5.1,
+      10.9,
+      -13
+     ],
+     "s": [
+      2.44,
+      2.6,
+      6.06
+     ]
+    },
+    {
+     "name": "cont_6",
+     "type": "box",
+     "kind": "container",
+     "c": [
+      4.9,
+      8.3,
+      -13
+     ],
+     "s": [
+      2.44,
+      2.6,
+      6.06
+     ]
+    },
+    {
+     "name": "crate_c1",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      4.9,
+      7.65,
+      -9
+     ],
+     "s": [
+      1.3,
+      1.3,
+      1.3
+     ]
+    },
+    {
+     "name": "cover_c1",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      0,
+      7.575,
+      -10.6
+     ],
+     "s": [
+      3,
+      1.15,
+      0.7
+     ],
+     "surface": "armor"
+    },
+    {
+     "name": "cover_c2",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -1.8,
+      7.575,
+      -16.8
+     ],
+     "s": [
+      2.8,
+      1.15,
+      0.7
+     ],
+     "surface": "armor"
+    },
+    {
+     "name": "crate_c2",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      2,
+      7.65,
+      -15.2
+     ],
+     "s": [
+      1.3,
+      1.3,
+      1.3
+     ]
+    },
+    {
+     "name": "crate_c3",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      3,
+      7.4,
+      -20.4
+     ],
+     "s": [
+      1.3,
+      0.8,
+      1.3
+     ]
+    },
+    {
+     "name": "rail_front_l",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      -4.65,
+      7.525,
+      -22.88
+     ],
+     "s": [
+      4.5,
+      1.05,
+      0.12
+     ]
+    },
+    {
+     "name": "rail_front_r",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      4.65,
+      7.525,
+      -22.88
+     ],
+     "s": [
+      4.5,
+      1.05,
+      0.12
+     ]
+    }
+   ],
+   "markers": [
+    {
+     "name": "player_start",
+     "type": "spawn",
+     "p": [
+      0,
+      7,
+      20.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_tail",
+     "type": "checkpoint",
+     "p": [
+      0,
+      7,
+      20.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_tail_mid",
+     "type": "checkpoint",
+     "p": [
+      0,
+      7,
+      5.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "tail_b_1",
+     "type": "enemy",
+     "p": [
+      0.4,
+      7,
+      -1.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tail_b_2",
+     "type": "enemy",
+     "p": [
+      4.6,
+      7,
+      0.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tail_b_3",
+     "type": "enemy",
+     "p": [
+      -4.6,
+      7,
+      -0.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tail_b_4",
+     "type": "enemy",
+     "p": [
+      6.2,
+      7,
+      -4.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tail_c_1",
+     "type": "enemy",
+     "p": [
+      0,
+      7,
+      -12.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tail_c_2",
+     "type": "enemy",
+     "p": [
+      -2.2,
+      7,
+      -19
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tail_c_3",
+     "type": "enemy",
+     "p": [
+      2.4,
+      7,
+      -18.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tail_c_4",
+     "type": "enemy",
+     "p": [
+      4.9,
+      9.6,
+      -13.5
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tail_c_5",
+     "type": "enemy",
+     "p": [
+      -1,
+      7,
+      -21.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tail_air_1",
+     "type": "air",
+     "p": [
+      -13,
+      12,
+      -8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "tail_air_2",
+     "type": "air",
+     "p": [
+      13,
+      13,
+      -14
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_t1",
+     "type": "barrel",
+     "p": [
+      3.7,
+      7,
+      -0.9
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_t2",
+     "type": "barrel",
+     "p": [
+      -5.9,
+      7,
+      1.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_t3",
+     "type": "barrel",
+     "p": [
+      -2.6,
+      7,
+      -13.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_t4",
+     "type": "barrel",
+     "p": [
+      2.7,
+      7,
+      -21.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "ammo_t1",
+     "type": "ammo",
+     "p": [
+      -5.7,
+      7,
+      16.4
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_t2",
+     "type": "ammo",
+     "p": [
+      -5.7,
+      7,
+      -18.6
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "health_t1",
+     "type": "health",
+     "p": [
+      5.9,
+      7,
+      5.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_t2",
+     "type": "health",
+     "p": [
+      6.1,
+      7,
+      -18.2
+     ],
+     "ry": -1.571
+    }
+   ],
+   "at": [
+    0,
+    0,
+    81
+   ]
+  },
+  {
+   "id": "refinery",
+   "name": "Brine Refinery",
+   "size": [
+    14,
+    7,
+    52
+   ],
+   "colliders": [
+    {
+     "name": "deck",
+     "type": "box",
+     "kind": "deck",
+     "c": [
+      0,
+      6.7,
+      0
+     ],
+     "s": [
+      14,
+      0.6,
+      52
+     ],
+     "surface": "grate"
+    },
+    {
+     "name": "hull",
+     "type": "box",
+     "kind": "hull",
+     "c": [
+      0,
+      4.39,
+      0
+     ],
+     "s": [
+      11.6,
+      3.98,
+      51.2
+     ]
+    },
+    {
+     "name": "rail_l_0",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      -6.88,
+      7.525,
+      0
+     ],
+     "s": [
+      0.12,
+      1.05,
+      52
+     ]
+    },
+    {
+     "name": "rail_r_0",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      6.88,
+      7.525,
+      3.5
+     ],
+     "s": [
+      0.12,
+      1.05,
+      45
+     ]
+    },
+    {
+     "name": "rail_r_1",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      6.88,
+      7.525,
+      -25.6
+     ],
+     "s": [
+      0.12,
+      1.05,
+      0.8
+     ]
+    },
+    {
+     "name": "bulk_l",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -4.3,
+      8.8,
+      22
+     ],
+     "s": [
+      5.4,
+      3.6,
+      0.6
+     ],
+     "surface": "armor"
+    },
+    {
+     "name": "bulk_r",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      4.3,
+      8.8,
+      22
+     ],
+     "s": [
+      5.4,
+      3.6,
+      0.6
+     ],
+     "surface": "armor"
+    },
+    {
+     "name": "bulk_top",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      0,
+      10.1,
+      22
+     ],
+     "s": [
+      3.2,
+      1,
+      0.6
+     ],
+     "surface": "armor"
+    },
+    {
+     "name": "shutter_1",
+     "type": "box",
+     "kind": "door",
+     "c": [
+      0,
+      10.9,
+      22
+     ],
+     "s": [
+      3.2,
+      2.6,
+      0.3
+     ],
+     "surface": "armor",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "tank_1",
+     "type": "cyl",
+     "kind": "tank",
+     "c": [
+      -3.6,
+      10.5,
+      14.2
+     ],
+     "r": 2.5,
+     "h": 7
+    },
+    {
+     "name": "tank_2",
+     "type": "cyl",
+     "kind": "tank",
+     "c": [
+      2.4,
+      10.5,
+      7.4
+     ],
+     "r": 2.2,
+     "h": 7
+    },
+    {
+     "name": "tank_3",
+     "type": "cyl",
+     "kind": "tank",
+     "c": [
+      -4,
+      10,
+      -1.2
+     ],
+     "r": 2.1,
+     "h": 6
+    },
+    {
+     "name": "pump_1",
+     "type": "box",
+     "kind": "machinery",
+     "c": [
+      3.9,
+      7.75,
+      15.2
+     ],
+     "s": [
+      2.2,
+      1.5,
+      2.6
+     ]
+    },
+    {
+     "name": "pump_2",
+     "type": "box",
+     "kind": "machinery",
+     "c": [
+      -5.2,
+      7.7,
+      6.4
+     ],
+     "s": [
+      2,
+      1.4,
+      2.4
+     ]
+    },
+    {
+     "name": "pipe_low_1",
+     "type": "box",
+     "kind": "pipe",
+     "c": [
+      -2.9,
+      7.19,
+      10.6
+     ],
+     "s": [
+      8.2,
+      0.38,
+      0.4
+     ]
+    },
+    {
+     "name": "pipe_high_1",
+     "type": "box",
+     "kind": "pipe",
+     "c": [
+      -3.3,
+      8.39,
+      3.55
+     ],
+     "s": [
+      7.4,
+      0.62,
+      0.7
+     ]
+    },
+    {
+     "name": "stairs_r",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      5.9,
+      8.612,
+      6.252
+     ],
+     "s": [
+      1.7,
+      0.2,
+      7.071
+     ],
+     "rx": 0.502,
+     "run": [
+      9.4,
+      7,
+      3.2,
+      10.4
+     ],
+     "surface": "grate"
+    },
+    {
+     "name": "catwalk_r",
+     "type": "box",
+     "kind": "catwalk",
+     "c": [
+      5.75,
+      10.3,
+      -7.4
+     ],
+     "s": [
+      2.1,
+      0.2,
+      21.2
+     ],
+     "surface": "grate"
+    },
+    {
+     "name": "catwalk_x",
+     "type": "box",
+     "kind": "catwalk",
+     "c": [
+      0,
+      10.3,
+      -9
+     ],
+     "s": [
+      9.4,
+      0.2,
+      2
+     ],
+     "surface": "grate"
+    },
+    {
+     "name": "catwalk_l",
+     "type": "box",
+     "kind": "catwalk",
+     "c": [
+      -5.75,
+      10.3,
+      -13
+     ],
+     "s": [
+      2.1,
+      0.2,
+      10
+     ],
+     "surface": "grate"
+    },
+    {
+     "name": "stairs_l",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      -5.75,
+      8.612,
+      -21.052
+     ],
+     "s": [
+      1.7,
+      0.2,
+      7.071
+     ],
+     "rx": -0.502,
+     "run": [
+      -24.2,
+      7,
+      -18,
+      10.4
+     ],
+     "surface": "grate"
+    },
+    {
+     "name": "cat_rail_1",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      4.75,
+      10.9,
+      -4.5
+     ],
+     "s": [
+      0.1,
+      1,
+      7
+     ]
+    },
+    {
+     "name": "cat_rail_2",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      4.75,
+      10.9,
+      -12.25
+     ],
+     "s": [
+      0.1,
+      1,
+      4.5
+     ]
+    },
+    {
+     "name": "cat_rail_3",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      -4.75,
+      10.9,
+      -12.5
+     ],
+     "s": [
+      0.1,
+      1,
+      5
+     ]
+    },
+    {
+     "name": "post_0",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      4.85,
+      8.6,
+      1.5
+     ],
+     "s": [
+      0.2,
+      3.2,
+      0.2
+     ]
+    },
+    {
+     "name": "post_1",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      4.85,
+      8.6,
+      -5
+     ],
+     "s": [
+      0.2,
+      3.2,
+      0.2
+     ]
+    },
+    {
+     "name": "post_2",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      4.85,
+      8.6,
+      -12
+     ],
+     "s": [
+      0.2,
+      3.2,
+      0.2
+     ]
+    },
+    {
+     "name": "post_3",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      4.85,
+      8.6,
+      -17.6
+     ],
+     "s": [
+      0.2,
+      3.2,
+      0.2
+     ]
+    },
+    {
+     "name": "post_4",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      -4.85,
+      8.6,
+      -10.2
+     ],
+     "s": [
+      0.2,
+      3.2,
+      0.2
+     ]
+    },
+    {
+     "name": "post_5",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      -4.85,
+      8.6,
+      -17.6
+     ],
+     "s": [
+      0.2,
+      3.2,
+      0.2
+     ]
+    },
+    {
+     "name": "cover_r1",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      0.2,
+      7.575,
+      -5.6
+     ],
+     "s": [
+      3,
+      1.15,
+      0.7
+     ],
+     "surface": "armor"
+    },
+    {
+     "name": "pump_3",
+     "type": "box",
+     "kind": "machinery",
+     "c": [
+      -2.4,
+      7.75,
+      -13.2
+     ],
+     "s": [
+      2.2,
+      1.5,
+      2.2
+     ]
+    },
+    {
+     "name": "crate_r1",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      2.2,
+      7.65,
+      -12.6
+     ],
+     "s": [
+      1.3,
+      1.3,
+      1.3
+     ]
+    },
+    {
+     "name": "crate_r2",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      3.55,
+      7.65,
+      -12.75
+     ],
+     "s": [
+      1.3,
+      1.3,
+      1.3
+     ]
+    },
+    {
+     "name": "cover_r2",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      0.6,
+      7.575,
+      -17.6
+     ],
+     "s": [
+      3,
+      1.15,
+      0.7
+     ],
+     "surface": "armor"
+    },
+    {
+     "name": "cabin",
+     "type": "box",
+     "kind": "cabin",
+     "c": [
+      -1.6,
+      8.5,
+      -23.6
+     ],
+     "s": [
+      3.6,
+      3,
+      3.2
+     ],
+     "surface": "armor"
+    },
+    {
+     "name": "rail_front",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      3.65,
+      7.525,
+      -25.88
+     ],
+     "s": [
+      6.5,
+      1.05,
+      0.12
+     ]
+    },
+    {
+     "name": "rail_front_l",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      -5.25,
+      7.525,
+      -25.88
+     ],
+     "s": [
+      3.3,
+      1.05,
+      0.12
+     ]
+    }
+   ],
+   "markers": [
+    {
+     "name": "cp_refinery",
+     "type": "checkpoint",
+     "p": [
+      0,
+      7,
+      24.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_refinery_mid",
+     "type": "checkpoint",
+     "p": [
+      2.2,
+      7,
+      -2.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "vent_1",
+     "type": "vent",
+     "p": [
+      0.9,
+      7,
+      17.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "vent_2",
+     "type": "vent",
+     "p": [
+      -1.2,
+      7,
+      9
+     ],
+     "ry": 0
+    },
+    {
+     "name": "vent_3",
+     "type": "vent",
+     "p": [
+      -1.6,
+      7,
+      2.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "vent_4",
+     "type": "vent",
+     "p": [
+      3.2,
+      7,
+      -7.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "ref_1",
+     "type": "enemy",
+     "p": [
+      2.6,
+      7,
+      11.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "ref_2",
+     "type": "enemy",
+     "p": [
+      -1.6,
+      7,
+      5.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "ref_3",
+     "type": "enemy",
+     "p": [
+      5.8,
+      10.4,
+      -3
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "ref_4",
+     "type": "enemy",
+     "p": [
+      0.5,
+      7,
+      -8.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "ref_5",
+     "type": "enemy",
+     "p": [
+      -1,
+      7,
+      -16.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "ref_6",
+     "type": "enemy",
+     "p": [
+      2.6,
+      7,
+      -16
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "ref_7",
+     "type": "enemy",
+     "p": [
+      -5.7,
+      10.4,
+      -13
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "ref_8",
+     "type": "enemy",
+     "p": [
+      5.8,
+      10.4,
+      -15
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "ref_heavy",
+     "type": "enemy",
+     "p": [
+      2.4,
+      7,
+      -20.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "ref_skit_1",
+     "type": "climb",
+     "p": [
+      -7.2,
+      7,
+      -4.2
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ref_skit_2",
+     "type": "climb",
+     "p": [
+      7.2,
+      7,
+      -9.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ref_skit_3",
+     "type": "climb",
+     "p": [
+      -7.2,
+      7,
+      -14.6
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ref_skit_4",
+     "type": "climb",
+     "p": [
+      7.2,
+      7,
+      -15.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "barrel_r1",
+     "type": "barrel",
+     "p": [
+      -6.1,
+      7,
+      9.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_r2",
+     "type": "barrel",
+     "p": [
+      3.4,
+      7,
+      -9.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_r3",
+     "type": "barrel",
+     "p": [
+      -3.4,
+      7,
+      -19.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "ammo_r1",
+     "type": "ammo",
+     "p": [
+      5.6,
+      7,
+      19.6
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_r2",
+     "type": "ammo",
+     "p": [
+      6.1,
+      7,
+      -14
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_r1",
+     "type": "health",
+     "p": [
+      -5.9,
+      7,
+      18.9
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "health_r2",
+     "type": "health",
+     "p": [
+      -6,
+      7,
+      -6.2
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "sever_blast",
+     "type": "fx",
+     "p": [
+      0,
+      4.5,
+      -26.5
+     ],
+     "ry": 0
+    },
+    {
+     "name": "leap_a",
+     "type": "objective",
+     "p": [
+      6.4,
+      7,
+      -22.2
+     ],
+     "ry": -1.571
+    }
+   ],
+   "at": [
+    0,
+    0,
+    28.5
+   ]
+  },
+  {
+   "id": "crane",
+   "name": "Gantry Car",
+   "size": [
+    14,
+    7,
+    50
+   ],
+   "colliders": [
+    {
+     "name": "deck",
+     "type": "box",
+     "kind": "deck",
+     "c": [
+      0,
+      6.7,
+      0
+     ],
+     "s": [
+      14,
+      0.6,
+      50
+     ],
+     "surface": "grate"
+    },
+    {
+     "name": "hull",
+     "type": "box",
+     "kind": "hull",
+     "c": [
+      0,
+      4.39,
+      0
+     ],
+     "s": [
+      11.6,
+      3.98,
+      49.2
+     ]
+    },
+    {
+     "name": "rail_l_0",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      -6.88,
+      7.525,
+      0
+     ],
+     "s": [
+      0.12,
+      1.05,
+      50
+     ]
+    },
+    {
+     "name": "rail_r_0",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      6.88,
+      7.525,
+      24.5
+     ],
+     "s": [
+      0.12,
+      1.05,
+      1
+     ]
+    },
+    {
+     "name": "rail_r_1",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      6.88,
+      7.525,
+      -4.75
+     ],
+     "s": [
+      0.12,
+      1.05,
+      40.5
+     ]
+    },
+    {
+     "name": "rail_rear",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      0,
+      7.525,
+      24.88
+     ],
+     "s": [
+      13.8,
+      1.05,
+      0.12
+     ]
+    },
+    {
+     "name": "cont_k1",
+     "type": "box",
+     "kind": "container",
+     "c": [
+      -4.9,
+      8.3,
+      19.6
+     ],
+     "s": [
+      2.44,
+      2.6,
+      6.06
+     ]
+    },
+    {
+     "name": "crate_k0",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -4.9,
+      7.65,
+      15.6
+     ],
+     "s": [
+      1.3,
+      1.3,
+      1.3
+     ]
+    },
+    {
+     "name": "bin_l_w",
+     "type": "box",
+     "kind": "bin",
+     "c": [
+      -6.175,
+      7.575,
+      2
+     ],
+     "s": [
+      0.25,
+      1.15,
+      12
+     ]
+    },
+    {
+     "name": "bin_l_e",
+     "type": "box",
+     "kind": "bin",
+     "c": [
+      -2.525,
+      7.575,
+      2
+     ],
+     "s": [
+      0.25,
+      1.15,
+      12
+     ]
+    },
+    {
+     "name": "bin_l_n",
+     "type": "box",
+     "kind": "bin",
+     "c": [
+      -4.35,
+      7.575,
+      -3.875
+     ],
+     "s": [
+      3.4,
+      1.15,
+      0.25
+     ]
+    },
+    {
+     "name": "bin_l_s",
+     "type": "box",
+     "kind": "bin",
+     "c": [
+      -4.35,
+      7.575,
+      7.875
+     ],
+     "s": [
+      3.4,
+      1.15,
+      0.25
+     ]
+    },
+    {
+     "name": "bin_l_fill",
+     "type": "box",
+     "kind": "saltfill",
+     "c": [
+      -4.35,
+      7.25,
+      2
+     ],
+     "s": [
+      3.4,
+      0.5,
+      11.5
+     ],
+     "surface": "salt"
+    },
+    {
+     "name": "bin_r_w",
+     "type": "box",
+     "kind": "bin",
+     "c": [
+      2.525,
+      7.575,
+      -4
+     ],
+     "s": [
+      0.25,
+      1.15,
+      12
+     ]
+    },
+    {
+     "name": "bin_r_e",
+     "type": "box",
+     "kind": "bin",
+     "c": [
+      6.175,
+      7.575,
+      -4
+     ],
+     "s": [
+      0.25,
+      1.15,
+      12
+     ]
+    },
+    {
+     "name": "bin_r_n",
+     "type": "box",
+     "kind": "bin",
+     "c": [
+      4.35,
+      7.575,
+      -9.875
+     ],
+     "s": [
+      3.4,
+      1.15,
+      0.25
+     ]
+    },
+    {
+     "name": "bin_r_s",
+     "type": "box",
+     "kind": "bin",
+     "c": [
+      4.35,
+      7.575,
+      1.875
+     ],
+     "s": [
+      3.4,
+      1.15,
+      0.25
+     ]
+    },
+    {
+     "name": "bin_r_fill",
+     "type": "box",
+     "kind": "saltfill",
+     "c": [
+      4.35,
+      7.25,
+      -4
+     ],
+     "s": [
+      3.4,
+      0.5,
+      11.5
+     ],
+     "surface": "salt"
+    },
+    {
+     "name": "cover_k1",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      0.2,
+      7.575,
+      12.2
+     ],
+     "s": [
+      3,
+      1.15,
+      0.7
+     ],
+     "surface": "armor"
+    },
+    {
+     "name": "crate_k1",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      0,
+      7.65,
+      5
+     ],
+     "s": [
+      1.3,
+      1.3,
+      1.3
+     ]
+    },
+    {
+     "name": "cover_k2",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      0,
+      7.575,
+      -3.4
+     ],
+     "s": [
+      2.8,
+      1.15,
+      0.7
+     ],
+     "surface": "armor"
+    },
+    {
+     "name": "cover_k3",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -4.2,
+      7.575,
+      -9.2
+     ],
+     "s": [
+      2.8,
+      1.15,
+      0.7
+     ],
+     "surface": "armor"
+    },
+    {
+     "name": "crate_k2",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      4.4,
+      7.65,
+      -13.6
+     ],
+     "s": [
+      1.3,
+      1.3,
+      1.3
+     ]
+    },
+    {
+     "name": "crate_k3",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      3,
+      7.55,
+      -14.2
+     ],
+     "s": [
+      1.1,
+      1.1,
+      1.1
+     ]
+    },
+    {
+     "name": "cover_k4",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -0.6,
+      7.575,
+      -15.6
+     ],
+     "s": [
+      3,
+      1.15,
+      0.7
+     ],
+     "surface": "armor"
+    },
+    {
+     "name": "tower_l",
+     "type": "box",
+     "kind": "tower",
+     "c": [
+      -5.6,
+      9.3,
+      -20
+     ],
+     "s": [
+      2.2,
+      4.6,
+      2.2
+     ]
+    },
+    {
+     "name": "tower_r",
+     "type": "box",
+     "kind": "tower",
+     "c": [
+      5.6,
+      9.3,
+      -20
+     ],
+     "s": [
+      2.2,
+      4.6,
+      2.2
+     ]
+    },
+    {
+     "name": "gantry_leg_l",
+     "type": "box",
+     "kind": "gantry",
+     "c": [
+      -6.715,
+      10.6,
+      0
+     ],
+     "s": [
+      0.53,
+      7.2,
+      1.4
+     ],
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "gantry_leg_r",
+     "type": "box",
+     "kind": "gantry",
+     "c": [
+      6.715,
+      10.6,
+      0
+     ],
+     "s": [
+      0.53,
+      7.2,
+      1.4
+     ],
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "gantry_beam",
+     "type": "box",
+     "kind": "gantry",
+     "c": [
+      0,
+      14.8,
+      0
+     ],
+     "s": [
+      14.4,
+      1.2,
+      1.6
+     ],
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "gantry_load",
+     "type": "box",
+     "kind": "load",
+     "c": [
+      0,
+      9.3,
+      0
+     ],
+     "s": [
+      2.4,
+      2.4,
+      4.4
+     ],
+     "solid": false,
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "bulk_l",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -4.35,
+      8.7,
+      -24.1
+     ],
+     "s": [
+      5.3,
+      3.4,
+      0.6
+     ],
+     "surface": "armor"
+    },
+    {
+     "name": "bulk_r",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      4.35,
+      8.7,
+      -24.1
+     ],
+     "s": [
+      5.3,
+      3.4,
+      0.6
+     ],
+     "surface": "armor"
+    },
+    {
+     "name": "bulk_top",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      0,
+      10.05,
+      -24.1
+     ],
+     "s": [
+      3.4,
+      0.7,
+      0.6
+     ],
+     "surface": "armor"
+    },
+    {
+     "name": "blast_door",
+     "type": "box",
+     "kind": "door",
+     "c": [
+      0,
+      8.35,
+      -24.1
+     ],
+     "s": [
+      3.4,
+      2.7,
+      0.3
+     ],
+     "surface": "armor",
+     "tags": [
+      "dynamic"
+     ]
+    }
+   ],
+   "markers": [
+    {
+     "name": "cp_crane",
+     "type": "checkpoint",
+     "p": [
+      3.8,
+      7,
+      20.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_crane_mid",
+     "type": "checkpoint",
+     "p": [
+      0,
+      7,
+      0.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "board_crane",
+     "type": "objective",
+     "p": [
+      5.6,
+      7,
+      19.8
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "crane_1",
+     "type": "enemy",
+     "p": [
+      0.2,
+      7,
+      9.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "crane_2",
+     "type": "enemy",
+     "p": [
+      3.6,
+      7,
+      6.2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "crane_3",
+     "type": "enemy",
+     "p": [
+      -0.4,
+      7,
+      1.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "crane_4",
+     "type": "enemy",
+     "p": [
+      -4.4,
+      7,
+      -6.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "crane_5",
+     "type": "enemy",
+     "p": [
+      1.2,
+      7,
+      -7
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "crane_6",
+     "type": "enemy",
+     "p": [
+      -1.4,
+      7,
+      -12.2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "crane_7",
+     "type": "enemy",
+     "p": [
+      1.8,
+      7,
+      -18.2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "crane_sniper_l",
+     "type": "enemy",
+     "p": [
+      -5.6,
+      11.6,
+      -20
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "crane_sniper_r",
+     "type": "enemy",
+     "p": [
+      5.6,
+      11.6,
+      -20
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "crane_heavy",
+     "type": "enemy",
+     "p": [
+      0,
+      7,
+      -20.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "crane_skit_1",
+     "type": "climb",
+     "p": [
+      -7.2,
+      7,
+      11.4
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "crane_skit_2",
+     "type": "climb",
+     "p": [
+      7.2,
+      7,
+      4.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "crane_skit_3",
+     "type": "climb",
+     "p": [
+      -7.2,
+      7,
+      -12
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "crane_skit_4",
+     "type": "climb",
+     "p": [
+      7.2,
+      7,
+      -11.8
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "crane_air_1",
+     "type": "air",
+     "p": [
+      -14,
+      13,
+      0
+     ],
+     "ry": 0
+    },
+    {
+     "name": "crane_air_2",
+     "type": "air",
+     "p": [
+      14,
+      14,
+      -10
+     ],
+     "ry": 0
+    },
+    {
+     "name": "gantry_min",
+     "type": "path",
+     "p": [
+      0,
+      7,
+      13.5
+     ],
+     "ry": 0
+    },
+    {
+     "name": "gantry_max",
+     "type": "path",
+     "p": [
+      0,
+      7,
+      -16.5
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_k1",
+     "type": "barrel",
+     "p": [
+      -2,
+      7,
+      10.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_k2",
+     "type": "barrel",
+     "p": [
+      2,
+      7,
+      -12.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_k3",
+     "type": "barrel",
+     "p": [
+      -3,
+      7,
+      -17.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "ammo_k1",
+     "type": "ammo",
+     "p": [
+      5.9,
+      7,
+      13.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_k2",
+     "type": "ammo",
+     "p": [
+      -5.9,
+      7,
+      -14.6
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "health_k1",
+     "type": "health",
+     "p": [
+      5.9,
+      7,
+      11.6
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_k2",
+     "type": "health",
+     "p": [
+      5.9,
+      7,
+      -16.8
+     ],
+     "ry": -1.571
+    }
+   ],
+   "at": [
+    0,
+    0,
+    -26
+   ]
+  },
+  {
+   "id": "gundeck",
+   "name": "Gun Deck",
+   "size": [
+    16,
+    7,
+    64
+   ],
+   "colliders": [
+    {
+     "name": "deck_l",
+     "type": "box",
+     "kind": "deck",
+     "c": [
+      -3.2,
+      6.7,
+      0
+     ],
+     "s": [
+      9.6,
+      0.6,
+      64
+     ],
+     "surface": "grate"
+    },
+    {
+     "name": "deck_r",
+     "type": "box",
+     "kind": "deck",
+     "c": [
+      5.9,
+      6.7,
+      0
+     ],
+     "s": [
+      4.2,
+      0.6,
+      64
+     ],
+     "surface": "grate"
+    },
+    {
+     "name": "deck_mr",
+     "type": "box",
+     "kind": "deck",
+     "c": [
+      2.7,
+      6.7,
+      25
+     ],
+     "s": [
+      2.2,
+      0.6,
+      14
+     ],
+     "surface": "grate"
+    },
+    {
+     "name": "deck_mf",
+     "type": "box",
+     "kind": "deck",
+     "c": [
+      2.7,
+      6.7,
+      -23
+     ],
+     "s": [
+      2.2,
+      0.6,
+      18
+     ],
+     "surface": "grate"
+    },
+    {
+     "name": "trench_floor",
+     "type": "box",
+     "kind": "pit",
+     "c": [
+      2.7,
+      5.7,
+      2
+     ],
+     "s": [
+      2.2,
+      0.3,
+      24
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "trench_ramp_r",
+     "type": "box",
+     "kind": "ramp",
+     "c": [
+      2.7,
+      6.329,
+      16.028
+     ],
+     "s": [
+      2.2,
+      0.2,
+      4.162
+     ],
+     "rx": -0.28,
+     "run": [
+      18,
+      7,
+      14,
+      5.85
+     ],
+     "surface": "grate"
+    },
+    {
+     "name": "trench_ramp_f",
+     "type": "box",
+     "kind": "ramp",
+     "c": [
+      2.7,
+      6.329,
+      -12.028
+     ],
+     "s": [
+      2.2,
+      0.2,
+      4.162
+     ],
+     "rx": 0.28,
+     "run": [
+      -14,
+      7,
+      -10,
+      5.85
+     ],
+     "surface": "grate"
+    },
+    {
+     "name": "trench_wall_l",
+     "type": "box",
+     "kind": "pit",
+     "c": [
+      1.45,
+      5.975,
+      2
+     ],
+     "s": [
+      0.3,
+      0.85,
+      32
+     ]
+    },
+    {
+     "name": "trench_wall_r",
+     "type": "box",
+     "kind": "pit",
+     "c": [
+      3.95,
+      5.975,
+      2
+     ],
+     "s": [
+      0.3,
+      0.85,
+      32
+     ]
+    },
+    {
+     "name": "hull",
+     "type": "box",
+     "kind": "hull",
+     "c": [
+      0,
+      4.39,
+      0
+     ],
+     "s": [
+      13.6,
+      3.98,
+      63.2
+     ]
+    },
+    {
+     "name": "rail_r_0",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      7.88,
+      7.525,
+      0
+     ],
+     "s": [
+      0.12,
+      1.05,
+      64
+     ]
+    },
+    {
+     "name": "battery_carriage",
+     "type": "box",
+     "kind": "carriage",
+     "c": [
+      -6.8,
+      7.585,
+      0
+     ],
+     "s": [
+      1.8,
+      0.93,
+      2.8
+     ],
+     "surface": "armor",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "lance_plinth",
+     "type": "cyl",
+     "kind": "plinth",
+     "c": [
+      -1.4,
+      7.2,
+      -21.5
+     ],
+     "r": 2.4,
+     "h": 0.4
+    },
+    {
+     "name": "lance_base",
+     "type": "cyl",
+     "kind": "machinery",
+     "c": [
+      -1.4,
+      8.25,
+      -21.5
+     ],
+     "r": 0.95,
+     "h": 1.7
+    },
+    {
+     "name": "bulwark_1",
+     "type": "box",
+     "kind": "bulwark",
+     "c": [
+      -2.4,
+      7.6,
+      20
+     ],
+     "s": [
+      2.8,
+      1.2,
+      0.7
+     ],
+     "surface": "armor"
+    },
+    {
+     "name": "bulwark_2",
+     "type": "box",
+     "kind": "bulwark",
+     "c": [
+      5.9,
+      7.6,
+      10.5
+     ],
+     "s": [
+      2.8,
+      1.2,
+      0.7
+     ],
+     "surface": "armor"
+    },
+    {
+     "name": "bulwark_3",
+     "type": "box",
+     "kind": "bulwark",
+     "c": [
+      -2.6,
+      7.6,
+      7
+     ],
+     "s": [
+      2.8,
+      1.2,
+      0.7
+     ],
+     "surface": "armor"
+    },
+    {
+     "name": "bulwark_4",
+     "type": "box",
+     "kind": "bulwark",
+     "c": [
+      5.9,
+      7.6,
+      -3.5
+     ],
+     "s": [
+      2.8,
+      1.2,
+      0.7
+     ],
+     "surface": "armor"
+    },
+    {
+     "name": "bulwark_5",
+     "type": "box",
+     "kind": "bulwark",
+     "c": [
+      -2.6,
+      7.6,
+      -6
+     ],
+     "s": [
+      2.8,
+      1.2,
+      0.7
+     ],
+     "surface": "armor"
+    },
+    {
+     "name": "bulwark_6",
+     "type": "box",
+     "kind": "bulwark",
+     "c": [
+      5.8,
+      7.6,
+      -17
+     ],
+     "s": [
+      2.8,
+      1.2,
+      0.7
+     ],
+     "surface": "armor"
+    },
+    {
+     "name": "hut",
+     "type": "box",
+     "kind": "cabin",
+     "c": [
+      5.7,
+      8.5,
+      28.2
+     ],
+     "s": [
+      3,
+      3,
+      4.4
+     ],
+     "surface": "armor"
+    },
+    {
+     "name": "capacitor_1",
+     "type": "box",
+     "kind": "machinery",
+     "c": [
+      5.6,
+      8.1,
+      -24.4
+     ],
+     "s": [
+      1.6,
+      2.2,
+      1.6
+     ]
+    },
+    {
+     "name": "capacitor_2",
+     "type": "box",
+     "kind": "machinery",
+     "c": [
+      5.6,
+      8.1,
+      -28.2
+     ],
+     "s": [
+      1.6,
+      2.2,
+      1.6
+     ]
+    }
+   ],
+   "markers": [
+    {
+     "name": "cp_gundeck",
+     "type": "checkpoint",
+     "p": [
+      0,
+      7,
+      29
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_boss",
+     "type": "checkpoint",
+     "p": [
+      -1,
+      7,
+      12
+     ],
+     "ry": 0
+    },
+    {
+     "name": "battery",
+     "type": "mount",
+     "p": [
+      -6.8,
+      8.05,
+      0
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "battery_min",
+     "type": "path",
+     "p": [
+      -6.8,
+      7,
+      25
+     ],
+     "ry": 0
+    },
+    {
+     "name": "battery_max",
+     "type": "path",
+     "p": [
+      -6.8,
+      7,
+      -25
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lance",
+     "type": "mount",
+     "p": [
+      -1.4,
+      9.1,
+      -21.5
+     ],
+     "ry": 0
+    },
+    {
+     "name": "gun_1",
+     "type": "enemy",
+     "p": [
+      -3.4,
+      7,
+      14
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "gun_2",
+     "type": "enemy",
+     "p": [
+      0,
+      7,
+      2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "gun_3",
+     "type": "enemy",
+     "p": [
+      5.6,
+      7,
+      6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "gun_4",
+     "type": "enemy",
+     "p": [
+      -3,
+      7,
+      -12
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "gun_5",
+     "type": "enemy",
+     "p": [
+      5.6,
+      7,
+      -9
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "gun_6",
+     "type": "enemy",
+     "p": [
+      0.4,
+      7,
+      -28
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "gun_heavy",
+     "type": "enemy",
+     "p": [
+      0,
+      7,
+      -14
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "gun_skit_1",
+     "type": "climb",
+     "p": [
+      8.2,
+      7,
+      14
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "gun_skit_2",
+     "type": "climb",
+     "p": [
+      8.2,
+      7,
+      0
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "gun_skit_3",
+     "type": "climb",
+     "p": [
+      8.2,
+      7,
+      -12
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "gun_skit_4",
+     "type": "climb",
+     "p": [
+      -8.2,
+      7,
+      16
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "gun_skit_5",
+     "type": "climb",
+     "p": [
+      -8.2,
+      7,
+      -16
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "gun_air_1",
+     "type": "air",
+     "p": [
+      -16,
+      14,
+      10
+     ],
+     "ry": 0
+    },
+    {
+     "name": "gun_air_2",
+     "type": "air",
+     "p": [
+      16,
+      14,
+      -10
+     ],
+     "ry": 0
+    },
+    {
+     "name": "ammo_g1",
+     "type": "ammo",
+     "p": [
+      7.2,
+      7,
+      22.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_g2",
+     "type": "ammo",
+     "p": [
+      7.2,
+      7,
+      -13
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_g3",
+     "type": "ammo",
+     "p": [
+      -4.6,
+      7,
+      -29.6
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "health_g1",
+     "type": "health",
+     "p": [
+      7.2,
+      7,
+      20.6
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_g2",
+     "type": "health",
+     "p": [
+      7.2,
+      7,
+      -14.8
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_g3",
+     "type": "health",
+     "p": [
+      2.7,
+      5.85,
+      2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "leap_c",
+     "type": "objective",
+     "p": [
+      -7.4,
+      7,
+      4
+     ],
+     "ry": 1.571
+    }
+   ],
+   "at": [
+    0,
+    0,
+    -86.5
+   ]
+  },
+  {
+   "id": "engine",
+   "name": "Prime Mover",
+   "size": [
+    14,
+    7,
+    56
+   ],
+   "colliders": [
+    {
+     "name": "deck",
+     "type": "box",
+     "kind": "deck",
+     "c": [
+      0,
+      6.7,
+      0
+     ],
+     "s": [
+      14,
+      0.6,
+      56
+     ],
+     "surface": "grate"
+    },
+    {
+     "name": "hull",
+     "type": "box",
+     "kind": "hull",
+     "c": [
+      0,
+      4.39,
+      0
+     ],
+     "s": [
+      11.6,
+      3.98,
+      55.2
+     ]
+    },
+    {
+     "name": "rail_l_0",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      -6.88,
+      7.525,
+      24
+     ],
+     "s": [
+      0.12,
+      1.05,
+      8
+     ]
+    },
+    {
+     "name": "rail_r_0",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      6.88,
+      7.525,
+      24
+     ],
+     "s": [
+      0.12,
+      1.05,
+      8
+     ]
+    },
+    {
+     "name": "house",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      0,
+      11.25,
+      1
+     ],
+     "s": [
+      12.4,
+      8.5,
+      38
+     ],
+     "surface": "armor"
+    },
+    {
+     "name": "side_l",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -6.6,
+      8.5,
+      19.7
+     ],
+     "s": [
+      0.8,
+      3,
+      0.6
+     ]
+    },
+    {
+     "name": "side_r",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      6.6,
+      8.5,
+      19.7
+     ],
+     "s": [
+      0.8,
+      3,
+      0.6
+     ]
+    },
+    {
+     "name": "bridge",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      0,
+      19.5,
+      -12.5
+     ],
+     "s": [
+      7.6,
+      8,
+      9
+     ],
+     "surface": "armor"
+    },
+    {
+     "name": "stack_1",
+     "type": "cyl",
+     "kind": "stack",
+     "c": [
+      -3.4,
+      20,
+      12
+     ],
+     "r": 1.1,
+     "h": 9
+    },
+    {
+     "name": "stack_2",
+     "type": "cyl",
+     "kind": "stack",
+     "c": [
+      3.4,
+      20,
+      12
+     ],
+     "r": 1.1,
+     "h": 9
+    },
+    {
+     "name": "stack_3",
+     "type": "cyl",
+     "kind": "stack",
+     "c": [
+      -3.4,
+      20,
+      4
+     ],
+     "r": 1.1,
+     "h": 9
+    },
+    {
+     "name": "stack_4",
+     "type": "cyl",
+     "kind": "stack",
+     "c": [
+      3.4,
+      20,
+      4
+     ],
+     "r": 1.1,
+     "h": 9
+    },
+    {
+     "name": "nose",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      0,
+      9.25,
+      -23
+     ],
+     "s": [
+      13.2,
+      4.5,
+      10
+     ],
+     "surface": "armor"
+    }
+   ],
+   "markers": [
+    {
+     "name": "cp_engine",
+     "type": "checkpoint",
+     "p": [
+      0,
+      7,
+      26
+     ],
+     "ry": 0
+    },
+    {
+     "name": "smoke_1",
+     "type": "smoke",
+     "p": [
+      -3.4,
+      24.6,
+      12
+     ],
+     "ry": 0
+    },
+    {
+     "name": "smoke_2",
+     "type": "smoke",
+     "p": [
+      3.4,
+      24.6,
+      12
+     ],
+     "ry": 0
+    },
+    {
+     "name": "smoke_3",
+     "type": "smoke",
+     "p": [
+      -3.4,
+      24.6,
+      4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "smoke_4",
+     "type": "smoke",
+     "p": [
+      3.4,
+      24.6,
+      4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "bridge_eye",
+     "type": "camera",
+     "p": [
+      0,
+      22,
+      -18
+     ],
+     "ry": 0
+    }
+   ],
+   "at": [
+    0,
+    0,
+    -150
+   ]
+  }
+ ],
+ "outriders": [
+  {
+   "id": "outrider_a",
+   "name": "Outrider",
+   "variant": "cargo",
+   "size": [
+    5.2,
+    6,
+    15
+   ],
+   "colliders": [
+    {
+     "name": "deck",
+     "type": "box",
+     "kind": "deck",
+     "c": [
+      0,
+      5.75,
+      0
+     ],
+     "s": [
+      5.2,
+      0.5,
+      15
+     ],
+     "surface": "grate"
+    },
+    {
+     "name": "hull",
+     "type": "box",
+     "kind": "hull",
+     "c": [
+      0,
+      3.74,
+      0
+     ],
+     "s": [
+      4,
+      3.48,
+      14.6
+     ]
+    },
+    {
+     "name": "cab",
+     "type": "box",
+     "kind": "cabin",
+     "c": [
+      0,
+      7.15,
+      -5.65
+     ],
+     "s": [
+      4.6,
+      2.3,
+      3.3
+     ],
+     "surface": "armor"
+    },
+    {
+     "name": "curb_l",
+     "type": "box",
+     "kind": "curb",
+     "c": [
+      -2.525,
+      6.11,
+      1.75
+     ],
+     "s": [
+      0.15,
+      0.22,
+      11.5
+     ]
+    },
+    {
+     "name": "curb_r",
+     "type": "box",
+     "kind": "curb",
+     "c": [
+      2.525,
+      6.11,
+      1.75
+     ],
+     "s": [
+      0.15,
+      0.22,
+      11.5
+     ]
+    },
+    {
+     "name": "ob_crate",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      1.5,
+      6.6,
+      -3.2
+     ],
+     "s": [
+      1.2,
+      1.2,
+      1.2
+     ]
+    },
+    {
+     "name": "ob_cover",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -1.2,
+      6.55,
+      1.6
+     ],
+     "s": [
+      2,
+      1.1,
+      0.6
+     ],
+     "surface": "armor"
+    },
+    {
+     "name": "ob_tank",
+     "type": "box",
+     "kind": "machinery",
+     "c": [
+      1.35,
+      6.65,
+      5.6
+     ],
+     "s": [
+      1.6,
+      1.3,
+      2.4
+     ]
+    }
+   ],
+   "markers": [
+    {
+     "name": "land",
+     "type": "objective",
+     "p": [
+      0,
+      6,
+      3.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_outrider_a",
+     "type": "checkpoint",
+     "p": [
+      0,
+      6,
+      3.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "e1",
+     "type": "enemy",
+     "p": [
+      -0.9,
+      6,
+      4.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "e2",
+     "type": "enemy",
+     "p": [
+      0.4,
+      6,
+      -0.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "e3",
+     "type": "enemy",
+     "p": [
+      0,
+      8.3,
+      -5.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "barrel_o1",
+     "type": "barrel",
+     "p": [
+      -1.9,
+      6,
+      6.6
+     ],
+     "ry": 0
+    }
+   ],
+   "at": [
+    60,
+    0,
+    60
+   ]
+  },
+  {
+   "id": "outrider_b",
+   "name": "Outrider",
+   "variant": "gunner",
+   "size": [
+    5.2,
+    6,
+    15
+   ],
+   "colliders": [
+    {
+     "name": "deck",
+     "type": "box",
+     "kind": "deck",
+     "c": [
+      0,
+      5.75,
+      0
+     ],
+     "s": [
+      5.2,
+      0.5,
+      15
+     ],
+     "surface": "grate"
+    },
+    {
+     "name": "hull",
+     "type": "box",
+     "kind": "hull",
+     "c": [
+      0,
+      3.74,
+      0
+     ],
+     "s": [
+      4,
+      3.48,
+      14.6
+     ]
+    },
+    {
+     "name": "cab",
+     "type": "box",
+     "kind": "cabin",
+     "c": [
+      0,
+      7.15,
+      -5.65
+     ],
+     "s": [
+      4.6,
+      2.3,
+      3.3
+     ],
+     "surface": "armor"
+    },
+    {
+     "name": "curb_l",
+     "type": "box",
+     "kind": "curb",
+     "c": [
+      -2.525,
+      6.11,
+      1.75
+     ],
+     "s": [
+      0.15,
+      0.22,
+      11.5
+     ]
+    },
+    {
+     "name": "curb_r",
+     "type": "box",
+     "kind": "curb",
+     "c": [
+      2.525,
+      6.11,
+      1.75
+     ],
+     "s": [
+      0.15,
+      0.22,
+      11.5
+     ]
+    },
+    {
+     "name": "ob_crate",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -1.5,
+      6.6,
+      -3.2
+     ],
+     "s": [
+      1.2,
+      1.2,
+      1.2
+     ]
+    },
+    {
+     "name": "ob_cover",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      1.1,
+      6.55,
+      2.4
+     ],
+     "s": [
+      2,
+      1.1,
+      0.6
+     ],
+     "surface": "armor"
+    },
+    {
+     "name": "ob_cover2",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -1.3,
+      6.55,
+      5.4
+     ],
+     "s": [
+      1.8,
+      1.1,
+      0.6
+     ],
+     "surface": "armor"
+    }
+   ],
+   "markers": [
+    {
+     "name": "land",
+     "type": "objective",
+     "p": [
+      0,
+      6,
+      3.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_outrider_b",
+     "type": "checkpoint",
+     "p": [
+      0,
+      6,
+      3.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "e1",
+     "type": "enemy",
+     "p": [
+      -0.9,
+      6,
+      4.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "e2",
+     "type": "enemy",
+     "p": [
+      0.4,
+      6,
+      -0.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "e3",
+     "type": "enemy",
+     "p": [
+      0,
+      8.3,
+      -5.6
+     ],
+     "ry": 3.142
+    }
+   ],
+   "at": [
+    70,
+    0,
+    40
+   ]
+  },
+  {
+   "id": "outrider_c",
+   "name": "Harpoon Tender",
+   "variant": "harpoon",
+   "size": [
+    5.2,
+    6,
+    15
+   ],
+   "colliders": [
+    {
+     "name": "deck",
+     "type": "box",
+     "kind": "deck",
+     "c": [
+      0,
+      5.75,
+      0
+     ],
+     "s": [
+      5.2,
+      0.5,
+      15
+     ],
+     "surface": "grate"
+    },
+    {
+     "name": "hull",
+     "type": "box",
+     "kind": "hull",
+     "c": [
+      0,
+      3.74,
+      0
+     ],
+     "s": [
+      4,
+      3.48,
+      14.6
+     ]
+    },
+    {
+     "name": "cab",
+     "type": "box",
+     "kind": "cabin",
+     "c": [
+      0,
+      7.15,
+      -5.65
+     ],
+     "s": [
+      4.6,
+      2.3,
+      3.3
+     ],
+     "surface": "armor"
+    },
+    {
+     "name": "curb_l",
+     "type": "box",
+     "kind": "curb",
+     "c": [
+      -2.525,
+      6.11,
+      1.75
+     ],
+     "s": [
+      0.15,
+      0.22,
+      11.5
+     ]
+    },
+    {
+     "name": "curb_r",
+     "type": "box",
+     "kind": "curb",
+     "c": [
+      2.525,
+      6.11,
+      1.75
+     ],
+     "s": [
+      0.15,
+      0.22,
+      11.5
+     ]
+    },
+    {
+     "name": "ob_crate",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      1.5,
+      6.6,
+      -3.2
+     ],
+     "s": [
+      1.2,
+      1.2,
+      1.2
+     ]
+    },
+    {
+     "name": "harpoon_base",
+     "type": "cyl",
+     "kind": "machinery",
+     "c": [
+      0,
+      6.45,
+      2.6
+     ],
+     "r": 0.85,
+     "h": 0.9
+    },
+    {
+     "name": "ob_shield",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -1.5,
+      6.55,
+      -0.8
+     ],
+     "s": [
+      1.8,
+      1.1,
+      0.5
+     ],
+     "surface": "armor"
+    }
+   ],
+   "markers": [
+    {
+     "name": "land",
+     "type": "objective",
+     "p": [
+      0,
+      6,
+      3.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_outrider_c",
+     "type": "checkpoint",
+     "p": [
+      0,
+      6,
+      3.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "e1",
+     "type": "enemy",
+     "p": [
+      -0.9,
+      6,
+      4.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "e2",
+     "type": "enemy",
+     "p": [
+      0.4,
+      6,
+      -0.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "e3",
+     "type": "enemy",
+     "p": [
+      0,
+      8.3,
+      -5.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harpoon",
+     "type": "mount",
+     "p": [
+      0,
+      6.9,
+      2.6
+     ],
+     "ry": 1.571
+    }
+   ],
+   "at": [
+    -70,
+    0,
+    -80
+   ]
+  }
+ ]
+}

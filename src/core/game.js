@@ -1,0 +1,80 @@
+// Boots every module, owns the main loop, game state and time scale.
+import { Scene, PerspectiveCamera, Vector3 } from 'three';
+import { Events } from './events.js'; import { Settings } from './settings.js'; import { Input } from './input.js'; import { Physics } from './physics.js'; import { Combat } from './combat.js'; import { CameraRig } from './cameraRig.js'; import { Assets } from './assets.js'; import { RNG, damp, clamp } from './math.js';
+import { ConvoySim } from '../world/convoySim.js'; import { Interact } from './interact.js';
+
+/** Multipliers by difficulty. damage: taken by the player; health: robots; accuracy: robots' aim; tempo: how often they attack. */
+export const DIFFICULTY = { story: { damage: 0.45, health: 0.8, accuracy: 0.65, tempo: 0.8 }, normal: { damage: 1, health: 1, accuracy: 1, tempo: 1 }, hard: { damage: 1.45, health: 1.2, accuracy: 1.3, tempo: 1.25 } };
+
+/** Creation and tick order. ctx.<key> holds what the module's create() returned. */
+export const MODULES = [['render', 'render'], ['environment', 'environment'], ['convoy', 'convoyArt'], ['player', 'player'], ['weapons', 'weapons'], ['enemies', 'enemies'], ['turrets', 'turrets'], ['boss', 'boss'], ['fx', 'fx'], ['audio', 'audio'], ['mission', 'mission'], ['ui', 'ui']];
+const REAL = import.meta.glob(['../render/index.js', '../environment/index.js', '../convoy/index.js', '../player/index.js', '../weapons/index.js', '../enemies/index.js', '../turrets/index.js', '../boss/index.js', '../fx/index.js', '../audio/index.js', '../mission/index.js', '../ui/index.js']);
+const STUB = import.meta.glob('../stubs/*.js');
+
+export class Game {
+  /** opts: {canvas, uiRoot, params:URLSearchParams, headless} */
+  constructor(opts = {}) {
+    this.opts = opts; const params = (this.params = opts.params ?? new URLSearchParams()); const events = new Events(); const settings = new Settings(events);
+    const ctx = (this.ctx = {
+      game: this, params, events, settings, input: new Input(settings), rng: new RNG(+(params.get('seed') ?? 20260)), canvas: opts.canvas ?? null, uiRoot: opts.uiRoot ?? null, headless: !!opts.headless,
+      scene: new Scene(), camera: new PerspectiveCamera(settings.fov, 16 / 9, 0.05, 6000),
+      /** First-person weapon layer: rendered after the world with a cleared depth buffer. Camera sits at the origin looking down -Z. */ viewScene: new Scene(), viewCamera: new PerspectiveCamera(56, 16 / 9, 0.01, 20),
+      /** now: scaled seconds, real: unscaled seconds, dt/realDt: this tick, scale: current time scale. */ time: { now: 0, real: 0, dt: 0, realDt: 0, scale: 1, frame: 0 },
+      assets: new Assets(),
+    });
+    ctx.physics = new Physics(events); ctx.combat = new Combat(ctx); ctx.cameraRig = new CameraRig(ctx); ctx.convoy = new ConvoySim(ctx); ctx.interact = new Interact(ctx); Object.defineProperty(ctx, 'difficulty', { get: () => DIFFICULTY[settings.difficulty] ?? DIFFICULTY.normal });
+    if (opts.reader) ctx.assets.reader = opts.reader; this.state = 'loading'; /** True while a cutscene owns the player: input is ignored and the HUD hides. */ this.cinematic = false; this.list = []; this._scaleTarget = 1; this._scaleRate = 12; this._scaleHold = 0; this._stop = 0;
+  }
+  setState(s) { if (s === this.state) return; const from = this.state; this.state = s; this.ctx.events.emit('state', { state: s, from }); }
+  setCinematic(on) { if (on === this.cinematic) return; this.cinematic = on; this.ctx.events.emit('cinematic', { on }); }
+  /** Slow motion. scale 0.05..1, hold in real seconds, then ease back to 1. */
+  slowmo(scale, hold = 0.6, rate = 10) { this._scaleTarget = scale; this._scaleHold = hold; this._scaleRate = rate; }
+  /** Freeze the simulation for a few milliseconds to sell a heavy hit. */
+  hitstop(ms) { this._stop = Math.max(this._stop, ms / 1000); }
+
+  async boot(onProgress) {
+    const p = this.params, real = p.get('real'), stub = p.get('stub'); const wantReal = (m) => (real !== null ? real.split(',').includes(m) || real === 'all' : stub !== null ? !(stub === 'all' || stub.split(',').includes(m)) : true);
+    this.ctx.assets.onProgress = (f) => onProgress?.(f * 0.92, 'assets'); this.using = {};
+    for (const [dir, key] of MODULES) {
+      const rp = `../${dir}/index.js`, sp = `../stubs/${dir}.js`; let mod = null, kind = 'real';
+      if (wantReal(dir) && REAL[rp]) { try { mod = await REAL[rp](); } catch (e) { console.error(`[game] module "${dir}" failed to load, using stub`, e); } }
+      if (!mod) { mod = await STUB[sp](); kind = 'stub'; }
+      let inst; try { inst = await mod.create(this.ctx); } catch (e) { console.error(`[game] module "${dir}" failed to create, using stub`, e); inst = await (await STUB[sp]()).create(this.ctx); kind = 'stub'; }
+      this.ctx[key] = inst; this.using[dir] = kind; this.list.push({ dir, key, inst });
+    }
+    if (!this.opts.headless || this.ctx.assets.reader) await this.ctx.assets.ready();
+    let i = 0; for (const { inst, dir } of this.list) { try { await inst.init?.(); } catch (e) { console.error(`[game] init of "${dir}" failed`, e); } onProgress?.(0.92 + (0.08 * ++i) / this.list.length, 'init'); }
+    this.setState('menu'); this.ctx.events.emit('ready', { using: this.using }); return this;
+  }
+
+  /** Begin a new run, or continue from a checkpoint id ("tail", "refinery", "outriders", "crane", "gundeck", "boss", ...). */
+  start(checkpoint = null) { this.reset(); this.setState('playing'); this.ctx.events.emit('run:start', { checkpoint }); this.ctx.mission.start(checkpoint); }
+  respawn() { const cp = this.ctx.mission.checkpoint; this.reset(); this.setState('playing'); this.ctx.events.emit('run:respawn', { checkpoint: cp }); this.ctx.mission.start(cp, { respawn: true }); }
+  pause() { if (this.state === 'playing') this.setState('paused'); }
+  resume() { if (this.state === 'paused') this.setState('playing'); }
+  toMenu() { this.reset(); this.setState('menu'); }
+  reset() { const c = this.ctx; this.setCinematic(false); this._scaleTarget = c.time.scale = 1; this._scaleHold = this._stop = 0; c.combat.reset(); c.convoy.reset(); c.cameraRig.reset(); c.interact.reset(); for (const { inst, dir } of this.list) { try { inst.reset?.(); } catch (e) { console.error(`[game] reset of "${dir}" failed`, e); } } c.events.emit('reset', {}); }
+
+  /** One tick: input, simulation, camera, UI. Does not draw. */
+  tick(realDt) {
+    const c = this.ctx, t = c.time; realDt = clamp(realDt, 0, 0.1); t.realDt = realDt; t.real += realDt; t.frame++;
+    if (this._scaleHold > 0) { this._scaleHold -= realDt; if (this._scaleHold <= 0) { this._scaleTarget = 1; this._scaleRate = 5; } }
+    t.scale = damp(t.scale, this._scaleTarget, this._scaleRate, realDt); if (Math.abs(t.scale - this._scaleTarget) < 0.004) t.scale = this._scaleTarget;
+    let dt = Math.min(realDt, 0.05) * t.scale; if (this._stop > 0) { this._stop -= realDt; dt *= 0.02; } if (this.state === 'paused' || this.state === 'loading') dt = 0; t.dt = dt; t.now += dt;
+    c.input.enabled = this.state === 'playing' && !this.cinematic; c.input.poll(realDt);
+    const run = (key, fn = 'update') => { const m = c[key]; if (m?.[fn]) { try { m[fn](dt, realDt); } catch (e) { this._report(key, fn, e); } } };
+    run('mission'); c.convoy.update(dt); run('player'); c.interact.update(dt); run('turrets'); run('weapons'); run('enemies'); run('boss'); c.combat.update(dt); run('fx'); run('convoyArt'); run('environment');
+    c.cameraRig.update(dt, realDt); for (const k of ['weapons', 'fx', 'environment', 'audio', 'ui']) run(k, 'lateUpdate'); run('audio'); run('ui'); run('render');
+  }
+  _report(key, fn, e) { this._errs ??= new Map(); const k = `${key}.${fn}:${e.message}`, n = (this._errs.get(k) ?? 0) + 1; this._errs.set(k, n); if (n <= 3) console.error(`[game] ${key}.${fn} threw`, e); }
+  draw() { try { this.ctx.render.draw?.(this.ctx.time.realDt); } catch (e) { this._report('render', 'draw', e); } }
+
+  loop() {
+    let last = performance.now(); const f = (now) => { this._raf = requestAnimationFrame(f); const dt = (now - last) / 1000; last = now; this.tick(dt); this.draw(); }; this._raf = requestAnimationFrame(f);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.pause(); });
+  }
+  /** Fast-forward without drawing. fn(i) runs before each tick. */
+  step(n = 1, dt = 1 / 60, fn = null) { for (let i = 0; i < n; i++) { fn?.(i); this.tick(dt); } }
+  /** Debug: put the player somewhere. at: platform id + marker name or local [x,y,z]. */
+  teleport(platformId, at, yawDeg = 0, pitchDeg = 0) { const P = this.ctx.convoy.get(platformId); const l = typeof at === 'string' ? P.marker(at).pos : new Vector3(...at); this.ctx.player.teleport(P.toWorld(l), (yawDeg * Math.PI) / 180, (pitchDeg * Math.PI) / 180); return this; }
+}
