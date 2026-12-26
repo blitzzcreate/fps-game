@@ -3,7 +3,7 @@ import { Vector3, Euler } from 'three';
 import { CONFIG } from '../core/config.js';
 import { Platform } from '../core/physics.js';
 import { Spring, clamp, damp, noise1 } from '../core/math.js';
-import { CARS, OUTRIDERS } from './layout.js';
+import { CARS, CARS2, OUTRIDERS } from './layout.js';
 
 const _e = new Euler(0, 0, 0, 'YXZ');
 
@@ -21,11 +21,19 @@ export class ConvoySim {
     this.ctx = ctx; this.vehicles = new Map(); this.t = 0;
     /** Metres travelled across the desert; drives ground scrolling, wheels and dust. */ this.distance = 0;
     /** Current ground speed, m/s. */ this.speed = CONFIG.speed; this.targetSpeed = CONFIG.speed;
-    CARS.forEach((d, i) => this._add(new Vehicle(d, true, i))); OUTRIDERS.forEach((d, i) => this._add(new Vehicle(d, false, i + 5)));
+    CARS.forEach((d, i) => this._add(new Vehicle(d, true, i))); OUTRIDERS.forEach((d, i) => this._add(new Vehicle(d, false, i + 5))); CARS2.forEach((d, i) => this._add(new Vehicle(d, true, i + 8)));
+    /** Which train is on stage: 1 the Meridian, 2 the Vesper. Both stand on the same stretch of the world; the other one is hidden and has no collision. */ this.train = 1; this.setTrain(1, true);
   }
+  /** Put a train on stage and take the other one off (hidden, no collision). Outriders are not touched. Emits `convoy:train {train}`. reset() goes back to train 1. */
+  setTrain(n, quiet = false) {
+    this.train = n; for (const v of this.vehicles.values()) { if (!v.isCar) continue; if (v.def.train === n) this.place(v.id, v.home.x, v.home.z); else this.hide(v.id); }
+    if (!quiet) this.ctx.events.emit('convoy:train', { train: n });
+  }
+  /** Cars of one train, rear to front (default: the one on stage). `cars` lists both trains. */
+  trainCars(n = this.train) { return [...this.vehicles.values()].filter((v) => v.isCar && v.def.train === n).map((v) => v.platform); }
   _add(v) { this.vehicles.set(v.id, v); this.ctx.physics.addPlatform(v.platform); this.ctx.scene?.add(v.platform.object3D); }
   vehicle(id) { return this.vehicles.get(id); }
-  /** Platform by id: 'tail','refinery','crane','gundeck','engine','outrider_a','outrider_b','outrider_c'. */
+  /** Platform by id: 'tail','refinery','crane','gundeck','engine','outrider_a','outrider_b','outrider_c', train 2: 'slagcar','foundry','casthouse','vesper'. */
   get(id) { return this.vehicles.get(id)?.platform; }
   get cars() { return [...this.vehicles.values()].filter((v) => v.isCar).map((v) => v.platform); }
   get outriders() { return [...this.vehicles.values()].filter((v) => !v.isCar).map((v) => v.platform); }
@@ -40,7 +48,7 @@ export class ConvoySim {
   hide(id) { const v = this.vehicle(id); v.hidden = true; v.platform.enabled = false; v.platform.object3D.visible = false; }
   /** Shove a vehicle: roll/pitch in rad/s, heave in m/s. id null jolts all cars, falling off with distance from pos. */
   jolt(id, { roll = 0, pitch = 0, heave = 0, pos = null } = {}) {
-    for (const v of this.vehicles.values()) { if (id && v.id !== id) continue; if (!id && !v.isCar) continue; const k = pos ? clamp(1.2 - Math.abs(pos.z - v.base.z) / 90, 0, 1) : 1; v.roll.kick(roll * k); v.pitch.kick(pitch * k); v.heave.kick(heave * k); }
+    for (const v of this.vehicles.values()) { if (id && v.id !== id) continue; if (!id && (!v.isCar || v.hidden)) continue; const k = pos ? clamp(1.2 - Math.abs(pos.z - v.base.z) / 90, 0, 1) : 1; v.roll.kick(roll * k); v.pitch.kick(pitch * k); v.heave.kick(heave * k); }
   }
   /** Convoy-frame speed of a vehicle (for wheel spin add this.speed - vel.z). */
   groundSpeedOf(id) { const v = this.vehicle(id); return this.speed - v.vel.z; }
@@ -74,5 +82,5 @@ export class ConvoySim {
     }
     P.quaternion.setFromEuler(_e);
   }
-  reset() { this.speed = this.targetSpeed = CONFIG.speed; for (const v of this.vehicles.values()) { v.severed = false; v.fallV = 0; v.vel.set(0, 0, 0); v.target = null; v.arrived = true; v.roll.reset(); v.pitch.reset(); v.heave.reset(); v.yaw = 0; v.weave = v.isCar ? 0 : 1; this.place(v.id, v.home.x, v.home.z); } }
+  reset() { this.speed = this.targetSpeed = CONFIG.speed; for (const v of this.vehicles.values()) { v.severed = false; v.fallV = 0; v.vel.set(0, 0, 0); v.target = null; v.arrived = true; v.roll.reset(); v.pitch.reset(); v.heave.reset(); v.yaw = 0; v.weave = v.isCar ? 0 : 1; this.place(v.id, v.home.x, v.home.z); } this.setTrain(1, true); }
 }
