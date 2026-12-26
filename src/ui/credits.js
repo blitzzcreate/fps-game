@@ -22,6 +22,8 @@ export const TIPS = [
   'Green beams mean something is being mended. Shoot the small one at the other end.',
   'A stoker carries its fuel on its back. Get behind it, or get it to turn round.',
   'Mortars cannot hit what is standing next to them.',
+  'Night Shift pays by the car, even when it ends badly. The company store takes it back.',
+  'A gun learns from every kill you make with it, in the campaign too.',
   'Pulse the rail battery. A gun that is cooling down is not shooting.',
 ];
 export const CAUSES = { drudge: 'Shot by a crew unit', skitter: 'Pulled down by a skitter', bulwark: 'Flattened by a bulwark', wasp: 'Shot by a wasp', lancer: 'Hit by a lancer', raider: 'Hit by an interceptor', boss: 'Handled by Foreman', fall: 'Fell on the salt', steam: 'Scalded by a steam vent', gantry: 'Hit by a swinging load', barrel: 'Stood next to a barrel', grenade: 'Caught in a blast', left_behind: 'Left behind with car four', tender: 'Went down with the tender', stoker: 'Burned by a stoker', flame: 'Burned by a stoker', thumper: 'Hit by a mortar', mortar: 'Hit by a mortar', slag: 'Stood in molten slag', pour: 'Stood under a ladle', press: 'Flattened by a drop hammer', fire: 'Burned', auditor: 'Written off by the Auditor' };

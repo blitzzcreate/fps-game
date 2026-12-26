@@ -1,7 +1,7 @@
 // The in-game display: health, ammunition, objective, prompts, boss bar, world markers, toasts, subtitles.
 import { Vector3 } from 'three';
 import { clamp01, damp, invLerp } from '../core/math.js';
-import { caps, el, names, replay, setStyle, setText, svg, toggle } from './dom.js'; import { project } from './geometry.js'; import { Reticle } from './reticle.js'; import { RunHud } from './run.js';
+import { caps, el, names, replay, setStyle, setText, svg, toggle } from './dom.js'; import { project } from './geometry.js'; import { Reticle } from './reticle.js'; import { RunHud } from './run.js'; import { MasteryHud } from './mastery.js'; import { carried, shortName } from './guns.js';
 
 const _p = new Vector3(), _s = {};
 const SPEAKER = { LARK: 'LARK', FOREMAN: 'FOREMAN', AUDITOR: 'AUDITOR', PA: 'MERIDIAN PA' };
@@ -30,7 +30,7 @@ export class Hud {
     // Turret rail
     this.railPos = el('i'); this.rail = el('div.rail.off', el('div.line', this.railPos), el('div.ends', el('span.tag', 'Rear'), el('span.tag', 'Front')));
     this.toasts = el('div.toasts'); this.picks = el('div.picks'); this.mk = this._mark('mk'); this.marks.append(this.mk.el);
-    this.hud.append(this.obj, this.vit, this.ammo, this.prompt, this.hintEl, this.bossEl, this.rail, this.toasts, this.picks); this.run = new RunHud(ctx, this.hud); this.speaker = el('b'); this.line = el('i', { style: 'font-style:normal' }); this.subSpan = el('span', this.speaker, this.line); this.subs = el('div.subs.off', this.subSpan);
+    this.hud.append(this.obj, this.vit, this.ammo, this.prompt, this.hintEl, this.bossEl, this.rail, this.toasts, this.picks); this.run = new RunHud(ctx, this.hud); this.mastery = new MasteryHud(ctx, this.hud, this.nameRow); this.speaker = el('b'); this.line = el('i', { style: 'font-style:normal' }); this.subSpan = el('span', this.speaker, this.line); this.subs = el('div.subs.off', this.subSpan);
     this.scrims = [el('div.scrim.l'), el('div.scrim.r')]; root.append(this.lowEl, this.fireEl, this.dmgEl, ...this.scrims, this.marks, this.ret.el, this.hud, this.subs); this._listen(); this.reset();
   }
   _mark(cls) { const icon = svg('path'), d = el('span.d'), arrow = svg('svg.arrow', { viewBox: '-50 -50 100 100' }, svg('path', { d: 'M0 -46L9 -33H-9Z' })); const pic = svg('svg', { viewBox: '-17 0 34 36' }, icon); return { el: el(`div.mk${cls === 'mk' ? '' : '.' + cls}.off`, pic, arrow, d), icon, d, arrow, pic }; }
@@ -59,9 +59,9 @@ export class Hud {
 
   update(dt, realDt) {
     const { ctx } = this, g = ctx.game, playing = (g.state === 'playing' || g.state === 'paused') && !g.cinematic, live = playing && ctx.player.alive && g.state === 'playing'; toggle(this.hud, 'off', !live); const shift = g.mode === 'run'; toggle(this.hud, 'run', shift); for (const x of this.scrims) toggle(x, 'off', !live); if (live && this.ctx.player.mounted) toggle(this.scrims[1], 'off', true); toggle(this.marks, 'off', !live); setStyle(this.ret.el, 'visibility', live ? 'visible' : 'hidden');
-    if (g.state !== 'paused') { if (this.subT > 0 && (this.subT -= realDt) <= 0) this.subs.classList.add('off'); } toggle(this.subs, 'hide', g.state === 'paused' || g.state === 'victory' || g.state === 'menu'); if (!playing) { this._edge(realDt, 0); return; }
+    if (g.state !== 'paused') { if (this.subT > 0 && (this.subT -= realDt) <= 0) this.subs.classList.add('off'); } toggle(this.subs, 'hide', g.state === 'paused' || g.state === 'victory' || (g.state === 'menu' && this.ctx.ui?.menus?.screen?.dataset.name !== 'store')); if (!playing) { this._edge(realDt, 0); return; }
     if (g.state === 'paused') return; if (this.objT > 0 && this.goal?.kind !== 'leap' /* stays up until the jump is done */ && (this.objT -= realDt) <= 0) this.obj.classList.add('rest');
-    if (this.slotT > 0 && (this.slotT -= realDt) <= 0) this.slots.classList.add('off'); this._vitals(realDt); this._ammo(); this._boss(realDt); this._rail(); this._goal(realDt); if (shift) this.run.update(realDt); this.ret.update(realDt);
+    if (this.slotT > 0 && (this.slotT -= realDt) <= 0) this.slots.classList.add('off'); this._vitals(realDt); this._ammo(); this._boss(realDt); this._rail(); this._goal(realDt); if (shift) this.run.update(realDt); this.mastery.update(realDt); this.ret.update(realDt);
   }
   _vitals(dt) {
     const p = this.ctx.player, f = clamp01(p.health / p.maxHealth), n = this.segs.length; setText(this.num, String(Math.max(p.alive ? 1 : 0, Math.ceil(p.health)))); this.segs.forEach((s, i) => { const v = `scaleX(${clamp01(f * n - i).toFixed(3)})`; setStyle(s.i, 'transform', v); setStyle(s.u, 'transform', v); }); toggle(this.vit, 'warn', f <= 0.5 && f > 0.25); toggle(this.vit, 'crit', f <= 0.25);
@@ -69,12 +69,15 @@ export class Hud {
   }
   _edge(dt, target) { this.low = damp(this.low, target, 3, dt); this.dmg = damp(this.dmg, 0, 5, dt); const beat = 0.86 + 0.14 * Math.sin(this.ctx.time.real * 5.2); setStyle(this.lowEl, 'opacity', (this.low * beat).toFixed(2)); setStyle(this.dmgEl, 'opacity', Math.min(1, this.dmg).toFixed(2)); this.fire = damp(this.fire, 0, 2.6, dt); setStyle(this.fireEl, 'opacity', (Math.min(1, this.fire) * (0.8 + 0.2 * Math.sin(this.ctx.time.real * 23) * Math.sin(this.ctx.time.real * 7.1))).toFixed(2)); }
   _ammo() {
-    const W = this.ctx.weapons, w = W.current, m = this.ctx.player.mounted; toggle(this.ammo, 'off', !!m || !w); if (!w || m) return; const k = `${w.id}|${w.mag}|${w.magSize}`; setText(this.res, String(w.reserve ?? 0));
-    if (this.magKey !== k) { this.magKey = k; setText(this.wname, w.name ?? w.id); setText(this.wtag, { auto: 'automatic', pump: 'pump', charge: 'hold to charge' }[w.mode] ?? ''); setText(this.mag, String(w.mag)); const n = w.magSize || 0; if (this.ticks.childElementCount !== n) this.ticks.replaceChildren(...Array.from({ length: n }, () => el('i'))); for (let i = 0; i < n; i++) toggle(this.ticks.children[i], 'x', i < n - w.mag); toggle(this.ammo, 'low', w.mag <= n * 0.25); }
+    const W = this.ctx.weapons, w = W.current, m = this.ctx.player.mounted; toggle(this.ammo, 'off', !!m || !w); if (!w || m) return; const k = `${w.id}|${w.mag}|${w.magSize}|${w.planted ?? 0}`, hold = carried(this.ctx).join(); if (this._hold !== hold) { const first = this._hold === undefined; this._hold = hold; if (!first) this._slots(w.id); } setText(this.res, String(Math.ceil(w.reserve ?? 0)));
+    if (this.magKey !== k) { this.magKey = k; setText(this.wname, w.name ?? w.id); setText(this.wtag, w.planted > 0 ? `${w.planted} in place: ${names(['R'], this.ctx.input.usingPad)[0]} sets off` : { auto: 'automatic', pump: 'pump', charge: 'hold to charge', stream: 'hold to pour', beam: 'hold to arc', revolver: 'hold to fan' }[w.mode] ?? ''); /* a tank or a cell can be part empty */ const left = Math.ceil(w.mag); setText(this.mag, String(left)); const size = w.magSize || 0, per = size > 80 ? Math.ceil(size / 50) : 1, n = Math.ceil(size / per), full = Math.ceil(left / per); if (this.ticks.childElementCount !== n) this.ticks.replaceChildren(...Array.from({ length: n }, () => el('i'))); for (let i = 0; i < n; i++) toggle(this.ticks.children[i], 'x', i < n - full); toggle(this.ammo, 'low', w.mag <= size * 0.25); }
     const gr = W.grenades ?? 0, max = Math.max(gr, W.maxGrenades ?? 3), pad = !!this.ctx.input.usingPad; if (this._gr !== gr || this._grMax !== max || this._grPad !== pad) { this._gr = gr; this._grMax = max; this._grPad = pad; this.gren.replaceChildren(el('span.tag', names(['G'], pad)[0]), ...Array.from({ length: max }, (_, i) => svg('svg', { viewBox: '0 0 11 17', class: i < gr ? '' : 'x' }, svg('path', { d: GRENADE })))); }
   }
-  /** What is on the other keys, for a moment after changing weapon. */
-  _slots(to) { const l = this.ctx.weapons.list ?? []; if (l.length < 2) return; const all = ['kestrel', 'anvil', 'longbow']; this.slots.replaceChildren(...l.map((w) => el(`span${w.id === to ? '.on' : ''}`, el('i', names([String(all.indexOf(w.id) + 1)], this.ctx.input.usingPad)[0].replace('D-pad ', '')), String(w.name).split(' ')[0].toLowerCase().replace(/^./, (c) => c.toUpperCase())))); this.slots.classList.remove('off'); this.slotT = 2.6; }
+  /** What is on the other keys, for a moment after changing weapon. The campaign's guns keep their own keys; in a run the keys follow the order they came in, and free slots show. */
+  _slots(to) {
+    const l = carried(this.ctx), run = this.ctx.game.mode === 'run', fixed = ['kestrel', 'anvil', 'longbow']; if (!l.length || (l.length < 2 && !run)) { this.slots.classList.add('off'); return; } const list = l.map((id, i) => ({ id, key: !run && fixed.includes(id) ? fixed.indexOf(id) + 1 : i + 1 })); if (run) for (let k = l.length + 1; k <= 3; k++) list.push({ key: k });
+    this.slots.replaceChildren(...list.map(({ id, key }) => el(`span${!id ? '.free' : id === to ? '.on' : ''}`, { 'data-gun': id }, el('i', names([String(key)], this.ctx.input.usingPad)[0].replace('D-pad ', '')), id ? shortName(this.ctx, id) : 'Empty'))); this.slots.classList.remove('off'); this.slotT = 2.6;
+  }
   _boss(dt) {
     if (!this.boss) return; const B = this.boss, h = clamp01(B.health ?? 1); setStyle(this.bossFill, 'transform', `scaleX(${h.toFixed(4)})`); setStyle(this.bossLag, 'transform', `scaleX(${h.toFixed(4)})`);
     const now = B.targetParts ?? null, mends = B === this.ctx.auditor; if (now) for (const [n, p] of this.parts) { const gone = partGone(B, n); if (gone) this._part(n, 'gone'); else if (mends) p.classList.remove('gone'); /* her menders put trucks back together */ toggle(p, 'now', now.includes(n) && !p.classList.contains('gone')); }

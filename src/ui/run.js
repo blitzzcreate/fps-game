@@ -1,12 +1,13 @@
 // Night Shift on screen: the shift, its waves, the score with its multiplier, the upgrades held, the banners. Shown only while ctx.game.mode is 'run'.
 import { damp } from '../core/math.js';
-import { el, replay, setStyle, setText, svg, toggle } from './dom.js';
+import { el, replay, setStyle, setText, svg, toggle } from './dom.js'; import { gunIcon } from './guns.js';
 
 /** A hex nut, for an upgrade that came without a picture. */
 const NUT = 'M12 2L20.700 7V17L12 22L3.300 17V7ZM12 7.500A4.500 4.500 0 1 0 12 16.500A4.500 4.500 0 1 0 12 7.500Z';
-export const TIERS = { common: 'Common', rare: 'Rare', prototype: 'Prototype' };
+export const TIERS = { common: 'Common', rare: 'Rare', prototype: 'Prototype', requisition: 'Requisition' };
+export const isGun = (def) => def?.kind === 'gun' && !!def.gun;
 export const tierOf = (def) => (TIERS[def?.tier] ? def.tier : 'common');
-export const icon = (def) => svg('svg.pi', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, svg('path', { d: typeof def?.icon === 'string' && def.icon ? def.icon : NUT, 'fill-rule': 'evenodd' }));
+export const icon = (def) => isGun(def) ? gunIcon(def.gun) : svg('svg.pi', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, svg('path', { d: typeof def?.icon === 'string' && def.icon ? def.icon : NUT, 'fill-rule': 'evenodd' }));
 /** 12400 as 12,400. */
 export const points = (n) => Math.round(Number.isFinite(+n) ? +n : 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 /** 1 as x1, 2.5 as x2.5. */

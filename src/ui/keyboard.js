@@ -1,6 +1,6 @@
 // The controls page: a keyboard and a mouse with the keys in use lit up and labelled. Bindings come from core/input.js.
 import { BINDINGS } from '../core/input.js'; import { el, key, svg } from './dom.js';
-const ACTIONS = { forward: 'Forward', back: 'Back', left: 'Left', right: 'Right', jump: 'Jump, climb', sprint: 'Sprint', slide: 'Slide, crouch', dash: 'Dash', reload: 'Reload', interact: 'Use', melee: 'Melee', grenade: 'Grenade', weapon1: 'Carbine', weapon2: 'Shotgun', weapon3: 'Coil rifle', swap: 'Last weapon', pause: 'Pause' };
+const ACTIONS = { forward: 'Forward', back: 'Back', left: 'Left', right: 'Right', jump: 'Jump, climb', sprint: 'Sprint', slide: 'Slide, crouch', dash: 'Dash', reload: 'Reload', interact: 'Use', melee: 'Melee', grenade: 'Grenade', weapon1: 'First gun', weapon2: 'Second gun', weapon3: 'Third gun', swap: 'Last weapon', pause: 'Pause' };
 // code, cap, width in keys
 const ROWS = [
   [['Escape', 'Esc', 1.2], ['Digit1', '1'], ['Digit2', '2'], ['Digit3', '3'], ['Digit4', '4'], ['Digit5', '5'], ['Digit6', '6'], ['Digit7', '7'], ['Digit8', '8'], ['Digit9', '9'], ['Digit0', '0'], ['', '', 2.3]],

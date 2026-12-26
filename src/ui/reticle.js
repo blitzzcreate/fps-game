@@ -20,6 +20,7 @@ export class Reticle {
     { const g = (this.styles.kestrel = svg('g')); this.kt = [0, 90, 180, 270].map((a) => { const t = tick(a, 'M0 0V-10'); g.append(t); return t; }); g.append(dot(2)); }
     { const g = (this.styles.anvil = svg('g')); this.ar = [0, 90, 180, 270].map((a) => { const t = svg('g', { transform: `rotate(${a})` }, svg('path.o', { 'stroke-width': 4.6 }), svg('path.l', { 'stroke-width': 2 })); g.append(t); return t; }); g.append(dot(1.6)); }
     { const g = (this.styles.longbow = svg('g')); g.append(line('M0 -34V-12M0 34V12M-34 0H-12M34 0H12', 1.5), line('M-9 24H9M-6 33H6', 1.2), dot(1.4)); this.lb = line('', 3, 'heat'); g.append(this.lb); }
+    /* Slag thrower and splicer: a mouth to keep on the target, nothing to be exact about. */ { const g = (this.styles.stream = svg('g')); g.append(line('M-17 -13C-25 -5 -25 5 -17 13M17 -13C25 -5 25 5 17 13', 2.2), dot(1.8)); }
     { const g = (this.styles.battery = svg('g')); g.append(line('M-46 -26H-58V26H-46M46 -26H58V26H46', 2.4), line('M0 -20V-9M0 20V9M-20 0H-9M20 0H9', 1.6), dot(1.6)); this.bh = [line('', 4, 'heat'), line('', 4, 'heat')]; g.append(...this.bh); }
     { const g = (this.styles.harpoon = svg('g')); g.append(line(arcPath(34, -0.9, 0.9) + arcPath(34, Math.PI - 0.9, Math.PI + 0.9), 2.2), line('M0 -26V-10M0 26V10M-44 0H-12M44 0H12', 1.6), dot(1.8)); this.hp = line('', 3.4, 'heat'); g.append(this.hp); }
     { const g = (this.styles.lance = svg('g')); g.append(line(arcPath(62, 0.12, 1.45) + arcPath(62, 1.69, 3.02) + arcPath(62, 3.26, 4.59) + arcPath(62, 4.83, 6.16), 1.6), line('M0 -40V-14M0 40V14M-40 0H-14M40 0H14', 1.6), dot(2)); this.ln = line('', 5, 'heat'); g.append(this.ln); }
@@ -43,12 +44,12 @@ export class Reticle {
   clear() { this.hit = null; for (const a of this.arcs) a.t = 0; this.threats.length = 0; }
 
   update(dt) {
-    const { ctx } = this, p = ctx.player, w = ctx.weapons?.current, cam = ctx.camera; this.t += dt; const mount = p.mounted, id = mount ? mount.id : w?.id; const style = mount ? (this.styles[id] ? id : 'none') : id === 'stub' ? 'kestrel' : this.styles[id] ? id : 'kestrel'; for (const k in this.styles) show(this.styles[k], k === style);
+    const { ctx } = this, p = ctx.player, w = ctx.weapons?.current, cam = ctx.camera; this.t += dt; const mount = p.mounted, id = mount ? mount.id : w?.id; const style = mount ? (this.styles[id] ? id : 'none') : id === 'ladle' || id === 'splicer' ? 'stream' : this.styles[id] ? id : 'kestrel'; for (const k in this.styles) show(this.styles[k], k === style);
     const ads = !mount && w ? (w.scoped ? 1 : typeof w.ads === 'number' ? w.ads : w.ads ? 1 : 0) : 0, busy = !mount && (p.sprinting || p.mantling || !p.alive); this.vis = damp(this.vis ?? 1, busy ? 0.25 : 1 - ads, 18, dt); attr(this.cross, 'opacity', this.vis.toFixed(2));
     // Spread arrives as a half angle in radians.
     if (style === 'kestrel' || style === 'anvil') { const r = coneRadius(w?.spread ?? 0.01, cam.fov); this.gap = damp(this.gap, clamp(r, 5, 150), 26, dt); const g = this.gap.toFixed(1); if (style === 'kestrel') { const t = `translate(0 -${g})`; for (const k of this.kt) attr(k.firstChild, 'transform', t); } else { const R = clamp(this.gap, 26, 190), d = arcPath(R, -0.42, 0.42); for (const k of this.ar) { attr(k.firstChild, 'd', d); attr(k.lastChild, 'd', d); } } }
     else if (style === 'longbow') this._ring(this.lb, 46, w?.charge ?? 0, -2.2, 2.2);
-    else if (style !== 'none') this._turret(style, mount);
+    else if (style !== 'none' && style !== 'stream') this._turret(style, mount);
     if ((this.hotT -= dt) <= 0) { this.hotT = 0.09; let hot = false; if (p.alive && ctx.game.state === 'playing') { const o = mount ? cam.position : p.eyePos, d = mount ? _w.set(0, 0, -1).applyQuaternion(cam.quaternion) : p.forward; const h = ctx.combat.raycastTargets(o, d, 160, { team: 'player' }); if (h && !(h.target.boss && h.zone === 'armor')) { const wall = ctx.physics.raycast(o, d, h.distance, {}); hot = !wall; } } toggle(this.el, 'hot', hot); }
     this._hits(); this._cue(w, mount); this._arcs(dt); this._warn();
   }

@@ -1,6 +1,6 @@
 # Night Shift: the interface
 
-The campaign's interface is described in `mission.md`. This is what the run mode adds. `src/ui/run.js` (display during a shift), `src/ui/shift.js` (pages), hooks in `menus.js`, `hud.js`, `index.js`, and the "Night Shift" blocks of `style.css`.
+The campaign's interface is described in `mission.md`. This is what the run mode adds. `src/ui/run.js` (display during a shift), `src/ui/shift.js` (pages), `src/ui/store.js` (company store, starting gun), `src/ui/guns.js` (silhouettes, and safe reads of names, ownership and mastery), `src/ui/mastery.js` (mastery on the display), hooks in `menus.js`, `hud.js`, `index.js`, and the "Night Shift" blocks of `style.css`.
 
 ## What exists
 - **Title:** "Night Shift" with one line of explanation and the best run (`ctx.mission.run?.best`).
@@ -13,11 +13,22 @@ The campaign's interface is described in `mission.md`. This is what the run mode
 - **Report** (`run:over`, then state `'dead'`) and the **pause menu** with "Abandon shift" and the upgrades with their text. The report lets go of the pointer, unlike the campaign's death screen, so that both buttons can be clicked.
 - Sounds: `perk_offer`, `perk_pick`. Subtitles stay readable over the cards and the report.
 
+## The armoury on screen
+- **Company store** (title, under Night Shift): guns on the left, the form for the selected one on the right. Up/down choose; right or Enter steps onto the form (Buy, or the paint switch); left steps back. Buying always takes two presses; a mouse click on a row only selects. The list reads `armoury.catalogue`, everything else goes through `guns.js`, which copes with missing fields.
+  - Sounds `store_open`, `store_buy`, `store_deny`. Lines, once per visit to the game each: `lark_store_1` (only while no store gun is owned), `lark_store_buy_1`, then `_2`, `lark_store_poor`. Subtitles show over this page although the state is `'menu'`.
+- **Starting gun**: "Night Shift" opens it with `armoury.start` focused, so Enter starts. Confirming calls `setStart(id)`, then `startRun()` through `flow.enter()`. The report's "Change gun" opens the same page on top.
+- **Requisition card**: an offer with `kind: 'gun'` is drawn on company paper with the silhouette, and resolves with its `id`.
+- **Gun slots**: `weapons.carried` in order; in a run free slots read "Empty". The campaign keeps its fixed keys and shows nothing for a single gun. They appear on `weapon:switch` and whenever the guns carried change.
+- **Mastery**, both modes: a bar under the gun's name for 1.7 s on `mastery:xp`, only for the gun in hand; a plate for 3.8 s on `mastery:level`, one after another.
+- **Pay**: `run:over.scrip`, or else the last `scrip` event of the run. **Pause menu**: guns carried, with their attachments.
+- A new gun needs an entry in `SHAPES` and `WORDS` (guns.js). Without one it shows as a carbine under its own name.
+
 ## Testing
-- `npx vitest run tests/ui` (about a minute). `ui.shift.test.js` starts its own Vite server and drives the real pages in headless Chromium: real pointer lock, simulated gamepad, six window sizes, every upgrade from `src/perks/defs.js` on a card. Without a global Playwright that part is **skipped**, not failed.
+- `npx vitest run tests/ui` (about two minutes). `ui.shift.test.js` (upgrades, report, run display) and `ui.store.test.js` (all of the above, on a made-up armoury, nine window sizes) each start their own Vite server and drive the real pages in headless Chromium: real pointer lock, simulated gamepad, six window sizes, every upgrade from `src/perks/defs.js` on a card. Without a global Playwright that part is **skipped**, not failed.
 - By hand: `dev/play.html?shot&real=all`, then `__game.startRun()` or `__game.ctx.ui.choosePerk([...])`; pages count drawn time, so `__game.step(40)` gets past the 0.4 s.
 
 ## Known gaps
 - "Abandon shift" does not ask first.
-- With about 12 or more upgrades in an 800x450 window the list in the pause menu scrolls, by mouse wheel only.
+- In a small window the store's form shows the names of the attachments without their text.
+- With about 7 or more upgrades in an 800x450 window the list in the pause menu scrolls, by mouse wheel only.
 - Checked in Chromium only, on a software renderer, never with a real gamepad.
