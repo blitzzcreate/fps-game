@@ -4,15 +4,15 @@ Scripts in `tools/blender/heavy/`, output in `public/assets/models/convoy/`. All
 
 | file | triangles (of which `NS_` detail) | notes |
 |---|---|---|
-| `gundeck.glb` | 103k (19k) | car 02; sits on `chassis_gundeck.glb` |
-| `engine.glb` | 140k (31k) | car 01; sits on `chassis_engine.glb`; includes 5k of salt pushed by the plough |
+| `gundeck.glb` | 100k (19k) | car 02; sits on `chassis_gundeck.glb` |
+| `engine.glb` | 133k (30k) | car 01; sits on `chassis_engine.glb`; includes 5k of salt pushed by the plough |
 | `outrider_a.glb` | 42k (3k) | cargo flatbed, orange, "06" |
-| `outrider_b.glb` | 42k (4k) | gun truck, teal and armour, "07" |
+| `outrider_b.glb` | 41k (4k) | gun truck, teal and armour, "07" |
 | `outrider_c.glb` | 46k (3k) | harpoon tender, yellow, "UNIT 11-C" |
 | `skiff.glb` | 26k (4k) | Lark's aircraft |
 | `far_hauler.glb` | 4k | 2 materials, 283 m long, origin in the middle, nose towards -Z |
 
-They use 19-22 library materials each (`M_galv` and `M_lagging` come from `src/convoy/materials.js`); the convoy runtime folds those into about ten draws per vehicle.
+The ground vehicles use about 20 library materials each (`M_galv` and `M_lagging` come from `src/convoy/materials.js`); the convoy runtime folds those. Measured in game: 10-12 draws per outrider, 24 for the gun deck and 17 for the engine, chassis included. The skiff is drawn unmerged by the cutscenes, so it is kept to 13 materials and 44 draws.
 
 ## Interfaces
 - **Battery rails** (`gundeck`): centre x = -7.45 and -6.15, head 0.11 wide, **top at y 7.12**, z -27.5 .. 27.5. Rack at x = -6.8, tooth tips y 7.10, pitch 0.25 m.
@@ -35,7 +35,7 @@ They use 19-22 library materials each (`M_galv` and `M_lagging` come from `src/c
 | `LIGHT_*` | all | `light: 1` only where the player gets close: hut, engine door, trench, hoists, capacitors (cyan) |
 
 ## Collider fit
-Measured by casting rays at every collider face: solid faces are within 4 cm. Deliberate exceptions, all behind the collider surface: pipe niches in the trench walls, ribbed back of the bulwarks (15 cm), open capacitor cages, raked windscreens, railings.
+Measured by casting rays at every collider face: main faces are within 4 cm, narrow ends and gaps up to 6 cm behind. Deliberate exceptions, all behind the collider surface: pipe niches in the trench walls, ribbed back of the bulwarks (15 cm), open capacitor cages, raked windscreens, railings.
 Nothing visible stands in walkable space without a collider. Rails (12 cm) are walked through. Overhead: hut shutters start 2.0 m above the deck, the tarpaulin rolls on the cab backs 1.97 m.
 
 ## Building

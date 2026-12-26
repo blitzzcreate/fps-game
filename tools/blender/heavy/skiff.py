@@ -143,11 +143,11 @@ def tail():
     k.box(DARK, (.3, .22, .36), (0, .84, -3.6), ch=.05); k.cyl('M_lens', .08, .04, (0, .82, -3.79), 'z', 12, .01); [k.tube(ST, [(x, 1.5, -5.4), (x, 1.5, -5.85)], .012, 5) for x in (-.18, .18)]
     for s in (-1, 1):
         n = (s, 0, 0); f = 1.186
-        s > 0 and k.decal('hazmat', (s * f, 2.4, 1.86), .3, normal=n); k.decal('lift_point', (s * 1.2, 1.2, -1.6), .08, normal=n); k.decal('service', (s * 1.2, 1.36, -1.6), .06, normal=n); k.decal('unit', (s * 1.196, 2.42, -1.7), .19, normal=n)
+        s > 0 and k.decal('hazmat', (s * f, 1.42, 1.86), .26, normal=n); k.decal('lift_point', (s * 1.2, 1.2, -1.6), .08, normal=n); k.decal('service', (s * 1.2, 1.36, -1.6), .06, normal=n); k.decal('unit', (s * 1.196, 2.42, -1.7), .19, normal=n)
         for z, y, h, d in ((-1.35, 2.3, 1.2, 'leak_oil_2'), (-2.0, 1.4, .8, 'leak_rust_1')): k.decal(d, (s * 1.205, y, z), h, h * .4, normal=n)
     with k.at((1.2, 1.3, 1.9), normal=(1, 0, .02)): pt.hatch(k, .8, .5, GREY, .02, 8)
     with k.at((1.2, 1.35, -1.9), normal=(1, 0, 0)): pt.hatch(k, .45, .5, ORANGE, .02, 4); k.decal('fuel', (0, .34, .004), .1)
-    for x, y, z, w, h in ((1.19, 2.42, -1.9, .55, .4), (-1.19, 1.3, -1.6, .6, .45)):
+    for x, y, z, w, h in ((1.18, 2.36, 1.95, .62, .42), (-1.19, 1.3, -1.6, .6, .45)):
         with k.at((x, y, z), normal=(1 if x > 0 else -1, 0, 0)): pt.panel(k, GREY, w, h, .012, pitch=.09, r=.01)
 
 # ── pylons and fans

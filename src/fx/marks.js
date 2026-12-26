@@ -1,5 +1,5 @@
 // Things painted on surfaces: bullet holes and scorch marks (lit, in the world layer) and attack telegraphs (glowing, in the FX layer).
-import { AddEquation, BufferAttribute, CustomBlending, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, InstancedInterleavedBuffer, InstancedMesh, InterleavedBufferAttribute, Matrix4, Mesh, MeshStandardMaterial, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, Quaternion, ShaderMaterial, Vector3 } from 'three';
+import { AddEquation, BufferAttribute, CustomBlending, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, InstancedInterleavedBuffer, InstancedMesh, InterleavedBufferAttribute, Matrix4, Mesh, MeshStandardMaterial, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, ShaderMaterial, Vector3 } from 'three';
 import { DEPTH } from './shaders.js';
 import { perp, rnd } from './util.js';
 
@@ -72,4 +72,3 @@ export class Telegraphs {
   add(type, c, x, y, hw, hl, col, t) { if (this.n >= this.cap) return; const a = this.ib.array, o = this.n++ * 16; a[o] = c.x; a[o + 1] = c.y; a[o + 2] = c.z; a[o + 3] = hw; a[o + 4] = x.x; a[o + 5] = x.y; a[o + 6] = x.z; a[o + 7] = hl; a[o + 8] = y.x; a[o + 9] = y.y; a[o + 10] = y.z; a[o + 11] = type; a[o + 12] = col[0]; a[o + 13] = col[1]; a[o + 14] = col[2]; a[o + 15] = t; }
   end() { this.geometry.instanceCount = this.n; this.mesh.visible = this.n > 0; if (this.n) this.ib.needsUpdate = true; }
 }
-export const _quat = new Quaternion();

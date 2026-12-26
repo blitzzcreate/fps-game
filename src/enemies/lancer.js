@@ -10,7 +10,7 @@ const GAIT = { ids: ['a', 'b', 'c'], phase: [0, 1 / 3, 2 / 3], body: 'body', hip
 export class Lancer extends Robot {
   build() { this.body = new Crawler(this.rig, GAIT, (l, k) => this.sys.step(this, l.pos, 0.16 + 0.2 * k)); this.b = { x: 0, y: 0, z: 0, yaw: 0, yawRate: 0, vx: 0, vz: 0, air: false, tuck: 0, quat: null, nav: this.nav, low: 0 }; this.tokenKind = 'snipe'; this.turn = this.yaw; this.tilt = 0; this.low = 0; this.wantLow = 0; this.laser = null; this.charge = 0; this.shotsHere = 0; this.cool = this.rng.range(0.4, 1.2); this.aimAt = new Vector3(); this.recoil = new Spring(120, 12); this.line = new Vector3(); this.lock = false; this.body.reset(this.pos.x, this.pos.y, this.pos.z, this.yaw); }
   hitboxes() { const n = (x) => this.rig.node(x); return [{ node: n('gun'), type: 'box', c: [0, 0.03, -0.12], s: [0.3, 0.32, 0.62], zone: 'body', mult: 1 }, { node: n('eye'), type: 'sphere', c: [0, 0, 0.06], r: 0.13, zone: 'head', mult: 2 }, { node: n('cell'), type: 'sphere', c: [0, 0, 0.02], r: 0.16, zone: 'core', mult: 2.5 }, { node: n('body'), type: 'capsule', c: [0, 0.02, 0], r: 0.2, h: 0.44, zone: 'body', mult: 1 }, ...GAIT.ids.map((i) => ({ node: n(`tibia_${i}`), type: 'capsule', c: [n(`tip_${i}`).position.x / 2, -0.76, n(`tip_${i}`).position.z / 2], r: 0.09, h: 1.45, zone: 'limb', mult: 0.6 }))]; }
-  centre(out) { return out.set(this.pos.x, this.pos.y + 1.05 - this.low * 0.35, this.pos.z).applyMatrix4(this.platform.matrix); }
+  mid() { return 1.05 - this.low * 0.35; }
   fireFrom(out) { return out.set(this.pos.x, this.pos.y + 1.7 - this.low * 0.5, this.pos.z).applyMatrix4(this.platform.matrix); }
   set(s) { this.st = s; this.stT = 0; }
   think(dt) {

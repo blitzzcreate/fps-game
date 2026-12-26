@@ -81,7 +81,7 @@ export class Storm {
   /** Shade thrown on the convoy by the approaching front, 0..1. */
   get shade() { return this.mode === 'run' || this.mode === 'loom' ? smoothstep(900, 420, this.dist) : 0; }
   strike({ near = false, dir = null } = {}) {
-    const c = this.ctx.camera.position, a = dir ? Math.atan2(dir.x, dir.z) : Math.random() * 6.283, r = near ? 90 : 130 + Math.random() * 190, at = new Vector3(c.x + Math.sin(a) * r, 0, c.z + Math.cos(a) * r); this.bolt.strike(c, at, 190 + Math.random() * 70); this.strikeT = 0; this.power = near ? 1.3 : 0.7 + Math.random() * 0.5; this.dir.set(at.x - c.x, 90, at.z - c.z).normalize(); this.ctx.audio?.play?.('thunder', { volume: near ? 1 : 0.75, delay: r / 340 }); this.ctx.events.emit('lightning', { pos: at, strength: this.power });
+    const c = this.ctx.camera.position, a = dir ? Math.atan2(dir.x, dir.z) : Math.random() * 6.283, r = near ? 90 : 130 + Math.random() * 190, at = new Vector3(c.x + Math.sin(a) * r, 0, c.z + Math.cos(a) * r); this.bolt.strike(c, at, 190 + Math.random() * 70); this.strikeT = 0; this.power = near ? 1.3 : 0.7 + Math.random() * 0.5; this.dir.set(at.x - c.x, 90, at.z - c.z).normalize(); /* audio adds travel time only to sounds marked `late`; thunder is not, so it is passed here */ this.ctx.audio?.play?.('thunder', { pos: at, volume: near ? 1 : 0.75, delay: r / 343 }); this.ctx.events.emit('lightning', { pos: at, strength: this.power });
   }
   update(dt, realDt, { storm, wind, dist, auto = true, dustTint, air, low }) {
     if (this.mode === 'run') { this.t += dt; const k = clamp01(this.t / this.dur); this.dist = lerp(this.d0, -260, k * k * 0.55 + k * 0.45); if (k >= 1) { this.mode = 'past'; } this.onHit?.(smoothstep(230, -30, this.dist)); }

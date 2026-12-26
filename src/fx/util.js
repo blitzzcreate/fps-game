@@ -1,5 +1,5 @@
 // Small helpers shared by the FX systems. Nothing in here allocates per call.
-import { Vector3, Matrix4 } from 'three';
+import { Vector3 } from 'three';
 
 let s = 0x2f6e2b1;
 /** Fast deterministic random for visuals (reseed with seedFx for repeatable captures). */
@@ -50,7 +50,6 @@ export function floorUnder(physics, p, max = 40) {
   }
   return floorHit;
 }
-export const _m4 = new Matrix4();
 /** Resolve a platform given as an object, an id or nothing. */
 export const asPlatform = (ctx, p) => (!p ? null : typeof p === 'string' ? ctx.convoy.get(p) ?? null : p.matrix && p.inv ? p : null);
 /** Turn any colour input (hex, css string, [r,g,b], Color) into a linear triple in out. */

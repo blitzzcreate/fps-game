@@ -34,9 +34,11 @@ const ramp = (u, a = 0.22) => (u < a ? (u * u) / (2 * a * (1 - a / 2)) : (u - a 
 export function* phase2(b, fresh) {
   const { ctx, rig } = b; b.setPhase(2); b.targetParts = []; b.tenderIn = false; b.hooked = null; rig.head.target = () => ctx.player.eyePos; b.lamps(1.6); rig.waist.target = FACE; rig.drive(NEAR - 4, -92, { maxSpeed: 11, smooth: 2 }); rig.wheelSpin.target = 6; rig.armR.to(rig.armR.cock, 2.2); rig.lean.target = 0.1;
   for (const r of ctx.turrets?.raiders?.list ?? []) if (r.alive && !r.free) r.die({ dir: new Vector3(1, 0, 0) }); if (!fresh) yield* takeBattery(b); else yield 2;
-  const loop = b.script.run(pattern(b)), t0 = b.script.now;
-  try { yield () => tenderState(ctx) !== 'none' || b.script.now - t0 > (b.tenderAfter ?? 42); if (tenderState(ctx) === 'none') callTender(ctx); b.tenderIn = true; b.targets.joint.alive = true; b.targetParts = ['arm']; b.glow.weakT = 1.6; const J = rig.loc.joint_r, hot = [b.loop('spark_shower', { node: J, scale: 0.35 }), b.loop('fire', { node: J, scale: 0.8 })]; try { yield () => b.hooked; } finally { for (const h of hot) b.end(h); } } finally { loop.stop(); b.contact = null; }
-  yield* tug(b); yield* tear(b);
+  let loop = b.script.run(pattern(b)); const t0 = b.script.now;
+  try { yield () => tenderState(ctx) !== 'none' || b.script.now - t0 > (b.tenderAfter ?? 42); if (tenderState(ctx) === 'none') callTender(ctx); b.tenderIn = true;
+    for (let bite = 1; ; bite++) { yield* offer(b); loop.stop(); b.contact = null; yield* tug(b, bite); if (bite === BITES) break; yield* ripOut(b); loop = b.script.run(pattern(b)); }
+  } finally { loop.stop(); b.contact = null; }
+  yield* tear(b);
 }
 function* pattern(b) {
   const { ctx, arena: A } = b, rng = ctx.rng; let n = 0; const order = ['high', 'low', 'slam', 'thrust', 'high', 'slam', 'low', 'thrust'];
@@ -130,15 +132,28 @@ function* tenderLoop(b) {
   }
 }
 /** Short machine-gun burst to keep the player moving on the tender's deck. */
-function* glare(b) { const { ctx, rig } = b, gun = rig.get('mg'), aim = ctx.player.eyePos.clone(); const T = b.windup(1.0), laser = b.loop('laser_sight', { from: rig.at('muzzle_mg', _v).clone(), to: aim, color: [9, 0.5, 0.1], width: 0.03 }); try { b.tell('strafe', 'telegraph', T, _v); for (let t = 0; t < T; ) { t += yield; if (t < T - 0.35) aim.copy(ctx.player.eyePos).setY(ctx.player.eyePos.y - 0.4); laser.set({ from: rig.at('muzzle_mg', _v), to: aim }); } b.end(laser); for (let i = 0; i < 9; i++) { rig.at('muzzle_mg', _v); _d.subVectors(aim, _v).normalize(); _d.x += ctx.rng.range(-0.02, 0.02); _d.y += ctx.rng.range(-0.02, 0.02); _d.z += ctx.rng.range(-0.02, 0.02); _d.normalize(); ctx.combat.hitscan({ origin: _v.clone(), dir: _d.clone(), range: 90, damage: 6, team: 'enemy', weapon: 'boss_mg', source: 'boss', muzzle: _v.clone() }); b.fx('muzzle_enemy', { pos: _v, dir: _d.clone(), scale: 1.8 }); b.sound('raider_fire', { pos: _v, volume: 0.8 }); yield 0.09; } } finally { b.end(laser); b.tell('strafe', 'end'); } }
+function* glare(b) { const { ctx, rig } = b, gun = rig.get('mg'), aim = ctx.player.eyePos.clone(), sp = ctx.player.mounted ? 0.055 : 0.02; /* the gun's shields */ const T = b.windup(1.0), laser = b.loop('laser_sight', { from: rig.at('muzzle_mg', _v).clone(), to: aim, color: [9, 0.5, 0.1], width: 0.03 }); try { b.tell('strafe', 'telegraph', T, _v); for (let t = 0; t < T; ) { t += yield; if (t < T - 0.35) aim.copy(ctx.player.eyePos).setY(ctx.player.eyePos.y - 0.4); laser.set({ from: rig.at('muzzle_mg', _v), to: aim }); } b.end(laser); for (let i = 0; i < 9; i++) { rig.at('muzzle_mg', _v); _d.subVectors(aim, _v).normalize(); _d.x += ctx.rng.range(-sp, sp); _d.y += ctx.rng.range(-sp, sp); _d.z += ctx.rng.range(-sp, sp); _d.normalize(); ctx.combat.hitscan({ origin: _v.clone(), dir: _d.clone(), range: 90, damage: 6, team: 'enemy', weapon: 'boss_mg', source: 'boss', muzzle: _v.clone() }); b.fx('muzzle_enemy', { pos: _v, dir: _d.clone(), scale: 1.8 }); b.sound('raider_fire', { pos: _v, volume: 0.8 }); yield 0.09; } } finally { b.end(laser); b.tell('strafe', 'end'); } }
 
-/** The winch bites. Progress comes from the harpoon gun; the machine fights back until the joint gives. */
-export function* tug(b) {
-  const { ctx, rig, arena: A } = b, gun = ctx.turrets?.get?.('harpoon'); b.tell('tug', 'start', 8, rig.at('joint_r', _v)); b.glow.weakT = 2; b.stagger(true); const P0 = present(b); let pull = 0, stage = 0, yank = 1.6, acc = 0; const strain = b.hum('metal_groan', { node: rig.loc.joint_r, volume: 0.4 });
+/** The harpoon has to bite twice before the arm gives. */
+const BITES = 2;
+/** The joint glows and burns until a harpoon is in it. */
+function* offer(b) {
+  b.hooked = null; b.targets.joint.alive = true; b.targetParts = ['arm']; b.glow.weakT = 1.6; const J = b.rig.loc.joint_r, hot = [b.loop('spark_shower', { node: J, scale: 0.35 }), b.loop('fire', { node: J, scale: 0.8 })]; try { yield () => b.hooked; } finally { for (const h of hot) b.end(h); }
+}
+/** Half way the joint's armour goes, and the harpoon with it. The machine tears itself loose and rakes the tender with its gun; then the joint comes back within reach. */
+function* ripOut(b) {
+  const { ctx, rig, arena: A } = b, gun = ctx.turrets?.get?.('harpoon'), at = rig.at('joint_r', _v).clone(); gun?.tearOut?.(); b.targets.joint.alive = false; b.targetParts = []; b.tell('tug', 'end'); b.sound('boss_arm_rip', { pos: at, volume: 0.8, rate: 1.15 }); b.boom(at, 'medium', 4); b.fx('debris_metal', { pos: at, scale: 2.4 }); b.fx('spark_shower', { pos: at, scale: 2.2 });
+  ctx.convoy.jolt('outrider_c', { roll: -0.7, heave: 0.8 }); ctx.cameraRig.shake(0.5, { pos: at, radius: 70 }); ctx.game.hitstop?.(60); ctx.events.emit('boss:hurt', { zone: 'joint', amount: 100, point: at }); rig.jolt({ lean: 0.5, twist: -0.5, tilt: 0.3 }); rig.armR.to(rig.armR.cock, 1.2); rig.lean.target = 0.1; rig.wheelSpin.target = 9; yield 0.9;
+  b.stagger(false); b.sound('boss_roar', { node: rig.loc.horn }); b.lamps(1.9); yield b.gap(1.0); for (let i = 0; i < 2 && A.where() === 'tender'; i++) { yield* glare(b); yield b.gap(0.7); }
+}
+
+/** The winch bites. Progress comes from the harpoon gun; the machine fights back until the joint gives. bite counts from 1; the health bar runs through all of them. */
+export function* tug(b, bite = BITES) {
+  const { ctx, rig, arena: A } = b, gun = ctx.turrets?.get?.('harpoon'); b.tell('tug', 'start', 8, rig.at('joint_r', _v)); b.glow.weakT = 2; b.stagger(true); const P0 = present(b), base = (bite - 1) / BITES; let reel = 0, pull = base, stage = Math.floor(base / 0.3), yank = 1.6, acc = 0; const strain = b.hum('metal_groan', { node: rig.loc.joint_r, volume: 0.4 });
   rig.armR.to((o) => { P0(o); const k = b.pullNow ?? 0, t = rig.t; A.C.toWorld(_v.set(0, 8, 2.6), _v).sub(o.E).normalize(); o.E.addScaledVector(_v, 3.4 * k); o.E.x += Math.sin(t * 38) * 0.06 * k; o.E.y += Math.sin(t * 43) * 0.07 * k; o.dir.x += Math.sin(t * 3.1) * 0.12 * k; o.dir.z += Math.sin(t * 2.3) * 0.16 * k; }, 0.5); rig.lean.target = -0.16; rig.wheelSpin.target = 12;
   try {
-    while (pull < 1) {
-      const dt = yield; pull = gun?.latched ? gun.progress : Math.min(1, pull + dt * 0.11); b.pullNow = pull; b.armPull = pull * 0.92; yank -= dt; acc += dt * (4 + 22 * pull); while (acc > 1) { acc -= 1; b.fx('sparks', { pos: rig.at('joint_r', _v), scale: 1 + pull * 1.6 }); } if (Math.random() < dt * 5 * pull) b.fx('electric_arc', { from: rig.at('joint_r', _v).clone(), to: rig.at('stump_r', _w).clone().add(new Vector3(Math.random() * 2 - 1, Math.random() * 2, Math.random() * 2 - 1)), life: 0.15 });
+    while (reel < 1) {
+      const dt = yield; reel = gun?.latched ? gun.progress : Math.min(1, reel + dt * 0.14); pull = base + reel / BITES; b.pullNow = pull; b.armPull = pull * 0.92; yank -= dt; acc += dt * (4 + 22 * pull); while (acc > 1) { acc -= 1; b.fx('sparks', { pos: rig.at('joint_r', _v), scale: 1 + pull * 1.6 }); } if (Math.random() < dt * 5 * pull) b.fx('electric_arc', { from: rig.at('joint_r', _v).clone(), to: rig.at('stump_r', _w).clone().add(new Vector3(Math.random() * 2 - 1, Math.random() * 2, Math.random() * 2 - 1)), life: 0.15 });
       strain.set?.({ volume: 0.4 + 0.6 * pull, rate: 0.8 + 0.5 * pull }); rig.twist.kick(dt * Math.sin(rig.t * 5) * 1.2 * pull); if (yank <= 0) { yank = 1.7 + ctx.rng.range(0, 0.9); gun?.yank?.(0.05); ctx.convoy.jolt('outrider_c', { roll: 0.4 + 0.5 * pull, heave: 0.5, pitch: 0.06 }); rig.jolt({ lean: -0.35, twist: 0.3 }); b.sound('boss_servo', { node: rig.loc.joint_r, rate: 0.7 }); ctx.cameraRig.shake(0.25 + 0.2 * pull, { pos: rig.at('joint_r', _v), radius: 60 }); }
       if (pull > (stage + 1) * 0.3 && stage < 3) { stage++; rig.at('joint_r', _v); b.fx('debris_metal', { pos: _v, scale: 1.6 }); b.fx('explosion_small', { pos: _v }); b.sound('boss_armor_break', { pos: _v }); ctx.events.emit('boss:hurt', { zone: 'joint', amount: 100, point: _v.clone() }); rig.jolt({ tilt: 0.25 }); }
     }
@@ -152,7 +167,7 @@ export function* tear(b) {
   rig.drive(-40, -97, { maxSpeed: 9, smooth: 1.6 }); rig.lean.target = -0.24; rig.jolt({ tilt: -0.8, lean: -0.9, twist: 0.9, heave: -2.5 }); yield 0.4; rig.armL.to(rig.armL.raise, 1.2); yield 2.2; rig.armL.to(rig.armL.idle, 2); rig.lean.target = 0; b.stagger(false);
 }
 function* topple(b, arm) {
-  const { ctx, rig } = b, C = ctx.convoy.get('outrider_c'), P = ctx.player, Q = arm.quaternion.clone(), E0 = arm.position.clone(), hub = new Vector3(), dir = new Vector3(), E = new Vector3(), q = Q.clone(); let mark = null, alarm = null; rig.get('carrier').quaternion.identity(); rig.get('wrist_r').quaternion.identity(); const spin = rig.wheelSpin; void spin;
+  const { ctx, rig } = b, C = ctx.convoy.get('outrider_c'), P = ctx.player, Q = arm.quaternion.clone(), E0 = arm.position.clone(), hub = new Vector3(), dir = new Vector3(), E = new Vector3(), q = Q.clone(); let mark = null, alarm = null; rig.get('carrier').quaternion.identity(); rig.get('wrist_r').quaternion.identity();
   // The severed arm is posed by its hub (in the salt) and the direction from hub to elbow.
   const pose = (h, d) => { dir.copy(d).normalize(); E.copy(h).addScaledVector(dir, FULL); b.aim(q, dir.clone().negate(), _w.set(1, 0, 0)); }; const H1 = new Vector3(-19, 3.7, -64), D1 = new Vector3(-0.1, 0.97, 0.2), D2 = new Vector3(0.05, 0.98, -0.12), D3 = new Vector3(0.29, 0.13, -0.95);
   try {

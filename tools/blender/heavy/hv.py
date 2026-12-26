@@ -138,6 +138,7 @@ class Kit:
     def slab(s, mat, w, h, t, x=0.0, y=0.0, z=0.0, ch=.008, grid=0.0, g=0.0, wear=1.0, ring=0.0):
         """Plate lying in the local XY plane, facing +Z, without a back. grid (cell size) and ring (loops this far from the rim) add vertices so baked shading has something to hold on to."""
         ch = min(ch, t * .9, w * .4, h * .4); iw, ih = w / 2 - ch, h / 2 - ch; P, F, E = [], [], []
+        if ring and not grid and min(w, h) > ring * 2.6: return s.prism(mat, [(x - w / 2, y - h / 2), (x + w / 2, y - h / 2), (x + w / 2, y + h / 2), (x - w / 2, y + h / 2)], z, z + t, ch, g=g, wear=wear, ring=ring)      # mitred loop: 26 triangles
         def lines(q): a = q - ring if ring and q > ring * 1.4 else q; m = max(1, math.ceil(2 * a / grid)) if grid else 1; return ([-q] if a < q else []) + [lerp(-a, a, i / m) for i in range(m + 1)] + ([q] if a < q else [])
         fx, fy = lines(iw), lines(ih); nx, ny = len(fx) - 1, len(fy) - 1
         for j in range(ny + 1): P += [(x + a, y + fy[j], z + t) for a in fx]

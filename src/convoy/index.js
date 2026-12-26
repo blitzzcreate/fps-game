@@ -27,7 +27,7 @@ export function create(ctx) {
     },
     update(dt) {
       if (needEmitters && dt > 0) { needEmitters = false; for (const a of arts) a.startEmitters(); }
-      for (const d of doors.values()) d.update(dt); gantry?.update(dt); if (gantry) byId.get('crane').localSpeed = gantry.v; vents.update(dt); barrels.update(dt); for (const a of arts) { a.update(dt); a.updateEmitters(dt, ctx.camera.position); } couplings.update(dt); ridges.update(dt); lamps.update(dt);
+      for (const d of doors.values()) d.update(dt); gantry?.update(dt); if (gantry) byId.get('crane').localSpeed = -gantry.v; vents.update(dt); barrels.update(dt); for (const a of arts) { a.update(dt); a.updateEmitters(dt, ctx.camera.position); } couplings.update(dt); ridges.update(dt); lamps.update(dt);
     },
     reset() { lamps.reset(); for (const d of doors.values()) d.reset(); gantry?.reset(); vents.reset(); barrels.reset(); couplings.reset(); ridges.reset(); for (const a of arts) a.reset(); },
   };

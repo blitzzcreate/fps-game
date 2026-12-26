@@ -35,13 +35,15 @@ export class Robot {
     if (this.mode === 'dying') { this.dieT -= dt; this.vel.multiplyScalar(Math.exp(-5 * dt)); if (this.dieT <= 0) return this.collapse(); }
     else if (this.mode === 'intro') { this.sense(dt); if (this.intro(dt)) { this.mode = 'live'; this.wake(true); } }
     else { this.sense(dt); if (this.stun > 0) { this.stun -= dt; this.speed = 0; if (this.stun <= 0) this.recovered?.(); } else this.think(dt); }
-    if (!this.alive && this.mode !== 'dying') return; if (this.mode !== 'intro') this.locomote(dt); this.animate(dt); this.rig.fk(); if (this.alive) this.late(dt); this.glow(dt);
+    if (!this.alive && this.mode !== 'dying') return; if (this.mode !== 'intro') this.locomote(dt); this.target.center.y = this.mid(); this.animate(dt); this.rig.fk(); if (this.alive) this.late(dt); this.glow(dt);
   }
 
   // ── senses
   /** World position of the eyes. */
   eyeAt(out) { return out.set(this.pos.x, this.pos.y + this.def.eye, this.pos.z).applyMatrix4(this.platform.matrix); }
-  centre(out) { return out.set(this.pos.x, this.pos.y + this.def.bounds.y, this.pos.z).applyMatrix4(this.platform.matrix); }
+  /** Height of the middle of the body above its feet in the stance it has now. The gantry reads it (target.center) to see who fits underneath. */
+  mid() { return this.def.bounds.y; }
+  centre(out) { return out.set(this.pos.x, this.pos.y + this.mid(), this.pos.z).applyMatrix4(this.platform.matrix); }
   sense(dt) {
     const T = this.T, p = this.sys.player, dx = T.feet.x - this.pos.x, dz = T.feet.z - this.pos.z; this.dist = Math.hypot(dx, dz); this.bearing = Math.atan2(-dx, -dz);
     if ((this.senseT -= dt) <= 0) {

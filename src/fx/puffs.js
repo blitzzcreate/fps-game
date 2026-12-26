@@ -1,7 +1,7 @@
 // Sprites: smoke, fire, dust, flashes and glows in one depth-sorted, premultiplied draw call. Simulated on the CPU in one flat array.
 import { AddEquation, BufferAttribute, CustomBlending, DoubleSide, DynamicDrawUsage, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBufferAttribute, Mesh, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial, Vector3 } from 'three';
 import { DEPTH, PUFF_VERT, PUFF_FRAG } from './shaders.js';
-import { pick, rnd, rr, inSun } from './util.js';
+import { inSun, pick, rnd } from './util.js';
 
 export const SHEET = { smoke: 0, blast: 1, dust: 2, fire: 3, jet: 4, glow: 5, solid: 6 };
 /** Cells of the misc sheet: cell + 16 * channel. */
@@ -12,9 +12,9 @@ export const O = { AGE: 6, LIFE: 7, S0: 8, S1: 9, TINT: 17, ALPHA: 20, EMIT: 23,
 const VX = 3, AGE = 6, LIFE = 7, S0 = 8, S1 = 9, SP = 10, ROT = 11, ROTV = 12, SH = 13, F0 = 14, FR = 15, FP = 16, TR = 17, AL = 20, FI = 21, FO = 22, EM = 23, EK = 24, HT = 25, DR = 26, BU = 27, WK = 28, TU = 29, AS = 30, MO = 31, AX = 32, SO = 35, ER = 36, PL = 37, FL = 38, SU = 39, SD = 40, ES = 41, AP = 42, OP = 43;
 
 /** Environment for a burst: what the particles are attached to and how they are lit. Reused, never allocated in effects. */
-export class Env { constructor() { this.platform = -1; this.floor = -1e4; this.sun = 1; this.tint = [1, 1, 1]; this.scale = 1; this.vel = new Vector3(); this.ride = 0; /** Multiplies the wind: air beside the convoy runs back faster than on the sheltered deck. */ this.air = 1; /** Stretches lifetimes: big explosions are slow. */ this.slow = 1; } reset() { this.platform = -1; this.floor = -1e4; this.sun = 1; this.tint[0] = this.tint[1] = this.tint[2] = 1; this.scale = 1; this.vel.set(0, 0, 0); this.ride = 0; this.air = this.slow = 1; return this; } }
+export class Env { constructor() { this.platform = -1; this.floor = -1e4; /** Platform under the burst (null: salt), distance to its edge, and whether it is close below. */ this.ground = null; this.edge = 99; this.near = false; this.sun = 1; this.tint = [1, 1, 1]; this.scale = 1; this.vel = new Vector3(); this.ride = 0; /** Multiplies the wind: air beside the convoy runs back faster than on the sheltered deck. */ this.air = 1; /** Stretches lifetimes: big explosions are slow. */ this.slow = 1; } reset() { this.platform = -1; this.floor = -1e4; this.sun = 1; this.tint[0] = this.tint[1] = this.tint[2] = 1; this.scale = 1; this.vel.set(0, 0, 0); this.ride = 0; this.air = this.slow = 1; return this; } }
 
-const _p = new Vector3(), _v = new Vector3();
+const _p = new Vector3();
 export class Puffs {
   constructor({ cap = 1600, uniforms, haze, lights = 4, mvScale = 0.25, motion = true, view = false }) {
     this.cap = cap; this.n = 0; this.d = new Float32Array(cap * S); this.live = 0; this.view = view;
@@ -23,7 +23,7 @@ export class Puffs {
     this.ib = new InstancedInterleavedBuffer(new Float32Array(cap * 20), 20); this.ib.setUsage(DynamicDrawUsage); ['iA', 'iB', 'iC', 'iD', 'iE'].forEach((n, i) => g.setAttribute(n, new InterleavedBufferAttribute(this.ib, 4, i * 4))); g.instanceCount = 0;
     this.material = new ShaderMaterial({ name: view ? 'fx_puffs_view' : 'fx_puffs', uniforms, vertexShader: haze + PUFF_VERT, fragmentShader: DEPTH + PUFF_FRAG, defines: { NL: lights, MV_SCALE: mvScale.toFixed(4), ...(motion ? { MOTION: '' } : {}) }, transparent: true, depthWrite: false, side: DoubleSide, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor });
     this.mesh = new Mesh(g, this.material); this.mesh.name = this.material.name; this.mesh.frustumCulled = false; this.mesh.visible = false;
-    this.key = new Uint16Array(cap); this.idx = new Uint16Array(cap); this.tmp = new Uint16Array(cap); this.cnt = new Uint32Array(256); this.t = 0; this.sunCursor = 0; this.limit = cap; this.fill = 0; this.near = uniforms.uNear.value * 0.25; /** Overdraw budget in screens. When a cloud reaches the camera, sprites start to fade earlier (nearK) until the sum fits. */ this.budget = 5; this.nearK = 1; this.uNearK = uniforms.uNearK; /** Side shadow of the convoy, for dust beside it: half width, height, z range, slope of the sunlight. */ this.shade = { w: 7, y: 7.5, z0: -178, z1: 104, side: 1, slope: 0.7 };
+    this.key = new Uint16Array(cap); this.idx = new Uint16Array(cap); this.tmp = new Uint16Array(cap); this.cnt = new Uint32Array(256); this.t = 0; this.sunCursor = 0; this.limit = cap; this.fill = 0; this.near = uniforms.uNear.value * 0.25; /** Overdraw budget in screens. When a cloud reaches the camera, sprites start to fade earlier (nearK) until the large ones fit. */ this.budget = 5; this.nearK = 1; this.uNearK = uniforms.uNearK; /** Side shadow of the convoy, for dust beside it: half width, height, z range, slope of the sunlight. */ this.shade = { w: 7, y: 7.5, z0: -178, z1: 104, side: 1, slope: 0.7 };
   }
   clear() { this.n = 0; this.live = 0; this.geometry.instanceCount = 0; this.mesh.visible = false; }
   /**
@@ -63,9 +63,9 @@ export class Puffs {
   cull(d, o) { const t = 1 - d[o + AGE] / d[o + LIFE], h = d[o + S0] + (d[o + S1] - d[o + S0]) * (1 - Math.pow(t, d[o + SP])), q = this.near + h * 0.42 * this.nearK; return q * q; }
   /** Sort by distance and write the instance buffer. fwd is the camera's forward vector. */
   write(cam, fwd, far = 900, px = 0.0013, pixels = 921600) {
-    const n = this.n, d = this.d, key = this.key, idx = this.idx; let m = 0, fill = 0; const pa = 3.1416 / (px * px * pixels), cx = cam.x, cy = cam.y, cz = cam.z, fx = fwd.x, fy = fwd.y, fz = fwd.z;
-    for (let i = 0; i < n; i++) { const o = i * S; if (d[o + AGE] < 0) continue; const x = d[o] - cx, y = d[o + 1] - cy, z = d[o + 2] - cz, v = x * fx + y * fy + z * fz, r = Math.max(d[o + S0], d[o + S1]) * Math.max(1, Math.abs(d[o + AS])); if (v < -r || v > far) continue; const D = x * x + y * y + z * z; if (d[o + MO] < 1.5 && D < this.cull(d, o)) continue; let q = Math.sqrt(D) - d[o + OP]; if (q < 0) q = 0; { const t = d[o + AGE] / d[o + LIFE], h = d[o + S0] + (d[o + S1] - d[o + S0]) * (1 - (1 - t) * (1 - t)); if (D > h * h * 0.6) fill += Math.min(1.2, (pa * h * h) / D); } key[i] = 65535 - Math.min(65535, Math.log2(1 + q) * 6400); idx[m++] = i; }
-    /** Estimated overdraw of the sprites in whole screens. */ this.fill = fill; { const t = Math.min(2.6, Math.max(1, 1 + (fill - this.budget) * 0.3 + (this.nearK - 1) * 0.85)); this.nearK += (t - this.nearK) * 0.2; this.uNearK.value = this.nearK; } if (!m) { this.geometry.instanceCount = 0; this.mesh.visible = false; this.live = 0; return; }
+    const n = this.n, d = this.d, key = this.key, idx = this.idx; let m = 0, fill = 0, big = 0; const pa = 3.1416 / (px * px * pixels), cx = cam.x, cy = cam.y, cz = cam.z, fx = fwd.x, fy = fwd.y, fz = fwd.z;
+    for (let i = 0; i < n; i++) { const o = i * S; if (d[o + AGE] < 0) continue; const x = d[o] - cx, y = d[o + 1] - cy, z = d[o + 2] - cz, v = x * fx + y * fy + z * fz, r = Math.max(d[o + S0], d[o + S1]) * Math.max(1, Math.abs(d[o + AS])); if (v < -r || v > far) continue; const D = x * x + y * y + z * z; if (d[o + MO] < 1.5 && D < this.cull(d, o)) continue; let q = Math.sqrt(D) - d[o + OP]; if (q < 0) q = 0; { const t = d[o + AGE] / d[o + LIFE], h = d[o + S0] + (d[o + S1] - d[o + S0]) * (1 - (1 - t) * (1 - t)); if (D > h * h * 0.6) { const a = Math.min(1.2, (pa * h * h) / D); fill += a; if (a > 0.08) big += a; } } key[i] = 65535 - Math.min(65535, Math.log2(1 + q) * 6400); idx[m++] = i; }
+    /** Estimated overdraw of the sprites in whole screens. */ this.fill = fill; { const t = Math.min(2.6, Math.max(1, 1 + (big - this.budget) * 0.3 + (this.nearK - 1) * 0.85)); this.big = big; this.nearK += (t - this.nearK) * 0.2; this.uNearK.value = this.nearK; } if (!m) { this.geometry.instanceCount = 0; this.mesh.visible = false; this.live = 0; return; }
     // Two-pass radix sort on 16-bit depth keys, far to near.
     let a = idx, b = this.tmp; const c = this.cnt; for (let sh = 0; sh < 16; sh += 8) { c.fill(0); for (let i = 0; i < m; i++) c[(key[a[i]] >> sh) & 255]++; let s = 0; for (let i = 0; i < 256; i++) { const t = c[i]; c[i] = s; s += t; } for (let i = 0; i < m; i++) { const v = a[i]; b[c[(key[v] >> sh) & 255]++] = v; } const t = a; a = b; b = t; }
     const w = this.ib.array; let q = 0;
@@ -80,4 +80,3 @@ export class Puffs {
   }
 }
 const WHITE = [1, 1, 1];
-export { rr };

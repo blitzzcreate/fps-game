@@ -7,7 +7,7 @@ def build(heavy):
     COUNT.clear(); hp.reset(21 + heavy); preview_colours({RP: (.3, .05, .015), EY: (1, .06, .02)}); rnd = random.Random(4 + heavy); L = 3.3 if heavy else 2.75; W = 1.5 if heavy else 1.36; R = .72 if heavy else .66; axles = (-2.35, .35, 2.1) if heavy else (-1.85, 1.75); k = K(); BY = 1.0
     T = lambda pts, r=.045, m=RD, f=.12, n=7: k.tube(m, pts, r, n, fillet=f, fn=3)
     # ladder frame and belly
-    for s in (1, -1): pt.bar(k, SD, (s * .52, .78, -L + .35), (s * .52, .78, L - .25), .14, .2, .02); [pt.bar(k, SD, (s * .5, .8, z), (s * (W - .32), .74, z), .16, .12, .02) for z in axles]; [(pt.piston(k, (s * .6, 1.28, z + .12), (s * (W - .28), .8, z + .05), .05, .55, 'M_paint_yellow' if False else SD, ST, hose=False), coil_spring(k, (s * .62, 1.24, z + .12), (s * (W - .33), .86, z + .06), .085, .016, 6)) for z in axles]
+    for s in (1, -1): pt.bar(k, SD, (s * .52, .78, -L + .35), (s * .52, .78, L - .25), .14, .2, .02); [pt.bar(k, SD, (s * .5, .8, z), (s * (W - .32), .74, z), .16, .12, .02) for z in axles]; [(pt.piston(k, (s * .6, 1.28, z + .12), (s * (W - .28), .8, z + .05), .05, .55, SD, ST, hose=False), coil_spring(k, (s * .62, 1.24, z + .12), (s * (W - .33), .86, z + .06), .085, .016, 6)) for z in axles]
     [k.box(SD, (1.1, .1, .14), (0, .78, z), ch=.02) for z in (-L + .5, -.9, .7, L - .5)]; k.box(SD, (.9, .05, 2 * L - 1.2), (0, .7, 0), ch=.01)
     # nose: a wedge of salvaged plate with a ram bar
     n0 = -L - .12; prof = [(n0, .72), (n0 + .12, 1.02), (-L + 1.15, 1.42), (-L + 1.55, 1.44), (-L + 1.55, .7)]
@@ -31,7 +31,7 @@ def build(heavy):
         k.box(SD, (.62, .5, .95), (0, 1.12, ez), ch=.05); [k.box(ST, (.2, .2, .9), (s * .24, 1.42, ez), ch=.03, rot=(0, 0, -s * 24)) for s in (1, -1)]; k.box(RP, (.26, .16, .7), (0, 1.5, ez), ch=.04); k.cyl(SD, .16, .16, (0, 1.62, ez - .12), 'y', 16, .02)
         for s in (1, -1):
             for i in range(4): T([(s * .33, 1.36, ez - .33 + i * .22), (s * .5, 1.3, ez - .3 + i * .22), (s * .58, 1.12, ez + .3 + i * .05)], .03, ST, .08, 6)
-            T([(s * .58, 1.12, ez + .1), (s * .6, 1.12, ez + .62), (s * .64, 1.75, ez + .86), (s * .64, 2.02, ez + 1.02)], .065, SD, .16, 9); k.lathe(ST, [(.07, -.1), (.082, -.08), (.082, .16), (.05, .16), (.05, 0)], (0, 0, 0), 'y', 10) if False else None
+            T([(s * .58, 1.12, ez + .1), (s * .6, 1.12, ez + .62), (s * .64, 1.75, ez + .86), (s * .64, 2.02, ez + 1.02)], .065, SD, .16, 9)
     if not heavy:
         with k.at((0, 1.15, L - .06), normal=(0, .12, 1)): k.lathe(SD, [(.4, 0), (.44, .02), (.44, .1), (.38, .1), (.36, 0)], (0, 0, 0), 'z', 22); k.cyl(SD, .37, .01, (0, 0, .01), 'z', 20, 0); [k.box(ST, (.09, .66, .02), (0, 0, .04), ch=0, rot=(0, 18, a)) for a in (0, 60, 120)]; k.cyl(SD, .08, .08, (0, 0, .05), 'z', 10, .01)
     else: k.box(SD, (1.3, .7, 1.5), (0, 1.08, L - .75), ch=.05); k.hazard((-.62, .86, L + .003), (.62, .86, L + .003), .14, (0, 0, 1))

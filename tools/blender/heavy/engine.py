@@ -162,7 +162,7 @@ def rooftop():
 # ── bridge tower
 def bridge():
     z0, z1, w, y0, y1 = -16.0, -8.6, 3.1, YR, 19.3; ring = [(w, z1), (w, z0), (-w, z0), (-w, z1)]                          # loops run counter-clockwise seen from above
-    for i, (a, b) in enumerate(zip(ring, ring[1:] + ring[:1])): pt.plated(k, WHITE, ((a[0], y0, a[1]), (b[0], y0, b[1]), (b[0], y1, b[1]), (a[0], y1, a[1])), 3, 2, rivet=.36, seed=i, alt=(lambda i, j: GREY if i == 1 else None) if i == 3 else None)
+    for i, (a, b) in enumerate(zip(ring, ring[1:] + ring[:1])): pt.plated(k, WHITE, ((a[0], y0, a[1]), (b[0], y0, b[1]), (b[0], y1, b[1]), (a[0], y1, a[1])), 3, 2, rivet=.5, seed=i, alt=(lambda i, j: GREY if i == 1 else None) if i == 3 else None)
     for sx in (-1, 1):
         for z in (z0, z1): k.box(DARK, (.26, y1 - y0, .26), (sx * w, (y0 + y1) / 2, z), ch=.03, hide='bt')
         for z in (z0 + .3, (z0 + z1) / 2, z1 - .3): pt.bar(k, DARK, (sx * w, y1 - 1.7, z), (sx * 4.6, y1 - .05, z), .14, .22, .015)
@@ -203,7 +203,7 @@ def nose():
     A = [V((wf, D, zb)), V((wf, yk, zb)), V((wf - .5, yt, zt))]; B = [V((wr, D, zb + 3)), V((wr, yk + .4, zb + 3)), V((wr - .7, yt, zb + 4.6))]; C = [V((wr, D, zc)), V((wr, yk + 1.6, zc)), V((wr - .7, yt, zc))]
     for s in (-1, 1):
         with k.flip('x', s < 0):
-            pt.plated(k, DARK, (B[0], A[0], A[1], B[1]), 2, 1, rivet=.3, seed=20); pt.plated(k, ORANGE, (B[1], A[1], A[2], B[2]), 2, 2, rivet=.3, seed=21); pt.plated(k, DARK, (C[0], B[0], B[1], C[1]), 4, 1, rivet=.36, seed=22); pt.plated(k, ORANGE, (C[1], B[1], B[2], C[2]), 4, 1, rivet=.36, seed=23)
+            pt.plated(k, DARK, (B[0], A[0], A[1], B[1]), 2, 1, rivet=.3, seed=20); pt.plated(k, ORANGE, (B[1], A[1], A[2], B[2]), 2, 2, rivet=.3, seed=21); pt.plated(k, DARK, (C[0], B[0], B[1], C[1]), 4, 1, rivet=.5, seed=22); pt.plated(k, ORANGE, (C[1], B[1], B[2], C[2]), 4, 1, rivet=.5, seed=23)
             for a, b in ((B[1], A[1]), (A[1], A[2]), (B[1], B[2]), (B[2], A[2]), (C[1], B[1])): pt.bar(k, DARK, a, b, .16, .16, .04)
             with k.at((6.62, 7.75, -20.4), normal=(1, 0, 0)): pt.louvre(k, 2.8, .9, 5, .2, fmat=GREY, fw=.09, t=.07)
             k.decal('unit', (6.64, 8.0, -23.4), .34, normal=(1, 0, 0)); k.hazard((6.66, 7.12, -18.2), (6.66, 7.12, -24.8), .2, (1, 0, 0))

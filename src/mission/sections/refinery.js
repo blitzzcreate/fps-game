@@ -12,7 +12,7 @@ export function gunOffer(m, id, label, platform, at, look) {
 
 export const refinery = {
   id: 'refinery', chapter: 2, name: 'Brine Refinery', line: 'Car 4', weapons: ['kestrel'],
-  setup(m) { m.put('refinery', 'cp_refinery'); m.weather('clear', 0); m.grade('day', 0); shutter(m, true, 0); },
+  setup(m) { m.put('refinery', 'cp_refinery'); m.weather('clear', 0); shutter(m, true, 0); },
   *play(m, how) {
     // The shutter starts down while the player is still in the air. It always stops 1.05 m above the deck, so it can only ever cost time.
     shutter(m, false, 2.4); m.say('pa_shutter', { priority: 'urgent' }); m.say('lark_shutter', { priority: 'urgent' }); m.music('combat', 1); m.aim('Slide under the shutter', ['refinery', [0, D, 19.6]]); m.hints.offer('slide', { seconds: 15, when: () => m.local('refinery').z > 21 && m.on('refinery')() });
@@ -28,22 +28,29 @@ export const refinery = {
 
 export const refineryMid = {
   id: 'refinery_mid', chapter: 2, name: 'Catwalks', weapons: ['kestrel', 'anvil'],
-  setup(m) { m.put('refinery', 'cp_refinery_mid'); m.weather('clear', 0); m.grade('day', 0); shutter(m, false, 0); vents(m, true); },
+  setup(m) { m.put('refinery', 'cp_refinery_mid'); m.weather('clear', 0); shutter(m, false, 0); vents(m, true); },
   *play(m, how) {
     if (!m.owned.has('anvil')) gunOffer(m, 'anvil', 'ANVIL shotgun', 'refinery', [3.9, D, -3.6], [1.5, -1.5]);
     yield how.fresh ? 0.8 : 1.6; m.say('lark_skitters'); m.music('combat', 1); m.aim('Hold off the skitters');
     m.wave('ref_skit', 'refinery', [['skitter', 'ref_skit_1', { delay: 1.4 }], ['skitter', 'ref_skit_2', { delay: 2.4 }], ['skitter', 'ref_skit_3', { delay: 5, min: 1 }], ['skitter', 'ref_skit_4', { delay: 6.5, min: 1 }], ['skitter', 'ref_skit_1', { delay: 9, min: 2 }]]); m.go(function* () { yield 3; m.hints.offer('switch', { seconds: 5 }); yield 5; m.hints.offer('melee', { seconds: 6 }); });
     yield m.cleared('ref_skit', 0); yield 1.2;
-    m.aim('Clear the catwalks', ['refinery', [0, D, -15]], { show: false }); m.wave('ref_b', 'refinery', [['drudge', 'ref_8'], ['drudge', 'ref_7', { delay: 1 }], ['drudge', 'ref_5', { delay: 2.5, intro: 'climb', min: 1 }]]);
-    yield* m.until(m.cleared('ref_b', 1), 35);
-    m.say('lark_bulwark'); m.music('combat_high', 1.5); m.aim('Bring down the bulwark'); m.wave('ref_big', 'refinery', [['bulwark', 'ref_heavy'], ['drudge', 'ref_6', { delay: 5, intro: 'climb', min: 1 }], ['skitter', 'ref_skit_3', { delay: 9, min: 1 }], ['skitter', 'ref_skit_4', { delay: 9.6, min: 2 }]]); m.go(function* () { yield 4; m.hints.offer('grenade', { seconds: 7 }); });
-    yield () => m.cleared('ref_big')() && m.cleared('ref_b')(); m.music('explore', 4);
+    m.aim('Clear the catwalks', ['refinery', [0, D, -15]], { show: false }); m.wave('ref_b', 'refinery', [['drudge', 'ref_8'], ['drudge', 'ref_7', { delay: 1.6 }], ['drudge', 'ref_5', { delay: 5, intro: 'climb', min: 1 }]]);
+    yield m.cleared('ref_b'); yield 0.6;
+  },
+};
+
+export const refineryBig = {
+  id: 'refinery_big', chapter: 2, name: 'Bulwark', weapons: ['kestrel', 'anvil'],
+  setup(m) { m.put('refinery', [2.0, D, -5.4]); m.weather('clear', 0); shutter(m, false, 0); vents(m, true); },
+  *play(m, how) {
+    if (how.fresh) yield 0.9; m.say('lark_bulwark'); m.music('combat_high', 1.5); m.aim('Get behind the bulwark'); m.wave('ref_big', 'refinery', [['bulwark', 'ref_heavy'], ['skitter', 'ref_skit_3', { delay: 14, min: 1 }], ['drudge', 'ref_6', { delay: 7, intro: 'climb', min: 2 }], ['skitter', 'ref_skit_4', { delay: 15, min: 2 }]]); m.go(function* () { yield 3; m.hints.offer('grenade', { seconds: 7 }); });
+    yield m.cleared('ref_big'); m.music('explore', 4);
   },
 };
 
 export const sever = {
   id: 'sever', chapter: 2, name: 'Coupling', weapons: ['kestrel', 'anvil'],
-  setup(m) { m.put('refinery', [2.6, D, -17.2]); m.weather('clear', 0); m.grade('day', 0); shutter(m, false, 0); vents(m, true); },
+  setup(m) { m.put('refinery', [2.6, D, -17.2]); m.weather('clear', 0); shutter(m, false, 0); vents(m, true); },
   *play(m, how) {
     const { stage, ctx } = m, R = stage.vehicle('refinery'), gate = -22.2; m.aim('Reach the front of the car', ['refinery', [2, D, -20]], { show: false });
     stage.station('outrider_a', () => ({ x: 30, z: R.base.z - 2 }), { maxSpeed: 16 }); yield how.fresh ? 1 : 2.2;

@@ -2,7 +2,7 @@
 // Node names understood (see docs/handoff/convoy.md): DYN_ WHEEL_ FAN_ SWING_ SHAKE_ BEACON_ JOINT_ TRACK_ LINK EMIT_ LIGHT_ CABLE_ CLOTH_ NS_
 import { Group, Matrix4, Object3D, Quaternion, Sphere, Vector3 } from 'three';
 import { mergeStatic as merge, buildBulletMesh, toSkinned } from '../core/geometry.js';
-import { noise1, Spring, damp, clamp } from '../core/math.js';
+import { noise1, Spring, clamp } from '../core/math.js';
 import { palettize } from './palette.js'; import { bare, plain, shadowCaster, simplify, withIndex } from './lod.js'; import { buildCloth, buildTracks, CableSet } from './motion.js'; import { blockout, blockoutMesh } from './blockout.js'; import { addClutterColliders, clutterMeshes } from './clutter.js';
 
 const ANIM = /^(WHEEL|FAN|SWING|SHAKE|BEACON|DRAWBAR|JOINT)/, X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), _q = new Quaternion(), _q2 = new Quaternion(), _v = new Vector3(), TAU = Math.PI * 2;
@@ -11,7 +11,6 @@ const mergeStatic = (o, opts = {}) => (hasMesh(o, opts.skip) ? merge(o, opts) : 
 /** Named node, as opposed to the mesh holders the exporter adds. */
 const isNode = (o) => !o.isMesh && !/__mesh/.test(o.name) && !/__mesh/.test(o.parent?.name ?? '');
 const animAncestor = (o, root) => { for (let p = o.parent; p && p !== root; p = p.parent) if (isNode(p) && (ANIM.test(p.name) || p.name.startsWith('DYN_'))) return p; return null; };
-
 const inDyn = (o) => { for (let p = o.parent; p; p = p.parent) if (p.name?.startsWith('DYN_')) return p; return null; };
 
 export class VehicleArt {
@@ -33,7 +32,7 @@ export class VehicleArt {
       else if (n.startsWith('LIGHT_')) this.lamps.add({ platform: P, node: o, moving: !!animAncestor(o, root), name: n.slice(6), ...x });
       else if (n.startsWith('CABLE_') && x.to) { const a = new Vector3().setFromMatrixPosition(o.matrixWorld), b = new Vector3(...x.to).applyMatrix4(o.parent.matrixWorld); cables.push({ a, b, r: x.r ?? 0.02, sag: x.sag ?? 0.3, sway: x.sway, mat: x.mat }); }
     }
-    palettize(root); const casters = []; const part = (meshes, under = false) => { const p = { meshes, under, level: 0, levels: meshes.map((m) => [m.geometry]) }; this.parts.push(p); return p; };
+    palettize(root); const part = (meshes, under = false) => { const p = { meshes, under, level: 0, levels: meshes.map((m) => [m.geometry]) }; this.parts.push(p); return p; };
     // Tracks.
     if (trackDefs.length) { const l = links.get(trackDefs[0].link) ?? links.values().next().value; if (l) this.tracks = buildTracks(l, trackDefs); } for (const l of links.values()) l.removeFromParent();
     const inv = new Matrix4(); for (let i = 0; i < cloths.length; i++) { const [o, x] = cloths[i]; cloths[i] = buildCloth(o, x, inv); o.removeFromParent(); } this.cloths = cloths;
@@ -60,9 +59,10 @@ export class VehicleArt {
   }
   /** Pick detail levels from the camera position. Under-deck parts stay coarse while the camera is on the deck above them. */
   _lod(cam) {
-    if (!this.lods) return; const P = this.platform, [W, , L] = P.size, l = P.toLocal(cam, _v), dx = Math.max(Math.abs(l.x) - W / 2, 0), dz = Math.max(Math.abs(l.z) - L / 2, 0), d = Math.hypot(dx, dz, Math.max(l.y - 14, 0)), h = this._far ? 0.9 : 1; this._far = d > 14; if (this.detail) this.detail.visible = d < 38 * h;
-    for (const p of this.parts) { const above = p.under && l.y > 6.9 && dx + dz < 0.01, k = d > 85 * h ? 2 : d > 14 * h || above ? 1 : 0; if (k === p.level || !p.levels[0]?.[k]) continue; p.level = k; p.meshes.forEach((m, i) => { m.geometry = p.levels[i][k]; }); if (p.meshes === this.moving) for (const m of p.meshes) m.castShadow = k < 1; }
-    this.tracks?.setFar(d > 26 * h || (l.y > 6.9 && dx + dz < 0.01));
+    if (!this.lods) return; const P = this.platform, [W, , L] = P.size, l = P.toLocal(cam, _v), dx = Math.max(Math.abs(l.x) - W / 2, 0), dz = Math.max(Math.abs(l.z) - L / 2, 0), d = Math.hypot(dx, dz, Math.max(l.y - 14, 0)), on = l.y > 6.9 && dx + dz < 0.01, past = (lim, was) => d > lim * (was ? 0.9 : 1); // 0.9: do not flicker at a threshold
+    if (this.detail) this.detail.visible = !past(38, !this.detail.visible);
+    for (const p of this.parts) { const k = past(85, p.level > 1) ? 2 : past(14, p.level > 0) || (p.under && on) ? 1 : 0; if (k === p.level || !p.levels[0]?.[k]) continue; p.level = k; p.meshes.forEach((m, i) => { m.geometry = p.levels[i][k]; }); if (p.meshes === this.moving) for (const m of p.meshes) m.castShadow = k < 1; }
+    this.tracks?.setFar((this._tf = past(26, this._tf) || on));
   }
   _register(o, n, x) {
     const rest = o.quaternion.clone();

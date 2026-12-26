@@ -85,7 +85,7 @@ export class Debris {
     if (_p.lengthSq() < 1e-4) _p.set(1, 0, 0); _q2.setFromUnitVectors(_ax, _p.normalize()); it.qt.copy(it.q).premultiply(_q2); it.ease = 0.22;
   }
   /** Per frame: begin(), then the simulated items, then any projectile bodies through put(), then end(). */
-  begin() { const cam = this.ctx.camera.position; for (const m of this.group) m.count = 0; for (const it of this.items) if (it.on) { if (KIND[it.kind].sh && cam.distanceToSquared(it.p) < (0.7 + it.s) ** 2) continue; /* nothing big right in front of the eyes */ const left = it.life - it.t, k = Math.min(1, left / 0.6) * it.s; this._put(it.kind, it.p, it.q, k, it.r, it.g, it.b); } }
+  begin() { const cam = this.ctx.camera.position; for (const m of this.group) m.count = 0; for (const it of this.items) if (it.on) { if (cam.distanceToSquared(it.p) < (KIND[it.kind].sh ? (0.7 + it.s) ** 2 : 0.1)) continue; /* nothing big right in front of the eyes */ const left = it.life - it.t, k = Math.min(1, left / 0.6) * it.s; this._put(it.kind, it.p, it.q, k, it.r, it.g, it.b); } }
   _put(kind, p, q, s, r, g, b) { const m = this.meshes[kind]; if (m.count >= KIND[kind].cap) return; _m.compose(p, q, _s.set(s, s, s)); const i = m.count++; _m.toArray(m.instanceMatrix.array, i * 16); const c = m.instanceColor.array; c[i * 3] = r; c[i * 3 + 1] = g; c[i * 3 + 2] = b; }
   /** Draw a projectile body this frame, pointing along dir. */
   put(kind, pos, dir, size = 1, roll = 0) { _q.setFromUnitVectors(_ax.set(0, 0, -1), dir); if (roll) _q.multiply(_q2.setFromAxisAngle(_ax.set(0, 0, 1), roll)); this._put(kind, pos, _q, size, 1, 1, 1); }

@@ -7,7 +7,7 @@ Everything in section 8 of the contract works through `ctx.fx.spawn(name, opts)`
 - `spawn(name, {pos|from, normal, dir, scale, platform, node, offset, color, life})` returns `{stop(), set({...}), alive}`. `platform` may be an id or a Platform. Vectors are world space and are copied. Defaults: normal up, dir = normal, scale 1.
 - With `node` the effect follows the object (`pos`, `dir` given in world space at spawn are kept relative to it; without `dir` it points along the node's local +Y). It stops by itself when the node leaves the scene and pauses while it is hidden. With `platform` it rides along, also when the car is cut loose.
 - **Until stopped, or for `life` seconds:** `smoke_column`, `smoke_trail` (follow a node), `fire`, `steam_jet`, `spark_shower`, `dust_plume`. `set({scale, rate, color, pos, dir, life})`.
-- `dust_plume {node, scale, vehicle: id, rate}`: put it at ground level behind a track. The last coupled car adds the big wake by itself. All plumes share one particle budget.
+- `dust_plume {node, scale, vehicle: id, rate}`: put it at ground level behind a track. The last coupled car adds the big wake by itself, nodes with `plough` in their name throw a bow wave. All plumes share one particle budget, most of it near the camera.
 - `beam {from|node, to|dir+length, width (metres), color (linear, HDR above 1.5), hit: false, life}`, `laser_sight {from, to}`, `electric_arc {from, to, life}` (no `to`: crackles around `from`; default life 0.16 s). `to` may be an Object3D. Move them with `set({from, to})` every tick.
 - `telegraph_circle {pos, radius, time, platform}`, `telegraph_strip {from, to | dir + length, width, time, platform}`: fills up over `time`, then goes. `set({progress, pos, radius, color})`, `stop()` cancels.
 - `impact_*`: pass `decal: true` for a mark on static surfaces. `explosion_*` scale 1 has a visible fireball radius of 1.25 / 2.7 / 5 / 10 m (small, medium, large, boss), 1.9 grenade, 3.1 barrel. `debris_* {color: [r,g,b]}` tints the wreckage. `casing_* {dir | vel}`.
@@ -32,6 +32,15 @@ Projectiles: `bolt, heavybolt, grenade, rocket, missile, shell, harpoon, lance, 
 - Wind comes from `environment.wind`; air beside the convoy runs back faster than on the deck. Sun colour from `environment.sun`; sky and salt light are recovered from `environment.sky.u.uGround`.
 - FX layer: 5 draw calls at most (telegraphs, ribbons, sprites, sparks, lines), plus decals, one call per debris shape in use (4 cast shadows), and 1 on the first-person layer. All shaders compile during the first drawn frame.
 - Quality: low / medium / high / ultra scale emission (0.45 / 0.7 / 1 / 1.2), the particle cap and an overdraw budget (2.2 / 3.5 / 5 / 8 screens). When smoke reaches the camera, near sprites fade earlier until it fits.
+
+## Known gaps
+- Never seen on a real GPU: cost is estimated from `fx.stats.fill` (2 to 5 screens in normal play) and about 1 to 3 ms of CPU per frame in a heavy fight on this loaded machine.
+- Sprites are lit by the sun with one shadow test per burst, refreshed for ten sprites a frame; they do not receive shadow maps. No heat-haze refraction (would need a copy of the scene colour in the FX pass).
+- Decals are flat quads: scorch marks shrink near edges but do not wrap around corners.
+- In `?shot` captures `render.pulse` only decays per drawn frame, so blur after a close blast lasts longer there than in the game.
+
+## Requests
+- **Environment:** expose the sky's light as a colour (now recovered from `sky.u.uGround`; a rename there would silently fall back to fixed values).
 
 ## Testing
 - `npx vitest run tests/fx.test.js`: every name, resets, pausing, severed cars, constant light count.

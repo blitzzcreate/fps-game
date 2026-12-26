@@ -29,7 +29,10 @@ Recipes: `sfx_*.py`, instruments `instruments.py`, building blocks `parts.py`, D
 `npx vitest run tests/audio` - `audio.test.js` (coverage of names, files, lines, states, size) and `audio.runtime.test.js` (the real mixer on a fake sound card, driven by the real game: fight, every event, music grid, occlusion, pause, leaks).
 
 ## Measured
-Whole campaign by the mission bot with live audio: no errors, at most 28 voices, nothing left playing. Real game captured in Chrome through an `OfflineAudioContext`: calm about -21 LUFS, fights -16 to -18, boss -15 to -16, peaks under -2 dBFS, no clipping. While someone speaks, the voice is a median 7 to 15 dB above everything else between 1 and 4 kHz. Intelligibility (STOI against the dry take, 0.75 and up is easy to follow): Lark 0.83, Foreman 0.88, Foreman in the excavator 0.76, PA 0.76. Every shipped file passes `check.py`.
+- Whole campaign by the mission bot with live audio: no errors, at most 28 voices, nothing left playing.
+- The real game captured in Chrome through an `OfflineAudioContext` (`unlock(ctx, node)`): moving about without a fight sits near -24 LUFS, fights come to -15 to -18 overall, single shots and blasts rise 4 to 12 dB out of the bed, peaks stay under -1.8 dBFS, no clipping.
+- While someone speaks, the voice is a median 9 to 18 dB above everything else between 1 and 4 kHz. Intelligibility against the dry take (STOI, 0.75 and up is easy to follow): Lark 0.83, Foreman 0.88, Foreman in the excavator 0.75, PA 0.76.
+- Every shipped file passes `check.py`. Chrome removes the MP3 encoder delay exactly, so attacks land at 0 ms.
 
 ## Known gaps
 - **Nobody has listened to it.** Everything was judged by spectrograms and numbers. Listen first to: `kestrel_fire` in long bursts, Foreman's boss lines, `boss_horn`, the `combat` music with heat, footsteps over the engine bed. Levels are one number each in `defs.js` / `score.js`.

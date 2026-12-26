@@ -4,7 +4,7 @@ import { Vector3 } from 'three';
 import { CELL as C, SHEET as S, O } from './puffs.js';
 import { CHUNKS } from './debris.js';
 import { DECAL } from './marks.js';
-import { ball, cone, disc, perp, rnd, rr, ri, floorUnder } from './util.js';
+import { ball, cone, disc, perp, ri, rnd, rr } from './util.js';
 
 // ── colours (linear)
 export const SALT = [0.86, 0.81, 0.74], STEEL_DUST = [0.5, 0.47, 0.43], SMOKE = [0.1, 0.095, 0.09], GREY = [0.34, 0.32, 0.3], STEAM = [0.95, 0.95, 0.95];
@@ -30,7 +30,7 @@ export const T = {
   // Dust from the tracks in three layers: dense clods at the ground, the rolling body, and thin veils that hang in the air for seconds.
   kick: { sheet: S.dust, size: [0.55, 0.9], grow: [2.4, 3.4], ease: 2.4, life: [0.8, 1.4], alpha: 0.85, in: 0.04, out: 0.3, outPow: 1.4, tint: SALT, vary: 0.06, drag: 2.2, rise: -1.2, wind: 1, turb: 1.2, erode: 0.6, spin: 0.5, soft: 0.8, framePow: 0.85, floor: false, low: 1, shade: 1 },
   plume: { sheet: S.dust, size: [1.3, 2.1], grow: [2.8, 4], ease: 1.8, life: [2.8, 4.4], alpha: 0.62, in: 0.06, out: 0.25, outPow: 1.5, tint: SALT, vary: 0.06, drag: 1.4, rise: 0.4, wind: 1, turb: 1.5, erode: 0.7, spin: 0.2, soft: 1, frame0: [2, 9], frames: 52, framePow: 0.85, floor: false, low: 1, shade: 1 },
-  veil: { sheet: S.dust, size: [2.5, 3.8], grow: [2, 2.7], ease: 1.4, life: [5.5, 8], alpha: 0.24, in: 0.14, out: 0.3, outPow: 1.4, tint: SALT, vary: 0.05, drag: 0.9, rise: 0.22, wind: 1, turb: 1.2, erode: 0.6, spin: 0.09, soft: 0.8, frame0: [14, 24], frames: 38, floor: false, low: 1, shade: 1 },
+  veil: { sheet: S.dust, size: [2.4, 3.5], grow: [1.9, 2.4], ease: 1.4, life: [5, 7], alpha: 0.28, in: 0.14, out: 0.3, outPow: 1.4, tint: SALT, vary: 0.05, drag: 0.9, rise: 0.22, wind: 1, turb: 1.2, erode: 0.6, spin: 0.09, soft: 0.8, frame0: [14, 24], frames: 38, floor: false, low: 1, shade: 1 },
   wake: { sheet: S.dust, size: [2.2, 3.4], grow: [2.8, 3.8], ease: 1.6, life: [4, 6.5], alpha: 0.6, in: 0.05, out: 0.25, outPow: 1.4, tint: SALT, vary: 0.05, drag: 1.1, rise: 0.5, wind: 1, turb: 1.6, erode: 0.65, spin: 0.14, soft: 1, frame0: [2, 9], frames: 52, framePow: 0.85, floor: false, low: 1, shade: 1 },
   fireSmoke: { sheet: S.smoke, size: [0.3, 0.44], grow: [4.2, 5.6], ease: 1.8, life: [1.3, 2.2], alpha: 0.5, in: 0.12, out: 0.2, outPow: 1.4, tint: [0.075, 0.07, 0.066], vary: 0.25, drag: 1.7, rise: 1.7, wind: 0.8, turb: 1.4, erode: 0.8, spin: 0.6, soft: 0.8, framePow: 0.85, floor: false },
   steam: { sheet: S.smoke, size: [0.12, 0.18], grow: [6, 9], ease: 1.5, life: [0.8, 1.5], alpha: 0.4, in: 0.12, out: 0.2, outPow: 1.5, tint: STEAM, vary: 0.04, drag: 2.4, rise: 1.6, wind: 0.8, turb: 1.8, erode: 0.95, spin: 0.9, soft: 0.8, frame0: [10, 24], frames: 38, framePow: 0.8 },
@@ -87,8 +87,8 @@ export function explode(fx, s, { R, balls, smoke, spark, ember = 0, chunks = 0, 
   for (let i = 0, m = fx.count(chunks); i < m; i++) { cone(n, 0.95, _v); _d.copy(_v).multiplyScalar(R * rr(2.2, 4.6)); _d.y += 2.5; const it = fx.debris.spawn(CHUNKS[ri(0, 3)], c, _d, { platform: s.platform, size: rr(0.35, 1) * (0.5 + R * 0.12), spin: 14, color: s.o?.debris ?? PAINT[ri(0, PAINT.length - 1)] }); if (i % 3 === 0) fx.smokeBehind(it, R); }
   if (light) fx.light(_w.copy(c).addScaledVector(n, R * 0.55), { color: [1, 0.6, 0.28], peak: light, radius: R * 7 + 6, life: 0.32 + R * 0.05, pow: 2.4 });
   if (shake) { fx.ctx.cameraRig.shake(shake, { pos: p, radius: shakeR }); const cam = fx.ctx.camera.position.distanceTo(p); if (cam < R * 3.2) fx.ctx.render.pulse?.({ flash: 0.5 * (1 - cam / (R * 3.2)), chroma: 0.6 * (1 - cam / (R * 3.2)), blur: 0.4 * (1 - cam / (R * 3.2)), time: 0.3 }); }
-  if (ground && fx.E.near) fx.decals.add(DECAL.scorch, 2, _z.set(p.x, fx.E.floor, p.z), UP, Math.min(R * rr(1.5, 1.9), Math.max(0.6, fx.E.edge * 2)), s.platform, { alpha: 0.92, life: 60, distance: fx.ctx.convoy.distance });
-  if (burnFor && ground) { fx.start('fire', { pos: _z.set(p.x, fx.E.floor + 0.05, p.z).clone(), platform: s.platform, scale: 0.7 + R * 0.14, life: burnFor }); } if (linger) fx.start('smoke_column', { pos: c, platform: s.platform, scale: R * 0.32, life: linger });
+  if (ground && fx.E.near) fx.decals.add(DECAL.scorch, 2, _z.set(p.x, fx.E.floor, p.z), UP, Math.min(R * rr(1.5, 1.9), Math.max(0.6, fx.E.edge * 2)), fx.E.ground, { alpha: 0.92, life: 60, distance: fx.ctx.convoy.distance });
+  if (burnFor && ground && fx.E.ground) { fx.start('fire', { pos: _z.set(p.x, fx.E.floor + 0.05, p.z).clone(), platform: fx.E.ground, scale: 0.7 + R * 0.14, life: burnFor }); } if (linger) fx.start('smoke_column', { pos: c, platform: s.platform, scale: R * 0.32, life: linger });
 }
 /** Secondary detonations around a big one: n blasts between t0 and t1 seconds, each k0..k1 of its radius. */
 function follow(fx, s, R, n, t0, t1, k0, k1) {
@@ -143,6 +143,14 @@ export const FX = {
   dash: (fx, s) => { burst(fx, T.dust, 4, s.pos, _w.copy(s.d).negate(), 0.6, 1, 3.5, 0.9 * s.k); },
 };
 
+/** Bow wave: the engine's blade throws a curling sheet of salt up and out. */
+function plough(fx, e, dt, sp, gs, load, side, w) {
+  const k = e.k, near = fx.ctx.camera.position.distanceTo(e.pos) < 160, go = (t, s, out, up, back) => { between(e, _w); _w.x += rr(-0.5, 0.5) * k; _w.y = Math.max(0.25, _w.y + rr(-0.2, 0.3)); _w.z += rr(0, sp * dt); _d.set(side * out, up, sp * back); const o = puff(fx, t, _w, _d, s * k); if (o >= 0) fx.puffs.d[o + O.WIND] = w; return o; };
+  for (let n = every(e, dt, (gs / 1.5) * fx.q * load * (near ? 1.6 : 1)); n > 0; n--) go(T.kick, 1.15, rr(3, 9), rr(2.5, 6.5), rr(0.25, 0.6));
+  e.acc2 += dt * (gs / 4) * fx.q * load; while (e.acc2 > 1) { e.acc2 -= 1; go(T.plume, 0.9, rr(3, 7), rr(2, 5.5), rr(0.3, 0.65)); }
+  if (near) { e.acc3 += dt * 12 * fx.q; while (e.acc3 > 1) { e.acc3 -= 1; const out = rr(4, 9), up = rr(4, 8), o = go(T.salt, rr(4, 7), out, up, rr(0.15, 0.4)); const l = Math.hypot(out, up, 6); fx.puffs.axis(o, (side * out) / l, up / l, 6 / l); } }
+}
+
 // ── continuous effects: setup(fx, e) may run once, tick(fx, e, dt) every frame until stopped
 const every = (e, dt, rate) => { e.acc += rate * dt; let n = Math.floor(e.acc); e.acc -= n; return Math.min(n, 12); };
 /** Point between the last and the current emitter position, so fast sources leave no gaps. */
@@ -168,14 +176,15 @@ export const LOOP = {
   } },
   spark_shower: { tick(fx, e, dt) { const k = e.k; for (let n = every(e, dt, 70 * fx.q * k * e.lod); n > 0; n--) sparks(fx, rnd() < 0.5 ? K.metal : K.fine, 1, e.pos, e.dir, 0.3, 3, 11, 1); if (rnd() < dt * 24) { glow(fx, T.rays, e.pos, 0.3 * k * rr(0.6, 1.2), 9, 0, WHITE_HOT); glow(fx, T.glow, e.pos, 0.9 * k, 1.3, 0.08, HOT); } if (rnd() < dt * 12) fx.light(e.pos, { color: HOT, peak: 10 * k, radius: 6, life: 0.09 }); } },
   dust_plume: { tick(fx, e, dt) {
-    const k = e.k, gs = fx.groundSpeed(e); if (gs < 1) return; const sp = fx.ctx.convoy.speed, cam = fx.ctx.camera.position.distanceTo(e.pos), far = cam > 110 ? 0.6 : 1, w = (sp / Math.max(4, Math.abs(fx.wind.z))) * 0.96, load = fx.plumeLoad * e.rate * far; const side = e.pos.x >= (e.platform ?? e.vehicle?.platform)?.position.x ? 1 : -1, R = Math.sqrt(k);
+    const k = e.k, gs = fx.groundSpeed(e); if (gs < 1) return; const sp = fx.ctx.convoy.speed, cam = fx.ctx.camera.position.distanceTo(e.pos), far = cam > 110 ? 0.6 : 1, w = (sp / Math.max(4, Math.abs(fx.wind.z))) * 0.96, load = fx.plumeLoad * e.rate * e.share; const side = e.pos.x >= (e.platform ?? e.vehicle?.platform)?.position.x ? 1 : -1, R = Math.sqrt(k);
+    if (/plough/i.test(e.node?.name ?? '')) return plough(fx, e, dt, sp, gs, load, side, w);
     const wake = e.vehicle?.isCar && !e.vehicle.severed && e.pos.z > fx.stern - 24; // the last car drags the whole convoy's dust behind it
     const throwUp = (t, s, up, out, back) => { between(e, _w); _w.x += rr(-0.4, 0.4) * k; _w.y = Math.max(_w.y, 0.3 * k); _w.z += rr(0, sp * dt); _d.set(side * out * R, up * R, sp * back); const o = puff(fx, t, _w, _d, s * k); if (o >= 0) fx.puffs.d[o + O.WIND] = w; return o; };
     if (cam < 70) for (let n = every(e, dt, (gs / 2.2) * fx.q * load / R); n > 0; n--) throwUp(T.kick, 1, rr(1.2, 4.6), rr(0.2, 2.6), rr(0.3, 0.75));
     e.acc2 += dt * (gs / 3.4) * fx.q * load / R; while (e.acc2 > 1) { e.acc2 -= 1; throwUp(T.plume, 1 / Math.sqrt(far), rr(1.6, 5.2), rr(0.4, 3.4), rr(0.3, 0.7)); }
-    e.acc3 += dt * (gs / 13) * fx.q * load / R; while (e.acc3 > 1) { e.acc3 -= 1; const o = throwUp(T.veil, 1 / R, rr(0.9, 2.4), rr(1, 3.5), rr(0.5, 0.85)); if (o >= 0) fx.puffs.d[o + 1] += 0.8; }
+    e.acc3 += dt * (gs / 28) * fx.q * load / R; while (e.acc3 > 1) { e.acc3 -= 1; const o = throwUp(T.veil, 1 / R, rr(0.9, 2.4), rr(1, 3.5), rr(0.5, 0.85)); if (o >= 0) fx.puffs.d[o + 1] += 0.8; }
     if (wake) { e.acc4 = (e.acc4 ?? rnd()) + dt * (gs / 9) * fx.q * e.rate; while (e.acc4 > 1) { e.acc4 -= 1; const o = throwUp(rnd() < 0.62 ? T.wake : T.veil, 1, rr(1.8, 5), rr(-4.5, 1.6), rr(0.55, 0.9)); if (o >= 0) { fx.puffs.d[o + 2] = Math.max(e.pos.z, fx.stern) + rr(0, 3); fx.puffs.d[o + 1] = rr(0.8, 2.6); } } }
     if (cam < 26 && rnd() < dt * 10 * fx.q) { const o = throwUp(T.salt, 3.2, rr(2, 5), rr(0.2, 1.5), rr(0.4, 0.8)); fx.puffs.axis(o, side * 0.35, 0.8, 0.5); }
   } },
 };
-export { HOT, CYAN, RED, AMBER, WHITE_HOT, floorUnder };
+export { HOT, CYAN };

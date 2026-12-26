@@ -5,7 +5,7 @@ import { CableSet } from '../boss/cables.js';
 import { Turret } from './turret.js';
 
 const DEG = Math.PI / 180, _v = new Vector3(), _d = new Vector3(), _w = new Vector3();
-export const HARPOON = { speed: 58, gravity: 14, reload: 2.4, reel: 7.0, slip: 0.05 };
+export const HARPOON = { speed: 58, gravity: 14, reload: 2.4, reel: 5.8, slip: 0.05 };
 
 export class Harpoon extends Turret {
   constructor(ctx) { super(ctx, { id: 'harpoon', platform: 'outrider_c', label: 'Man the harpoon', yaw0: Math.PI / 2, yawRange: 100 * DEG, pitch: [-18 * DEG, 62 * DEG], lag: 9, eye: [0, 0.66, 1.5], eyeTilt: 0.3, fov: 62, zoom: 40, rest: 0.12, body: [1.15, -0.88, 0.2], exit: [1.35, -0.88, 0.3], use: { h: 0.6, radius: 2.7 } }); this.cool = 0; /** The bolt is stuck in something and the cable holds. */ this.latched = false; /** Winch progress while latched, 0..1. */ this.progress = 0; this.tension = 0; this.shot = null; this.stuck = null; }
@@ -36,6 +36,8 @@ export class Harpoon extends Turret {
   }
   /** The catch pulls back. */
   yank(k = 0.05) { this.progress = Math.max(0, this.progress - k); this.kick.v += 4; if (this.mounted) this.ctx.cameraRig.shake(0.3); }
+  /** The bolt is ripped out again: the cable whips back, reload. */
+  tearOut() { if (!this.latched) return; const pos = this.end.position.clone(); this.latched = false; this.progress = this.tension = 0; this.stuck = null; this.miss = 1; this.cool = HARPOON.reload; this.held = true; this.kick.v += 8; this.reelSound?.stop?.(0.1); this.reelSound = null; this.ctx.events.emit('turret:latch', { id: this.id, on: false, pos }); }
   /** The catch came apart; the cable stays on what broke off (node) and the gun is done. */
   finish(node) { this.latched = false; this.reelSound?.stop?.(0.2); this.reelSound = null; this.setActive(false); this.cool = 99; this.trailing = node ?? null; if (node) { this.stuck = { node, local: new Vector3() }; this.dragging = true; } }
   destroy() { this.dragging = false; if (this.line) this.line.on = false; this.root.visible = false; this.setActive(false); }

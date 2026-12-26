@@ -145,6 +145,23 @@ export class SunShadow extends LightShadow {
 }
 const _scratch = new Matrix4(); const _basis = (m, x, y, z) => m.makeBasis(x, y, z);
 
+/** Never culls: the first-person layer is small and always in front of the camera. */
+class OpenFrustum extends Frustum { intersectsObject() { return true; } intersectsSphere() { return true; } }
+/** Shadow of the hands and weapon on themselves: one tile fitted to arm's length in front of the eye, in the view layer's own space. */
+export class ViewShadow extends LightShadow {
+  constructor() {
+    super(new OrthographicCamera(-1, 1, 1, -1, 0, 4)); this.isDirectionalLightShadow = this.isViewShadow = true; this._frustum = new OpenFrustum(); this._frameExtents.set(2, 1); /* same atlas layout as the sun, second tile unused */ this.mapSize.set(1024, 1024); this.bias = this.normalBias = 0; /** Middle and width of the covered space, metres. */ this.center = new Vector3(0.10, -0.20, -0.42); this.span = 1.5; this.filter = 2;
+  }
+  updateMatrices(light) {
+    const d = _t.copy(light.position).sub(light.target.position).normalize(), px = this.mapSize.x, S = this.span, cam = this.camera, texel = S / px, range = 4; _r.crossVectors(Math.abs(d.y) > 0.98 ? _f.set(0, 0, 1) : _up, d).normalize(); _u.crossVectors(d, _r);
+    cam.left = cam.bottom = -S / 2; cam.right = cam.top = S / 2; cam.near = 0; cam.far = range; cam.position.copy(this.center).addScaledVector(d, range / 2); cam.quaternion.setFromRotationMatrix(_basis(cam.matrix, _r, _u, d)); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); this._updateMatrix(cam, this.matrix, _spare);
+    L[0] = 1; L[1] = L[2] = 0; L[3] = 0; L[6] = 1.5 / px; L[8] = _r.x; L[9] = _r.y; L[10] = _r.z; L[11] = this.filter; L[12] = _u.x; L[13] = _u.y; L[14] = _u.z; L[15] = (0.0008 + 1.2 * texel) / range;
+  }
+}
+const _spare = new Frustum(), _keep = new Float32Array(16);
+/** The view layer borrows the shadow uniforms of the world. Wrap its draw in these two. */
+export const keepShadow = () => _keep.set(L.subarray(0, 16)); export const restoreShadow = () => L.set(_keep, 0);
+
 /** Bounce parameters. salt: linear radiance of the ground half of the environment map. */
 export function setBounce({ salt, deckY = 7, halfWidth = 7, zFront = -178, zRear = 104, shaded = 0.42, deck = 0.3, sunSide = -1, below = 0.2, force = -1 } = {}) {
   if (salt) { L[16] = salt.r; L[17] = salt.g; L[18] = salt.b; } L[19] = force; L[20] = deckY; L[21] = halfWidth; L[22] = zFront; L[23] = zRear; L[24] = shaded; L[25] = deck; L[26] = sunSide; L[27] = below;

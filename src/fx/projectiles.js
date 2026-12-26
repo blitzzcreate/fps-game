@@ -1,9 +1,9 @@
 // Draws everything in ctx.combat.projectiles: glowing bolts, missile bodies with exhaust and smoke, grenades, plasma.
 import { Vector3 } from 'three';
-import { LINE } from './lines.js'; import { O } from './puffs.js'; import { T, K, sparks, tongue, HOT } from './effects.js';
+import { LINE } from './lines.js'; import { O } from './puffs.js'; import { T, K, sparks, tongue } from './effects.js';
 import { rnd, rr } from './util.js';
 
-const RED = [1, 0.2, 0.045], ORANGE = [1, 0.42, 0.1], GOLD = [1, 0.62, 0.26], CYAN = [0.3, 0.8, 1], GREEN = [0.45, 1, 0.5];
+const RED = [1, 0.2, 0.045], ORANGE = [1, 0.42, 0.1], GOLD = [1, 0.62, 0.26], CYAN = [0.3, 0.8, 1];
 const STYLE = {
   bolt: { color: RED, width: 0.05, tail: 2.3, core: 11, halo: 0.42, glow: 2.4 }, heavybolt: { color: ORANGE, width: 0.11, tail: 3.6, core: 12, halo: 0.95, glow: 2.6, trail: { life: 0.35, step: 0.7, w0: 0.05, w1: 0.2, alpha: 0.3, hot: 0.12, color: [0.4, 0.36, 0.32] } },
   grenade: { body: 'grenade', spin: 9, size: 1.35, blink: ORANGE, trail: { life: 0.5, step: 0.28, w0: 0.02, w1: 0.12, alpha: 0.35, color: [0.6, 0.58, 0.55] } },
@@ -38,4 +38,3 @@ export class Projectiles {
   /** Solid bodies; called between debris.begin() and debris.end(). */
   bodies() { for (const p of this.ctx.combat.projectiles) { const s = p._fx?.st; if (!p.alive || !s?.body) continue; _d.copy(p.vel); if (_d.lengthSq() < 1e-6) _d.set(0, 0, -1); else _d.normalize(); if (s.spin && s.body !== 'missile') { const a = p._fx.roll * 1.7; _d.set(Math.sin(a) * Math.cos(a * 0.6), Math.cos(a), Math.sin(a * 0.6) + 0.01).normalize(); } this.fx.debris.put(s.body, p.pos, _d, s.size * (p.scale ?? 1), p._fx.roll); } }
 }
-export { HOT, GREEN };

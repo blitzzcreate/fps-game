@@ -48,7 +48,7 @@ def pod(q):
         pt.railing(k, (1.86, 3.02, -3.3), (1.86, 3.02, 3.3), h=1.05, post=1.65, mat=Y, r=.035, sides=5, toe=False); pt.ladder(k, (1.98, .75, -3.75), (1.98, 2.95, -3.75), w=.5, r=.03, step=.36, mat=Y, out=(1, 0, 0), sides=5)
         # Turntable that carries the leg
         k.cyl(SD, 1.25, .34, (0, 3.18, 0), 'y', 24, .05); k.cyl(ST, 1.0, .22, (0, 3.42, 0), 'y', 24, .04); disc_bolts(k, (0, 3.36, 0), '+y', 1.13, 14, .06, .05)
-        for s in (1, -1): k.prism(Y, [(0, 0)], 0, 0) if False else None; k.box(Y, (.5, .55, 2.6), (s * 1.25, 3.2, 0), ch=.08, hide='b')
+        for s in (1, -1): k.box(Y, (.5, .55, 2.6), (s * 1.25, 3.2, 0), ch=.08, hide='b')
         # Final drive on the outside of the rear sprocket
         k.cyl(SD, .74, .42, (1.72, 1.42, 3.15), 'x', 20, .06); k.cyl(Y, .5, .5, (2.12, 1.42, 3.15), 'x', 16, .06); k.cyl(SD, .26, .55, (2.4, 1.72, 2.8), 'z', 10, .04); disc_bolts(k, (1.93, 1.42, 3.15), '+x', .62, 10, .05, .05); k.tube(SD, [(2.4, 1.72, 2.5), (2.4, 1.9, 2.1), (1.85, 2.6, 1.8), (1.4, 3.1, 1.2)], .05, 6, fillet=.3); k.tube(SD, [(2.5, 1.62, 2.5), (2.55, 1.8, 2.0), (1.95, 2.5, 1.6), (1.55, 3.1, 1.0)], .04, 6, fillet=.3)
         tag(k, 'lbl_pinch', (1.56, 1.52, -1.3), (1, 0, 0), .34); tag(k, 'leak_oil_1', (1.95, .8, 3.15), (1, 0, 0), .9); tag(k, 'no_step', (1.98, 2.55, 3.9), (1, .3, 0), .2)
@@ -95,7 +95,7 @@ def chassis():
         for sz in (1, -1):          # hip brackets and ram towers
             H = (sx * 4.6, 6.6, sz * 4.6); n = V((3.8 * sx, 0, 3.4 * sz)).normalized()
             with k.at(H, normal=tuple(n)):
-                for x in (-1.0, 1.0): k.prism(Y, [(-.24, -1.15), (.24, -1.15), (.24, 1.1), (-.24, 1.1)], -1.6, .1, ch=0) if False else k.box(Y, (.5, 2.3, 2.3), (x, 0, -.35), ch=.12); k.cyl(SD, .74, .16, (x * 1.3, 0, .1), 'x', 16, .04)
+                for x in (-1.0, 1.0): k.box(Y, (.5, 2.3, 2.3), (x, 0, -.35), ch=.12); k.cyl(SD, .74, .16, (x * 1.3, 0, .1), 'x', 16, .04)
                 k.cyl(ST, .4, 2.9, (0, 0, 0), 'x', 14, .05); k.box(SD, (1.5, 2.0, .3), (0, 0, -1.35), ch=.04)
             with k.at((sx * 4.0, 7.85, sz * 4.0), normal=tuple(n)):
                 for x in (-.34, .34): k.box(SD, (.16, 1.0, .9), (x, .3, 0), ch=.05)
@@ -209,10 +209,10 @@ def torso():
                 for y in (-1.25, 1.25): k.box(ST, (2.15, .42, .2), (-1.35, y, .5), ch=.06); k.bolts(SD, [(x, y + b, .6) for x in (-.6, -1.1, -1.6) for b in (-.12, .12)], .05, .05, washer=False)
                 for y in (-.36, 0, .36): k.box(SD, (1.0, .26, .1), (-1.15, y, .48), ch=.03); k.box(FUR, (.82, .11, .05), (-1.15, y, .53), ch=.02)
                 k.box(SD, (.5, .4, .3), (-1.5, 0, .56), ch=.05)
-            for y in (11.75, 14.25): k.cyl(SD, .27, .5, (2.45, y, -6.0), 'y', 12, .04) if False else k.box(ST, (.7, .4, .3), (2.3, y, -6.45), ch=.06)
+            for y in (11.75, 14.25): k.box(ST, (.7, .4, .3), (2.3, y, -6.45), ch=.06)
         put('door_' + q, k)
 
-    k = K(); k.cyl(SD, .98, .9, (-4.9, 14.7, -4.55), 'z', 24, .1) if False else k.lathe(SD, [(0, -5.35), (.5, -5.35), (.82, -5.0), (1.0, -4.5), (1.0, -4.0), (.8, -3.6)], (-4.9, 14.7, 0), 'z', 24); put('cannon', k)
+    k = K(); k.lathe(SD, [(0, -5.35), (.5, -5.35), (.82, -5.0), (1.0, -4.5), (1.0, -4.0), (.8, -3.6)], (-4.9, 14.7, 0), 'z', 24); put('cannon', k)
     k = K(); k.lathe(ST, [(0, -8.35), (.2, -8.35), (.24, -9.28), (.44, -9.3), (.5, -9.2), (.5, -8.55), (.4, -8.45), (.33, -8.4), (.33, -6.6), (.42, -6.55), (.42, -5.2)], (-4.9, 14.7, 0), 'z', 20); [k.box(SD, (.16, 1.12, .2), (-4.9, 14.7, z), ch=.03) for z in (-8.75, -9.0)]; k.box(SD, (.5, .3, 1.7), (-4.9, 15.15, -5.9), ch=.06); put('cannon_barrel', k)
     k = K(); k.box(SD, (.9, .7, 1.1), (4.7, 11.5, -4.6), ch=.1); [k.tube(ST, [(4.7 + x, 11.52, -5.0), (4.7 + x, 11.52, -6.6)], .07, 8) for x in (-.18, .18)]; [k.cyl(SD, .12, .7, (4.7 + x, 11.52, -5.5), 'z', 10, .02) for x in (-.18, .18)]; k.box(AR, (1.3, .9, .1), (4.7, 11.55, -5.05), ch=.04); put('mg', k)
 
@@ -221,7 +221,7 @@ def torso():
         k = K(); pt.plated(k, AR, quad, 2, 1, t=.2, gap=.02, rivet=.42, r=.05, seed=seed, ch=.05, back=SD); c = sum((V(p) for p in quad), V((0, 0, 0))) / 4; [pt.bar(k, SD, V(a).lerp(c, .12), V(b).lerp(c, .12), .14, .3, .02) for a, b in zip(quad, quad[1:] + quad[:1])]
         if nm == 'plate_c3': n = (V(quad[1]) - V(quad[0])).cross(V(quad[3]) - V(quad[0])).normalized(); k.hazard(V(quad[0]).lerp(V(quad[3]), .12) + n * .24, V(quad[1]).lerp(V(quad[2]), .12) + n * .24, .3, tuple(n), off=.02)
         q_ = [V(p) for p in quad]; up_ = (q_[3] - q_[0]).normalized(); al = (q_[1] - q_[0]).normalized(); n = al.cross(up_).normalized(); at_ = lambda u, v: q_[0].lerp(q_[1], u).lerp(q_[3].lerp(q_[2], u), v)
-        for u in ((.18, .5, .82) if nm == 'plate_c3' else (.3, .72)): a_, b_ = at_(u, .06) + n * .26, at_(u, .94) + n * .26; pt.bar(k, SD, a_, b_, .3, .16, .04, up=tuple(n)); [k.cyl(ST, .075, .1, tuple(a_.lerp(b_, t) + n * .1), 'y', 6, 0) if False else None for t in (.1, .9)]
+        for u in ((.18, .5, .82) if nm == 'plate_c3' else (.3, .72)): a_, b_ = at_(u, .06) + n * .26, at_(u, .94) + n * .26; pt.bar(k, SD, a_, b_, .3, .16, .04, up=tuple(n))
         with k.at(tuple(at_(.5, .52) + n * .2), normal=tuple(n), up=tuple(up_)): w_ = (q_[1] - q_[0]).length; k.slab(AR, w_ * .3, 1.0, .12, -w_ * .165 if nm == 'plate_c3' else 0, 0, 0, ch=.04); nm == 'plate_c3' and k.slab(AR, w_ * .3, 1.0, .12, w_ * .165, 0, 0, ch=.04); k.bolts(SD, [(x_ * w_ * .42, y_ * .72, .02) for x_ in (-1, -.33, .33, 1) for y_ in (-1, 1)], .07, .07)
         put(nm, k)
 
@@ -238,7 +238,7 @@ def head():
     with side(k, 1.72, 1): k.prism(Y, [(-6.05, 23.0), (-5.75, 22.55), (-3.0, 22.7), (-2.75, 23.2), (-2.75, 24.75), (-5.95, 24.75), (-6.15, 24.3)], 0, 3.44, ch=.1, back=True, ring=.25)
     # Falling-object guard: it looks like a hard hat, and everyone at the pit said so
     dome = [(1.0, 0), (.99, .12), (.93, .42), (.8, .7), (.58, .92), (.3, 1.04), (0, 1.08)]
-    rings = [[(2.02 * r * math.cos(a), 24.82 + h * 1.02, -4.45 + 1.98 * r * math.sin(a)) for a in [TAU * i / 28 for i in range(28)]] for r, h in dome[:-1]]; k.loft(W_, rings[::-1], capa=False); k.quad(W_, *[(0, 0, 0)] * 3) if False else None; top = rings[-1]; k.add(W_, top + [(0, 24.82 + 1.08 * 1.02, -4.45)], [[(i + 1) % 28, i, 28] for i in range(28)])
+    rings = [[(2.02 * r * math.cos(a), 24.82 + h * 1.02, -4.45 + 1.98 * r * math.sin(a)) for a in [TAU * i / 28 for i in range(28)]] for r, h in dome[:-1]]; k.loft(W_, rings[::-1], capa=False); top = rings[-1]; k.add(W_, top + [(0, 24.82 + 1.08 * 1.02, -4.45)], [[(i + 1) % 28, i, 28] for i in range(28)])
     brim = lambda q, y: [((2.02 + q) * math.cos(a), y - (.1 * max(0, -math.sin(a)) if q > .1 else 0), -4.45 + (1.98 + q + (.55 * max(0, -math.sin(a)) ** 1.5 if q > .1 else 0)) * math.sin(a)) for a in [TAU * i / 28 for i in range(28)]]
     k.loft(W_, [brim(.0, 24.95), brim(.42, 24.9)][::-1], wear=lambda i, j: .3); k.loft(W_, [brim(.42, 24.9), brim(.42, 24.8)][::-1], wear=lambda i, j: 1); k.loft(W_, [brim(.42, 24.8), brim(-.1, 24.78)][::-1])
     for x in (-.55, 0, .55): k.tube(W_, [(x, 24.9 + 1.06 * 1.02 * math.sqrt(max(0, 1 - (x / 2.02) ** 2 - (z / 1.98) ** 2)) + .03, -4.45 + z) for z in (-1.75, -1.3, -.7, 0, .7, 1.3, 1.75)], .09, 6)
@@ -251,7 +251,7 @@ def head():
     with k.at((0, 22.78, -5.98), normal=(0, -.35, -1)): pt.louvre(k, 1.9, .42, 3, fmat=SD, proud=True)       # the voice
     for s in (1, -1):
         with k.flip('x', on=s < 0):
-            with k.at((1.72, 0, 0), normal=(1, 0, 0)): k.box(SD, (1.3, .75, .05), (4.2, 24.1, .02), ch=.02); pt.hatch(k, .1, .1, Y) if False else None; [k.box(Y, (.1, 1.9, .08), (x, 23.8, .03), ch=.02) for x in (3.3, 5.3)]
+            with k.at((1.72, 0, 0), normal=(1, 0, 0)): k.box(SD, (1.3, .75, .05), (4.2, 24.1, .02), ch=.02); [k.box(Y, (.1, 1.9, .08), (x, 23.8, .03), ch=.02) for x in (3.3, 5.3)]
             k.tube(SD, [(1.6, 24.5, -5.7), (2.35, 24.6, -6.2), (2.45, 24.1, -6.3)], .04, 5, fillet=.1); k.box(SD, (.34, .75, .08), (2.45, 23.75, -6.3), ch=.03); k.quad(ST, (2.6, 23.42, -6.255), (2.3, 23.42, -6.255), (2.3, 24.08, -6.255), (2.6, 24.08, -6.255))
     for x, L in ((-1.05, 1.25), (-.75, .95)):       # air horns on the roof
         with k.at((x * 1.9, 25.35, -4.2), normal=(0, .1, -1)): pt.horn(k, L, .2, ST)

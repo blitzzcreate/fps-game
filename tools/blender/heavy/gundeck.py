@@ -260,12 +260,12 @@ def hoist(z, seed):
 def cradle(z, i, root):
     """Shell cradle hanging from the hoist; its origin is the sheave."""
     c = Kit(i); [c.tube(SD, [(x, 0, 0), (x, -1.86, 0)], .011, 4, caps=False) for x in (-.04, .04)]; c.box(YEL, (.24, .2, .12), (0, -1.94, 0), ch=.02); y0 = -2.98
-    c.box(DARK, (1.3, .08, .8), (0, y0, 0), ch=.015); [c.box(YEL, (.05, .95, .05), (x, y0 + .5, y), ch=0, hide='b') for x in (-.62, .62) for y in (-.33, .33)]; [c.box(YEL, (1.28, .05, .05), (0, y0 + .96, y), ch=0) for y in (-.33, .33)]; [c.box(YEL, (.05, .05, .62), (x, y0 + .96, 0), ch=0) for x in (-.62, 0, .62)]
-    for a, sx in enumerate((-.42, -.14, .14, .42)):
+    c.box(DARK, (1.06, .08, .8), (0, y0, 0), ch=.015); [c.box(YEL, (.05, .95, .05), (x, y0 + .5, y), ch=0, hide='b') for x in (-.5, .5) for y in (-.33, .33)]; [c.box(YEL, (1.04, .05, .05), (0, y0 + .96, y), ch=0) for y in (-.33, .33)]; [c.box(YEL, (.05, .05, .62), (x, y0 + .96, 0), ch=0) for x in (-.5, 0, .5)]
+    for a, sx in enumerate((-.36, -.12, .12, .36)):
         for b, sy in enumerate((-.15, .15)):
             if (a, b) == (2, 0) and i: continue
             c.lathe('M_brass', [(.1, 0), (.11, .02, 1), (.11, .04), (.1, .05), (.1, .5), (.088, .56)], (sx, y0 + .04, sy), n=9); c.lathe(DARK, [(.086, .56), (.086, .64), (.05, .82), (0, .92)], (sx, y0 + .04, sy), n=9); c.lathe(YEL, [(.0895, .6), (.0895, .635)], (sx, y0 + .04, sy), n=9)
-    c.node(f'SWING_cradle_{i + 1}', parent=root, extras={'length': 2.9, 'limit': .07, 'gain': .5}, xf=frame((8.8, D + 2.94, z), (1, 0, 0)))
+    c.node(f'SWING_cradle_{i + 1}', parent=root, extras={'length': 2.9, 'limit': .038, 'gain': .5}, xf=frame((8.8, D + 2.94, z), (1, 0, 0)))
 def fender(z, i, root):
     """Tyre hung on chains over the open side."""
     r = .42 + .05 * (z % 2); t = Kit(i)

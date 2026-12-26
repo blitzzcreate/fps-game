@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'; import { Matrix4, PerspectiveCamera, DirectionalLight, Vector3, Vector4, Group } from 'three';
 import { bootHeadless, errorsDuring } from './helpers.js';
 import { atmosphere } from '../src/render/atmosphere.js'; import { SunShadow, bounceAt, lightUniforms } from '../src/render/lighting.js'; import { GRADES, Grade } from '../src/render/grade.js'; import { Governor, LEVELS, TIERS, guessTier } from '../src/render/quality.js';
-import { WEATHER, mixWeather } from '../src/environment/weather.js'; import { NBOX, shadowBoxes } from '../src/environment/ground.js'; import { Scatter } from '../src/environment/scatter.js'; import { CONFIG } from '../src/core/config.js';
+import { WEATHER, mixWeather } from '../src/environment/weather.js'; import { NBOX, shadowBoxes } from '../src/environment/ground.js'; import { Scatter } from '../src/environment/scatter.js'; import { Storm } from '../src/environment/storm.js'; import { CONFIG } from '../src/core/config.js';
 
 const air = (w) => { Object.assign(atmosphere, { density: w.density, falloff: w.falloff, dustDensity: w.dustDensity, dustFalloff: w.dustFalloff, clear: w.clear, hardness: w.hardness }); return (d, y = 15) => atmosphere.transmittance(8.7, y, d); };
 
@@ -39,6 +39,14 @@ describe('quality', () => {
   it('climbs back when there is room again', () => { const g = new Governor(); run(g, 20, 0.03); expect(g.scale).toBeLessThan(1); run(g, 60, 0.008); expect(g.scale).toBe(1); });
   it('does not blame the GPU for a slow CPU, and ignores hitches', () => { const g = new Governor(); for (let i = 0; i < 600; i++) g.sample(0.03, 0.005); expect(g.scale).toBe(1); for (let i = 0; i < 50; i++) { g.sample(1.2, 0.01); g.sample(1 / 60, 0.01); } expect(g.scale).toBe(1); });
   it('grades share one shape and cross-fade to their target', () => { const k = JSON.stringify(Object.keys(GRADES.day)); for (const g of Object.values(GRADES)) expect(JSON.stringify(Object.keys(g))).toBe(k); const g = new Grade(); g.set('storm', 2); g.update(1); expect(g.get('exposure')).toBeCloseTo((GRADES.day.exposure + GRADES.storm.exposure) / 2, 5); g.update(1.1); expect(g.get('sat')).toBeCloseTo(GRADES.storm.sat, 6); });
+});
+
+describe('lightning', () => {
+  it('sends the thunder from the strike, at the speed of sound', () => {
+    const plays = [], hits = [], camera = new PerspectiveCamera(); camera.position.set(3, 8.7, -40); const ctx = { camera, render: { fxUniforms: {} }, audio: { play: (name, o) => plays.push({ name, ...o, pos: o.pos?.clone() }) }, events: { emit: (name, e) => hits.push({ name, ...e }) } };
+    const s = new Storm(ctx, new Group(), { dust: null }, { value: new Vector4() }); s.strike({ near: true, dir: new Vector3(1, 0, 0) }); for (let i = 0; i < 12; i++) s.strike(); expect(plays.length).toBe(13); expect(plays[0].pos.x).toBeGreaterThan(80); expect(Math.abs(plays[0].pos.z + 40)).toBeLessThan(0.01);
+    plays.forEach((p, i) => { expect(p.name).toBe('thunder'); expect(p.pos.distanceTo(hits[i].pos)).toBe(0); expect(Math.abs(p.delay - p.pos.distanceTo(camera.position) / 343)).toBeLessThan(0.01); });
+  });
 });
 
 describe('things on the salt', () => {

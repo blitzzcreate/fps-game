@@ -15,7 +15,7 @@ beforeAll(async () => { g = await bootHeadless('enemies'); E = g.ctx.enemies; S 
 
 describe('models', () => {
   it('every robot has its model, inside its triangle budget and with one robot material', () => {
-    const budget = { drudge: 16500, skitter: 9000, bulwark: 20000, wasp: 8000, lancer: 12000 }; for (const t in budget) { const b = S.rigs._base(t); expect(b.isModel, t).toBe(true); const tris = b.skinned.reduce((n, m) => n + m.geometry.index.count / 3, 0); expect(tris, t).toBeLessThan(budget[t]); expect(b.skinned.length, `${t} draw calls`).toBeLessThanOrEqual(2); }
+    const budget = { drudge: 14500, skitter: 9000, bulwark: 15000, wasp: 5000, lancer: 9500 }; for (const t in budget) { const b = S.rigs._base(t); expect(b.isModel, t).toBe(true); const tris = b.skinned.reduce((n, m) => n + m.geometry.index.count / 3, 0); expect(tris, t).toBeLessThan(budget[t]); expect(b.skinned.length, `${t} draw calls`).toBeLessThanOrEqual(2); }
   });
 });
 
@@ -76,6 +76,13 @@ describe('fair warnings', () => {
   it('a skitter leap hits someone who stands still and misses someone who steps aside', () => {
     const run = (dodge) => { const P = fresh('gundeck', [-4, 7, -22]); immortal(); const r = E.spawn('skitter', { platform: P, pos: new Vector3(-4, 7, -27), ry: Math.PI }); r.wake(); r.react = 0; r.cool = 0; let hit = 0; const off = g.ctx.events.on('player:damage', () => hit++); for (let i = 0; i < 400 && !r.leap; i++) { immortal(); g.step(1); } expect(r.leap).toBeTruthy(); if (dodge) g.teleport('gundeck', [-1.6, 7, -22]); while (r.leap) { immortal(); g.step(1); } off(); return hit; }; expect(run(false)).toBeGreaterThan(0); expect(run(true)).toBe(0);
   });
+  it('the crane load passes over robots that duck and flattens one that is staggered', async () => {
+    const h = await bootHeadless('enemies,convoy'); h.start(); const X = h.ctx.enemies, P = h.ctx.convoy.get('crane'), load = P.collider('gantry_load'); X.clear(); h.ctx.rng.s = 7; h.teleport('crane', [4.6, 7, 14.5]); h.ctx.convoyArt.gantry.setActive(true);
+    const hits = {}; h.ctx.events.on('hit', (e) => { if (e.weapon === 'gantry' && e.target.enemy) hits[e.target.enemy.tag] = (hits[e.target.enemy.tag] ?? 0) + 1; });
+    const put = (type, tag, x, z) => { const r = X.spawn(type, { platform: P, pos: new Vector3(x, 7, z), ry: Math.PI, tag }); return { r, tag, x, z, over: 0 }; }, crew = [put('drudge', 'ducks_a', 0.4, 6), put('drudge', 'ducks_b', -0.4, -2), put('lancer', 'folds', 0, 2), put('skitter', 'small', 0.2, 9), put('drudge', 'staggered', 0, -6)]; h.step(60);
+    for (let i = 0; i < 60 * 16; i++) { h.ctx.player.health = 1e9; for (const c of crew) { c.r.halt(); c.r.hop = c.r.leap = null; c.r.pos.x = c.x; c.r.pos.z = c.z; if (c.r.alive && Math.abs(c.x - load.center.x) < load.half.x && Math.abs(c.z - load.center.z) < load.half.z) c.over++; if (c.tag === 'staggered' && c.r.alive) { c.r.stun = 1; c.r.crouch = 0; } } h.step(1); }
+    for (const c of crew) { if (c.tag === 'staggered') { expect(hits[c.tag], c.tag).toBeGreaterThan(0); expect(c.r.alive).toBe(false); continue; } expect(c.over, `${c.tag}: the load came by`).toBeGreaterThan(0); expect(hits[c.tag] ?? 0, c.tag).toBe(0); }
+  }, 60000);
   it('works without any model files', async () => { const h = await bootHeadless('enemies', { models: false }); h.start(); const X = h.ctx.enemies; X.clear(); h.teleport('gundeck', 'cp_boss'); for (const [i, t] of ['drudge', 'skitter', 'bulwark', 'lancer', 'wasp'].entries()) X.spawn(t, { platform: 'gundeck', pos: new Vector3(-4 + i * 1.2, t === 'wasp' ? 10 : 7, 2) }); const errs = await errorsDuring(() => h.step(200)); expect(errs).toEqual([]); expect(X.count()).toBe(5); X.killAll(); h.step(120); });
 });
 void CLASSES;

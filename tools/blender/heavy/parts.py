@@ -217,7 +217,7 @@ def flood(k, r=.2, d=.22, glow='M_glow_white', mat='M_steel_dark', guard=True, s
         k.box(mat, (r * 2.2, r * 1.6, d), (0, 0, -d / 2), ch=.02, hide='f'); k.slab(glow, r * 1.96, r * 1.36, .01, z=-.02, ch=0); framed(k, mat, r * 2.0, r * 1.4, r * .1, .03, z=-.02, ch=0); [k.box(mat, (r * 1.9, .02, d * .35), (0, y, -d * 1.05), ch=0, hide='f') for y in (-r * .4, 0, r * .4)]
         if guard: [k.box(mat, (.012, r * 1.4, .012), (x, 0, .012), ch=0, hide='ktb') for x in (-r * .5, 0, r * .5)]
     else:
-        k.lathe(mat, [(r * .3, -d, 0), (r * .55, -d, 0), (r * .98, -d * .35, 0), (r * 1.08, -d * .3, 1), (r * 1.08, .02, 0), (r * 1.0, .03, 1), (r * .9, .03, 0), (r * .9, -.02, 0)], axis='z', n=16); k.cyl(mat, r * .32, .02, (0, 0, -d), 'z', 8, 0, hide='b'); k.lathe(glow, [(0, .012), (r * .5, .004), (r * .9, -.02)][::-1], axis='z', n=16)
+        k.lathe(mat, [(r * .3, -d, 0), (r * .55, -d, 0), (r * .98, -d * .35, 0), (r * 1.08, -d * .3, 1), (r * 1.08, .02, 0), (r * 1.0, .03, 1), (r * .9, .03, 0), (r * .9, -.02, 0)], axis='z', n=14); k.cyl(mat, r * .32, .02, (0, 0, -d), 'z', 8, 0, hide='b'); k.lathe(glow, [(0, .012), (r * .5, .004), (r * .9, -.02)][::-1], axis='z', n=14)
         if guard: [k.box(mat, (r * 1.9, .012, .012), (0, y, .036), ch=0) for y in (-r * .33, r * .33)]
         if visor: k.loft(mat, [[(r * 1.1 * math.cos(q), r * 1.1 * math.sin(q), z) for q in (math.radians(a) for a in range(15, 166, 25))] for z in (0, r * .8)], closed=False); k.loft(mat, [[(r * 1.08 * math.cos(q), r * 1.08 * math.sin(q), z) for q in (math.radians(a) for a in range(15, 166, 25))] for z in (0, r * .8)], closed=False, flipn=True)
 def lamp_yoke(k, r=.2, mat='M_steel_dark'):

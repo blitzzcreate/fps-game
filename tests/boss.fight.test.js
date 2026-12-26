@@ -28,6 +28,14 @@ describe('the fight', () => {
   it('puts everything back after a win', async () => { const g = await boot(), B = g.ctx.boss; g.start(); g.teleport('gundeck', [0, 7, 3]); g.ctx.player.damage = () => 0; B.start(3); g.step(120); B.coreLeft = 0; B.script.stop(); B.script.run(B._die()); g.step(60 * 14); expect(B.dead).toBe(true); g.reset(); expect(untouched(B)).toEqual([]); expect(g.ctx.turrets.get('battery').col.enabled).toBe(true); expect(g.ctx.convoy.get('gundeck').collider('boss_grab')?.enabled ?? false).toBe(false); g.start(); B.start(1); g.step(60); expect(B.health).toBe(1); expect(B.phase).toBe(1); });
 });
 
+describe('the harpoon', () => {
+  it('tears out half way with a sixth of the health gone, and has to bite again', async () => {
+    const g = await boot(), { ctx } = g, B = ctx.boss, log = []; g.start(); g.teleport('gundeck', [0, 7, 3]); ctx.player.damage = () => 0; B.tenderAfter = 1; B.start(2); const bot = new Bot(g);
+    ctx.events.on('turret:latch', (e) => log.push([e.on ? 'bite' : 'torn', B.health])); ctx.events.on('boss:part', (e) => e.name === 'arm' && log.push(['arm', B.health])); const t = bot.run(160, () => B.phase === 3);
+    expect(t).toBeGreaterThan(0); expect(log.map((l) => l[0])).toEqual(['bite', 'torn', 'bite', 'arm']); expect(log[1][1]).toBeGreaterThan(0.48); expect(log[1][1]).toBeLessThan(0.54); expect(log[2][1]).toBeCloseTo(log[1][1], 2);
+  }, 60000);
+});
+
 describe('the furnace', () => {
   it('takes one hit per opening however often it is shot, and three openings to kill', async () => {
     const g = await boot(), { ctx } = g, B = ctx.boss, F = B.targets.furnace; g.start(); g.teleport('gundeck', [3, 7, -2]); ctx.player.damage = () => 0; B.start(3);

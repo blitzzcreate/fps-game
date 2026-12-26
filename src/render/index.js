@@ -1,12 +1,12 @@
 // The renderer. One frame:
-//   shadows → opaque world (HDR, MSAA) → ambient occlusion → FX layer (reads scene depth) → first-person layer → bloom, light shafts
-//   → [depth of field] → grade and tone map → SMAA → upscale, sharpen, grain.
+//   shadows → opaque world (HDR, MSAA) → ambient occlusion → FX layer (reads scene depth) → light shafts, [depth of field]
+//   → first-person layer (own small shadow map) → eye adaptation, bloom → grade and tone map → SMAA → upscale, sharpen, grain.
 // API: renderer, draw(realDt), setQuality(level), quality, setGrade(name, seconds), pulse({flash, chroma, vignette, desat, blur, time}),
 //      setDof({focus, aperture}|null), sunVisibility, stats(), fxUniforms {tDepth, uHasDepth, uResolution, uNearFar}.
 import { AdditiveBlending, Color, CustomBlending, DataTexture, DepthTexture, DirectionalLight, FogExp2, HalfFloatType, LinearFilter, LinearSRGBColorSpace, NearestFilter, NoToneMapping, OneFactor, OneMinusSrcAlphaFactor, PCFShadowMap, PMREMGenerator, Quaternion, Scene, SrcAlphaFactor, UnsignedByteType, UnsignedIntType, Vector2, Vector3, WebGLRenderTarget, WebGLRenderer, ZeroFactor, AddEquation, EquirectangularReflectionMapping, FloatType, RedFormat } from 'three';
 import { EdgeDetectionMode, SMAAEffect, SMAAPreset } from 'postprocessing'; import { N8AOPostPass } from 'n8ao';
 import { CONFIG } from '../core/config.js'; import { LAYERS } from '../core/layers.js'; import { clamp01, damp } from '../core/math.js';
-import { fogSwitch } from './atmosphere.js'; import { SunShadow, bounceAt, forceBounce } from './lighting.js'; import { setMaxAnisotropy } from './materials.js';
+import { fogSwitch } from './atmosphere.js'; import { SunShadow, ViewShadow, bounceAt, forceBounce, keepShadow, restoreShadow } from './lighting.js'; import { setMaxAnisotropy } from './materials.js';
 import { Pass, colorTarget } from './fullscreen.js'; import { Bloom } from './bloom.js'; import { Grade } from './grade.js'; import { Shafts } from './shafts.js'; import { Dof } from './dof.js'; import { Exposure } from './exposure.js'; import { Governor, GpuTimer, LEVELS, TIERS, guessTier } from './quality.js'; import { FINAL_FRAG } from './final.js';
 
 const inert = () => ({ fxUniforms: null, sunVisibility: 1, quality: 'high', renderer: null, pulse() {}, setGrade() {}, setDof() {}, setQuality() {}, draw() {}, stats: () => ({ calls: 0, triangles: 0, ms: 0, scale: 1 }) });
@@ -45,7 +45,7 @@ export async function create(ctx) {
 
   function applyTier(l) {
     level = l; tier = TIERS[l]; gov.reset(); smaa.applyPreset(SMAAPreset[tier.smaa]); r.capabilities && setMaxAnisotropy(Math.min(tier.aniso, r.capabilities.getMaxAnisotropy())); ctx.assets.anisotropy = tier.aniso;
-    const c = ao.configuration; if (tier.ao) { c.halfRes = !tier.aoFull; c.aoSamples = tier.ao; c.denoiseSamples = tier.aoDenoise; c.denoiseRadius = 12; } const s = sunLight()?.shadow; if (s?.isSunShadow) tuneShadow(s); resize(true); events.emit('render:quality', { level: l, tier });
+    const c = ao.configuration; if (tier.ao) { c.halfRes = !tier.aoFull; c.aoSamples = tier.ao; c.denoiseSamples = tier.aoDenoise; c.denoiseRadius = 12; } const s = sunLight()?.shadow; if (s?.isSunShadow) tuneShadow(s); viewSun.castShadow = tier.viewShadow > 0; if (tier.viewShadow) viewSun.shadow.mapSize.set(tier.viewShadow, tier.viewShadow); viewSun.shadow.filter = tier.filter; resize(true); events.emit('render:quality', { level: l, tier });
   }
   function tuneShadow(s) { if (s.mapSize.x !== tier.shadow) { s.mapSize.set(tier.shadow, tier.shadow); } s.filter = tier.filter; s.farEvery = shot ? 1 : tier.farEvery; }
 
@@ -62,7 +62,7 @@ export async function create(ctx) {
   }
 
   // ── Lights that belong to the picture rather than the level.
-  const viewSun = new DirectionalLight(new Color(...CONFIG.sunColor), 0); viewScene.add(viewSun, viewSun.target); let fallbackSun = null;
+  const viewSun = new DirectionalLight(new Color(...CONFIG.sunColor), 0); viewSun.shadow = new ViewShadow(); viewScene.add(viewSun, viewSun.target); let fallbackSun = null;
   const sunLight = () => ctx.environment?.sun ?? fallbackSun, sunDir = new Vector3(), q = new Quaternion(), v = new Vector3(), ray = new Vector3();
   let visTarget = 1, visFrame = 0, lost = false, lightScan = 0; const vis = [1, 1, 1, 1];
   function updateSunVisibility(dt) {
@@ -70,7 +70,7 @@ export async function create(ctx) {
     vis[i] = ctx.physics.raycast(ray, sunDir, 140, { salt: false }) ? 0 : 1; visTarget = (vis[0] + vis[1] + vis[2] + vis[3]) / 4; api.sunVisibility = damp(api.sunVisibility, visTarget, 9, dt);
   }
   /** Additive materials on the first-person layer must not write alpha: that layer is composited over the world. */
-  const seen = new WeakSet(); function patchView(o) { const m = o.material; if (!m) return; for (const x of Array.isArray(m) ? m : [m]) { if (seen.has(x)) continue; seen.add(x); if (x.blending === AdditiveBlending) { x.blending = CustomBlending; x.blendEquation = AddEquation; x.blendSrc = x.premultipliedAlpha ? OneFactor : SrcAlphaFactor; x.blendDst = OneFactor; x.blendSrcAlpha = ZeroFactor; x.blendDstAlpha = OneFactor; x.needsUpdate = true; } } }
+  const seen = new WeakSet(); function patchView(o) { const m = o.material; if (!m) return; if (!seen.has(o)) { seen.add(o); const solid = ![].concat(m).some((x) => x.transparent || x.isShaderMaterial || x.userData?.glow); if (solid && o.castShadow !== false) o.receiveShadow = true; } for (const x of Array.isArray(m) ? m : [m]) { if (seen.has(x)) continue; seen.add(x); if (x.blending === AdditiveBlending) { x.blending = CustomBlending; x.blendEquation = AddEquation; x.blendSrc = x.premultipliedAlpha ? OneFactor : SrcAlphaFactor; x.blendDst = OneFactor; x.blendSrcAlpha = ZeroFactor; x.blendDstAlpha = OneFactor; x.needsUpdate = true; } } }
   /** Every light must also be on the FX layer, or three.js sees a different light set in that pass and rechecks every material twice a frame. */
   const lightLayers = (o) => { if (o.isLight) o.layers.enable(LAYERS.FX); };
 
@@ -98,8 +98,8 @@ export async function create(ctx) {
     // First-person weapon, lit by the same sun and sky, darkened in shade.
     last.view = 0; if (viewScene.children.length > 2) {
       q.copy(camera.quaternion).invert(); if (sun) { viewSun.position.copy(sunDir).applyQuaternion(q); viewSun.color.copy(sun.color); viewSun.intensity = sun.intensity * api.sunVisibility * (api.viewSunScale ?? 0.85); }
-      viewScene.environment = scene.environment; viewScene.environmentIntensity = scene.environmentIntensity * (0.55 + 0.3 * api.sunVisibility); viewScene.environmentRotation.setFromQuaternion(q); viewScene.traverse(patchView); forceBounce(bounceAt(camera.position) * 0.9 + 0.1);
-      fxUniforms.tDepth.value = noDepth; r.setRenderTarget(rtMain); r.setClearColor(0x000000, 0); r.clear(true, true, false); n = I.calls; r.render(viewScene, viewCamera); last.view = I.calls - n; r.setClearColor(0x000000, 1); fxUniforms.tDepth.value = rtMain.depthTexture; forceBounce(-1); if (last.view) { over.u.tMap.value = rtMain.texture; over.render(r, out); }
+      viewScene.environment = scene.environment; viewScene.environmentIntensity = scene.environmentIntensity * (api.viewAmbient ?? 0.6 + 0.4 * api.sunVisibility); viewScene.environmentRotation.setFromQuaternion(q); viewScene.traverse(patchView); forceBounce(bounceAt(camera.position) * 0.9 + 0.1);
+      r.shadowMap.needsUpdate = viewSun.castShadow && viewSun.intensity > 0.02; keepShadow(); viewSun.target.updateMatrixWorld(); fxUniforms.tDepth.value = noDepth; r.setRenderTarget(rtMain); r.setClearColor(0x000000, 0); r.clear(true, true, false); n = I.calls; r.render(viewScene, viewCamera); last.view = I.calls - n; r.setClearColor(0x000000, 1); fxUniforms.tDepth.value = rtMain.depthTexture; restoreShadow(); forceBounce(-1); if (last.view) { over.u.tMap.value = rtMain.texture; over.render(r, out); }
     }
     eye.render(r, hdr, realDt); bloom.render(r, hdr, W, H);
     const g = grade.pass.u; g.tHDR.value = hdr; g.tEye.value = eye.texture; g.tBloom.value = bloom.texture; g.tShafts.value = shafts.texture; g.uShafts.value = sh; grade.apply(pv); if (!settings.motionBlur) g.uBlur.value = 0; grade.pass.render(r, rtLDR);

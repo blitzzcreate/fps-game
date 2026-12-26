@@ -4,7 +4,7 @@
 import { Group, Vector3 } from 'three';
 import { eyes, furnace } from './materials.js';
 import { getMaterial } from '../render/materials.js';
-import { clamp, clamp01, damp, ease, lerp } from '../core/math.js';
+import { clamp01, damp, ease, lerp } from '../core/math.js';
 import { Arena } from './arena.js';
 import { Blaze } from './blaze.js';
 import { Debris } from './debris.js';
@@ -17,7 +17,7 @@ import * as P2 from './phase2.js';
 import * as P3 from './phase3.js';
 import { death } from './finale.js';
 
-const HP = { plate: 620, pod: 2300 }; const FACE = -Math.PI / 2;
+const HP = { plate: 700, pod: 2700 }; const FACE = -Math.PI / 2;
 const LINE = { 1: 'Broadside', 2: 'The Wheel', 3: 'Furnace' };
 const BRIEF = { spark_shower: 0.45, fire: 1.2, smoke_column: 4, steam_jet: 0.8, dust_plume: 2, smoke_trail: 2 };
 const _v = new Vector3();

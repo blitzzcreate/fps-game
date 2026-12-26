@@ -19,7 +19,7 @@ export class Drudge extends Robot {
   }
   fireFrom(out) { return out.set(this.pos.x, this.pos.y + 1.42 - this.crouch * 0.5, this.pos.z).applyMatrix4(this.platform.matrix); }
 
-  centre(out) { return out.set(this.pos.x, this.pos.y + 0.95 - Math.min(1, this.crouch) * 0.42, this.pos.z).applyMatrix4(this.platform.matrix); }
+  mid() { return 0.95 - Math.min(1, this.crouch) * 0.42; }
   /** Duck when the crane swings its load over the deck. */
   ducking(dt) { if (!this.sys.load(this)) { if (this.ducked > 0) this.ducked -= dt; return this.ducked > 0; } if (!(this.ducked > 0)) this.eyeBoost = 0.6; this.ducked = 0.25; return true; }
 
@@ -74,7 +74,7 @@ export class Drudge extends Robot {
   split(aim) { if (this.vel.lengthSq() < 0.5) return aim; const m = Math.atan2(-this.vel.x, -this.vel.z), d = wrapPi(m - aim), a = Math.abs(d); return a < 1.35 ? m : a > 2 ? wrapPi(m + Math.PI) : wrapPi(aim + Math.sign(d) * 0.75); }
   steer(out) { if (this.steerDir) out.copy(this.steerDir).multiplyScalar(this.def.run * 1.1); else if (this.steerTo) out.set(-Math.sin(this.bearing) * this.steerTo, 0, -Math.cos(this.bearing) * this.steerTo); }
   idle(dt) { this.wantAim = false; this.wantCrouch = 0; if ((this.waitT = (this.waitT ?? this.rng.range(1, 5)) - dt) > 0 || this.going) return; this.waitT = this.rng.range(3, 8); if (this.rng.chance(0.55)) { const n = this.nav.nearest(this.cls, this.home.x + this.rng.range(-2.4, 2.4), this.home.y, this.home.z + this.rng.range(-2.4, 2.4), 1); if (n >= 0 && this.nav.cost[n] < 2) { this.nav.nodePos(n, _v); if (Math.abs(_v.y - this.pos.y) < 0.6) this.go(_v.x, _v.y, _v.z, this.def.walk * 0.7); } } }
-  /** Swap the rivet drum: the claw pulls it off, reaches behind for a fresh one, slaps it in. */
+  /** The motions of a drum change: claw to the drum, behind the back, slap it in. The drum is part of the rifle mesh and stays on it. */
   reload(dt) { if (!this.rel) return; const was = this.rel; this.rel += dt / 1.7; if (was < 0.72 && this.rel >= 0.72) { this.rec.kick(0, 0, -1.6); this.sys.sound('kestrel_mag_in', { node: this.root, volume: 0.7, rate: 0.72 }); } if (this.rel >= 1) { this.rel = 0; this.ammo = 16; this.hold = Math.max(this.hold, this.stT + 0.15); } }
   fire(n, gap, wide) { this.shots = this.burstN = n; this.shotGap = gap; this.shotT = 0; this.wide = wide; this.leadK = this.rng.range(0.1, 1.05); this.sys.walkIn(this, (this.fresh ? 1.5 : 0.8) / this.ctx.difficulty.accuracy, (this.walk ??= new Vector3())); this.fresh = false; }
   onAware() { this.fresh = true; this.eyeBoost = 1.3; this.body.hf.kick(3, 0, 0); this.waitT = 0; if (!this.going || this.st === 'idle') this.halt(); }
