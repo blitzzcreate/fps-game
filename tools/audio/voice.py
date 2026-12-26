@@ -1,11 +1,14 @@
-"""Radio dialogue. Speaks every line of src/mission/script.json with Kokoro (Apache-2.0), then builds the three characters:
+"""Radio dialogue. Speaks every line of src/mission/script.json with Kokoro (Apache-2.0), then builds the four characters:
   LARK     dry and quick, over a hand-held radio: band limit, clipping, squelch, cockpit noise, small dropouts
   FOREMAN  calm and corporate over the train's speakers; from foreman_boss_1 on it is the excavator talking
+  AUDITOR  a cool, exact woman whose pitch hardly moves, over the Vesper's speakers between two clicks of a counter; from auditor_boss_1 on
+           she is the crane: struck rails ring with her and the bridge answers on the beat. No growl and no octave-down, that is Foreman
   PA       recorded announcement through a horn speaker, after a chime
 Usage: python voice.py [id ...]   Raw takes are cached in $HP_AUDIO_TMP/raw. Writes public/assets/audio/voice/*.mp3 and durations.json."""
 import hashlib, json, sys
 import numpy as np
 from dsp import *
+from parts import thump
 
 MODELS = Path(os.environ.get('HP_VOICE_MODELS', '/home/user/.toolchain/voice-models')); RAW = TMP / 'raw'; RAW.mkdir(exist_ok=True)
 SCRIPT = json.loads((ROOT / 'src/mission/script.json').read_text())['lines']
@@ -17,9 +20,18 @@ LARK = dict(
     lark_bulwark=D(1.08, 0.3), lark_sever=D(1.12, 1.0, (0.1, 0.18)), lark_sever_hurry=D(1.18, 1.0, (0.1, 0.18)), lark_onboard=D(1.07, 0.35), lark_second=D(1.12, 0.1), lark_crane_ahead=D(1.12, 0.25), lark_crane=D(1.12, 0.1), lark_lancers=D(1.1, 0.3), lark_door=D(1.06, 0, (0.2, 0.4)),
     lark_battery=D(1.08, 0.7, (0.12, 0.22)), lark_battery_move=D(1.2, 0.6, (0.12, 0.22)), lark_raiders_done=D(1.04, 0.05, (0.26, 0.55)), lark_storm=D(1.1, 0.45, (0.16, 0.42)), lark_boss=D(1.02, 0.5, (0.18, 0.4)), lark_boss_battery=D(1.18, 0.55, (0.12, 0.24)),
     lark_phase2=D(1.13, 0.9, (0.1, 0.2)), lark_harpoon=D(1.13, 0.55, (0.12, 0.22)), lark_tender_go=D(1.16, 1.0, (0.09, 0.17)), lark_phase3=D(1.13, 0.85, (0.1, 0.2)), lark_lance=D(1.14, 0.6, (0.14, 0.26)), lark_win_1=D(1.12, 0.8, (0.14, 0.3)), lark_win_2=D(0.98, 0, (0.24, 0.4)),
-    lark_end=D(1.03, 0, (0.24, 0.46)), lark_hurt=D(1.12, 0.5), lark_fall=D(1.11, 0.55, (0.12, 0.24)), lark_death_1=D(1.05, 0.9, (0.3, 0.5)), lark_respawn_1=D(1.08, 0, (0.24, 0.4)), lark_respawn_2=D(1.08, 0, (0.2, 0.36)))
+    lark_end=D(1.03, 0, (0.24, 0.46)), lark_hurt=D(1.12, 0.5), lark_fall=D(1.11, 0.55, (0.12, 0.24)), lark_death_1=D(1.05, 0.9, (0.3, 0.5)), lark_respawn_1=D(1.08, 0, (0.24, 0.4)), lark_respawn_2=D(1.08, 0, (0.2, 0.36)),
+    # Part two: the brakes, the crossing, the Vesper, the Auditor
+    lark_brakes_dead=D(1.1, 0.35, (0.2, 0.42)), lark_vesper_1=D(1.12, 0.3, (0.18, 0.36)), lark_vesper_2=D(1.1, 0.15, (0.2, 0.4)), lark_crossing=D(1.04, 0, (0.26, 0.5)), lark_menders=D(1.13, 0.4, (0.14, 0.28)), lark_board2=D(1.12, 0.45, (0.16, 0.4)),
+    lark_slag=D(1.1, 0.25, (0.18, 0.34)), lark_stokers=D(1.1, 0.35, (0.2, 0.36)), lark_thumpers=D(1.17, 0.75, (0.12, 0.26)), lark_door2=D(1.1, 0, (0.2, 0.4)), lark_press=D(1.06, 0.1, (0.24, 0.42)), lark_press_2=D(1.08, 0, (0.24, 0.46)),
+    lark_foundry_clear=D(1.05, 0, (0.24, 0.44)), lark_casthouse=D(1.03, 0.1, (0.26, 0.55)), lark_auditor=D(1.13, 0.6, (0.14, 0.28)), lark_auditor_2=D(1.16, 0.75, (0.12, 0.24)), lark_auditor_menders=D(1.19, 0.95, (0.1, 0.2)), lark_auditor_3=D(1.12, 0.7, (0.13, 0.28)),
+    lark_win2_1=D(1.13, 0.7, (0.14, 0.32)), lark_brake=D(1.0, 0, (0.4, 0.7)), lark_win2_2=D(0.97, 0, (0.34, 0.6)), lark_hurt_fire=D(1.08, 0.35, (0.22, 0.38)), lark_respawn_3=D(1.05, 0, (0.24, 0.42)))
 FORE = dict(foreman_hello=D(0.96, 0, (0.34, 0.5)), foreman_refinery=D(0.97, 0, (0.34, 0.5)), foreman_sever=D(0.96, 0, (0.4, 0.6)), foreman_trucks=D(0.94), foreman_crane=D(0.96, 0, (0.4, 0.62)), foreman_gundeck=D(0.97),
     foreman_boss_1=D(0.95), foreman_boss_2=D(0.8), foreman_p1_a=D(0.97), foreman_p1_b=D(0.97, 0, (0.32, 0.5)), foreman_arm=D(0.95), foreman_p3=D(0.95), foreman_die=D(0.86, 0, (0.5, 0.7)))
+# She never hurries and never rises: even speed, even pauses, as if reading down a column.
+AUDIT = dict(auditor_hello=D(0.95, 0, (0.38, 0.5)), auditor_slag=D(0.95, 0, (0.42, 0.5)), auditor_foundry=D(0.93, 0, (0.46, 0.56)),
+    auditor_boss_1=D(0.93, 0, (0.5, 0.62)), auditor_p1=D(0.94, 0, (0.5, 0.62)), auditor_p2=D(0.88), auditor_p3=D(0.84), auditor_die=D(0.78, 0, (0.8, 0.95)))
+CRANE = [l['id'] for l in SCRIPT if l['speaker'] == 'AUDITOR']; CRANE = set(CRANE[CRANE.index('auditor_boss_1'):]) if 'auditor_boss_1' in CRANE else set()
 BOSS = [l['id'] for l in SCRIPT if l['speaker'] == 'FOREMAN']; BOSS = set(BOSS[BOSS.index('foreman_boss_1'):]) if 'foreman_boss_1' in BOSS else set()
 
 _k = None
@@ -81,6 +93,28 @@ def foreman_boss(x, d, r):
     for t, g, f in ((0.31, 0.42, 2200), (0.56, 0.28, 1500), (0.93, 0.16, 1000)): add(w, lp(y, f), t, g)
     return limit(hp(tail(lp(y + w * gap * 0.62, 10000), -46, 0.4), 38, 2), -1.0)
 BOSS_DROP, BOSS_PRE = -2.6, 0.04
+def exact(x, keep=0.45, semis=0.0):
+    """Take most of the melody out of a voice: its pitch keeps only `keep` of its distance from the middle. Vowels stay where they were."""
+    import warnings; warnings.simplefilter('ignore'); import pyworld as pw
+    x = A(x); f, t = pw.harvest(x, SR, f0_floor=85, f0_ceil=420); f = pw.stonemask(x, f, t, SR); sp, ap = pw.cheaptrick(x, f, t, SR), pw.d4c(x, f, t, SR); v = f > 0; m = np.median(np.log(f[v])); f[v] = np.exp(m + (np.log(f[v]) - m) * keep) * 2 ** (semis / 12); return fit(pw.synthesize(f, sp, ap, SR), len(x))
+def counter(r, f=2100):
+    """One digit of a mechanical counter going over."""
+    c = lambda k, g: norm(ring(hitpulse(N(0.09), 0.001, 0.0002), bar(f * k, r, 0.02, 5000)), 0) * g; return mix((c(1, 0.8), 1), (c(0.62, 1), 1, 0.034), (thump(0.05, 260, 150, 0.006, 0.012), 0.5, 0.034))
+def auditor(x, d, r):
+    """The Vesper's speakers: newer than the Meridian's, narrow, hard on top; every word lands between two clicks of the counter."""
+    x = comp(hp(x, 110), -26, 4, 0.004, 0.10); n = len(x); car = pulse(np.full(n, 185.0), width=0.12) + 0.6 * pulse(np.full(n, 277.2), width=0.12); v = unit(hp(vocode(x, car, 22, 180, 7600), 300)) * rms(x); m = x + 0.20 * v; k = N(0.0041); m[k:] += 0.20 * hp(x, 900)[:-k]
+    m = sat(m / np.percentile(np.abs(m), 99.8), 1.05, 0.05); m = speaker(m, 165, 7400, ((310, -2, 1.0), (1900, 2.5, 1.0), (3600, 4, 1.1))); m = np.concatenate([np.zeros(N(0.17)), m, np.zeros(N(0.62))]); L = len(m) / SR; y = m.copy()
+    for j, (g, f) in enumerate(((0.12, 3600), (0.075, 2700), (0.045, 2000))): add(y, lp(m, f), 0.15625 * (j + 1), g)  # the deck answers in sixteenths of the score
+    ck = lp(hp(counter(r), 300), 5000); pk = np.abs(m).max(); add(y, ck, 0.0, 0.30 * pk); add(y, ck, 0.17 + n / SR + 0.10, 0.22 * pk); y += 0.0013 * (sine(100, L) + 0.5 * sine(400, L)) * curve(L, (0, 0), (0.03, 1), (L - 0.25, 1), (L, 0)); return limit(hp(tail(y, -52), 60, 2), -1.0)
+def auditor_boss(x, d, r):
+    """The straddle crane speaks: her own voice, untouched in pitch, on top of rails that ring in fifths with every syllable.
+    Weight comes from a steady tone an octave under her that follows the words like a relay, and from the bridge repeating her in even steps."""
+    x = comp(hp(x, 100), -28, 6, 0.003, 0.09); n = len(x); dur = n / SR; e = smooth(np.minimum(follow(x, 0.008, 0.10) / np.percentile(np.abs(x), 97), 1), 0.02); f = 92.5
+    low = unit(lp(vocode(x, saw(f, dur) + 0.7 * saw(f * 1.5, dur) + 0.5 * saw(f * 0.5, dur), 14, 70, 1200), 700, 3)); car = sum(pulse(np.full(n, f * k), width=0.1) for k in (2, 3, 4.02)); met = unit(hp(vocode(x, car, 24, 220, 8000), 400)); clear = unit(peak(hp(x, 800, 2), 2900, 6, 0.8))
+    y = unit(x) * 0.62 + clear * 0.80 + low * 0.62 + met * 0.30; y = sat(y * 0.36, 1.35, 0.05); post, pre = np.zeros(N(2.6)), np.zeros(N(0.05)); y = np.concatenate([pre, y, post]); gap = 1 - 0.74 * np.concatenate([pre, e, post])
+    rails = (f * np.array([2, 2.006, 3, 3.01, 4, 6, 6.02, 8, 9, 12, 16.1]), np.array([1, .9, .9, .8, .6, .7, .6, .4, .45, .35, .2]), np.array([1.9, 1.8, 1.7, 1.6, 1.4, 1.2, 1.2, 0.9, 0.8, 0.6, 0.4])); steel = unit(lp(ring(hp(y, 150), rails), 4200)) * rms(y); hall = decay_ir(2.4, [(160, 1.6, 0.5), (500, 2.0, 0.9), (2000, 1.7, 0.9), (6000, 0.8, 0.45)], r, 1, 0.05, 0.03); wet = unit(conv(hp(y, 160), hall)[:len(y)]) * rms(y); w = 0.42 * steel + 0.36 * wet
+    for j, (g, fc) in enumerate(((0.40, 3400), (0.27, 2600), (0.18, 1900), (0.10, 1400))): add(w, hp(lp(y, fc), 200), 0.3125 * (j + 1), g)
+    return limit(hp(tail(highshelf(lp(y + w * gap * 0.66, 9500), 6000, -4), -46, 0.5), 38, 2), -1.0)
 def chime(r):
     """Two-tone vibraphone bar, falling a fourth, as every airport and factory has."""
     out = np.zeros(N(1.5))
@@ -96,6 +130,8 @@ def render(l):
     i, who = l['id'], l['speaker']; r = rng('voice', i); d = (LARK if who == 'LARK' else FORE).get(i) or D(1.1 if who == 'LARK' else 0.96); text = d['say'] or l['text']
     if who == 'LARK': raw = speak(text, {'af_heart': 1.0}, d['speed'], 'en-us'); return raw, lark(pauses(raw, *d['gap']), d, r)
     if who == 'PA': raw = speak(text, {'bf_emma': 1.0}, 1.0, 'en-gb'); return raw, pa(pauses(raw, 0.3, 0.45), d, r)
+    if who == 'AUDITOR':
+        d = AUDIT.get(i) or D(0.94); raw = speak(text, {'bf_isabella': 0.5, 'af_kore': 0.5}, d['speed'], 'en-gb'); x = exact(pauses(raw, *d['gap']), 0.40 if i in CRANE else 0.50, -1.0 if i in CRANE else -0.5); return raw, (auditor_boss if i in CRANE else auditor)(x, d, r)
     v = {'bm_george': 0.55, 'am_onyx': 0.45}
     if i in BOSS: raw = speak(text, v, d['speed'] * 1.12, 'en-gb'); return raw, foreman_boss(pauses(raw, *d['gap']), d, r)
     raw = speak(text, v, d['speed'], 'en-gb'); return raw, foreman(pauses(raw, *d['gap']), d, r)
@@ -106,4 +142,4 @@ if __name__ == '__main__':
         if only and l['id'] not in only: continue
         raw, y = render(l); e = export(l['id'], y, folder='voice', kbps=64); p = OUT / 'voice' / f"{l['id']}_1.mp3"; q = OUT / 'voice' / f"{l['id']}.mp3"; p.replace(q); e['files'] = [f"voice/{l['id']}.mp3"]; durs[l['id']] = round(len(y) / SR, 2); tot += len(y) / SR
         print(f"{l['id']:20s} raw {len(raw) / SR:5.2f}  out {len(y) / SR:5.2f}  loud {e['loud'][0]:6.1f}  lufs {lufs(y):6.1f}", flush=True)
-    keep = {l['id'] for l in SCRIPT}; durs = {k: v for k, v in durs.items() if k in keep}; s = json.dumps(durs, indent=1) + '\n'; f.write_text(s); (ROOT / 'src/audio').mkdir(exist_ok=True); (ROOT / 'src/audio/voice-durations.json').write_text(s); dsp.flush('voice'); print(len(durs), 'lines', round(tot, 1), 's')
+    durs = {l['id']: durs[l['id']] for l in SCRIPT if l['id'] in durs}; s = json.dumps(durs, indent=1) + '\n'; f.write_text(s); (ROOT / 'src/audio').mkdir(exist_ok=True); (ROOT / 'src/audio/voice-durations.json').write_text(s); dsp.flush('voice'); print(len(durs), 'lines', round(tot, 1), 's')

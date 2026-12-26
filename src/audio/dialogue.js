@@ -1,4 +1,4 @@
-// Radio, Foreman and deck announcements: one line at a time, everything else steps back while someone talks.
+// Radio, Foreman, the Auditor and deck announcements: one line at a time, everything else steps back while someone talks.
 import durations from './voice-durations.json';
 const ORDER = Object.keys(durations);
 export class Speech {
@@ -17,4 +17,4 @@ export class Speech {
   pause(on) { const c = this.cur; if (c?.src) c.src.playbackRate.setValueAtTime(on ? 0 : 1, this.eng.now); if (c?.g) { if (on) c.lvl = c.g.gain.value; c.g.gain.setTargetAtTime(on ? 0 : c.lvl, this.eng.now, 0.015); } this.held = on; }
   update(dt, realDt) { const c = this.cur; if (c && !this.held) { c.left -= realDt; if (c.left <= 0) this.cur = null; } this.eng.speaking = !!this.cur; }
 }
-const LEVEL = { lark: -12.5, foreman: -12, pa: -14 }, LEVEL_VERB = { foreman: 0.05, pa: 0.10 };
+const LEVEL = { lark: -12.5, foreman: -12, auditor: -12.5, pa: -14 }, LEVEL_VERB = { foreman: 0.05, auditor: 0.06, pa: 0.10 };

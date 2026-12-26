@@ -6,15 +6,22 @@ const _a = new Vector3(), _b = new Vector3(), _c = new Vector3(), _w = new Vecto
 const HIT = { metal: 'imp_metal', grate: 'imp_grate', salt: 'imp_salt', robot: 'imp_robot', armor: 'imp_armor', shield: 'imp_shield', glass: 'imp_glass', rubber: 'imp_salt', concrete: 'imp_salt' };
 const STEP = { metal: 'step_metal', armor: 'step_metal', grate: 'step_grate', salt: 'step_salt', rubber: 'step_salt', concrete: 'step_salt' };
 const BOOM = { small: 'exp_small', medium: 'exp_medium', large: 'exp_large', boss: 'exp_boss', grenade: 'exp_grenade', barrel: 'exp_barrel' }, SHOCK = { small: 7, medium: 12, large: 26, boss: 60, grenade: 11, barrel: 13 };
-const FIRE = { drudge: 'drudge_fire', bulwark: 'bulwark_fire', wasp: 'wasp_fire', lancer: 'lancer_fire' }, DIE = { drudge: 'drudge_die', skitter: 'skitter_die', bulwark: 'bulwark_die', wasp: 'wasp_die', lancer: 'lancer_die' };
+const FIRE = { drudge: 'drudge_fire', bulwark: 'bulwark_fire', wasp: 'wasp_fire', lancer: 'lancer_fire', thumper: 'thumper_fire' }, DIE = { stoker: 'stoker_die', thumper: 'thumper_die', mender: 'mender_die', drudge: 'drudge_die', skitter: 'skitter_die', bulwark: 'bulwark_die', wasp: 'wasp_die', lancer: 'lancer_die' };
 /** The moving part of an enemy, raider or boss, whatever its module calls it. */
 const nodeOf = (e) => e?.audioNode ?? e?.root ?? e?.object3D ?? e?.node ?? e?.group ?? e?.target?.root ?? null;
 
 export function wire(ctx, eng, music, beds) {
-  const E = ctx.events, S = { slide: null, heart: null, tail: 0, lastFire: 0, riders: new Map(), bugs: new Map(), wasps: new Map(), missiles: new Map(), near: new Map(), lance: null, saw: null, beam: null, boss: null, hush: false, health: 1, hurtAt: -9 };
+  const E = ctx.events, S = { slide: null, heart: null, tail: 0, lastFire: 0, riders: new Map(), bugs: new Map(), wasps: new Map(), missiles: new Map(), near: new Map(), /** loops started here, by what they are for */ own: new Map(), /** presses by name */ presses: new Map(), lance: null, saw: null, beam: null, boss: null, hush: false, health: 1, hurtAt: -9 };
   const play = (n, o) => { if (n === 'boss_horn') S.hornAt = now(); return eng.play(n, o); }, on = (n, f) => E.on(n, f), now = () => (eng.live ? eng.now : 0); const cam = () => eng.earPos; const plat = (p) => (typeof p === 'string' ? ctx.convoy.get(p) : p) ?? null;
   /** One-shot in the world, muffled at birth if something stands in between. */
   const put = (n, pos, o = {}) => { const v = play(n, { pos, ...o }); if (v.spatial && v.dist < 70) eng.judge(v); return v; };
+  /** On black glass everything that touches the ground sounds like it. */
+  const GLASS = { imp_salt: 'imp_char', step_salt: 'step_char' }, ground = (n) => (ctx.environment?.biome === 'char' && GLASS[n]) || n;
+  /**
+   * Loops of part two belong to whoever makes the flame, the beam or the pour, and most of them start their own. `fill` starts one a moment later
+   * if nobody has; `drain` ends it. Either way it is heard exactly once.
+   */
+  const heard = (n) => eng.voices.some((v) => v.name === n && v.state !== 'done' && v.state !== 'end'), fill = (key, n, o) => { const slot = {}; drain(key, 0.1); S.own.set(key, slot); later(0.08, () => { if (S.own.get(key) === slot && !heard(n)) slot.h = play(n, { loop: true, fade: 0.1, ...(typeof o === 'function' ? o() : o) }); }); }, drain = (key, fade = 0.3) => { S.own.get(key)?.h?.stop?.(fade); S.own.delete(key); };
   const later = (sec, f) => { S.timers.push([sec, f]); }; S.timers = [];
 
   // ── the player's guns
@@ -44,18 +51,21 @@ export function wire(ctx, eng, music, beds) {
   const handling = () => { const a = ctx.weapons?.arsenal?.action ?? null, key = a && a.phase ? a.phaseT : 0; if (a !== S.act || key !== S.actKey) { S.act = a; S.actKey = key; S.cues = a ? cuesFor(a) : null; if (S.cues) S.cues = S.cues.filter((c) => a.t <= c[0] + 0.1); } if (S.cues) while (S.cues.length && a.t >= S.cues[0][0]) { const [, n, o] = S.cues.shift(); play(n, o); } };
 
   // ── the player's body
-  on('player:step', ({ surface, speed = 5 }) => { const s = clamp(speed / 5.6, 0.35, 1.6); play(STEP[surface] ?? 'step_metal', { volume: 0.55 + 0.5 * (s - 0.35), rate: 0.94 + 0.05 * s }); });
+  on('player:step', ({ surface, speed = 5 }) => { const s = clamp(speed / 5.6, 0.35, 1.6); play(ground(STEP[surface] ?? 'step_metal'), { volume: 0.55 + 0.5 * (s - 0.35), rate: 0.94 + 0.05 * s }); });
   on('player:jump', () => play('jump')); on('player:dash', () => play('dash')); on('player:mantle', () => play('mantle'));
-  on('player:land', ({ speed = 5, surface }) => { if (speed < 3) return void play(STEP[surface] ?? 'step_metal', { volume: 1 }); if (speed > 10.5) { play('land_hard', { volume: clamp(speed / 14, 0.75, 1.35) }); beds.nextGroan = Math.min(beds.nextGroan, 0.5); } else play('land_light', { volume: clamp(speed / 7.5, 0.6, 1.3) }); if (surface === 'salt' || surface === 'grate') play(STEP[surface], { volume: 1.3 }); });
+  on('player:land', ({ speed = 5, surface }) => { if (speed < 3) return void play(ground(STEP[surface] ?? 'step_metal'), { volume: 1 }); if (speed > 10.5) { play('land_hard', { volume: clamp(speed / 14, 0.75, 1.35) }); beds.nextGroan = Math.min(beds.nextGroan, 0.5); } else play('land_light', { volume: clamp(speed / 7.5, 0.6, 1.3) }); if (surface === 'salt' || surface === 'grate') play(ground(STEP[surface]), { volume: 1.3 }); });
   on('player:slide', ({ on: o, surface }) => { if (o) { play('slide_start'); S.slide?.stop(0.05); S.slide = play('slide_loop', { loop: true, volume: 0.9, fade: 0.06, rate: surface === 'grate' ? 1.12 : 1 }); } else { S.slide?.stop(0.16); S.slide = null; } });
-  on('player:leap', () => { play('jump', { volume: 1.2, rate: 0.9 }); music.stir(0.15); }); on('player:salt', () => { play('land_hard', { volume: 1.2, rate: 0.8 }); play('imp_salt', { volume: 3, rate: 0.6 }); });
-  on('player:dodge', () => play('robot_servo', { volume: 0.6, rate: 1.4 })); on('player:damage', ({ amount = 10, info, health }) => { const k = clamp(amount / 22, 0.5, 1.5); play('hurt', { volume: 0.6 + 0.4 * k, rate: 1.08 - 0.1 * k }); music.stir(0.08 + amount * 0.004); S.hurtAt = now(); if (health !== undefined) S.health = health / (ctx.player?.maxHealth ?? 100); if (info?.type === 'explosive') eng.deafen(clamp01(amount / 55)); });
+  on('player:leap', () => { play('jump', { volume: 1.2, rate: 0.9 }); music.stir(0.15); }); on('player:salt', () => { play('land_hard', { volume: 1.2, rate: 0.8 }); play(ground('imp_salt'), { volume: 3, rate: 0.6 }); });
+  on('player:dodge', () => play('robot_servo', { volume: 0.6, rate: 1.4 })); on('player:damage', ({ amount = 10, info, health }) => { const k = clamp(amount / 22, 0.5, 1.5); if (info?.type === 'fire') return burn(amount, info, health); play('hurt', { volume: 0.6 + 0.4 * k, rate: 1.08 - 0.1 * k }); music.stir(0.08 + amount * 0.004); S.hurtAt = now(); if (health !== undefined) S.health = health / (ctx.player?.maxHealth ?? 100); if (info?.type === 'explosive') eng.deafen(clamp01(amount / 55)); });
   on('player:heal', ({ source, amount = 0 }) => { S.health = clamp01((ctx.player?.health ?? 100) / (ctx.player?.maxHealth ?? 100)); if (source !== 'regen' && amount >= 5) play('heal'); }); on('player:death', () => { play('player_death'); S.slide?.stop(0.1); S.slide = null; });
+
+  /** Fire comes in many small bites: a sear every half second at most, louder the more of them there were. */
+  const burn = (amount, info, health) => { S.burn = (S.burn ?? 0) + amount; music.stir(amount * 0.006); if (health !== undefined) S.health = health / (ctx.player?.maxHealth ?? 100); if (now() - S.burnAt < 0.45) return; S.burnAt = S.hurtAt = now(); const k = clamp(S.burn / 9, 0.6, 1.5); S.burn = 0; play('burn_hurt', { volume: k, rate: 1.06 - 0.08 * k }); if (/slag|pour/.test(info.weapon ?? '')) play('slag_sizzle', { volume: 0.9 }); }; S.burnAt = -9;
 
   // ── bullets arriving
   on('impact', ({ point, surface, team, weapon, platform, target, dir, normal }) => {
     if (!point) return; const own = team === 'player', d = point.distanceTo(cam()); if (d > (own ? 120 : 55) || (target && target.id === 'player')) return; if (weapon === 'melee') { return; } const n = HIT[surface] ?? 'imp_metal', big = weapon === 'longbow' || weapon === 'lance' ? 1.6 : weapon === 'battery' ? 1.35 : weapon === 'anvil' ? 0.75 : 1;
-    put(n, point, { platform, volume: big * (own ? 1 : 0.85), rate: weapon === 'battery' || weapon === 'longbow' ? 0.82 : 1 }); if ((surface === 'metal' || surface === 'armor') && dir && normal && !target) { const graze = 1 - Math.abs(dir.dot(normal)); if (Math.random() < 0.06 + 0.4 * graze * graze) put('ricochet', point, { platform, volume: 0.6 + 0.5 * graze }); }
+    put(ground(n), point, { platform, volume: big * (own ? 1 : 0.85), rate: weapon === 'battery' || weapon === 'longbow' ? 0.82 : 1 }); if ((surface === 'metal' || surface === 'armor') && dir && normal && !target) { const graze = 1 - Math.abs(dir.dot(normal)); if (Math.random() < 0.06 + 0.4 * graze * graze) put('ricochet', point, { platform, volume: 0.6 + 0.5 * graze }); }
   });
   on('hit', ({ team, killed, blocked, zone, target, type }) => {
     if (team !== 'player' || !target || target.id === 'player') return; if (blocked) return; const crit = zone === 'head' || zone === 'core' || zone === 'weak'; if (killed) { play('killconfirm', { rate: crit ? 1.12 : 1 }); music.stir(0.07); } play(crit ? 'hitmark_crit' : 'hitmark', { volume: type === 'explosive' ? 0.8 : 1, rate: killed ? 0.92 : 1 }); music.stir(0.006);
@@ -68,27 +78,43 @@ export function wire(ctx, eng, music, beds) {
   on('projectile:spawn', ({ p }) => { if (['missile', 'rocket'].includes(p.kind)) { const h = play('missile_loop', { pos: p.pos, loop: true, volume: p.kind === 'rocket' ? 0.8 : 1 }); if (h.set) S.missiles.set(p, h); } });
   const gone = ({ p }) => { S.missiles.get(p)?.stop(0.05); S.missiles.delete(p); S.near.delete(p); }; on('projectile:end', gone); on('projectile:hit', gone);
   on('projectile:hit', ({ p, point }) => { if (p.kind === 'harpoon') put('harpoon_hit', point); });
-  on('projectile:bounce', ({ p, point, surface, speed = 4 }) => { if (surface === 'salt') put('imp_salt', point, { volume: 0.5 }); else if (p.kind === 'grenade' || p.kind === 'debris') put('grenade_bounce', point, { volume: clamp(speed / 8, 0.25, 1.1), rate: p.kind === 'debris' ? 0.7 : 1 }); });
+  on('projectile:bounce', ({ p, point, surface, speed = 4 }) => { if (surface === 'salt') put(ground('imp_salt'), point, { volume: 0.5 }); else if (p.kind === 'grenade' || p.kind === 'debris') put('grenade_bounce', point, { volume: clamp(speed / 8, 0.25, 1.1), rate: p.kind === 'debris' ? 0.7 : 1 }); });
   on('explosion', ({ pos, kind = 'medium', radius = 4, platform }) => {
     const n = BOOM[kind] ?? 'exp_medium', d = pos.distanceTo(cam()); put(n, pos, { platform: plat(platform) }); const k = clamp01(1 - d / SHOCK[kind] ) || 0; if (k > 0.05) eng.deafen(k ** 1.2 * ({ small: 0.45, grenade: 0.8, barrel: 0.8, medium: 0.8, large: 1, boss: 1 }[kind] ?? 0.7)); music.stir(0.05);
     if (kind !== 'small' || Math.random() < 0.3) { _w.copy(pos).x += (Math.random() - 0.5) * radius; later(0.35 + Math.random() * 0.4 + d / 343, () => put('debris', _w.copy(pos), { platform: plat(platform), volume: kind === 'large' || kind === 'boss' ? 1.8 : 1, rate: kind === 'large' || kind === 'boss' ? 0.75 : 1 })); }
   });
 
   // ── robots
-  on('enemy:spawn', ({ enemy }) => { if (enemy.type === 'wasp') { const h = play('wasp_loop', { node: nodeOf(enemy), loop: true }); if (h.set) S.wasps.set(enemy, h); } });
-  on('enemy:alert', ({ enemy }) => { const n = nodeOf(enemy); if (enemy.type === 'skitter') play('skitter_screech', { node: n, volume: 0.8 }); else if (enemy.type !== 'wasp') play('drudge_alert', { node: n, rate: { bulwark: 0.62, lancer: 1.2 }[enemy.type] ?? 1, volume: enemy.type === 'bulwark' ? 1.4 : 1 }); });
+  on('enemy:spawn', ({ enemy }) => { const fan = { wasp: 'wasp_loop', mender: 'mender_loop' }[enemy.type]; if (fan) { const h = play(fan, { node: nodeOf(enemy), loop: true }); if (h.set) S.wasps.set(enemy, h); } });
+  on('enemy:alert', ({ enemy }) => { const n = nodeOf(enemy); if (enemy.type === 'skitter') play('skitter_screech', { node: n, volume: 0.8 }); else if (enemy.type === 'mender') play('mender_chirp', { node: n }); else if (enemy.type !== 'wasp') play('drudge_alert', { node: n, rate: { bulwark: 0.62, lancer: 1.2, stoker: 0.55, thumper: 0.8 }[enemy.type] ?? 1, volume: { bulwark: 1.4, stoker: 1.3 }[enemy.type] ?? 1 }); });
+  const nozzle = (e) => e.rig?.node?.('muzzle') ?? nodeOf(e);
   on('enemy:telegraph', ({ enemy, kind = '', time = 1 }) => {
-    const n = nodeOf(enemy); if (enemy.type === 'lancer') { S.lancers ??= new Map(); S.lancers.get(enemy)?.stop(0.05); const h = play('lancer_charge', { node: n, rate: clamp(1.6 / Math.max(time, 0.3), 0.6, 2.2) }); if (h.set) S.lancers.set(enemy, h); }
+    const n = nodeOf(enemy); if (enemy.type === 'stoker' || kind === 'flame') return void play('stoker_ignite', { node: nozzle(enemy), rate: clamp(0.5 / Math.max(time, 0.2), 0.75, 1.4) }); if (enemy.type === 'thumper' || kind === 'mortar') return; if (enemy.type === 'lancer') { S.lancers ??= new Map(); S.lancers.get(enemy)?.stop(0.05); const h = play('lancer_charge', { node: n, rate: clamp(1.6 / Math.max(time, 0.3), 0.6, 2.2) }); if (h.set) S.lancers.set(enemy, h); }
     else if (enemy.type === 'skitter') play(Math.random() < 0.5 ? 'skitter_screech' : 'robot_servo', { node: n, rate: 1.1 }); else if (enemy.type === 'bulwark') { play('robot_servo', { node: n, rate: 0.6, volume: 3 }); if (/slam|charge|bash/.test(kind)) play('drudge_alert', { node: n, rate: 0.55, volume: 1.5 }); } else play('robot_servo', { node: n, volume: 1.5 });
   });
-  on('enemy:fire', ({ enemy, muzzle, weapon = '' }) => { const ty = enemy.type; music.stir(0.012); if (ty === 'skitter') return void play(/leap|jump/.test(weapon) ? 'skitter_leap' : 'skitter_bite', { node: nodeOf(enemy) }); if (ty === 'bulwark' && /slam|bash|melee/.test(weapon)) return void play('bulwark_slam', { node: nodeOf(enemy) }); if (ty === 'lancer') S.lancers?.get(enemy)?.stop(0.03); const o = muzzle ? { pos: muzzle } : { node: nodeOf(enemy) }; const v = play(FIRE[ty] ?? 'drudge_fire', o); if (v.spatial && v.dist < 60) eng.judge(v); });
+  on('enemy:fire', ({ enemy, muzzle, weapon = '' }) => { const ty = enemy.type; music.stir(0.012); if (ty === 'mender') return; if (ty === 'stoker') { let f = S.flames.get(enemy); if (!f) { S.flames.set(enemy, (f = { t: 0 })); fill(enemy, 'stoker_flame_loop', { node: nozzle(enemy) }); } f.t = Math.max(f.t, (enemy.burnT ?? 0.5) + 0.3); return; } if (ty === 'skitter') return void play(/leap|jump/.test(weapon) ? 'skitter_leap' : 'skitter_bite', { node: nodeOf(enemy) }); if (ty === 'bulwark' && /slam|bash|melee/.test(weapon)) return void play('bulwark_slam', { node: nodeOf(enemy) }); if (ty === 'lancer') S.lancers?.get(enemy)?.stop(0.03); const o = muzzle ? { pos: muzzle } : { node: nodeOf(enemy) }; const v = play(FIRE[ty] ?? 'drudge_fire', o); if (v.spatial && v.dist < 60) eng.judge(v); });
   on('enemy:step', ({ enemy, pos, weight = 0.5 }) => {
     if (enemy.type === 'skitter') { let b = S.bugs.get(enemy); if (!b) S.bugs.set(enemy, (b = { h: null, heat: 0 })); b.heat = 0.28; if (!b.h || b.h.state === 'done') b.h = play('skitter_run', { node: nodeOf(enemy), loop: true, fade: 0.04 }); return; }
-    if (!pos || pos.distanceTo(cam()) > 48) return; const heavy = enemy.type === 'bulwark'; play(heavy ? 'bulwark_step' : 'drudge_step', { pos, volume: heavy ? 0.7 + 0.5 * weight : 0.5 + 0.8 * weight, rate: enemy.type === 'lancer' ? 1.12 : 1 }); if (!heavy && Math.random() < 0.12) play('robot_servo', { pos, volume: 0.8 });
+    if (!pos || pos.distanceTo(cam()) > 48) return; const heavy = enemy.type === 'bulwark' || enemy.type === 'stoker'; play({ bulwark: 'bulwark_step', stoker: 'stoker_step', thumper: 'thumper_step' }[enemy.type] ?? 'drudge_step', { pos, volume: heavy ? 0.7 + 0.5 * weight : 0.5 + 0.8 * weight, rate: enemy.type === 'lancer' ? 1.12 : 1 }); if (!heavy && Math.random() < 0.12) play('robot_servo', { pos, volume: 0.8 });
   });
-  on('enemy:hurt', ({ enemy, zone }) => { if (enemy.type === 'skitter') play('drudge_hurt', { node: nodeOf(enemy), rate: 1.5, volume: 0.7 }); else if (enemy.type === 'wasp') play('drudge_hurt', { node: nodeOf(enemy), rate: 1.8, volume: 0.6 }); else if (Math.random() < (zone === 'head' ? 1 : 0.45)) play('drudge_hurt', { node: nodeOf(enemy), rate: enemy.type === 'bulwark' ? 0.62 : 1 }); });
+  on('enemy:hurt', ({ enemy, zone }) => { if (enemy.type === 'skitter') play('drudge_hurt', { node: nodeOf(enemy), rate: 1.5, volume: 0.7 }); else if (enemy.type === 'wasp') play('drudge_hurt', { node: nodeOf(enemy), rate: 1.8, volume: 0.6 }); else if (enemy.type === 'mender') { play('drudge_hurt', { node: nodeOf(enemy), rate: 2, volume: 0.6 }); play('mender_chirp', { node: nodeOf(enemy), rate: 1.35 }); } else if (enemy.type === 'stoker') { if (Math.random() < 0.55) play('stoker_hurt', { node: nodeOf(enemy) }); } else if (Math.random() < (zone === 'head' ? 1 : 0.45)) play('drudge_hurt', { node: nodeOf(enemy), rate: { bulwark: 0.62, thumper: 0.78 }[enemy.type] ?? 1 }); });
   on('enemy:shield', ({ point }) => { if (point) put('imp_shield', point, { volume: 0.9 }); });
-  on('enemy:death', ({ enemy, type, pos, platform }) => { put(DIE[type ?? enemy?.type] ?? 'drudge_die', pos, { platform: plat(platform) }); S.wasps.get(enemy)?.stop(0.08); S.wasps.delete(enemy); S.bugs.get(enemy)?.h?.stop?.(0.08); S.bugs.delete(enemy); S.lancers?.get(enemy)?.stop(0.05); S.lancers?.delete(enemy); });
+  on('enemy:death', ({ enemy, type, pos, platform }) => { put(DIE[type ?? enemy?.type] ?? 'drudge_die', pos, { platform: plat(platform) }); S.flames.delete(enemy); drain(enemy, 0.08); S.wasps.get(enemy)?.stop(0.08); S.wasps.delete(enemy); S.bugs.get(enemy)?.h?.stop?.(0.08); S.bugs.delete(enemy); S.lancers?.get(enemy)?.stop(0.05); S.lancers?.delete(enemy); });
+
+  on('enemy:flame', ({ enemy, on: o }) => { if (!o) { S.flames.delete(enemy); drain(enemy, 0.2); } }); on('enemy:mend', ({ enemy, on: o }) => (o ? fill(enemy, 'mender_beam_loop', { node: nozzle(enemy) }) : drain(enemy, 0.12))); S.flames = new Map();
+
+  // ── the Vesper's floor: ladles, presses, brakes
+  const near = (pos, d) => pos && pos.distanceTo(cam()) < d;
+  on('ladle:pour', ({ platform, pos, stage }) => {
+    if (!near(pos, 70)) return; const P = plat(platform);
+    if (stage === 'telegraph') { _w.copy(pos).setY(pos.y + 6); put('metal_groan', _w, { platform: P, volume: 3, rate: 1.35, bus: 'sfx' }); put('robot_servo', _w, { platform: P, volume: 3.5, rate: 0.55 }); } else if (stage === 'start') { put('ladle_pour', pos, { platform: P }); music.stir(0.02); }
+    else if (stage === 'end') { put('slag_sizzle', pos, { platform: P }); const h = play('fire_loop', { pos, platform: P, loop: true, fade: 0.2, volume: 1.1 }); later(3.6, () => h.stop?.(0.7)); }
+  });
+  const press = (P, name) => { const k = `${P?.id}/${name}`; let p = S.presses.get(k); if (!p) S.presses.set(k, (p = { phase: '', slam: -9, polled: false })); return p; };
+  on('press:slam', ({ platform, name = '', pos }) => { if (!pos) return; const P = plat(platform), p = press(P, name), at = pos.clone(), d = at.distanceTo(cam()); if (d > 90) return; put('press_slam', at, { platform: P }); if (d < 9) eng.deafen(0.35 * (1 - d / 9)); if (!p.polled) later(0.5, () => put('press_rise', at.setY(at.y + 1.5), { platform: P })); });
+  /** The warning hiss and the way up have no event; the press tells its phase to whoever asks. */
+  const presses = () => { const A = ctx.convoyArt?.presses; if (!A?.state) return; for (const P of ctx.convoy.cars) { if (!P.enabled || P.def?.train === 1) continue; for (const c of P.colliders) { if (c.kind !== 'press') continue; let s = null; try { s = A.state(P.id, c.name); } catch { /* not ready */ } if (!s?.phase) continue; const p = press(P, c.name); p.polled = true; if (s.phase === p.phase) continue; const was = p.phase; p.phase = s.phase; if (!was) continue; P.toWorld(_w.copy(c.center), _w); if (_w.distanceTo(cam()) > 45) continue; if (s.phase === 'warn') put('press_warn', _w, { platform: P }); else if (s.phase === 'rise') put('press_rise', _w, { platform: P }); } } };
+  on('convoy:train', () => { S.presses.clear(); for (const k of [...S.own.keys()]) drain(k, 0.3); });
 
   // ── turrets and raiders
   on('turret:active', ({ on: o }) => o && play('turret_dismount', { volume: 0.6 })); on('turret:mount', () => play('turret_mount')); on('turret:dismount', () => { play('turret_dismount'); S.lance?.stop(0.2); S.lance = null; });
@@ -113,12 +139,37 @@ export function wire(ctx, eng, music, beds) {
   on('boss:hurt', ({ point, zone }) => { if (zone === 'furnace' || zone === 'core') { put('boss_hurt', point ?? cam(), { volume: 1.5, rate: 0.85 }); fromBoss('boss_roar', { node: bone('horn', 'head'), delay: 0.5 }); } else if (Math.random() < 0.55) point ? put('boss_hurt', point, { volume: 0.8 }) : fromBoss('boss_hurt'); }); on('boss:part', ({ name = '', pos }) => { const arm = name === 'arm'; put(arm ? 'boss_arm_rip' : 'boss_armor_break', pos ?? cam()); if (arm) { S.saw?.stop(1.2); S.saw = null; } });
   on('boss:stagger', ({ on: o }) => { if (o) { fromBoss('boss_hurt', { rate: 0.75, volume: 1.3 }); fromBoss('boss_servo', { rate: 0.7, delay: 0.3 }); } }); on('boss:dying', () => { for (const k of ['beam', 'saw', 'beamCh']) { S[k]?.stop?.(0.6); S[k] = null; } fromBoss('boss_die'); }); on('boss:dead', () => { S.boss?.stop?.(2); });
 
+  // ── the Auditor. Her module starts most of these itself, at the right joint and frame; equal names within a moment merge, loops go through fill
+  const crane = () => ctx.auditor?.rig, craneNode = (...names) => { const r = crane(); for (const n of names) { let o = r?.loc?.[n]; if (!o) try { o = r?.get?.(n); } catch { /* no such joint */ } if (o?.matrixWorld) return o; } return r?.root ?? nodeOf(ctx.auditor); };
+  const fromHer = (n, o = {}, ...joints) => { const node = o.node ?? craneNode(...joints), at = o.pos ?? (node ? null : ctx.auditor?.center); return play(n, at ? { ...o, node: null, pos: at } : node ? { ...o, node } : o); };
+  on('auditor:start', () => fromHer('auditor_horn', {}, 'horn')); on('auditor:phase', ({ phase }) => { for (const k of ['a pour', 'a flame']) drain(k, 0.5); if (phase > 1) fromHer('auditor_servo', { rate: 0.8, volume: 1.2 }, 'center'); if (phase === 3) fromHer('auditor_horn', { delay: 0.4 }, 'horn'); music.stir(0.3); });
+  /** Attack names are matched loosely: what she drops, fires, swings, pours, burns, or runs you over with. */
+  on('auditor:attack', ({ name = '', stage, time = 1, pos }) => {
+    const is = (re) => re.test(name), tele = stage === 'telegraph', go = stage === 'start', end = stage === 'end'; if (go) music.stir(0.05);
+    if (is(/crucible|smash/)) { if (tele) fromHer('auditor_cable', { delay: Math.max(0, time - 0.75) }, 'melt', 'trolley'); else if (go) pos ? put('auditor_crucible_fall', pos) : fromHer('auditor_crucible_fall', {}, 'trolley'); }
+    else if (is(/pour|slag|lane/)) { if (tele) fromHer('auditor_servo', { rate: 0.9 }, 'melt', 'trolley'); else if (go) { if (pos) put('ladle_pour', pos, { volume: 1.3, rate: 0.8 }); fill('a pour', 'auditor_pour', () => ({ node: craneNode('melt', 'trolley') })); } else if (end) { drain('a pour', 0.5); if (pos) put('slag_sizzle', pos, { volume: 1.2, rate: 0.85 }); } }
+    else if (is(/curtain|flame|burn/)) { if (tele) fromHer('stoker_ignite', { delay: Math.max(0, time - 0.5), rate: 0.75, volume: 2.2 }, 'burner', 'bridge'); else if (go) fill('a flame', 'auditor_flame_loop', () => ({ node: craneNode('burner', 'bridge') })); else if (end) drain('a flame', 0.6); }
+    else if (is(/drop|magnet|ingot|bundle/)) { if (tele) heard('auditor_magnet') || fromHer('auditor_magnet', { volume: 0.9 }, 'hook_tip', 'hook'); else if (go) { fromHer('auditor_release', {}, 'hook_tip', 'hook'); if (pos) { const at = pos.clone(); later(time, () => put('auditor_drop', at)); } } }
+    else if (is(/hook|swing/)) { if (tele) fromHer('auditor_servo', { rate: 1.1 }, 'hook_tip', 'hook'); else if (go) fromHer('auditor_hook', {}, 'hook_tip', 'hook'); }
+    else if (is(/gun|strafe|pod/)) { if (tele) fromHer('auditor_servo', { rate: 1.25 }, 'muzzle_l'); }
+    else if (is(/charge|ram|run/)) { if (tele) fromHer('auditor_charge', { rate: clamp(1.6 / Math.max(time, 0.8), 0.8, 1.3) }, 'horn', 'center'); else if (end) fromHer('auditor_servo', { rate: 0.75, volume: 1.3 }, 'center'); }
+    else if (is(/overheat|vent|open/)) { if (go) fromHer('auditor_overheat', {}, 'core_c', 'trolley'); else if (end) fromHer('auditor_servo', { rate: 0.85 }, 'core_c', 'trolley'); }
+    else if (is(/rage|horn/)) { if (go) fromHer('auditor_horn', {}, 'horn'); } else if (tele) fromHer('auditor_servo', {}, 'center');
+  });
+  on('auditor:hurt', ({ zone = '', point }) => { const core = /core/.test(zone); if (!core && Math.random() > 0.6) return; const o = { volume: core ? 1.5 : 0.85, rate: core ? 0.85 : 1 }; point ? put('auditor_hurt', point, o) : fromHer('auditor_hurt', o); });
+  on('auditor:part', ({ name = '', pos }) => { const at = pos ?? ctx.auditor?.center ?? cam(); if (/truck/.test(name)) put('auditor_truck_break', at); else if (/ram/.test(name)) put('auditor_ram_break', at); else if (/crucible/.test(name)) put('auditor_crucible_fall', at); else if (/core/.test(name)) { put('auditor_ram_break', at, { rate: 0.82 }); fromHer('auditor_horn', { delay: 0.7 }, 'horn'); } else put('gantry_hit', at, { rate: 0.8, volume: 1.4 }); music.stir(0.25); });
+  on('auditor:repair', () => { play('warning', { volume: 0.8 }); fromHer('auditor_servo', { rate: 1.2, volume: 1.3 }, 'center'); });
+  on('auditor:stagger', ({ on: o }) => { if (o) { fromHer('auditor_hurt', { rate: 0.75, volume: 1.3 }, 'center'); fromHer('auditor_servo', { rate: 0.7, delay: 0.25 }, 'center'); } });
+  on('auditor:dying', () => { drain('a pour', 0.3); drain('a flame', 0.3); fromHer('auditor_die', {}, 'center'); }); on('auditor:dead', () => { S.crane?.stop?.(2); S.crane = null; });
+
   // ── vehicles, weather, mission
   on('convoy:sever', ({ ids }) => { const p = plat(ids?.at(-1)); if (p) later(0.12, () => play('sever_blast', { pos: _w.set(p.position.x, 4.5, p.position.z - p.size[2] / 2), platform: p })); later(2.2, () => play('metal_groan', { volume: 4, rate: 0.75, bus: 'sfx' })); music.stir(0.3); });
   on('convoy:bump', ({ strength = 0.5, pos, id }) => { const o = pos ? { pos, platform: plat(id) } : { platform: plat(id) }; play('coupler_clank', { ...o, volume: 1.2 + strength * 3, rate: 1.05 - 0.25 * strength, bus: 'sfx' }); if (strength > 0.5) play('metal_groan', { ...o, volume: 2 + 2 * strength, rate: 0.85, bus: 'sfx', delay: 0.12 }); });
   on('objective', ({ text }) => text && play('objective')); on('checkpoint', () => play('checkpoint', { delay: 0.25 }));
   on('settings:change', () => eng.applySettings());
 
+  /** Burning floor left behind by stokers: the few nearest patches crackle. */
+  S.patches = new Map(); const fires = () => { const L = ctx.enemies?.hazards?.fires ?? ctx.enemies?.system?.hazards?.fires; if (!L?.length && !S.patches.size) return; for (const [f, h] of S.patches) if (!L?.includes(f) || f.t < 0.35) { h.stop?.(0.4); S.patches.delete(f); } for (const f of L ?? []) { if (S.patches.has(f) || S.patches.size >= 5 || f.t < 0.6 || !f.P?.enabled) continue; f.P.toWorld(_w.set(f.x, f.y + 0.3, f.z), _w); if (_w.distanceTo(cam()) > 18) continue; const h = play('fire_loop', { pos: _w, platform: f.P, loop: true, fade: 0.25 }); if (h.set) S.patches.set(f, h); } };
   const V = { hist: new Vector3() };
   return {
     update(dt, realDt) {
@@ -127,15 +178,17 @@ export function wire(ctx, eng, music, beds) {
       // Low health: heartbeat up, the world drawn in a little
       const P = ctx.player; if (P) { const h = P.alive ? clamp01(P.health / (P.maxHealth || 100)) : 1; S.health = h; const k = P.alive && ctx.game.state === 'playing' ? clamp01((0.38 - h) / 0.3) : 0; if (k > 0.02) { if (!S.heart || S.heart.state === 'done') S.heart = play('heartbeat_loop', { loop: true, volume: 0, fade: 0.3 }); S.heart.set?.({ volume: 0.35 + 0.8 * k, rate: 1 + 0.28 * k }, 0.3); } else if (S.heart) { S.heart.stop(0.6); S.heart = null; } eng.muffle = 0.30 * k; }
       const br = rig()?.root, up = !!br?.visible && !ctx.boss.dead; if (up && (!S.boss || S.boss.state === 'done')) S.boss = play('boss_loop', { node: br, loop: true, fade: 1.5 }); else if (!up && S.boss) { S.boss.stop?.(1.5); S.boss = null; }
+      const cr = crane()?.root, there = !!cr?.visible && cr.parent && !ctx.auditor.dead && !ctx.auditor.dying; if (there && (!S.crane || S.crane.state === 'done')) S.crane = play('auditor_loop', { node: craneNode('center'), loop: true, fade: 1.5 }); else if (!there && S.crane) { S.crane.stop?.(1.5); S.crane = null; }
       if (ctx.game.cinematic && !S.skiff && (S.look = (S.look ?? 0) - realDt) <= 0) { S.look = 0.25; const o = ctx.scene.getObjectByName('skiff'); if (o?.visible) S.skiff = Object.assign(play('skiff_loop', { node: o, loop: true, fade: 0.4 }), { craft: o }); } if (S.skiff && !S.skiff.craft?.visible) { S.skiff.stop?.(0.5); S.skiff = null; }
-      if (dt <= 0) return; handling();
+      if (dt <= 0) return; handling(); presses(); fires();
+      for (const [e, f] of S.flames) if ((f.t -= dt) <= 0 || e.alive === false) { S.flames.delete(e); drain(e, 0.25); }
       for (const [e, b] of S.bugs) { b.heat -= dt; b.h?.set?.({ volume: b.heat > 0 ? 1 : 0 }, b.heat > 0 ? 0.03 : 0.07); if (b.heat < -1.5 && b.h) { b.h.stop?.(0.05); b.h = null; } }
       for (const [r, h] of S.riders) if (r.alive === false) { h.stop(0.2); S.riders.delete(r); } for (const [e, h] of S.wasps) if (e.alive === false) { h.stop(0.1); S.wasps.delete(e); } if (S.beam && S.beam.state === 'done') S.beam = null;
       // Projectiles: missiles drag their sound along, everything hostile hisses as it goes by
-      for (const p of ctx.combat.projectiles) { const m = S.missiles.get(p); if (m) m.set({ pos: p.pos }, 0.02); if (p.team === 'player' || !p.alive) continue; const d2 = p.pos.distanceToSquared(cam()), was = S.near.get(p); S.near.set(p, d2); if (was !== undefined && was < 22 && d2 > was && !(was < 0)) { const sp = p.vel.length(); if (sp > 14) play('bolt_whizz', { pos: p.pos, volume: clamp(1.2 - Math.sqrt(was) * 0.16, 0.2, 1.1) * (m ? 1.4 : 1), rate: clamp(sp / 90, 0.55, 1.15) }); S.near.set(p, -1); } }
+      for (const p of ctx.combat.projectiles) { const m = S.missiles.get(p); if (m) m.set({ pos: p.pos }, 0.02); if (p.team === 'player' || !p.alive) continue; const d2 = p.pos.distanceToSquared(cam()), was = S.near.get(p); S.near.set(p, d2); if (was !== undefined && was < 22 && d2 > was && !(was < 0)) { const sp = p.vel.length(); if (sp > 14 && p.kind !== 'mortar') play('bolt_whizz', { pos: p.pos, volume: clamp(1.2 - Math.sqrt(was) * 0.16, 0.2, 1.1) * (m ? 1.4 : 1), rate: clamp(sp / 90, 0.55, 1.15) }); S.near.set(p, -1); } }
       if (S.near.size > 200) S.near.clear();
     },
-    reset() { for (const k of ['slide', 'heart', 'lance', 'saw', 'beam', 'beamCh', 'boss', 'skiff']) { S[k]?.stop?.(0.2); S[k] = null; } for (const m of [S.riders, S.wasps, S.missiles]) { for (const h of m.values()) h.stop?.(0.15); m.clear(); } for (const b of S.bugs.values()) b.h?.stop?.(0.1); S.bugs.clear(); S.lancers?.clear(); S.near.clear(); S.timers.length = 0; S.tail = 0; S.ch = 0; S.rdy = false; S.hot = false; S.health = 1; },
+    reset() { for (const k of ['slide', 'heart', 'lance', 'saw', 'beam', 'beamCh', 'boss', 'skiff', 'crane']) { S[k]?.stop?.(0.2); S[k] = null; } for (const m of [S.riders, S.wasps, S.missiles]) { for (const h of m.values()) h.stop?.(0.15); m.clear(); } for (const b of S.bugs.values()) b.h?.stop?.(0.1); S.bugs.clear(); S.lancers?.clear(); for (const k of [...S.own.keys()]) drain(k, 0.15); S.flames.clear(); S.presses.clear(); for (const h of S.patches.values()) h.stop?.(0.15); S.patches.clear(); S.burn = 0; S.near.clear(); S.timers.length = 0; S.tail = 0; S.ch = 0; S.rdy = false; S.hot = false; S.health = 1; },
     S,
   };
 }

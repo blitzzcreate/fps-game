@@ -1,6 +1,6 @@
 # Audio: handoff
 
-Everything the player hears: 142 effects (412 files), 56 spoken lines, 22 music stems and cues, 3 reverbs, and the runtime that mixes them. 22 MB, all rendered by scripts in `tools/audio`; no samples used.
+Everything the player hears: 193 effects (542 files), 88 spoken lines, 40 music stems and cues, 3 reverbs, and the runtime that mixes them. 36 MB, all rendered by scripts in `tools/audio`; no samples used. The second train has its own section at the end.
 
 ## Runtime (`src/audio`)
 - `index.js` API · `engine.js` voices, buses, master · `defs.js` **the mix table** · `reactions.js` events -> sounds · `beds.js` engine, tracks, wind, outriders, storm · `music.js` + `score.js` adaptive score · `dialogue.js` lines · `bank.js` files.
@@ -40,3 +40,34 @@ Recipes: `sfx_*.py`, instruments `instruments.py`, building blocks `parts.py`, D
 - Decoded audio takes 160 to 250 MB of memory: effects 80 at the start and 150 from the crane car on (boss and turret sounds load when the player gets there), music 60 to 100 (stems far from the current state are dropped).
 - `lightning` carries a position but the environment asks for `thunder` without one, so thunder is not directional.
 - The stub renderer (`src/stubs/render.js`) threw once with `stub=render&cp=tail` ("reading 'matrixWorld'"); not audio, noted in passing.
+
+## Part two
+Added: 51 effects (130 files, 3.7 MB), 18 stems and cues (8.9 MB), 32 lines (1.1 MB). Together 13.7 MB; no file of part one was rendered again.
+
+**Rendering.** `sfx_char.py` (fire, slag, hazards, the Char, stoker, thumper, mender), `sfx_auditor.py`, `music_char.py` (`python music_char.py [stem] [--jobs 2]`), all built with `/home/user/.toolchain/bpy/bin/python`. `voice.py` also needs `pyworld` (which wants `setuptools<81`): it flattens the Auditor's intonation.
+
+**What sounds when** (`reactions.js`, `beds.js`; nobody has to call anything):
+| event or state | sound |
+|---|---|
+| `biome` = char | `ash_wind_loop` for `wind_loop` and `storm_loop`; ground hits, steps and landings use `imp_char`, `step_char` |
+| train 2 | `foundry_loop`, a deeper engine further forward, `fire_loop` at the kilns, `ember_crackle` over the troughs, `slag_loop` if the convoy art does not play it |
+| `enemy:telegraph` flame / `enemy:fire` stoker / `enemy:flame {on:false}` | `stoker_ignite` / `stoker_flame_loop` until told to stop, or `burnT` runs out |
+| `enemy:mend {on}` | `mender_beam_loop` |
+| `enemy:spawn, alert, step, hurt, fire, death` | `mender_loop`, `mender_chirp`, `stoker_step`, `thumper_step`, `stoker_hurt`, `thumper_fire`, `*_die` |
+| burning floor (`enemies.system.hazards.fires`), `ladle:pour` end | `fire_loop` |
+| `ladle:pour` telegraph / start / end | a creak overhead / `ladle_pour` / `slag_sizzle` |
+| `press:slam`; phases from `presses.state()` | `press_slam`; `press_warn`, `press_rise` |
+| `player:damage` type `fire` | `burn_hurt` (never `hurt`), one per 0.45 s; `slag_sizzle` if the weapon is slag or a pour |
+| `auditor:attack` by name | drop: `auditor_magnet, auditor_release, auditor_drop`; hook: `auditor_hook`; pour: `ladle_pour, auditor_pour`; curtain: `stoker_ignite, auditor_flame_loop`; crucible: `auditor_cable, auditor_crucible_fall`; charge, overheat, rage: `auditor_charge, auditor_overheat, auditor_horn`; anything else: `auditor_servo` |
+| `auditor:start, phase, hurt, part, repair, stagger, dying` | `auditor_horn`, `auditor_servo`, `auditor_hurt`, `auditor_truck_break` / `auditor_ram_break` (rams, core) / `gantry_hit`, `warning`, ..., `auditor_die` |
+| the crane is visible | `auditor_loop` |
+
+Some modules start the same sound themselves, at the right joint. Equal one-shots within `gap` merge, and a loop is only filled in if nobody else has started it. `auditor_pour` is a loop. `auditor_die` is cut to `src/auditor/finale.js` (seizes at 1.8 s, trolley lands at 6.3 s) and `auditor_charge` to a 1.6 s wind-up: tell audio if those change. Played only by their owners: `ladle_move_loop`, `thumper_plant`, `thumper_incoming` (1.0 s, ends on the impact), `stoker_tank` (a leak, not a blast), `auditor_guns`, `auditor_travel_loop`, `brake_*`, `train_pass`.
+
+**Music.** Same 96 BPM grid, but in D and mostly in half time; glass, furnace breath, struck steel and low brass instead of guitar. Foreman's motif climbs (E F Bb B). The Auditor's is a tally: four equal strokes and a fifth that falls a tritone (A A A A Eb). `aud_clock` plays it five sixteenths long straight through the 4/4; `char_glass` counts it slowly long before she appears; `auditor_horn` and `auditor_charge` use it too.
+
+**Loading.** Part-two sounds are fetched when the `interlude` music, the char biome or train 2 comes up, and Foreman's are dropped then. A build puts them in `sfx-char.bin` and `voice-char.bin`. The name lists are in `defs.js` (`LATE`, `CHAR`) and again in `pack-audio.mjs`; a test compares them.
+
+**Measured.** `check.py`: 673 files, no remarks. Music states, all layers in: -16.8 to -20.6 LUFS (part one: -17.1 to -22.3). The real modules captured in Chrome (stoker, thumper and mender on the slag car; the Auditor's hook, pour, curtain and charge; 73 s): no page errors, at most 32 voices, peak -1.7 dBFS, no clipping, calm -23 LUFS, fights -13 to -20. Her horn, measured before it went down 2 dB, reached -10. Intelligibility (STOI): Auditor over the speakers 0.87, through the crane 0.75, `auditor_die` 0.66.
+
+**Known gaps.** Nobody has listened to any of it. Start with `auditor_boss_1`, `aud_clock` under a fight, `stoker_flame_loop`, `press_slam` heard again and again, `ash_wind_loop`. The part-two effects take 67 MB decoded, about what Foreman's do.

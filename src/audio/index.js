@@ -3,6 +3,7 @@
 //   beds.js ambience         music.js + score.js adaptive score    dialogue.js spoken lines
 // Files are rendered by tools/audio (see docs/handoff/audio.md).
 import { Bank } from './bank.js';
+import { CHAR, LATE } from './defs.js';
 import { Engine, INERT } from './engine.js';
 import { Beds } from './beds.js';
 import { Music } from './music.js';
@@ -13,7 +14,8 @@ import durations from './voice-durations.json';
 export function create(ctx) {
   const Ctx = globalThis.AudioContext ?? globalThis.webkitAudioContext; const quiet = { state: 'none' };
   if (ctx.headless || !Ctx) return { play: () => INERT, music(s) { quiet.state = s; }, get musicState() { return quiet.state; }, voice: (id) => durations[id] ?? 0, stopVoice() {}, unlock() {}, stats: () => ({}), update() {}, lateUpdate() {}, reset() {} };
-  const bank = new Bank(), eng = new Engine(ctx, bank), music = new Music(eng, bank), beds = new Beds(ctx, eng), speech = new Speech(eng, bank), react = wire(ctx, eng, music, beds); let held = false, /** the gun deck and boss sounds have been asked for */ far = false;
+  const bank = new Bank(), eng = new Engine(ctx, bank), music = new Music(eng, bank), beds = new Beds(ctx, eng), speech = new Speech(eng, bank), react = wire(ctx, eng, music, beds); let held = false, /** which later sounds have been asked for: the gun deck and Foreman, the second train */ far = false, char = false, back = 0;
+  const toChar = () => { if (char || !eng.live) return; char = true; bank.preloadSounds('char'); };
   const api = {
     /** play(name, {pos | node | platform, volume, rate, loop, delay, bus, fade, low, offset}) -> {stop(fade), set({volume, rate, pos, low}, smoothing)} */
     play(name, o) { if (!eng.live) return INERT; if (name === 'boss_horn') react.S.hornAt = eng.now; const v = eng.play(name, o); if (v !== INERT && v.spatial && v.dist < 60) eng.judge(v); return v; },
@@ -25,7 +27,8 @@ export function create(ctx) {
       if (eng.ac.state === 'suspended' && eng.ac.resume && !given) eng.ac.resume().catch(() => {});
     },
     /** Muffled hearing after a blast, 0..1. */ deafen(k) { eng.deafen(k); }, stats: () => eng.stats(), engine: eng, bank, score: music,
-    update(dt, realDt) { if (!eng.live) return; const p = ctx.game.state === 'paused'; if (p !== held) { held = p; eng.setPaused(p); speech.pause(p); } eng.update(dt, realDt); beds.update(dt, realDt); react.update(dt, realDt); music.update(dt, realDt); speech.update(dt, realDt); if (!far && ctx.player?.body && ctx.player.body.pos.z < 12) { far = true; bank.preloadSounds(true); } },
+    update(dt, realDt) { if (!eng.live) return; const p = ctx.game.state === 'paused'; if (p !== held) { held = p; eng.setPaused(p); speech.pause(p); } eng.update(dt, realDt); beds.update(dt, realDt); react.update(dt, realDt); music.update(dt, realDt); speech.update(dt, realDt); if (!far && ctx.convoy.train !== 2 && ctx.player?.body && ctx.player.body.pos.z < 12) { far = true; bank.preloadSounds('late'); } if (!char && (ctx.convoy.train === 2 || ctx.environment?.biome === 'char' || music.want === 'interlude')) toChar(); if (char && ctx.convoy.train === 2 && far) { far = false; bank.forget(LATE); } // a new run on the first train: let the second one's sounds go, once it is clear that this is no respawn
+      back = char && ctx.convoy.train === 1 && ctx.game.state === 'playing' && ctx.environment?.biome !== 'char' && music.want !== 'interlude' ? back + realDt : 0; if (back > 6) { back = 0; char = false; bank.forget(CHAR); } },
     reset() { react.reset(); beds.reset(); eng.stopAll((v) => v.bus !== 'ui' && !Object.values(beds.loops).includes(v), 0.25); eng.deaf = eng.deafNext = 0; speech.stop(); music.heat = 0; },
   };
   // Fetch and decode while the title screen is up, so the first shot after the first click already has its sound. Screenshots skip it.

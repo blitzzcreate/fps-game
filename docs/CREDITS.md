@@ -9,10 +9,12 @@ All third-party assets are CC0 (public domain) unless noted.
 | wasteland_clouds_puresky | Poly Haven HDRI, CC0 | development sky lighting |
 | kloofendal_48d_partly_cloudy_puresky | Poly Haven HDRI, CC0 | day sky and its light (sun removed, re-encoded) |
 | citrus_orchard_road_puresky | Poly Haven HDRI, CC0 | sunset sky after the storm (sun removed, re-encoded) |
+| qwantani_moonrise_puresky | Poly Haven HDRI, CC0 | night sky of the Char (moon removed, re-encoded) |
+| kloppenheim_07_puresky | Poly Haven HDRI, CC0 | relief of the moonlit clouds laid over the night sky |
 | rough_concrete, snow_01 | Poly Haven textures, CC0 | crystalline grain of the salt |
 | Saira Stencil One, Barlow Condensed, Share Tech Mono | Google Fonts, SIL Open Font License 1.1 | stencils and labels in the decal atlas; the interface (`public/assets/fonts`, latin subsets from Fontsource 6.0.0, licence texts beside them) |
 | Barrel_02, barrel_03, propane_tank, metal_toolbox, metal_tool_chest, tool_cart, portable_generator, old_military_compressor, utility_box_01, utility_box_02, korean_fire_extinguisher_01, hand_truck, metal_jerrycan, portable_welding_cart, worn_metal_rack, wooden_military_crate | Poly Haven models, CC0 | clutter on the hauler cars (simplified, one shared atlas: models/props/clutter.glb) |
-| Kokoro 82M speech model (kokoro-onnx), voices af_heart, bf_emma, bm_george, am_onyx | hexgrad/Kokoro-82M, Apache-2.0 | speaking the dialogue offline; only the processed recordings ship |
+| Kokoro 82M speech model (kokoro-onnx), voices af_heart, bf_emma, bm_george, am_onyx, bf_isabella, af_kore | hexgrad/Kokoro-82M, Apache-2.0 | speaking the dialogue offline; only the processed recordings ship |
 | All sound effects, music, reverbs and voice processing | made for this game by `tools/audio`, no samples used | `public/assets/audio` |
 
 Built with three.js (MIT), postprocessing (Zlib), n8ao (CC0), three-mesh-bvh (MIT), meshoptimizer (MIT).

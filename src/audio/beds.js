@@ -6,9 +6,15 @@ import { CONFIG } from '../core/config.js';
 const _l = new Vector3(), _d = new Vector3(), _w = new Vector3();
 const RAYS = []; for (let i = 0; i < 8; i++) RAYS.push(new Vector3(Math.sin((i * Math.PI) / 4), 0.06, Math.cos((i * Math.PI) / 4)).normalize()); RAYS.push(new Vector3(0, 1, 0), new Vector3(0.35, 0.93, 0.1).normalize());
 /** Small machines at their place in layout.js: [platform, collider, sound, volume, rate]. Out of earshot they cost nothing. */
-const SPOTS = [['tail', 'generator_1', 'generator_loop', 1, 1], ['tail', 'cont_1', 'rattle_loop', 1, 1], ['tail', 'cont_6', 'rattle_loop', 0.9, 0.9], ['refinery', 'pump_1', 'pump_loop', 1, 1], ['refinery', 'pump_2', 'pump_loop', 0.9, 1.13], ['refinery', 'pump_3', 'pump_loop', 1, 0.88], ['crane', 'cont_k1', 'rattle_loop', 1, 1.08], ['gundeck', 'capacitor_1', 'hum_loop', 1, 1], ['gundeck', 'capacitor_2', 'hum_loop', 1, 1.004], ['gundeck', 'hut', 'hum_loop', 0.7, 0.5]];
+const SPOTS = [['tail', 'generator_1', 'generator_loop', 1, 1], ['tail', 'cont_1', 'rattle_loop', 1, 1], ['tail', 'cont_6', 'rattle_loop', 0.9, 0.9], ['refinery', 'pump_1', 'pump_loop', 1, 1], ['refinery', 'pump_2', 'pump_loop', 0.9, 1.13], ['refinery', 'pump_3', 'pump_loop', 1, 0.88], ['crane', 'cont_k1', 'rattle_loop', 1, 1.08], ['gundeck', 'capacitor_1', 'hum_loop', 1, 1], ['gundeck', 'capacitor_2', 'hum_loop', 1, 1.004], ['gundeck', 'hut', 'hum_loop', 0.7, 0.5],
+  ['slagcar', 'kiln_1', 'fire_loop', 1, 0.72], ['slagcar', 'kiln_2', 'fire_loop', 1, 0.66], ['foundry', 'kiln_f1', 'fire_loop', 1.1, 0.7]];
+/** The troughs of a car as platform-local rectangles. */
+function troughs(ctx, P) {
+  let list = null; try { list = ctx.convoyArt?.slag?.zones?.(P.id); } catch { /* the art may not be there yet */ } const out = [], put = (c, h, i) => { if ([c?.x, c?.y, c?.z, h?.x, h?.z].every(Number.isFinite)) out.push({ x0: c.x - h.x, x1: c.x + h.x, y: c.y + (h.y ?? 0), z0: c.z - h.z, z1: c.z + h.z, rate: 0.9 + 0.09 * (i % 4), v: clamp(0.8 + h.x * h.z * 0.02, 0.8, 1.25), h: null }); };
+  if (Array.isArray(list)) list.forEach((z, i) => put(z.center ?? z.collider?.center, z.half ?? z.collider?.half, i)); if (out.length) for (const s of out) s.art = true; else P.colliders.filter((c) => c.kind === 'slag').forEach((c, i) => put(c.center, c.half, i)); return out;
+}
 export class Beds {
-  constructor(ctx, eng) { this.ctx = ctx; this.eng = eng; this.loops = {}; this.lv = {}; this.near = new Float32Array(RAYS.length).fill(20); this.ray = 0; this.edge = 0; this.air = 0; this.nextGroan = 6; this.riders = new Map(); this.enclosed = 0; this.trench = 0; this.fall = 0; }
+  constructor(ctx, eng) { this.ctx = ctx; this.eng = eng; this.loops = {}; this.lv = {}; this.near = new Float32Array(RAYS.length).fill(20); this.ray = 0; this.edge = 0; this.air = 0; this.nextGroan = 6; this.riders = new Map(); this.enclosed = 0; this.trench = 0; this.fall = 0; /** 0 on the salt, 1 on the Char */ this.char = 0; this.nextEmber = 1; this.pools = []; }
   _bed(name, vol, { rate, low, tc = 0.25 } = {}) {
     let h = this.loops[name]; if (!h || h.state === 'done') { if (vol < 0.004) return; h = this.loops[name] = this.eng.play(name, { loop: true, volume: 0, fade: 0.05, bus: 'ambience' }); if (!h.set) return; } h.set({ volume: vol, rate, low }, tc);
   }
@@ -18,21 +24,24 @@ export class Beds {
     let e = 0; for (let i = 0; i < 8; i++) e += clamp01(1 - this.near[i] / 9); const up = Math.max(clamp01(1 - this.near[8] / 8), clamp01(1 - this.near[9] / 8)); return clamp01(e / 8 * 1.5 + up * 0.35);
   }
   update(dt, realDt) {
-    const { ctx, eng } = this, st = ctx.game.state; if (st === 'loading' || !eng.live) return; const cam = eng.earPos, C = ctx.convoy, body = ctx.player?.body, k = clamp(C.speed / CONFIG.speed, 0, 1.3), cine = ctx.cameraRig.overridden;
+    this.dt = dt; const { ctx, eng } = this, st = ctx.game.state; if (st === 'loading' || !eng.live) return; const cam = eng.earPos, C = ctx.convoy, body = ctx.player?.body, k = clamp(C.speed / CONFIG.speed, 0, 1.3), cine = ctx.cameraRig.overridden;
     const P = body?.platform && !cine ? body.platform : null, V = P ? C.vehicle(P.id) : null, onRider = V && !V.isCar; const inPlay = st === 'playing' || st === 'dead' || st === 'paused' || st === 'victory';
     // Distance to the edge of whatever is underfoot
     let edge = 0; if (P) { P.toLocal(cam, _l); edge = smoothstep(2.6, 0.5, Math.min(P.size[0] / 2 - Math.abs(_l.x), P.size[2] / 2 - Math.abs(_l.z))); } else edge = 1; this.edge = damp(this.edge, edge, 4, realDt);
     const flying = body && !body.grounded && !ctx.player.mounted && !cine; this.air = damp(this.air, flying ? clamp01(body.airTime * 1.8) : 0, flying ? 6 : 5, realDt); const sp = body && !cine ? Math.hypot(body.vel.x, body.vel.z) : 0;
     if ((this.tick = (this.tick ?? 0) + 1) % 2 === 0) { const e = this._surroundings(); this.enclosed = damp(this.enclosed, e, 3, realDt * 2); const tr = P?.id === 'gundeck' && cam.y < 7.9 && Math.abs(_l.x - 2.7) < 1.2 ? 1 : 0; this.trench = damp(this.trench, tr, 6, realDt * 2); eng.surround(1 - 0.55 * this.enclosed, smoothstep(0.15, 0.75, this.enclosed) * (1 - this.trench), this.trench); }
+    // Part two has its own air (wind over glass, ash) and its own floor (draught fans, furnaces, a hammer that never stops)
+    const two = C.train === 2; this.char = damp(this.char, ctx.environment?.biome === 'char' ? 1 : 0, 0.8, realDt); const ch = this.char;
     // The prime mover sits at the front: the walk forward is a walk into its noise
-    const ez = -132, de = Math.max(0, Math.hypot(cam.x, cam.z - ez) - 14), eng_ = clamp01(46 / (46 + de)); const hush = 1 - 0.25 * this.enclosed; const menu = st === 'menu' ? 0.55 : 1;
-    this._bed('engine_loop', (0.16 + 1.35 * eng_ ** 1.5) * menu * k ** 0.5, { rate: 0.82 + 0.18 * k, low: lerp(260, 9000, eng_ ** 1.6), tc: 0.4 });
+    const ez = two ? -104 : -132, de = Math.max(0, Math.hypot(cam.x, cam.z - ez) - 14), eng_ = clamp01(46 / (46 + de)); const hush = 1 - 0.25 * this.enclosed; const menu = st === 'menu' ? 0.55 : 1;
+    this._bed('engine_loop', (0.16 + 1.35 * eng_ ** 1.5) * menu * k ** 0.5, { rate: (0.82 + 0.18 * k) * (two ? 0.82 : 1), low: lerp(260, two ? 5200 : 9000, eng_ ** 1.6), tc: 0.4 });
     const carNear = this._carBelow(cam), h = clamp01(1.25 - (cam.y - 7) / 9); this._bed('tracks_loop', carNear * (onRider ? 0.55 : 0.75 + 0.75 * this.edge + 0.35 * this.air) * (0.45 + 0.55 * h) * menu * k, { rate: 0.55 + 0.45 * k, low: lerp(1500, 14000, clamp01(this.edge * 0.9 + (onRider ? 0.35 : 0.12))), tc: 0.18 });
-    this._bed('wind_loop', (0.42 + 0.5 * this.edge + 0.85 * this.air + 0.055 * Math.max(0, sp - 5) + (onRider ? 0.35 : 0) + 0.22 * (ctx.environment?.storm ?? 0)) * (1 - 0.5 * this.enclosed) * (0.35 + 0.65 * k) * menu, { rate: 0.94 + 0.14 * this.air + 0.008 * sp, low: lerp(3200, 16000, clamp01(this.edge * 0.6 + this.air + 0.2)), tc: 0.15 });
+    const wind = (0.42 + 0.5 * this.edge + 0.85 * this.air + 0.055 * Math.max(0, sp - 5) + (onRider ? 0.35 : 0) + 0.22 * (ctx.environment?.storm ?? 0)) * (1 - 0.5 * this.enclosed) * (0.35 + 0.65 * k) * menu, blow = { rate: 0.94 + 0.14 * this.air + 0.008 * sp, low: lerp(3200, 16000, clamp01(this.edge * 0.6 + this.air + 0.2)), tc: 0.15 }; this._bed('wind_loop', wind * (1 - 0.88 * ch), blow); this._bed('ash_wind_loop', wind * ch < 0.02 ? 0 : wind * ch, blow);
+    const floor = two && inPlay && !cine ? 0.75 + 0.35 * this.enclosed : two && inPlay ? 0.5 : 0; this.floor = damp(this.floor ?? 0, floor * (0.4 + 0.6 * k), 1.2, realDt); this._bed('foundry_loop', this.floor < 0.01 ? 0 : this.floor * (onRider ? 0.5 : 1), { rate: 0.9 + 0.1 * k, tc: 0.4 });
     const long = flying && (body.airTime > 0.45 || body.vel.y < -11) ? clamp01((body.airTime - 0.35) * 1.2 + Math.max(0, -body.vel.y - 9) * 0.05) : 0; this.fall = damp(this.fall, long, long > this.fall ? 5 : 9, realDt); this._bed('fall_wind', this.fall < 0.02 ? 0 : this.fall, { rate: 0.9 + 0.25 * this.fall, tc: 0.08 });
-    this._bed('storm_loop', inPlay ? (ctx.environment?.storm ?? 0) * 1.1 * hush : 0, { low: lerp(1200, 15000, ctx.environment?.storm ?? 0), tc: 0.6 });
+    this._bed('storm_loop', inPlay ? (ctx.environment?.storm ?? 0) * 1.1 * hush * (1 - 0.9 * ch) : 0, { low: lerp(1200, 15000, ctx.environment?.storm ?? 0), tc: 0.6 });
     const slowing = clamp01((this.v0 ?? C.speed) - C.speed > 0 && dt > 0 ? ((this.v0 - C.speed) / dt) * 0.8 : 0); this.v0 = C.speed; this.brake = damp(this.brake ?? 0, slowing * smoothstep(1, 7, C.speed), 2.5, realDt); this._bed('brake_loop', inPlay && this.brake > 0.02 ? this.brake : 0, { rate: 0.75 + 0.25 * k, tc: 0.3 });
-    this._riders(P); this._spots(inPlay); if (inPlay && st !== 'paused') this._incidents(realDt, cam); this._battery(dt);
+    this._riders(P); this._spots(inPlay); this._slag(inPlay && two, cam); if (inPlay && st !== 'paused') this._incidents(realDt, cam); this._battery(dt);
   }
   /** 1 above or beside a running car, falling off with distance; severed cars go quiet as they slow down. */
   _carBelow(cam) { let best = 0; for (const v of this.ctx.convoy.vehicles.values()) { if (!v.isCar || v.hidden) continue; const s = v.platform.size, dx = Math.max(0, Math.abs(cam.x - v.platform.position.x) - s[0] / 2), dz = Math.max(0, Math.abs(cam.z - v.platform.position.z) - s[2] / 2), d = Math.hypot(dx, dz), run = v.severed ? clamp01(1 - v.fallV / this.ctx.convoy.speed) : 1; best = Math.max(best, run * 14 / (14 + d)); } return best; }
@@ -41,6 +50,13 @@ export class Beds {
   }
   _spots(on) {
     this.spots ??= []; SPOTS.forEach(([id, col, name, volume, rate], i) => { const P = this.ctx.convoy.get(id), h = this.spots[i]; if (!on || !P?.enabled) { h?.stop?.(0.4); this.spots[i] = null; return; } if (h && h.state !== 'done') return; const c = P.collider(col); if (c) { const v = this.eng.play(name, { platform: P, pos: P.toWorld(_w.copy(c.center)), loop: true, volume, rate, fade: 0.4 }); this.spots[i] = v.set && v.state ? v : null; } });
+  }
+  /** Molten slag, heard from the nearest edge of each trough. The convoy art lists them and lets them bubble itself; without it the troughs in the layout do. */
+  _slag(on, cam) {
+    const C = this.ctx.convoy, P0 = on ? C.cars.find((p) => p.enabled && Math.abs(p.position.z - cam.z) < p.size[2] / 2 + 4) ?? null : null;
+    if (P0 !== this.poolsOf) { for (const s of this.pools) s.h?.stop?.(0.5); this.poolsOf = P0; this.pools = P0 ? troughs(this.ctx, P0) : []; } if (!P0) return; P0.toLocal(cam, _l);
+    for (const s of this.pools) { if (s.art) continue; _w.set(clamp(_l.x, s.x0, s.x1), s.y, clamp(_l.z, s.z0, s.z1)); P0.toWorld(_w, _w); if (!s.h || s.h.state === 'done') { if (_w.distanceTo(cam) > 22) continue; s.h = this.eng.play('slag_loop', { platform: P0, pos: _w, loop: true, volume: s.v, rate: s.rate, fade: 0.4 }); if (!s.h.set || !s.h.state) s.h = null; } else s.h.set({ pos: _w }, 0.1); }
+    if ((this.nextEmber -= this.dt) <= 0) { this.nextEmber = 0.5 + Math.random() * 2.2; const s = this.pools[Math.floor(Math.random() * this.pools.length)]; if (s) { _w.set(lerp(s.x0, s.x1, Math.random()), s.y + 0.4, lerp(s.z0, s.z1, Math.random())); P0.toWorld(_w, _w); if (_w.distanceTo(cam) < 24) this.eng.play('ember_crackle', { pos: _w, platform: P0 }); } }
   }
   /** Couplings knocking and steel complaining. Thunder belongs to the lightning in the environment module. */
   _incidents(dt, cam) {
@@ -54,5 +70,5 @@ export class Beds {
     const c = (this._car ??= this.ctx.convoy.get('gundeck')?.collider('battery_carriage')); if (!c || dt <= 0) return; const z = c.center.z, v = Math.abs(z - (this._cz ?? z)) / dt; this._cz = z; this.cv = damp(this.cv ?? 0, Math.min(v, 14), 10, dt); let h = this.loops.battery; if (this.cv < 0.15) { if (h) { h.stop(0.25); this.loops.battery = null; } return; }
     if (!h || h.state === 'done') h = this.loops.battery = this.eng.play('battery_slide_loop', { platform: 'gundeck', pos: this.ctx.convoy.get('gundeck').toWorld(c.center, _w), loop: true, volume: 0 }); h.set?.({ volume: clamp01(this.cv / 6) ** 0.7, rate: 0.6 + this.cv * 0.055, pos: this.ctx.convoy.get('gundeck').toWorld(c.center, _w) }, 0.06);
   }
-  reset() { this.fall = this.air = 0; this.nextGroan = 6; for (const h of this.riders.values()) h.stop?.(0.2); this.riders.clear(); for (const h of this.spots ?? []) h?.stop?.(0.2); this.spots = []; this._cz = undefined; this.cv = 0; }
+  reset() { this.fall = this.air = 0; this.nextGroan = 6; for (const h of this.riders.values()) h.stop?.(0.2); this.riders.clear(); for (const h of this.spots ?? []) h?.stop?.(0.2); this.spots = []; for (const s of this.pools) s.h?.stop?.(0.2); this.pools = []; this.poolsOf = null; this.nextEmber = 1; this.floor = 0; this._cz = undefined; this.cv = 0; }
 }

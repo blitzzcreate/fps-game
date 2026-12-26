@@ -1,7 +1,7 @@
 // Files on demand: fetch and decode in the background, a few at a time, most wanted first. Nothing here ever throws into the game;
 // a missing file is a silent sound and one warning.
 import manifest from './manifest.json';
-import { FIRST } from './defs.js';
+import { FIRST, LATE, CHAR } from './defs.js';
 
 const BASE = 'assets/audio/';
 const LANES = 4;
@@ -31,14 +31,15 @@ export class Bank {
   }
   /** Forget a decoded file (long music stems that are not coming back soon). */
   drop(file) { const e = this.files.get(file); if (!e?.buffer) return; this.bytes -= e.buffer.length * e.buffer.numberOfChannels * 4; this.files.delete(file); }
+  /** Forget every decoded effect a pattern names; whoever still plays one keeps it, and it loads again if it is asked for. */
+  forget(re) { for (const n in this.sfx) if (re.test(n)) for (const f of this.sfx[n].files) this.drop(f); }
   /** Seconds to skip at the start when a decoder leaves the MP3 encoder's delay in place. */
   lead(buffer, seconds) { return buffer.duration - seconds > 0.018 ? Math.min(0.0251, buffer.duration - seconds) : 0; }
-  /** Everything but the last act; that follows with late = true once the player gets near it (about 65 MB decoded). */
-  preloadSounds(late = false) {
+  /** Everything the first cars need; 'late' adds the gun deck and Foreman, 'char' the second train. Each follows once the player gets near it. */
+  preloadSounds(act = 'first') {
     const names = Object.keys(this.sfx), seen = new Set(), order = []; const take = (n) => { if (!seen.has(n)) { seen.add(n); order.push(n); } };
     for (const p of FIRST) { if (p.endsWith('*')) { const k = p.slice(0, -1); for (const n of names) if (n.startsWith(k)) take(n); } else if (this.sfx[p]) take(p); }
-    names.forEach(take); order.forEach((n, i) => { if (!late && LATE.test(n)) return; for (const f of this.sfx[n].files) this.load(f, 50 - i * 0.1); });
+    names.forEach(take); order.forEach((n, i) => { if ((CHAR.test(n) ? 'char' : LATE.test(n) ? 'late' : 'first') !== act) return; for (const f of this.sfx[n].files) this.load(f, 50 - i * 0.1); });
   }
 }
-const LATE = /^(boss_|exp_boss|battery_|lance_|harpoon_|raider_|storm_|thunder)/;
 const byPrio = (a, b) => b.prio - a.prio;
