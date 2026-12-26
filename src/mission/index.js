@@ -34,10 +34,10 @@ export class Mission {
     const p = this.ctx.params, quick = !p?.has?.('intro') && (p?.has?.('shot') || p?.has?.('at') || p?.has?.('nointro')); const how = { respawn, fresh: true, intro: !respawn && i === 0 && !quick }; this.checkpoint = beat.id; this._try(() => this.ctx.weapons.setHidden?.(false)); this.runner.go(() => this._campaign(i, how), 'campaign');
   }
   update(dt, realDt) {
-    const g = this.ctx.game; if (g.state === 'playing' && !g.cinematic) this.stats.time += dt;
+    if (this._again) { this._again = false; if (this.ctx.game.state === 'menu') this._menu(); /* reset while already on the title: start its camera again */ } const g = this.ctx.game; if (g.state === 'playing' && !g.cinematic) this.stats.time += dt;
     this.runner.update(dt); this.dialogue.update(dt > 0 ? realDt : 0); this.spawns.update(dt); this.stage.update(dt); this.dir.update(dt); this.cine.update(dt); this.hints.update(dt); this.goal?.track?.(this.goal.pos); this._marker();
   }
-  reset() { this._stop(); this.objective = ''; }
+  reset() { this._again = true; this._stop(); this.objective = ''; }
   /** Skip the running cutscene, if it can be skipped. */
   skip() { return this.dir.skip(); }
 
