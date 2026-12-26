@@ -13,7 +13,7 @@ const STUB = import.meta.env?.PROD ? {} : import.meta.glob('../stubs/*.js'); // 
 /** Import a module's entry, or null if it does not exist. The dev server caches the glob above, so in development ask for the file itself. */
 async function importReal(dir) {
   if (import.meta.env?.DEV && typeof window !== 'undefined') { const here = import.meta.url, url = new URL('../' + dir + '/index.js', here).href; /* kept in two steps: Vite rewrites new URL(template, import.meta.url) */ if (!/javascript/.test((await fetch(url, { method: 'HEAD' })).headers.get('content-type') ?? '')) return null; /* a missing file comes back as index.html */ return import(/* @vite-ignore */ url); }
-  return (await REAL[`../${dir}/index.js`]?.()) ?? null;
+  const get = REAL[`../${dir}/index.js`]; if (!get) return null; for (let i = 0; ; i++) { try { return await get(); } catch (e) { if (i >= 2) throw e; await new Promise((r) => setTimeout(r, 1000 * (i + 1))); } }
 }
 
 export class Game {
