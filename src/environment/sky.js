@@ -17,18 +17,22 @@ vec3 skyColor(vec3 d) {
 const DOME = /* glsl */`
 varying vec3 vDir; ${ATMO_GLSL} ${SKY_GLSL}
 uniform vec3 uSunCol; uniform float uDisc, uTear, uTime, uAnti; uniform vec3 uGround; uniform vec4 uVeil; uniform sampler2D tNoise;
+/** 1 straight across the sky from the sun, 0 towards it (by compass). */
+float across(vec3 d) { float o = 0.5 - 0.5 * dot(d.xz, normalize(uAtmo[2].xz)) / max(length(d.xz), 1e-3); return o * o; }
+/** A low sun shines straight at the clouds on the far side of the sky: their bright parts catch the light, the rest cools to slate. */
+vec3 afterglow(vec3 c, vec3 d) { float l = dot(c, vec3(0.2126, 0.7152, 0.0722)) / 0.094; return c * (1.0 + uAnti * across(d) * (vec3(-0.12, 0.02, 0.50) + vec3(0.40, 0.22, 0.10) * min(l * l, 4.0))); }
 /** Dust clouds overhead, racing with the wind. When a storm ends they tear open, first around the sun. */
 vec3 veil(vec3 c, vec3 d) {
   vec2 q = d.xz / (max(d.y, 0.0) + 0.24); vec2 a = q * 0.052 + vec2(uTime * 0.0022, uTime * 0.0075), b = q * 0.13 + vec2(uTime * 0.004, uTime * 0.016); float big = textureLod(tNoise, a, 0.0).r, mid = textureLod(tNoise, b, 0.0).r, fine = textureLod(tNoise, b * 3.1 + 0.4, 0.0).a, n = big * 0.50 + mid * 0.32 + fine * 0.18;
   float near = max(dot(d, uAtmo[2].xyz), 0.0), low = 1.0 - smoothstep(0.0, 0.55, d.y), cover = uTear <= 0.0 ? 1.0 : smoothstep(uTear - 0.30, uTear + 0.26, n + 0.22 * low - 0.45 * near * near * near);
   vec3 k = atmoInscatter(d) * uVeil.rgb * (0.40 + 1.15 * n); k += uSunCol * (1.0 - cover) * pow(near, 7.0) * 0.8 * step(0.001, uTear); // thin edges near the sun glow
-  if (uAnti > 0.0) { // a low sun shines straight at the clouds on the other side of the sky: the flanks that face it burn, the rest stays slate
-    vec2 s = normalize(uAtmo[2].xz); float opp = 0.5 - 0.5 * dot(d.xz, s) / max(length(d.xz), 1e-3), h = big * 0.62 + mid * 0.38, m = textureLod(tNoise, a + s * 0.030, 1.5).r * 0.62 + textureLod(tNoise, b + s * 0.060, 1.5).r * 0.38;
-    k += uSunCol * uAnti * opp * opp * (0.050 + 0.26 * smoothstep(-0.10, 0.34, h - m) * smoothstep(0.20, 0.80, h) * (0.8 + 0.4 * fine)) * exp(-1.3 * max(d.y, 0.0)); }
+  if (uAnti > 0.0) { // the same for the storm's own clouds, with relief from the noise
+    vec2 s = normalize(uAtmo[2].xz); float h = big * 0.62 + mid * 0.38, m = textureLod(tNoise, a + s * 0.030, 1.5).r * 0.62 + textureLod(tNoise, b + s * 0.060, 1.5).r * 0.38;
+    k += uSunCol * uAnti * across(d) * (0.050 + 0.24 * smoothstep(-0.16, 0.24, h - m) * smoothstep(0.08, 0.62, h) * (0.8 + 0.4 * fine)) * exp(-1.3 * max(d.y, 0.0)); }
   return mix(c, k, cover * uVeil.a);
 }
 void main() {
-  vec3 d = normalize(vDir), c = skyColor(d);
+  vec3 d = normalize(vDir), c = skyColor(d); if (uAnti > 0.0) c = afterglow(c, d);
   #ifdef ENV
   if (uVeil.a > 0.003 && d.y > 0.0) c = veil(c, d); c = atmoSky(c, vec3(d.x, max(d.y, 0.002), d.z)); c = mix(uGround, c, smoothstep(-0.03, 0.03, d.y));
   #else

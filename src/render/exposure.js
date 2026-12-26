@@ -8,8 +8,9 @@ const FOLLOW = /* glsl */`uniform sampler2D tMap, tPrev; uniform vec2 uK; void m
 export class Exposure {
   constructor() { this.small = colorTarget(32, 18); const one = () => colorTarget(1, 1, { minFilter: NearestFilter, magFilter: NearestFilter }); this.a = one(); this.b = one(); this.shrink = new Pass(SHRINK, { tMap: null }); this.follow = new Pass(FOLLOW, { tMap: null, tPrev: null, uK: { value: [1, 1] } }); this.fresh = true; }
   get texture() { return this.a.texture; }
+  /** dt: seconds since the last call, however many; the eye is assumed to have looked at this picture all that time. */
   render(r, hdr, dt) {
-    this.shrink.u.tMap.value = hdr; this.shrink.render(r, this.small); const f = this.follow.u, now = this.fresh || dt > 0.4; f.tMap.value = this.small.texture; f.tPrev.value = this.a.texture; f.uK.value[0] = now ? 1 : 1 - Math.exp(-dt * 2.6); f.uK.value[1] = now ? 1 : 1 - Math.exp(-dt * 1.3); this.follow.render(r, this.b); [this.a, this.b] = [this.b, this.a]; this.fresh = false; // eyes close faster than they open
+    this.shrink.u.tMap.value = hdr; this.shrink.render(r, this.small); const f = this.follow.u, now = this.fresh; f.tMap.value = this.small.texture; f.tPrev.value = this.a.texture; f.uK.value[0] = now ? 1 : 1 - Math.exp(-dt * 2.6); f.uK.value[1] = now ? 1 : 1 - Math.exp(-dt * 1.3); this.follow.render(r, this.b); [this.a, this.b] = [this.b, this.a]; this.fresh = false; // eyes close faster than they open
   }
   /** Development aid: [adapted, current] mean log2 luminance. */
   read(r) { const b = new Float32Array(4), h = new Uint16Array(4); try { r.readRenderTargetPixels(this.a, 0, 0, 1, 1, h); const f = (x) => { const s = x & 0x8000 ? -1 : 1, e = (x >> 10) & 31, m = x & 1023; return e ? s * 2 ** (e - 15) * (1 + m / 1024) : s * 2 ** -14 * (m / 1024); }; b[0] = f(h[0]); b[1] = f(h[1]); } catch { /* not readable here */ } return [b[0], b[1]]; }

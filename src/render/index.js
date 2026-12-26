@@ -7,7 +7,7 @@ import { AdditiveBlending, Color, CustomBlending, DataTexture, DepthTexture, Dir
 import { EdgeDetectionMode, SMAAEffect, SMAAPreset } from 'postprocessing'; import { N8AOPostPass } from 'n8ao';
 import { CONFIG } from '../core/config.js'; import { LAYERS } from '../core/layers.js'; import { clamp01, damp } from '../core/math.js';
 import { fogSwitch } from './atmosphere.js'; import { SunShadow, ViewShadow, bounceAt, forceBounce, keepShadow, restoreShadow } from './lighting.js'; import { setMaxAnisotropy } from './materials.js';
-import { Pass, colorTarget } from './fullscreen.js'; import { Bloom } from './bloom.js'; import { Grade } from './grade.js'; import { Shafts } from './shafts.js'; import { Dof } from './dof.js'; import { Exposure } from './exposure.js'; import { Governor, GpuTimer, LEVELS, TIERS, guessTier } from './quality.js'; import { FINAL_FRAG } from './final.js';
+import { Pass, colorTarget } from './fullscreen.js'; import { Bloom } from './bloom.js'; import { Grade } from './grade.js'; import { Shafts } from './shafts.js'; import { Dof } from './dof.js'; import { Exposure } from './exposure.js'; import { Pulse } from './pulse.js'; import { Governor, GpuTimer, LEVELS, TIERS, guessTier } from './quality.js'; import { FINAL_FRAG } from './final.js';
 
 const inert = () => ({ fxUniforms: null, sunVisibility: 1, quality: 'high', renderer: null, pulse() {}, setGrade() {}, setDof() {}, setQuality() {}, draw() {}, stats: () => ({ calls: 0, triangles: 0, ms: 0, scale: 1 }) });
 
@@ -35,13 +35,13 @@ export async function create(ctx) {
     /** 'auto' | 'low' | 'medium' | 'high' | 'ultra' */ setQuality(l) { auto = l === 'auto'; applyTier(auto ? (shot ? 'high' : guessTier(gpu, innerWidth * innerHeight * Math.min(devicePixelRatio, 1.5) ** 2)) : LEVELS.includes(l) ? l : 'high'); },
     get quality() { return level; }, get auto() { return auto; }, get tier() { return tier; },
     setGrade(name, seconds = 1) { grade.set(name, seconds); },
-    /** Short screen reaction. Values 0..1, decaying over `time` seconds; repeated calls keep the stronger one. */
-    pulse({ flash = 0, chroma = 0, vignette = 0, desat = 0, blur = 0, time = 0.35, color } = {}) { const p = pulse, v = { flash, chroma, vignette, desat, blur }; for (const k in v) if (v[k] > p[k].v * p[k].env()) { p[k].v = v[k]; p[k].t = 0; p[k].d = Math.max(time, 0.02); } if (color && flash > 0) grade.pass.u.uFlashCol.value.set(color.r, color.g, color.b); },
+    /** Short screen reaction: {flash, chroma, vignette, desat, blur} 0..1, decaying over `time` seconds; repeated calls keep the stronger one. `color` tints the flash. */
+    pulse(o = {}) { pulse.add(o); if (o.color && o.flash > 0) grade.pass.u.uFlashCol.value.set(o.color.r, o.color.g, o.color.b); },
     /** {focus: metres, aperture: 0..1 (0.3 subtle, 1 strong)} or null. */ setDof(o) { dof.set(o); },
     stats() { const i = r.info; return { calls: last.calls, triangles: last.triangles, worldCalls: last.world, fxCalls: last.fx, viewCalls: last.view, postCalls: last.calls - last.world - last.fx - last.view, ms: +last.ms.toFixed(2), gpu: +((timer?.seconds ?? 0) * 1000).toFixed(2), frame: +(gov.avg * 1000).toFixed(1), scale: +(W / Math.max(outW, 1)).toFixed(3), width: W, height: H, quality: level, auto, textures: i.memory.textures, geometries: i.memory.geometries, programs: i.programs?.length ?? 0 }; },
   };
   const last = { calls: 0, triangles: 0, /** Shadow maps and opaque world. */ world: 0, fx: 0, view: 0, ms: 0 };
-  const env = function () { return this.t >= this.d ? 0 : (1 - this.t / this.d) ** 2; }, pulse = {}, pv = {}; for (const k of ['flash', 'chroma', 'vignette', 'desat', 'blur']) { pulse[k] = { v: 0, t: 1, d: 1, env }; pv[k] = 0; }
+  const pulse = new Pulse(); /** Real time since the eye last looked, i.e. since the last drawn frame. */ let unseen = 0;
 
   function applyTier(l) {
     level = l; tier = TIERS[l]; gov.reset(); smaa.applyPreset(SMAAPreset[tier.smaa]); r.capabilities && setMaxAnisotropy(Math.min(tier.aniso, r.capabilities.getMaxAnisotropy())); ctx.assets.anisotropy = tier.aniso;
@@ -83,7 +83,7 @@ export async function create(ctx) {
 
   api.draw = (realDt = 1 / 60) => {
     if (lost || gl.isContextLost()) return; if (warm < 2) { if (!warm) warmUp(); r.setRenderTarget(null); r.clear(true, false, false); return; } const t0 = performance.now(); if (!shot && gov.sample(realDt, timer.seconds) && auto) resize(); if (gov.wantLower && auto) { gov.wantLower = false; if (level !== 'low') applyTier(LEVELS[LEVELS.indexOf(level) - 1]); } timer?.begin();
-    ctx.environment?.beforeDraw?.(); grade.update(realDt); for (const k in pulse) { const p = pulse[k]; p.t += realDt; pv[k] = p.v * p.env(); }
+    ctx.environment?.beforeDraw?.();
     const sun = sunLight(); if (sun && !sun.shadow.isSunShadow && sun.castShadow) { const old = sun.shadow; sun.shadow = new SunShadow(); old.dispose?.(); tuneShadow(sun.shadow); }
     if (++lightScan % 30 === 1) scene.traverse(lightLayers); sun?.shadow.step?.(camera); r.info.reset();
 
@@ -102,20 +102,21 @@ export async function create(ctx) {
      
       r.shadowMap.needsUpdate = viewSun.castShadow && viewSun.intensity > 0.02; keepShadow(); viewSun.target.updateMatrixWorld(); fxUniforms.tDepth.value = noDepth; r.setRenderTarget(rtMain); r.setClearColor(0x000000, 0); r.clear(true, true, false); n = I.calls; r.render(viewScene, viewCamera); last.view = I.calls - n; r.setClearColor(0x000000, 1); fxUniforms.tDepth.value = rtMain.depthTexture; restoreShadow(); forceBounce(-1); if (last.view) { over.u.tMap.value = rtMain.texture; over.render(r, out); }
     }
-    eye.render(r, hdr, realDt); bloom.render(r, hdr, W, H);
-    const g = grade.pass.u; g.tHDR.value = hdr; g.tEye.value = eye.texture; g.tBloom.value = bloom.texture; g.tShafts.value = shafts.texture; g.uShafts.value = sh; grade.apply(pv); if (!settings.motionBlur) g.uBlur.value = 0; grade.pass.render(r, rtLDR);
+    eye.render(r, hdr, unseen); unseen = 0; bloom.render(r, hdr, W, H);
+    const g = grade.pass.u; g.tHDR.value = hdr; g.tEye.value = eye.texture; g.tBloom.value = bloom.texture; g.tShafts.value = shafts.texture; g.uShafts.value = sh; grade.apply(pulse.now); if (!settings.motionBlur) g.uBlur.value = 0; grade.pass.render(r, rtLDR);
     smaa.update(r, rtLDR, realDt); const f = final.u; f.tMap.value = rtLDR.texture; f.tWeights.value = smaa.weightsTexture; f.uGrain.value = settings.filmGrain ? 0.034 * grade.get('grain') : 0; f.uSeed.value.set(Math.random(), Math.random()); final.render(r, null); timer?.end();
     last.calls = I.calls; last.triangles = I.triangles; last.ms += (performance.now() - t0 - last.ms) * 0.1;
   };
 
-  api.update = (dt, realDt) => updateSunVisibility(realDt);
+  /** Everything that takes time happens here, once per game tick; draw() only shows the state. */
+  api.update = (dt, realDt) => { updateSunVisibility(realDt); grade.update(realDt); pulse.update(realDt); unseen += realDt; };
   api.init = async () => {
     if (!ctx.environment?.sun) { // environment module is a stub: give the scene a plain sun and sky so it can still be judged
       const { HDRLoader } = await import('three/addons/loaders/HDRLoader.js'); const t = await new HDRLoader().loadAsync('assets/hdri/dev_1k.hdr'); t.mapping = EquirectangularReflectionMapping; scene.environment = new PMREMGenerator(r).fromEquirectangular(t).texture; scene.environmentIntensity = 0.8; scene.background = t;
       fallbackSun = new DirectionalLight(new Color(...CONFIG.sunColor), 5.2); fallbackSun.position.copy(CONFIG.sunDir).multiplyScalar(100); fallbackSun.castShadow = true; scene.add(fallbackSun, fallbackSun.target);
     }
   };
-  api.reset = () => { for (const k in pulse) pulse[k].t = 1e3; dof.set(null); eye.fresh = true; grade.pass.u.uFlashCol.value.set(1.6, 1.45, 1.2); };
+  api.reset = () => { pulse.clear(); dof.set(null); eye.fresh = true; grade.pass.u.uFlashCol.value.set(1.6, 1.45, 1.2); };
   addEventListener('resize', () => resize()); events.on('settings:change', ({ key, value }) => { if (key === 'quality') api.setQuality(value); });
   ctx.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; }); ctx.canvas.addEventListener('webglcontextrestored', () => { lost = false; W = H = 0; timer?.reset(); eye.fresh = true; resize(true); events.emit('render:restored', {}); });
   api.setQuality(ctx.params.get('q') ?? settings.quality); return api;

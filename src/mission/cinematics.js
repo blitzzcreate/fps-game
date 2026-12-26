@@ -8,7 +8,7 @@ const _v = new Vector3(), CRUISE = -1.2;
 const HOVER = { pos: new Vector3(-0.9, 10.5, 101.8), yaw: -1.13 };
 const START = new Vector3(-1.4, 7, 99.2);
 /** Focus distance between a and b the way a lens travels: evenly in 1/distance. */
-const pull = (a, b, k) => 1 / lerp(1 / a, 1 / b, k);
+const pull = (a, b, k) => 1 / lerp(1 / a, 1 / b, k), clampZ = (z) => Math.min(27, Math.max(-27, z));
 
 export class Cinematics {
   constructor(m) { this.m = m; this.ctx = m.ctx; this.dir = m.dir; this.skiff = null; this.ctx.assets.loadModel('convoy/skiff'); }
@@ -76,10 +76,10 @@ export class Cinematics {
       if (p.body.platform !== P || p.body.pos.x > 2) m.put('gundeck', [-3.4, 7, 5]); const e = p.eyePos, dx = at.x - p.body.pos.x, dz = at.z - p.body.pos.z; void e; p.yaw = Math.atan2(-dx, -dz); p.pitch = 0.16; yield 0.03;
     } finally { ctx.weapons.setHidden?.(false); dir.finish({ blend: dir.skipped ? 0 : 0.7 }); }
   }
-  /** Phase 2 begins: three seconds of the wheel coming for the battery. */
+  /** Phase 2 begins: three seconds from behind the battery, with the whole machine coming for it. */
   *wheel() {
-    const { ctx } = this, B = ctx.boss; if (!B.rig) return; const hub = new Vector3(), at = (o) => { try { return o.copy(B.rig.at('hub', hub)); } catch { return o.copy(B.center); } };
-    yield* this.glance([{ dur: 3, frame: 'gundeck', lookFrame: 'convoy', cam: [[1.6, 8.3, 12.5], [0.6, 8.5, 10.5]], look: (u, t, o) => at(o), fov: [60, 50], hand: 1.2, on: () => ctx.cameraRig.setRumble(0.5) }]);
+    const { ctx } = this, B = ctx.boss; if (!B.rig) return; const P = ctx.convoy.get('gundeck'), z = ctx.turrets.get?.('battery')?.local?.z ?? 0, hub = new Vector3(), side = z > 0 ? -1 : 1;
+    yield* this.glance([{ dur: 3, cam: (u, t, o) => P.toWorld(o.set(lerp(1.4, 0.2, u), lerp(7.9, 8.3, u), clampZ(z + side * lerp(7.5, 6, u))), o), look: (u, t, o) => { B.rig.at('hub', hub); o.copy(B.center).lerp(hub, 0.3); o.y = lerp(12, 16, ease.inOutQuad(u)); }, fov: [68, 60], hand: 1.2, on: () => ctx.cameraRig.setRumble(0.55) }]);
   }
   /** Short look at something in the middle of a fight. The player keeps standing where they are and cannot be hurt. */
   *glance(shots, { blend = 0.35 } = {}) { const { dir } = this; dir.begin({ skippable: true, letterbox: true }); try { yield* dir.play(shots); } finally { dir.finish({ blend }); } }

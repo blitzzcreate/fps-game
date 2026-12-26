@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'; import { Matrix4, PerspectiveCamera, DirectionalLight, Vector3, Vector4, Group } from 'three';
 import { bootHeadless, errorsDuring } from './helpers.js';
-import { atmosphere } from '../src/render/atmosphere.js'; import { SunShadow, bounceAt, lightUniforms } from '../src/render/lighting.js'; import { GRADES, Grade } from '../src/render/grade.js'; import { Governor, LEVELS, TIERS, guessTier } from '../src/render/quality.js';
+import { atmosphere } from '../src/render/atmosphere.js'; import { SunShadow, bounceAt, lightUniforms } from '../src/render/lighting.js'; import { GRADES, Grade } from '../src/render/grade.js'; import { Pulse } from '../src/render/pulse.js'; import { Governor, LEVELS, TIERS, guessTier } from '../src/render/quality.js';
 import { WEATHER, mixWeather } from '../src/environment/weather.js'; import { NBOX, shadowBoxes } from '../src/environment/ground.js'; import { Scatter } from '../src/environment/scatter.js'; import { Storm } from '../src/environment/storm.js'; import { CONFIG } from '../src/core/config.js';
 
 const air = (w) => { Object.assign(atmosphere, { density: w.density, falloff: w.falloff, dustDensity: w.dustDensity, dustFalloff: w.dustFalloff, clear: w.clear, hardness: w.hardness }); return (d, y = 15) => atmosphere.transmittance(8.7, y, d); };
@@ -39,6 +39,12 @@ describe('quality', () => {
   it('climbs back when there is room again', () => { const g = new Governor(); run(g, 20, 0.03); expect(g.scale).toBeLessThan(1); run(g, 60, 0.008); expect(g.scale).toBe(1); });
   it('does not blame the GPU for a slow CPU, and ignores hitches', () => { const g = new Governor(); for (let i = 0; i < 600; i++) g.sample(0.03, 0.005); expect(g.scale).toBe(1); for (let i = 0; i < 50; i++) { g.sample(1.2, 0.01); g.sample(1 / 60, 0.01); } expect(g.scale).toBe(1); });
   it('grades share one shape and cross-fade to their target', () => { const k = JSON.stringify(Object.keys(GRADES.day)); for (const g of Object.values(GRADES)) expect(JSON.stringify(Object.keys(g))).toBe(k); const g = new Grade(); g.set('storm', 2); g.update(1); expect(g.get('exposure')).toBeCloseTo((GRADES.day.exposure + GRADES.storm.exposure) / 2, 5); g.update(1.1); expect(g.get('sat')).toBeCloseTo(GRADES.storm.sat, 6); });
+});
+
+describe('screen reactions', () => {
+  const run = (p, seconds) => { for (let t = 0; t < seconds - 1e-9; t += 1 / 60) p.update(1 / 60); };
+  it('fade with game ticks alone, without a single drawn frame', () => { const p = new Pulse(); p.add({ flash: 0.5, blur: 0.8, time: 0.6 }); expect(p.now.flash).toBe(0.5); run(p, 0.3); expect(p.now.flash).toBeCloseTo(0.125, 2); run(p, 0.35); expect(p.now).toEqual({ flash: 0, chroma: 0, vignette: 0, desat: 0, blur: 0 }); });
+  it('a weaker blow never cuts a stronger one short, and each value keeps its own clock', () => { const p = new Pulse(); p.add({ flash: 1, time: 1 }); run(p, 0.2); const f = p.now.flash; p.add({ flash: 0.2, vignette: 0.4, time: 0.1 }); expect(p.now.flash).toBe(f); run(p, 0.2); expect(p.now.vignette).toBe(0); expect(p.now.flash).toBeGreaterThan(0.3); p.add({ flash: 0.9, time: 0.5 }); expect(p.now.flash).toBe(0.9); p.clear(); expect(p.now.flash).toBe(0); });
 });
 
 describe('lightning', () => {

@@ -19,7 +19,8 @@ export class Harpoon extends Turret {
       if (!this.shot && this.cool > 0) { this.cool -= dt; if (this.cool <= 0) ctx.audio.play?.('longbow_cycle', { node: this.root, volume: 0.8 }); } if (fire && this.active && this.cool <= 0 && !this.shot && !this.held) this._shoot(); this.held = fire;
       if (this.shot) { const p = this.shot; this.end.position.copy(p.pos); this.end.updateMatrixWorld(); this.slack = damp(this.slack, 0.6, 3, dt); if (!p.alive) { this.shot = null; if (!this.latched) { this.miss = 1; this.cool = HARPOON.reload; } } } else if (this.miss > 0) { this.miss -= dt / 1.1; this.end.position.lerp(this.muzzle('muzzle', _v), clamp01(dt * 5)); this.end.updateMatrixWorld(); if (this.miss <= 0 && this.line) this.line.on = false; }
     }
-    const b = this.node('bolt'); if (b) b.scale.setScalar(!this.latched && !this.shot && this.cool < 0.5 && !(this.miss > 0) ? 1 : 1e-3); const D = this.node('drum'); if (D) D.rotation.x += (this.shot ? -26 : this.latched ? this.spin ?? 0 : this.miss > 0 ? 18 : 0) * dt;
+    const b = this.node('bolt'); if (b) b.scale.setScalar(!this.latched && !this.shot && this.cool < 0.5 && !(this.miss > 0) ? 1 : 1e-3); const turn = (this.shot ? -26 : this.latched ? this.spin ?? 0 : this.miss > 0 ? 18 : 0) * dt, D = this.node('drum'); if (D) D.rotation.x += turn;
+    const big = turn && this.ctx.convoyArt?.node?.('outrider_c', 'DRUM_1'); if (big) big.rotation.x += turn * 0.35; // the tender's stern winch pays out and hauls in with it
   }
   _shoot() {
     const { ctx } = this, m = this.muzzle('muzzle', _v).clone(); this.converge(m, _d, 120); const t = this.range / HARPOON.speed; _d.multiplyScalar(HARPOON.speed); _d.y += 0.5 * HARPOON.gravity * t * 0.55; // half of the drop is compensated: far shots still need a little lift

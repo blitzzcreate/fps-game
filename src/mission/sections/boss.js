@@ -56,7 +56,7 @@ export const boss3 = {
         const away = () => !m.on('outrider_c')() && !ctx.player.mounted && ctx.player.body.platform?.id === 'gundeck';
         if (!away()) { m.say('lark_tender_go', { priority: 'urgent' }); m.aim('Get back on the train', ['gundeck', 'leap_c'], { kind: 'leap', gap: ['outrider_c', 'gundeck'] }); yield away; } m.say('foreman_arm', { delay: 0.3 }); if (ctx.game.using?.boss !== 'real') m.detach(stage.wreck('outrider_c'), 'tender dies');
       }
-      m._try(() => ctx.turrets.setActive?.('lance', true)); m.music('boss_3', 1.5); m.say('lark_phase3', { delay: 0.6 }); const L = () => ctx.turrets.get?.('lance');
+      /* the boss lights the lance whenever its doors open */ if (ctx.game.using?.boss !== 'real') m._try(() => ctx.turrets.setActive?.('lance', true)); m.music('boss_3', 1.5); m.say('lark_phase3', { delay: 0.6 }); const L = () => ctx.turrets.get?.('lance');
       // The furnace opens for a while, then it rages with the doors shut. The objective says which it is.
       const open = { on: ctx.game.using?.boss !== 'real', since: 0 }, off = ctx.events.on('boss:attack', ({ name, stage }) => { if (name === 'doors') open.on = stage === 'start'; });
       try {

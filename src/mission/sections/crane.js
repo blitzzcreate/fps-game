@@ -30,7 +30,7 @@ export const craneBig = {
   id: 'crane_big', chapter: 4, name: 'Bulkhead', weapons: ['kestrel', 'anvil', 'longbow'],
   setup(m) { rearLost(m); m.put('crane', [1.6, D, -5.6]); m.stage.hide('outrider_a', 'outrider_b'); m.weather('clear', 0); gantry(m, true); },
   *play(m, how) {
-    if (how.fresh) yield 0.9; m.music('combat_high', 1.5); m.aim('Break the guard on the bulkhead'); m.wave('k3', 'crane', [['bulwark', 'crane_heavy'], ['drudge', 'crane_7', { delay: 9, intro: 'climb' }], ['drudge', 'crane_6', { delay: 14, intro: 'climb', min: 2 }], ['skitter', 'crane_skit_4', { delay: 16, min: 2 }]]);
+    if (how.fresh) yield 0.9; m.music('combat_high', 1.5); m.aim('Break the guard on the bulkhead'); m.wave('k3', 'crane', [['bulwark', 'crane_heavy'], ['drudge', 'crane_7', { delay: 12, intro: 'climb' }], ['skitter', 'crane_skit_4', { delay: 24, min: 2 }]]);
     yield m.cleared('k3'); m.music('explore', 4); yield 1; gantry(m, false); m.door('crane', 'blast_door', true, 3.2); m.say('lark_door'); m.aim('Go through the bulkhead', ['crane', [0, D, -24.4]]);
     yield m.past('crane', -23.4); m.aim('Cross to the gun deck', ['gundeck', [0, D, 29]], { kind: 'leap' }); yield m.on('gundeck');
   },

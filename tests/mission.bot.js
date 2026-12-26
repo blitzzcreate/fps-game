@@ -15,6 +15,7 @@ const killRaider = (ctx) => { const R = ctx.turrets.raiders, l = R?.list ?? []; 
 export function playBot(g, { seconds = 900, dt = 1 / 30, dieIn = new Set(), skip = true, stuck = 130, each = null, killEvery = 0.45, idle = 0.6, until = null } = {}) {
   const { ctx } = g, m = ctx.mission, log = []; let t = 0, last = '', since = 0, beat = '', beatT = 0, killT = 0, actT = 0, deadT = 0, deaths = 0; const died = new Set();
   while (t < seconds) {
+    ctx.player.god = !!ctx.boss.active && !(dieIn.has(m.beat) && !died.has(m.beat)); // the bot never dodges, and Foreman does not miss
     g.step(1, dt); t += dt; each?.(g, t); if (g.state === 'victory') return { ok: true, log, deaths, seconds: t }; if (until?.(g)) return { ok: true, log, deaths, seconds: t };
     if (g.state === 'dead') { deadT += dt; if (deadT > 1.2) { deadT = 0; deaths++; g.respawn(); since = t; } continue; }
     if (g.cinematic) { since = t; if (skip && ctx.time.frame % 20 === 0) m.skip(); continue; }
