@@ -55,6 +55,10 @@ describe('the rail lance', () => {
 });
 
 describe('no way to get stuck', () => {
+  it('phase 3 goes on for as long as someone hides in the trench, and still comes for them', async () => {
+    const g = await boot(), { ctx } = g, B = ctx.boss; g.start(); g.teleport('gundeck', [2.7, 5.9, 0]); B.start(3); let doors = 0, off = 0, hits = 0; ctx.player.damage = () => (hits++, 0); ctx.events.on('boss:attack', (p) => p.name === 'doors' && p.stage === 'start' && doors++); ctx.events.on('turret:active', (p) => p.id === 'lance' && !p.on && off++);
+    g.step(60 * 240); expect(doors).toBeGreaterThan(3); expect(off).toBeGreaterThan(2); expect(hits).toBeGreaterThan(3); expect(B.coreLeft).toBe(3); expect(ctx.player.body.platform?.id).toBe('gundeck'); expect(B.script.jobs.size).toBeLessThan(6);
+  }, 60000);
   it('dying in any phase and starting over works', async () => { const g = await boot(), B = g.ctx.boss; for (const phase of [1, 2, 3]) { g.start(); g.teleport('gundeck', [0, 7, 3]); B.start(phase); g.step(200); g.ctx.player.die({ type: 'test' }); g.step(90); expect(g.state).toBe('dead'); g.respawn(); g.teleport('gundeck', [0, 7, 3]); B.start(phase); g.step(120); expect(B.phase).toBe(phase); expect(g.state).toBe('playing'); } });
   it('the tender waits for a player who dawdles, or gets off and on again', async () => {
     const g = await boot(), B = g.ctx.boss, T = g.ctx.turrets; g.start(); g.teleport('gundeck', [2.7, 5.9, 2]); g.ctx.player.damage = () => 0; B.tenderAfter = 3; B.start(2); g.step(60 * 40); expect(B.tenderIn).toBe(true); expect(B.phase).toBe(2); g.step(60 * 60); expect(B.phase).toBe(2); expect(g.ctx.convoy.get('outrider_c').enabled).toBe(true); expect(T.get('harpoon').active).toBe(true);

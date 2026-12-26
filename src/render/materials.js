@@ -43,7 +43,7 @@ const MAP = /* glsl */`
   float rc = uAge.y * (0.07 + 0.55 * M.g + 0.45 * M.b + 0.35 * cav + 0.30 * smoothstep(0.55, 1.0, d2.b)); float rn = clamp(mix(d1.g, d1.a, 0.35) * 0.8 + d2.r * 0.2, 0.0, 1.0); wRust = smoothstep(1.0 - rc - 0.16, 1.0 - rc + 0.10, rn) * step(0.001, rc);
   vec3 paint = mix(uPaint2, uPaint, step(0.5, M.a)); paint *= 0.86 + 0.28 * d2.b; paint = mix(paint, vec3(dot(paint, vec3(0.33))), 0.12 * d2.r); // sun fade
   vec4 rustNR = texture2D(tRustNR, uv * 0.6); vec3 rust = texture2D(tRustA, uv * 0.6).rgb * 0.95;
-  wRough = clamp(uBase.x + (mic.z - 0.5) * 0.55 + (d1.b - 0.5) * 0.10, 0.04, 1.0); wMetal = uBase.y; vec3 col = paint; wAO = pow(clamp(M.r, 0.0, 1.0), uAoPower); wN = (mic.xy * 2.0 - 1.0) * uBase.w;
+  wRough = clamp(uBase.x + (mic.z - 0.5) * 0.55 + (d1.b - 0.5) * 0.10, 0.04, 1.0); wMetal = uBase.y; vec3 col = paint; wAO = pow(clamp(M.r, 0.0, 1.0), uAoPower); { float o = 1.0 - wAO; wAO += 0.17 * o * o * o; } /* light bounces in corners too: baked black never means no light, and mid-tones stay put */ wN = (mic.xy * 2.0 - 1.0) * uBase.w;
   #ifdef WEAR_PATTERN
   { vec2 pu = vWearUv * uPatternScale; vec4 pnr = texture2D(tPatternNR, pu); vec3 pa = texture2D(tPatternA, pu).rgb; col *= pa * 1.7; wN += (pnr.xy * 2.0 - 1.0) * uPatternNormal; wRough = clamp(mix(wRough, pnr.z, 0.55), 0.05, 1.0); wAO *= mix(1.0, pnr.w, 0.8); }
   #endif
