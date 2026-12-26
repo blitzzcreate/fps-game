@@ -16,5 +16,7 @@ export class Settings {
     if (!(key in DEFAULTS) || this[key] === value) return;
     this[key] = value; this.save(); this.events?.emit('settings:change', { key, value });
   }
+  /** Put every setting back to its default. */
+  reset() { for (const k in DEFAULTS) this.set(k, DEFAULTS[k]); }
   save() { try { const o = {}; for (const k in DEFAULTS) o[k] = this[k]; globalThis.localStorage?.setItem(KEY, JSON.stringify(o)); } catch { /* storage blocked */ } }
 }

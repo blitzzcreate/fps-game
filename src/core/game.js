@@ -58,6 +58,8 @@ export class Game {
   pause() { if (this.state === 'playing') this.setState('paused'); }
   resume() { if (this.state === 'paused') this.setState('playing'); }
   toMenu() { this.reset(); this.setState('menu'); }
+  /** Erase all progress and settings and go back to the title. */
+  wipe() { this.ctx.mission.progress?.clear(); this.ctx.mission.checkpoint = null; this.ctx.settings.reset(); this.toMenu(); }
   reset() { const c = this.ctx; this.setCinematic(false); this._scaleTarget = c.time.scale = 1; this._scaleHold = this._stop = 0; c.combat.reset(); c.convoy.reset(); c.cameraRig.reset(); c.interact.reset(); for (const { inst, dir } of this.list) { try { inst.reset?.(); } catch (e) { console.error(`[game] reset of "${dir}" failed`, e); } } c.events.emit('reset', {}); }
 
   /** One tick: input, simulation, camera, UI. Does not draw. */

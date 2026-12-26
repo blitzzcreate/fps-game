@@ -44,6 +44,7 @@ A few things worth knowing:
 - A dash makes you untouchable for a moment. Use it on anything that glows before it hits you.
 - Health comes back by itself, but only up to the next quarter. The white lockers with the green light do the rest.
 - Shields stop everything from the front. Walk around them.
+- Reset game, on the title and pause screens, erases your progress and settings after asking once.
 - If it runs badly, lower the quality in the settings. On automatic it adjusts the resolution by itself.
 
 ## What's in here

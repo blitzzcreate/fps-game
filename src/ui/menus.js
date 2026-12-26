@@ -1,5 +1,4 @@
 // Title, pause, settings, controls, chapters, death and victory. Real buttons and real focus: mouse, keyboard and gamepad all work.
-import { DEFAULTS } from '../core/settings.js';
 import { caps, clock, el, toggle } from './dom.js'; import { schematic, mark, select } from './schematic.js'; import { CREDITS, causeOf } from './credits.js'; import { gamepad, keyboard } from './keyboard.js';
 
 const pct = (v) => `${Math.round(v * 100)}%`;
@@ -64,9 +63,11 @@ export class Menus {
   // ── screens ──
   _title() {
     const P = this.ctx.mission.progress ?? {}, last = P.last, ch = last ? this._chapter(last) : null; const run = P.run ?? {};
-    const items = el('nav.list', last ? this._btn('Continue', () => this._play(() => this.ctx.game.start(last)), { sub: `${ch?.name ?? ''}, ${clock(run.time ?? 0)}`, first: true }) : null, this._btn(last || P.finished ? 'New run' : 'Start', null, { goes: 'level', first: !last }), this._btn('Chapters', null, { goes: 'chapters', disabled: !(P.furthest || P.finished) }), this._btn('Settings', null, { goes: 'settings' }), this._btn('Controls', null, { goes: 'controls' }), this._btn('Credits', null, { goes: 'credits' }));
+    const items = el('nav.list', last ? this._btn('Continue', () => this._play(() => this.ctx.game.start(last)), { sub: `${ch?.name ?? ''}, ${clock(run.time ?? 0)}`, first: true }) : null, this._btn(last || P.finished ? 'New run' : 'Start', null, { goes: 'level', first: !last }), this._btn('Chapters', null, { goes: 'chapters', disabled: !(P.furthest || P.finished) }), this._btn('Settings', null, { goes: 'settings' }), this._btn('Controls', null, { goes: 'controls' }), this._btn('Credits', null, { goes: 'credits' }), this._btn('Reset game', null, { goes: 'wipe' }));
     return this._screen('title', el('div.brand', el('h1.logo', 'HARDPAN'), el('p.tag', el('i'), 'Meridian land-train. Basin line. Eleven thousand tonnes.')), items, el('footer', [[['↑', '↓'], 'Choose'], [['Enter'], 'Select']].map(([k, t]) => el('span', caps(k), t)), el('button.link', { type: 'button', onclick: () => this.flow.fullscreen() }, 'Full screen')));
   }
+  /** Asks first: this can not be undone. Opens the title itself, because from the title the game state does not change. */
+  _wipe() { return this._screen('page', this._head('Reset game', 'This can not be undone'), el('p.warn', 'Your current run, the chapters you have reached, your best time and all your settings will be erased. The game goes back to how it was the first time you opened it.'), el('nav.list', this._btn('Keep my progress', () => this.back(), { first: true }), this._btn('Erase everything', () => { this.ctx.game.wipe(); this.open('title'); })), this._nav); }
   _level() { const s = this._screen('page', this._head('New run', 'How hard should it be?'), el('nav.list.wide', LEVELS.map(([id, name, note]) => this._btn(name, () => { this.ctx.settings.set('difficulty', id); this._play(() => this.ctx.game.start(null)); }, { sub: note, first: id === this.ctx.settings.difficulty }))), el('div.plan', schematic({ scale: true })), this._nav); return s; }
   _chapters() {
     const m = this.ctx.mission, P = m.progress, seen = new Set(), entry = (m.checkpoints ?? []).filter((c) => !seen.has(c.chapter) && seen.add(c.chapter)); const plan = schematic({ boss: P.unlocked('boss'), scale: true }); const list = el('nav.list.chapters', entry.map((c) => { const open = P.unlocked(c.id); const b = this._btn(open ? c.name : 'Not reached yet', () => this._play(() => this.ctx.game.start(c.id)), { sub: open ? c.line : '', disabled: !open }); b.prepend(el('span.n', String(c.chapter))); b.addEventListener('focus', () => select(plan, CAR[c.chapter])); return b; }));
@@ -74,7 +75,7 @@ export class Menus {
   }
   _pause() {
     const m = this.ctx.mission, p = this.ctx.player, plan = schematic({ boss: !!this.ctx.boss.active, scale: true }), z = p.body.pos.z; mark(plan, Math.max(-178, Math.min(104, z))); const resume = () => this._play(() => this.ctx.game.resume());
-    const s = this._screen('page.pause', this._head('Paused', m.objective || null), el('nav.list', this._btn('Resume', resume, { first: true }), this._btn('Restart from checkpoint', () => this._play(() => this.ctx.game.respawn())), this._btn('Settings', null, { goes: 'settings' }), this._btn('Controls', null, { goes: 'controls' }), this._btn('Quit to title', () => this.ctx.game.toMenu())), el('div.plan', plan), this._nav); s._back = resume; return s;
+    const s = this._screen('page.pause', this._head('Paused', m.objective || null), el('nav.list', this._btn('Resume', resume, { first: true }), this._btn('Restart from checkpoint', () => this._play(() => this.ctx.game.respawn())), this._btn('Settings', null, { goes: 'settings' }), this._btn('Controls', null, { goes: 'controls' }), this._btn('Quit to title', () => this.ctx.game.toMenu()), this._btn('Reset game', null, { goes: 'wipe' })), el('div.plan', plan), this._nav); s._back = resume; return s;
   }
   _settings() {
     const note = el('p.note'), S = this.ctx.settings; const row = (d) => {
@@ -87,7 +88,7 @@ export class Menus {
       else { opts = el('div.opts', d.options.map(([v, t]) => el('span', { 'data-v': v, onclick: (e) => { e.stopPropagation(); n.focus(); set(v); this.sound('ui_click'); } }, t))); n.append(opts); n._adjust = (k) => { const i = d.options.findIndex((o) => o[0] === S[d.k]); set(d.options[(i + k + d.options.length) % d.options.length][0]); this.sound('ui_click'); }; n.addEventListener('click', () => n._adjust(1)); }
       n.addEventListener('focus', () => { note.textContent = d.note ?? ''; if (!this._quiet) this.sound('ui_hover'); }); n.addEventListener('mouseenter', () => n.focus({ preventScroll: true })); n._paint = paint; paint(); return n;
     };
-    const rows = []; const groups = el('div.groups', SETTINGS.map(([name, list]) => el('div.group', el('h2', name), list.map((d) => { const r = row(d); rows.push(r); return r; })))); const reset = this._btn('Reset to defaults', () => { for (const k in DEFAULTS) S.set(k, DEFAULTS[k]); for (const r of rows) r._paint(); }, { cls: 'small' });
+    const rows = []; const groups = el('div.groups', SETTINGS.map(([name, list]) => el('div.group', el('h2', name), list.map((d) => { const r = row(d); rows.push(r); return r; })))); const reset = this._btn('Reset to defaults', () => { S.reset(); for (const r of rows) r._paint(); }, { cls: 'small' });
     return this._screen('page.settings', this._head('Settings'), groups, el('div.under', reset, note), this._foot([['↑', '↓'], 'Choose'], [['←', '→'], 'Change'], ['Esc', 'Back']));
   }
   _controls() { return this._screen('page.controls', this._head('Controls'), keyboard(), gamepad(), this._foot(['Esc', 'Back'])); }
