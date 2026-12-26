@@ -105,9 +105,11 @@ describe('ammunition boxes and med kits on the deck', () => {
     const g = await boot(), a = box(g, 'health_s1'), P = a.platform, at = a.pos.clone(); full(g); g.ctx.player.health = 20; expect(P.enabled).toBe(false); g.ctx.player.body.pos.copy(P.toWorld(a.pos)); g.W.pickups.update(DT); expect(a.taken).toBe(false); g.ctx.convoy.setTrain(2); g.teleport('slagcar', [0, D + 0.02, a.pos.z + 12], 0); drive(g, 5, {}); expect(a.taken).toBe(false); expect(a.pos).toEqual(at); expect(P.toLocal(P.toWorld(a.pos)).distanceTo(at)).toBeLessThan(1e-4); g.ctx.player.health = 20; cross(g, 'health_s1'); expect(g.saw('pickup').length).toBe(1);
   });
   it('a new run and a respawn put them all back', async () => { const g = await boot(), all = g.W.pickups.placed; for (const again of [() => g.start('tail'), () => g.respawn()]) { g.teleport('gundeck', [0.3, D + 0.02, 28], 0); dry(g); cross(g, 'ammo_g1'); expect(all.filter((b) => b.taken).length).toBe(1); again(); expect(all.some((b) => b.taken || b.wait || b.cool)).toBe(false); } });
-  it('the two arenas are restocked, but never within reach or in view; other cars are not', async () => {
-    const g = await boot(), a = box(g, 'ammo_g1'), c = box(g, 'ammo_k1'), S = g.W.pickups; S._use(a); S._use(c); g.teleport('gundeck', [a.pos.x, D + 0.02, a.pos.z + 5], 0); drive(g, PLACED.restock + 3, {}); expect(a.taken).toBe(true); g.teleport('gundeck', [0, D + 0.02, a.pos.z - 25], 180); drive(g, 2, {}); expect(a.taken).toBe(true); g.teleport('gundeck', [0, D + 0.02, a.pos.z - 25], 0); drive(g, 2, {}); expect(a.taken).toBe(false); expect(c.taken).toBe(true);
+  it('used ones come back on a timer on any car, in plain view, one at a time', async () => {
+    const g = await boot(), S = g.W.pickups; full(g); g.teleport('crane', [0, D + 0.02, 0], 0);
+    for (const [name, kind] of [['ammo_k1', 'ammo'], ['health_g1', 'health']]) { const [a, b] = twins(g, name), T = PLACED.restock[kind]; S._use(a); drive(g, 5, {}); S._use(b); drive(g, T - 6, {}); expect([a.taken, b.taken], name).toEqual([true, true]); drive(g, 2, {}); expect([a.taken, b.taken], name).toEqual([false, true]); expect(a.grow, name).toBe(1); drive(g, T - 3, {}); expect(b.taken, name).toBe(true); drive(g, 4, {}); expect(b.taken, name).toBe(false); }
   });
+  it('one that was taken off the car for good stays away', async () => { const g = await boot(), a = box(g, 'ammo_g1'); a.taken = true; a.cool = 0; drive(g, PLACED.restock.ammo + 2, {}); expect(a.taken).toBe(true); });
 });
 
 describe('handling', () => {

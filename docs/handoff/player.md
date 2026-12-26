@@ -21,7 +21,7 @@
 ## Pickups
 - **On the deck** (`pickups.placed`): two open ammunition boxes or two med kits at every `ammo` and `health` marker of both trains, taken by walking over them (1.25 m), no button. A box fills every gun and the grenades, a kit heals 100. Only taken when worth it: 10 health missing, or room for a magazine or a grenade; after one is used the one beside it waits until the player has stepped away or 4 s have passed. Numbers are in `PLACED`.
 - Markers stay at the wall; `spotsFor()` steps in from them (usually 1 m) to the first place with solid, clear deck, off slag and out from under hammers. It warns if there is none. Not solid, so they block neither feet nor bullets.
-- `reset()` (new run and respawn) puts them all back. Only on `gundeck` and `casthouse`, where the boss fights are long, used ones return after 40 s, one per marker at a time, when the player is over 12 m away and looking elsewhere.
+- `reset()` (new run and respawn) puts them all back. A used one returns by itself on every car: ammunition after 30 s, a med kit after 45 s (`PLACED.restock`), one per marker at a time, in view or not. The lamp's glow on the empty spot brightens as it gets close. `taken` with `cool: 0` means gone for good (Night Shift does that on the neighbouring cars).
 - **Drops** (`pickups.list`) are the same models at 0.6 scale. `spawn()` returns the pickup (`pos` platform-local, `rest`, `dead`, `pull`). `amount` multiplies an ordinary drop (25 health; `DROP` rounds). `look: 'charge'` shows no model: the caller draws it. Menders are left out of the normal loot; `src/enemies` spawns theirs.
 
 ## Controls worth knowing

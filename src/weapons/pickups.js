@@ -12,9 +12,9 @@ const _v = new Vector3(), _w = new Vector3(), _d = new Vector3(), _c = new Vecto
 const KINDS = ['ammo', 'health', 'grenade'];
 /**
  * What stands at each `ammo` and `health` marker: `each` boxes side by side. One box fills every gun and the grenades, one kit heals `health`.
- * On the two cars with a long boss fight a used one is replaced after `restock` seconds, one at a time and never in view.
+ * A used one comes back after `restock` seconds, one at a time at each marker. Its lamp brightens on the empty spot meanwhile.
  */
-export const PLACED = { each: 2, health: 100, scale: 1.25, reach: 1.25, gap: 0.86, restock: 40, arenas: ['gundeck', 'casthouse'] };
+export const PLACED = { each: 2, health: 100, scale: 1.25, reach: 1.25, gap: 0.86, restock: { ammo: 30, health: 45 } };
 /** Colour of the lamps: amber means usable, green means health. */ const LAMP = { ammo: new Color(1, 0.42, 0.06), health: new Color(0.2, 0.8, 0.32), grenade: new Color(0.1, 0.6, 1) };
 /** Dropped ones are the same models, smaller. */ const DROP_SCALE = { ammo: 0.6, health: 0.62, grenade: 1 };
 const MAGNET = 3.4, TAKE = 1.05, LIFE = 45, MAX = 24;
@@ -31,7 +31,7 @@ export class Pickups {
     this.sets = {}; for (const k of KINDS) { const [paint, glow, w, h, d] = look[k]; this.sets[k] = new PropSet(ctx.scene, A.scene(`weapons/pickup_${k}`) ?? standIn(w, h, d, paint, glow), { max: MAX + count(k), shadow: k !== 'grenade' }); }
     this.glow = new GlowSet(ctx.scene, 2 * (MAX + this.placed.length));
   }
-  reset() { this.list.length = 0; for (const b of this.placed) { b.taken = false; b.cool = b.wait = 0; b.fly = 1; } this.streak = 0; }
+  reset() { this.list.length = 0; for (const b of this.placed) { b.taken = false; b.cool = b.wait = 0; b.fly = b.grow = 1; } this.streak = 0; }
 
   // ── drops
   /**
@@ -72,9 +72,11 @@ export class Pickups {
   draw() {
     if (!this.sets || this.ctx.headless) return; const cam = this.ctx.camera, { sets } = this; for (const k in sets) sets[k].begin(); this.glow?.begin();
     for (const b of this.placed) {
-      if ((b.taken && b.fly >= 1) || !b.platform.enabled || !b.platform.object3D.visible) continue; _m.multiplyMatrices(b.platform.matrix, b.local);
+      const gone = b.taken && b.fly >= 1; if ((gone && !(b.cool > 0)) || !b.platform.enabled || !b.platform.object3D.visible) continue; _m.multiplyMatrices(b.platform.matrix, b.local);
+      if (gone) { const k = 1 - Math.min(1, b.cool / PLACED.restock[b.kind]); if (worthDrawing(cam, _m, 1.2, 40, 14)) this.glow?.push(_m, cam, 0.1, LAMP[b.kind], 0.03 + 0.14 * k * k, 0.7); continue; }
       if (b.taken) { const k = b.fly * b.fly; _m.decompose(_w, _q, _s); _w.lerp(_c, k); _w.y += Math.sin(b.fly * Math.PI) * 0.25; _m.compose(_w, _q, _s.multiplyScalar(1 - 0.75 * k)); }
-      if (!worthDrawing(cam, _m, 1.2, 75, 14)) continue; const pulse = 0.8 + 0.2 * Math.sin(this.t * 2.6 + b.phase); sets[b.kind].push(_m, pulse); if (!b.taken) this.glow?.push(_m, cam, 0.35, LAMP[b.kind], 0.3 * pulse);
+      else if (b.grow < 1) _m.scale(_s.setScalar(0.15 + 0.85 * b.grow * (2 - b.grow)));
+      if (!worthDrawing(cam, _m, 1.2, 75, 14)) continue; const pulse = 0.8 + 0.2 * Math.sin(this.t * 2.6 + b.phase); sets[b.kind].push(_m, pulse); if (!b.taken) this.glow?.push(_m, cam, 0.35, LAMP[b.kind], (0.3 + 0.5 * (1 - b.grow)) * pulse);
     }
     for (const p of this.list) { if (p.look === 'charge' || (p.age > LIFE - 3 && Math.sin(p.age * 18) < 0)) continue; _m.compose(p.pos, _q.setFromEuler(_e.set(p.tilt, p.yaw, p.tilt * 0.6)), _s.setScalar(p.scale * DROP_SCALE[p.kind])); if (p.platform) _m.premultiply(p.platform.matrix); if (!worthDrawing(cam, _m, 0.7, 50)) continue; const pulse = 0.75 + 0.25 * Math.sin(this.t * 5 + p.yaw); sets[p.kind].push(_m, pulse); this.glow?.push(_m, cam, 0.2, LAMP[p.kind], 0.24 * pulse, 0.6); }
     for (const k in sets) sets[k].end(); this.glow?.end();
@@ -83,14 +85,14 @@ export class Pickups {
   // ── standing on the deck
   /** Put the boxes of one marker on the deck in front of it. */
   _place(P, m, kind) {
-    const spots = spotsFor(P, m), n = this.placed.length; spots.forEach((pos, i) => { const h = Math.sin((n + i) * 12.9898) * 43758.5453, r = h - Math.floor(h); this.placed.push({ kind, platform: P, marker: m, pos, local: new Matrix4().makeRotationY(m.ry + (r - 0.5) * 0.7).scale(_s.setScalar(PLACED.scale)).setPosition(pos), phase: r * 6.28, /** used up */ taken: false, /** until a new one, s */ cool: 0, /** its neighbour was just used, s */ wait: 0, /** 0..1 on its way to the player */ fly: 1 }); });
+    const spots = spotsFor(P, m), n = this.placed.length; spots.forEach((pos, i) => { const h = Math.sin((n + i) * 12.9898) * 43758.5453, r = h - Math.floor(h); this.placed.push({ kind, platform: P, marker: m, pos, local: new Matrix4().makeRotationY(m.ry + (r - 0.5) * 0.7).scale(_s.setScalar(PLACED.scale)).setPosition(pos), phase: r * 6.28, /** used up */ taken: false, /** until a new one, s */ cool: 0, /** its neighbour was just used, s */ wait: 0, /** 0..1 on its way to the player */ fly: 1, /** 0..1 coming back */ grow: 1 }); });
   }
-  /** Walking over them, and the quiet restocking of the arenas. */
+  /** Walking over them, and new ones in place of those used. */
   _walk(dt) {
     const { ctx } = this, P = ctx.player, feet = P.body?.pos ?? P.eyePos, can = P.alive && !P.mounted && !ctx.game.cinematic;
     for (const b of this.placed) {
-      const F = b.platform; if (b.fly < 1) b.fly = Math.min(1, b.fly + dt * 5); if (!F.enabled) continue; F.toWorld(b.pos, _w); const dist = Math.hypot(_w.x - feet.x, _w.z - feet.z);
-      if (b.taken) { if (b.cool > 0 && (b.cool -= dt) <= 0) { _d.subVectors(_w, P.eyePos).normalize(); if (dist < 12 || _d.dot(P.forward) > 0.2) b.cool = 0.5; else { b.taken = false; b.wait = 0; } } continue; }
+      const F = b.platform; if (b.fly < 1) b.fly = Math.min(1, b.fly + dt * 5); if (b.grow < 1) b.grow = Math.min(1, b.grow + dt * 2.5); if (!F.enabled) continue; F.toWorld(b.pos, _w); const dist = Math.hypot(_w.x - feet.x, _w.z - feet.z);
+      if (b.taken) { if (b.cool > 0 && (b.cool -= dt) <= 0) { b.taken = false; b.cool = b.wait = b.grow = 0; } continue; }
       if (b.wait > 0) b.wait = dist > 2.4 ? 0 : b.wait - dt; else if (can && dist < PLACED.reach && Math.abs(_w.y - feet.y) < 1.2 && this._useful(b.kind)) this._use(b);
     }
   }
@@ -99,7 +101,7 @@ export class Pickups {
   _use(b) {
     const { ctx, ar } = this; let amount = 0; if (b.kind === 'ammo') { for (const s of Object.values(ar.slots)) if (s.owned) amount += ar.addAmmo(s.id, 999); if (ar.grenades < ar.maxGrenades) { amount ||= ar.maxGrenades - ar.grenades; ar.grenades = ar.maxGrenades; } } else amount = ctx.player.heal(mod(ctx, 'pickup.heal', PLACED.health), 'medkit');
     b.taken = true; b.fly = 0; let due = 0; for (const o of this.placed) if (o.marker === b.marker && o !== b) { if (o.taken) due = Math.max(due, o.cool); else o.wait = 4; } /* the one beside it is for later */
-    b.cool = PLACED.arenas.includes(b.platform.id) ? due + PLACED.restock : 0; ctx.events.emit('pickup', { kind: b.kind, amount, pos: b.platform.toWorld(b.pos), placed: true });
+    b.cool = due + PLACED.restock[b.kind]; ctx.events.emit('pickup', { kind: b.kind, amount, pos: b.platform.toWorld(b.pos), placed: true });
   }
 }
 
