@@ -1,6 +1,6 @@
 // Things painted on surfaces: bullet holes and scorch marks (lit, in the world layer) and attack telegraphs (glowing, in the FX layer).
 import { AddEquation, BufferAttribute, CustomBlending, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, InstancedInterleavedBuffer, InstancedMesh, InterleavedBufferAttribute, Matrix4, Mesh, MeshStandardMaterial, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, ShaderMaterial, Vector3 } from 'three';
-import { DEPTH } from './shaders.js';
+import { DEPTH, SLAG_RAMP } from './shaders.js';
 import { perp, rnd } from './util.js';
 
 const _m = new Matrix4(), _w = new Matrix4(), _x = new Vector3(), _y = new Vector3(), _z = new Vector3(), _p = new Vector3(), _s = new Vector3();
@@ -40,11 +40,24 @@ const TVERT = /* glsl */`
 attribute vec4 iA, iB, iC, iD; // centre,halfW | x axis,halfL | y axis,type | colour,progress
 varying vec2 vP; varying float vZ; flat varying vec4 vC; flat varying vec3 vS; varying vec4 vHaze;
 void main() { vec3 w = iA.xyz + iB.xyz * (position.x * iA.w) + iC.xyz * (position.y * iB.w); vP = position.xy; vC = iD; vS = vec3(iA.w, iB.w, iC.w); vec4 mv = viewMatrix * vec4(w, 1.0); gl_Position = projectionMatrix * mv; gl_Position.z -= 0.0006 * gl_Position.w * (1.0 / max(1.0, -mv.z * 0.2)); vZ = -mv.z; vHaze = fxHaze(w, cameraPosition); }`;
-const TFRAG = /* glsl */`
-uniform float uTime; uniform sampler2D tNoise; varying vec2 vP; varying float vZ; flat varying vec4 vC; flat varying vec3 vS; varying vec4 vHaze;
+const TFRAG = SLAG_RAMP + /* glsl */`
+uniform float uTime, uHot; uniform sampler2D tNoise; varying vec2 vP; varying float vZ; flat varying vec4 vC; flat varying vec3 vS; varying vec4 vHaze;
 float band(float x, float w, float aa) { return 1.0 - smoothstep(w - aa, w + aa, abs(x)); }
 void main() {
   float t = clamp(vC.w, 0.0, 1.0), a = 0.0, e = 0.0; // a darkens the floor, e glows
+  if (vS.z > 1.5) { // 2: molten pool, 3: burning floor. vC = heat, seed, opacity, age in seconds
+    vec2 m = vP * vS.xy; float R = min(vS.x, vS.y); vec2 q = abs(m) - (vS.xy - R); float r = (length(max(q, 0.0)) + min(max(q.x, q.y), 0.0)) / R, h = vC.x; vec2 s = m + vC.y * 17.3;
+    vec4 n1 = texture2D(tNoise, s * 0.19 + uTime * 0.006 * h), n2 = texture2D(tNoise, s * 0.61 - uTime * 0.012 * h); float rag = r + (n1.r - 0.5) * 0.42 + (n2.g - 0.5) * 0.20; float vz = smoothstep(-0.10 - 0.012 * vZ, -0.02, uHasDepth > 0.5 ? sceneZ() - vZ : 1.0); vec3 c; float al;
+    if (vS.z < 2.5) { // skin forms in plates; the cracks between them stay bright longest
+      al = 1.0 - smoothstep(0.86, 0.93, rag); float crack = smoothstep(0.55, 0.95, n1.a * 0.55 + n2.a * 0.55), cool = 1.0 - h; float T = h * 1.18 - 0.30 * rag * (0.4 + cool) - cool * 0.75 * (1.0 - crack) - 0.22 * (n2.g - 0.4) - 0.35 * smoothstep(0.70, 0.95, rag);
+      c = slagRamp(max(T, 0.0)) * 4.2 * uHot + vec3(0.010, 0.009, 0.008); al *= vz * vC.z;
+    } else { // soot with embers crawling through it, hotter towards the middle
+      float edge = 1.0 - smoothstep(0.55, 1.0, rag); float vein = smoothstep(0.50, 0.92, n2.a * 0.7 + n1.a * 0.4) * (0.6 + 0.4 * sin(uTime * 5.0 + n1.g * 25.0)); float T = h * (0.30 + 0.75 * vein) * smoothstep(1.0, 0.25, rag); c = slagRamp(T) * 4.5 * uHot + vec3(1.0, 0.30, 0.05) * 0.16 * uHot * h * edge + vec3(0.006); al = edge * 0.72 * vz * vC.z; c *= edge; if (al > 0.0) c /= max(0.72, 0.01); }
+    c *= al; c = mix(c, vHaze.rgb * al, vHaze.a * 0.5); if (al < 0.004) discard; gl_FragColor = vec4(c, al);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    return;
+  }
   float blink = 0.72 + 0.28 * sin(uTime * mix(9.0, 34.0, t * t));
   if (vS.z < 0.5) {
     float r = length(vP), R = vS.x, m = r * R, aa = max(fwidth(m), 0.004); if (r > 1.0) discard; float ang = atan(vP.y, vP.x);
@@ -56,7 +69,7 @@ void main() {
     float u = vP.y * 0.5 + 0.5; float ch = fract((m.y - abs(m.x) * 0.8) / 1.6 - uTime * mix(1.2, 3.2, t)); float chev = smoothstep(0.0, aa / 1.6 + 0.02, ch) * (1.0 - smoothstep(0.36, 0.38 + aa, ch)); float fill = 1.0 - smoothstep(t - 0.004, t + 0.004, u);
     a = 0.42 + 0.22 * fill + 0.36 * max(side, ends); e = max(side, ends) + chev * (0.20 + 0.62 * fill) + fill * 0.08 + band((u - t) * vS.y * 2.0, 0.06, aa) * 0.9;
   }
-  float vis = uHasDepth > 0.5 ? smoothstep(-0.45, -0.25, sceneZ() - vZ) : 1.0; float in_ = smoothstep(0.0, 0.08, t + 0.02); a *= vis * in_; e *= vis * in_ * blink;
+  float vis = uHasDepth > 0.5 ? smoothstep(-0.45, -0.25, sceneZ() - vZ) : 1.0; float in_ = smoothstep(0.0, 0.08, t + 0.02); a *= vis * in_; e *= vis * in_ * blink * mix(uHot, 1.0, 0.35);
   vec2 nu = vP * vS.xy; float grit = texture2D(tNoise, nu * 0.21).g * 0.6 + texture2D(tNoise, nu * 0.83).b * 0.4; e *= 0.62 + 0.62 * grit; // looks painted on by light, not printed
   float hot = smoothstep(0.55, 1.1, e); vec3 c = (vC.rgb * e * 2.3 + vec3(1.0, 0.42, 0.10) * hot * e * 1.5 * max(vC.r, max(vC.g, vC.b))) + vC.rgb * vec3(0.04) * a; c = mix(c, vHaze.rgb * a, vHaze.a * 0.4); gl_FragColor = vec4(c, clamp(a, 0.0, 0.92));
   #include <tonemapping_fragment>
@@ -64,7 +77,7 @@ void main() {
 }`;
 /** Ground warnings. One draw call for all of them. */
 export class Telegraphs {
-  constructor({ cap = 20, uniforms, haze }) {
+  constructor({ cap = 64, uniforms, haze }) {
     this.cap = cap; const g = (this.geometry = new InstancedBufferGeometry()); g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); this.ib = new InstancedInterleavedBuffer(new Float32Array(cap * 16), 16); this.ib.setUsage(DynamicDrawUsage); ['iA', 'iB', 'iC', 'iD'].forEach((n, i) => g.setAttribute(n, new InterleavedBufferAttribute(this.ib, 4, i * 4))); g.instanceCount = 0; this.n = 0;
     this.material = new ShaderMaterial({ name: 'fx_telegraph', uniforms, vertexShader: haze + TVERT, fragmentShader: DEPTH + TFRAG, transparent: true, depthWrite: false, side: DoubleSide, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor }); this.mesh = new Mesh(g, this.material); this.mesh.name = 'fx_telegraph'; this.mesh.frustumCulled = false; this.mesh.visible = false;
   }

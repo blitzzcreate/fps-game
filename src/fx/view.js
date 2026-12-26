@@ -12,6 +12,7 @@ const V = {
   burst: { sheet: S.glow, cell: C.burst, cells: 4, size: 0.12, grow: 1.4, life: [0.05, 0.09], alpha: 0, emit: 10, drag: 0, wind: 0, floor: false, soft: 0.01, out: 0.1, ride: 1, pop: 0.05 },
   puff: { sheet: S.smoke, size: [0.012, 0.02], grow: [6, 9], life: [0.35, 0.6], alpha: 0.24, in: 0.04, out: 0.2, outPow: 1.4, tint: [0.6, 0.58, 0.55], drag: 4, rise: 0.12, wind: 0.07, turb: 0.25, erode: 0.8, spin: 1.2, soft: 0.01, floor: false },
   wisp: { sheet: S.smoke, size: [0.005, 0.008], grow: [9, 14], ease: 1.5, life: [0.7, 1.1], alpha: 0.26, in: 0.08, out: 0.25, outPow: 1.4, tint: [0.66, 0.64, 0.6], drag: 3, rise: 0.22, wind: 0.05, turb: 0.3, erode: 0.8, spin: 1, soft: 0.01, floor: false, frame0: [0, 14], frames: 46 },
+  ember: { sheet: S.glow, cell: C.core, size: [0.004, 0.009], grow: 0.5, life: [0.35, 0.8], alpha: 0, tint: [1, 0.36, 0.07], emit: 16, drag: 1.5, rise: 0.5, wind: 0.04, turb: 2.2, floor: false, soft: 0.01, out: 0.4 },
 };
 const STYLE = {
   kestrel: { color: HOT, star: 1.0, len: 0.17, jets: 3, emit: 1, puffs: 1, light: 3.2, heat: 0.16, brass: 'brass' },
@@ -22,7 +23,7 @@ const _p = new Vector3(), _d = new Vector3(), _r = new Vector3(), _u = new Vecto
 
 export class ViewFx {
   constructor(ctx, fx, { uniforms, haze, lights }) {
-    this.ctx = ctx; this.fx = fx; this.sun = new Vector3(0, 1, 0); this.u = { ...uniforms, uHasDepth: { value: 0 }, uNear: { value: 0.01 }, uNearK: { value: 1 }, uSunDir: { value: this.sun }, uLP: { value: Array.from({ length: lights }, () => new Vector4(0, -99, 0, 1)) }, uLC: { value: Array.from({ length: lights }, () => new Vector3()) } };
+    this.ctx = ctx; this.fx = fx; this.sun = new Vector3(0, 1, 0); this.u = { ...uniforms, uHasDepth: { value: 0 }, uNear: { value: 0.01 }, uNearK: { value: 1 }, tScene: { value: null }, uHazeOn: { value: 0 }, uSunDir: { value: this.sun }, uLP: { value: Array.from({ length: lights }, () => new Vector4(0, -99, 0, 1)) }, uLC: { value: Array.from({ length: lights }, () => new Vector3()) } };
     this.puffs = new Puffs({ cap: 96, uniforms: this.u, haze, lights, motion: false, view: true }); this.puffs.mesh.renderOrder = 100; this.puffs.budget = 99; ctx.viewScene.add(this.puffs.mesh); this.light = new PointLight(0xffffff, 0, 3, 2); this.light.name = 'fx_view_light'; ctx.viewScene.add(this.light);
     /** Two frames particles can ride: 0 the muzzle, 1 the world as seen from the moving camera. */ this.frames = [{ delta: new Matrix4() }, { delta: new Matrix4() }]; this.prevMuzzle = new Matrix4(); this.prevCam = new Matrix4(); this.first = true; this.muzzle = null; this.E = new Env(); this.E.platform = 0; this.heat = 0; this.since = 9; this.acc = 0; this.lt = 0; this.ll = 1; this.lp = 0; this.wind = new Vector3(); this.queue = []; this.ejects = new WeakMap(); this.style = STYLE.kestrel;
   }
@@ -35,6 +36,11 @@ export class ViewFx {
     if (s.jets) { perp(_d, _r); _u.crossVectors(_d, _r); const a0 = rnd() * 6.28; for (let i = 0; i < s.jets; i++) { const a = a0 + (i / s.jets) * 6.283 + rr(-0.25, 0.25); _v.copy(_r).multiplyScalar(Math.cos(a)).addScaledVector(_u, Math.sin(a)).addScaledVector(_d, 0.3).normalize(); this._tongue(_p, _v, 0.02 * k, s.len * rr(0.35, 0.65), s.color, 0.8); } }
     if (e.weapon === 'longbow') this._emit(V.burst, _p, ZERO, 1.5, CYAN, 1); for (let i = 0; i < s.puffs; i++) { cone(_d, 0.12, _v); _v.multiplyScalar(rr(0.6, 2.2)); this._emit(V.puff, _p, _v, s.star, null, 0); }
     this.light.position.copy(_p).addScaledVector(_d, 0.05); this.light.position.y += 0.05; this.light.color.setRGB(...s.color); this.lp = s.light; this.lt = 0; this.ll = 0.06; this.light.intensity = this.lp; this.heat = Math.min(1.6, this.heat + s.heat); this.since = 0; if (s.brass) this.queue.push({ t: s.delay ?? 0.015, kind: s.brass, m });
+  }
+  /** Burnt: embers whirl up past the eyes and a little smoke rises at the bottom of the view. k about 0.4 to 1.6. */
+  scorch(k = 1) {
+    for (let i = 0, n = Math.ceil(7 * k); i < n && this.puffs.n < 70; i++) { const z = rr(0.32, 0.7), x = (rnd() < 0.5 ? -1 : 1) * rr(0.25, 0.75) * z; _p.set(x, rr(-0.6, -0.15) * z, -z); _v.set(-x * rr(0.1, 0.6), rr(0.35, 0.95), rr(-0.1, 0.1)); this._emit(V.ember, _p, _v, rr(0.6, 1.3), null, 0); }
+    if (rnd() < 0.5 * k) { _p.set(rr(-0.25, 0.25), -0.3, -0.5); _v.set(0, rr(0.2, 0.35), 0); this._emit(V.puff, _p, _v, 3, [0.12, 0.11, 0.1], 0); }
   }
   /** The weapon model's eject locator, found once per model. */
   _eject(m) { let e = this.ejects.get(m); if (e === undefined) { let r = m; while (r.parent && r.parent !== this.ctx.viewScene) r = r.parent; e = r.getObjectByName('eject') ?? null; this.ejects.set(m, e); } return e; }

@@ -3,12 +3,12 @@ import { AddEquation, BufferAttribute, CustomBlending, DoubleSide, DynamicDrawUs
 import { DEPTH, PUFF_VERT, PUFF_FRAG } from './shaders.js';
 import { inSun, pick, rnd } from './util.js';
 
-export const SHEET = { smoke: 0, blast: 1, dust: 2, fire: 3, jet: 4, glow: 5, solid: 6 };
+export const SHEET = { smoke: 0, blast: 1, dust: 2, fire: 3, jet: 4, glow: 5, solid: 6, /** Hot air: bends the scene behind it. emit = strength. */ haze: 7 };
 /** Cells of the misc sheet: cell + 16 * channel. */
 export const CELL = { soft: 0, core: 1, star: 2, ring: 3, muzzle: 4, tongue: 8, burst: 12, bolt: 16, rays: 20, strand: 24, lick: 28, splash: 32, chunks: 36, drops: 40, haze: 44, spray: 46 };
 const S = 44; // floats per particle
 /** Offsets into a particle record, for recipes that tweak what emit() returned. */
-export const O = { AGE: 6, LIFE: 7, S0: 8, S1: 9, TINT: 17, ALPHA: 20, EMIT: 23, WIND: 28, ASPECT: 30, MODE: 31, PLAT: 37 };
+export const O = { AGE: 6, LIFE: 7, S0: 8, S1: 9, FRAMES: 15, TINT: 17, ALPHA: 20, EMIT: 23, COOL: 24, WIND: 28, ASPECT: 30, MODE: 31, PLAT: 37, HEATCOOL: 41 };
 const VX = 3, AGE = 6, LIFE = 7, S0 = 8, S1 = 9, SP = 10, ROT = 11, ROTV = 12, SH = 13, F0 = 14, FR = 15, FP = 16, TR = 17, AL = 20, FI = 21, FO = 22, EM = 23, EK = 24, HT = 25, DR = 26, BU = 27, WK = 28, TU = 29, AS = 30, MO = 31, AX = 32, SO = 35, ER = 36, PL = 37, FL = 38, SU = 39, SD = 40, ES = 41, AP = 42, OP = 43;
 
 /** Environment for a burst: what the particles are attached to and how they are lit. Reused, never allocated in effects. */
@@ -71,9 +71,9 @@ export class Puffs {
     const w = this.ib.array; let q = 0;
     for (let j = 0; j < m; j++) {
       const o = a[j] * S, life = d[o + LIFE], age = d[o + AGE], t = age / life, sz = d[o + S0] + (d[o + S1] - d[o + S0]) * (1 - Math.pow(1 - t, d[o + SP])); let al = d[o + AL]; const fi = d[o + FI], fo = d[o + FO]; if (fi > 0 && t < fi) al *= t / fi; let fd = 1; if (t > fo) { fd = Math.pow(1 - (t - fo) / (1 - fo), d[o + AP]); al *= fd; }
-      let em = d[o + EM]; if (em) { em *= d[o + EK] ? Math.max(0.28, Math.exp(-d[o + EK] * age)) : 1; if (d[o + SH] > 4.5) em *= fd * (fi > 0 && t < fi ? t / fi : 1); else em *= 1 - t * 0.35; }
+      let em = d[o + EM]; if (em) { em *= d[o + EK] ? Math.max(0.28, Math.exp(-d[o + EK] * age)) : 1; if (d[o + SH] > 4.5) em *= fd * (fi > 0 && t < fi ? t / fi : 1); else em *= 1 - t * 0.35; if (d[o + SH] > 6.5) em = d[o + EM]; }
       w[q] = d[o]; w[q + 1] = d[o + 1]; w[q + 2] = d[o + 2]; w[q + 3] = sz; w[q + 4] = d[o + ROT]; w[q + 5] = d[o + AS]; w[q + 6] = d[o + F0] + (d[o + FR] ? d[o + FR] * Math.pow(t, d[o + FP]) : 0); w[q + 7] = d[o + SH]; w[q + 8] = d[o + TR]; w[q + 9] = d[o + TR + 1]; w[q + 10] = d[o + TR + 2]; w[q + 11] = al;
-      w[q + 12] = em; w[q + 13] = d[o + HT] * (d[o + ES] ? Math.exp(-d[o + ES] * age) : 1); w[q + 14] = d[o + SO]; w[q + 15] = d[o + ER] * t; w[q + 16] = d[o + AX]; w[q + 17] = d[o + AX + 1]; w[q + 18] = d[o + AX + 2]; let su = d[o + SU]; if (su > 1.5) { const H = this.shade, off = d[o] * H.side - H.w; su = 1; if (off > -1 && d[o + 2] > H.z0 - 6 && d[o + 2] < H.z1 + 8) { const k = (d[o + 1] + Math.max(0, off) * H.slope - H.y + 1.6) / 4; su = k <= 0 ? 0.1 : k >= 1 ? 1 : 0.1 + 0.9 * k * k * (3 - 2 * k); } }
+      w[q + 12] = em; w[q + 13] = d[o + HT] * (d[o + ES] ? Math.exp(-d[o + ES] * age) : 1); w[q + 14] = d[o + SO]; w[q + 15] = d[o + ER] < 0 ? d[o + ER] : d[o + ER] * t; w[q + 16] = d[o + AX]; w[q + 17] = d[o + AX + 1]; w[q + 18] = d[o + AX + 2]; let su = d[o + SU]; if (su > 1.5) { const H = this.shade, off = d[o] * H.side - H.w; su = 1; if (off > -1 && d[o + 2] > H.z0 - 6 && d[o + 2] < H.z1 + 8) { const k = (d[o + 1] + Math.max(0, off) * H.slope - H.y + 1.6) / 4; su = k <= 0 ? 0.1 : k >= 1 ? 1 : 0.1 + 0.9 * k * k * (3 - 2 * k); } }
       w[q + 19] = d[o + MO] + Math.min(1, su) * 0.9; q += 20;
     }
     this.live = m; this.ib.clearUpdateRanges(); this.ib.addUpdateRange(0, m * 20); this.ib.needsUpdate = true; this.geometry.instanceCount = m; this.mesh.visible = true;

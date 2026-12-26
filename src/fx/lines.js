@@ -3,8 +3,8 @@ import { AddEquation, BufferAttribute, CustomBlending, DoubleSide, DynamicDrawUs
 import { DEPTH, LINE_VERT, LINE_FRAG } from './shaders.js';
 import { rnd } from './util.js';
 
-export const LINE = { tracer: 0, beam: 1, laser: 2, arc: 3, streak: 4, ion: 5 };
-const SEG = 14;
+export const LINE = { tracer: 0, beam: 1, laser: 2, arc: 3, streak: 4, ion: 5, /** time: how far the front has fallen, amp: how far the end has (0..1). */ molten: 6, /** amp: radius of the coil. */ tether: 7 };
+const SEG = 28;
 export class Lines {
   constructor({ cap = 384, uniforms, haze }) {
     this.cap = cap; this.n = 0; const g = (this.geometry = new InstancedBufferGeometry()), p = [], ix = []; for (let i = 0; i <= SEG; i++) { p.push(i / SEG, -1, 0, i / SEG, 1, 0); if (i < SEG) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); } g.setAttribute('position', new BufferAttribute(new Float32Array(p), 3)); g.setIndex(ix);

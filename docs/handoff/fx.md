@@ -26,6 +26,7 @@ Projectiles: `bolt, heavybolt, grenade, rocket, missile, shell, harpoon, lance, 
 | `puffs.js` | lit sprites, glows and flashes in one sorted draw call, simulated on the CPU |
 | `sparks.js`, `lines.js`, `trails.js` | sparks with deck bounces in the vertex shader; streaks and beams; smoke ribbons |
 | `marks.js`, `debris.js`, `lights.js` | decals and telegraphs; brass, wreckage, projectile bodies; light pool |
+| `foundry.js`, `reactions.js` | part two: recipes, slag streams, floors, ground colours; its events |
 | `view.js`, `projectiles.js`, `index.js`, `shaders.js`, `textures.js` | first-person side; projectile looks; API and events; GLSL; sheets |
 
 - Smoke, blast, dust, fire and steam are real fluid simulations (`tools/blender/fx/fluid.cpp`, driven by `tools/textures/fx_flipbooks.py`; Mantaflow is broken in this Blender wheel). Each sheet stores light arriving from six directions, opacity, heat and motion vectors, so sprites take the sun, sky and muzzle flashes correctly in every weather and blend between frames. `fx_misc.py` and `fx_decals.py` make the rest. Total about 7 MB. Nothing third-party.
@@ -33,9 +34,31 @@ Projectiles: `bolt, heavybolt, grenade, rocket, missile, shell, harpoon, lance, 
 - FX layer: 5 draw calls at most (telegraphs, ribbons, sprites, sparks, lines), plus decals, one call per debris shape in use (4 cast shadows), and 1 on the first-person layer. All shaders compile during the first drawn frame.
 - Quality: low / medium / high / ultra scale emission (0.45 / 0.7 / 1 / 1.2), the particle cap and an overdraw budget (2.2 / 3.5 / 5 / 8 screens). When smoke reaches the camera, near sprites fade earlier until it fits.
 
+## Part two: fire, slag and the Char
+Recipes and templates in `foundry.js`, automatic reactions in `reactions.js`. Everything follows `node` or `platform` like the rest. Fire that runs until stopped can also take `life`.
+
+| name | options (besides pos, dir, node, platform, scale) |
+|---|---|
+| `flame_stream` | `length` 8 m, `spread` 0.15 rad half angle (above 1.6 = degrees), `width` + `along` for a curtain from one bar. Shortened by a ray against colliders ten times a second, spreads over what it hits |
+| `fire_patch` | `radius` 1.2, `life`; `length` + `dir` make a strip. Dies over the last third of `life` |
+| `molten_pour` | `from`, `to` (points or `to` an Object3D), `width` 0.34 m; move with `set({from, to})`, it leaves a chain of puddles. Takes about 0.4 s to fall 5 m; after `stop()` the tail still lands |
+| `molten_splash`, `impact_slag` | one-shot; a splash leaves a puddle that cools over `life` 5 s (none inside a trough) |
+| `ember_drift` | `radius`, `rate`; with `extent` (half sizes) or `width` + `length` it is `slag_surface`: bubbles, licks of flame, embers, shimmer over a trough |
+| `heal_beam` | like `beam`: `node`/`from`, `to` (point or Object3D). Always `stop()` it |
+| `press_slam` | `width` 5.2, `length` 2.6 of the anvil; `pos` in its middle, at deck height |
+| `burning`, `pilot_flare` | flames on a body (`radius`, `length` = height); a flamethrower about to fire. `fx.ignite(enemy, seconds)` does the first |
+| `explosion_tank`, `muzzle_thumper` (`dir` up the barrel), `magnet_drop_dust`, `mortar_trail`, `ash_fall` (`radius` of the box), `heat_haze` | `explosion_tank` scale 1 is a 3.4 m fireball that burns on for about a second and leaves four fires |
+
+- **Reacts to:** `ladle:pour` (circle, stream, fire; whatever its owner already drew within a metre is not drawn twice; optional `from` in the payload), `press:slam`, `enemy:telegraph` kind `flame`, `enemy:fire` / `enemy:death` of `stoker, thumper, mender`, `explosion` whose `source.type` is `stoker` (tank), `hit` or death with `type: 'fire'` and being hurt while standing in slag or fire (the robot burns), `player:damage` with `info.type` `'fire'` (embers in the view layer, `fx.view.scorch(k)`), shots into a `slag` collider, `auditor:hurt / part / stagger / dying / dead` (molten drips, flaming wreckage, about ten seconds of burning fuel; the big blasts stay with the auditor module), projectile kind `mortar`.
+- **Biome:** `environment.biome === 'char'` or the `biome` event recolours all ground effects (`tintGround`); plumes shrink by a third. `fx.char` 0..1.
+- **Night:** `uHot` scales everything that glows by the exposure of the current grade (1 by day, about 0.58 at night), and fire lights with it. Tune colours at night and by day, never by raising one emission.
+- Slag streams and tethers are new line types, puddles and burning floors new telegraph types, hot air is a sprite that reads the opaque scene through `tDepth.renderTarget` (off on low quality and with the stub renderer). So all of part two adds **no FX draw call**, except one for mortar bodies in flight, plus their shadow.
+- Fires share the five pooled lights: one lamp per 3 m, weakest gives way.
+- Look at it: `/dev/fx.html?night&train=2&place=casthouse:0,7,4` (add `shot`, `fx`, `t` as above).
+
 ## Known gaps
 - Never seen on a real GPU: cost is estimated from `fx.stats.fill` (2 to 5 screens in normal play) and about 1 to 3 ms of CPU per frame in a heavy fight on this loaded machine.
-- Sprites are lit by the sun with one shadow test per burst, refreshed for ten sprites a frame; they do not receive shadow maps. No heat-haze refraction (would need a copy of the scene colour in the FX pass).
+- Sprites are lit by the sun with one shadow test per burst, refreshed for ten sprites a frame; they do not receive shadow maps. Hot air shows the scene without ambient occlusion and without other sprites behind it.
 - Decals are flat quads: scorch marks shrink near edges but do not wrap around corners.
 - In `?shot` captures `render.pulse` only decays per drawn frame, so blur after a close blast lasts longer there than in the game.
 
