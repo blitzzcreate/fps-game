@@ -40,9 +40,9 @@ export class Cinematics {
         // Low along the flank, up and round to the name plate.
         { dur: 8.8, cam: [[-14.5, 2.4, 88], [-15.5, 3.8, 24], [-17.5, 7.5, -48], [-18.5, 11.5, -118], [-17, 11.5, -180], [-9.5, 8.5, -215]], look: [[-6, 6.5, 40], [-5.5, 7, -30], [-4.5, 8.5, -100], [-2, 10, -160], [0, 10.5, -176], [0, 9.5, -172]], fov: [58, 44], hand: 0.55, on: (t) => ctx.cameraRig.setRumble(0.35 * (1 - t / 8.8)), cues: [[0.5, () => m.say('lark_intro_2')]] },
         // The skiff comes in over the camera, over the whole length of the train.
-        { dur: 3.7, cam: [[-24, 28, 176], [-21, 25.5, 164], [-19, 23.5, 154]], look: (u, t, o) => o.copy(skiff.position).lerp(_v.set(-2, 6, 40), 0.42), fov: [52, 44], hand: 0.8, start: () => { skiff.visible = true; this.hum = m.sound('outrider_loop', { node: skiff, loop: true, volume: 0.55, rate: 1.6 }); }, on: (t) => this._fly(0.1 + (t / 6.6) * 0.9, t), cues: [[0.25, () => m.say('lark_intro_3')]] },
-        // It flares over the stern and swings its door round to the front.
-        { dur: 2.9, cam: [[-5.6, 7.7, 91.8], [-5.2, 7.9, 92.6]], look: (u, t, o) => o.copy(skiff.position).setY(skiff.position.y + 0.8 - u * 0.6), fov: [58, 50], hand: 1.1, on: (t) => { this._fly(0.1 + ((3.7 + t) / 6.6) * 0.9, 3.7 + t); ctx.cameraRig.setRumble(0.3); } },
+        { dur: 3.7, cam: [[-24, 28, 176], [-21, 25.5, 164], [-19, 23.5, 154]], look: (u, t, o) => o.copy(skiff.position).lerp(_v.set(-2, 6, 40), 0.42), fov: [52, 44], hand: 0.8, start: () => { skiff.visible = true; }, on: (t) => this._fly(0.1 + (t / 6.6) * 0.9, t), cues: [[0.25, () => m.say('lark_intro_3')]] },
+        // From the top of the containers: it flares over the stern and swings its door round to the front.
+        { dur: 2.9, cam: [[1.1, 13.1, 89.6], [0.5, 13.3, 90.4]], look: (u, t, o) => o.copy(skiff.position).setY(skiff.position.y + 1.7 - u * 0.4), fov: [60, 54], hand: 1.1, on: (t) => { this._fly(0.1 + ((3.7 + t) / 6.6) * 0.9, 3.7 + t); ctx.cameraRig.setRumble(0.3); } },
         // In the open door. Out along the train, then down.
         { dur: 5, cam: (u, t, o) => this._doorEye(o, lerp(0.25, 0.05, smoothstep(0, 3, t)), 1.62, lerp(-0.55, 0.28, ease.inOutCubic(clamp01(t / 3.4)))), look: (u, t, o) => o.set(lerp(1, -1.5, smoothstep(1.4, 3.6, t)), lerp(9.5, 7, smoothstep(1.4, 3.8, t)), lerp(20, 95.5, ease.inOutCubic(clamp01((t - 1.2) / 2.8)))), fov: [62, 68], hand: 1, on: (t) => { this._fly(1, 6.6 + t); ctx.cameraRig.setRumble(0.25); }, cues: [[0.5, () => m.say('lark_drop')]] },
       ]);
@@ -52,9 +52,9 @@ export class Cinematics {
         const from = this._doorEye(new Vector3(), 0.05, 0, 0.55), p = ctx.player; p.teleport(from, 0, -0.62); p.body.vel.set(0.3, 1.6, -2.6); p.lookAt?.(new Vector3(-0.6, 8.4, 70), 0.95); dir.release(0.35); m.grade('day', 1.5); m.sound('jump'); m.sound('fall_wind', { volume: 0.7 });
         m.detach(this._skiffLeaves(), 'skiff leaves'); yield* m.until(() => p.body.grounded, 3); ctx.cameraRig.shake(0.35); ctx.weapons.setHidden?.(false); yield 0.12;
       }
-    } finally { dir.finish(); if (dir.skipped) { skiff.visible = false; this.hum?.stop?.(0.1); } }
+    } finally { dir.finish(); if (dir.skipped) skiff.visible = false; }
   }
-  *_skiffLeaves() { const s = this.skiff, p0 = s.position.clone(), r0 = s.rotation.clone(); try { for (let t = 0; t < 7; ) { yield; t += this.ctx.time.dt; const k = clamp01(t / 7), q = k * k; this.tilt = lerp(0, CRUISE, smoothstep(0.1, 0.5, k)); s.position.set(p0.x + q * 95 + t * 0.5, p0.y + smoothstep(0, 1, k) * 30, p0.z - q * 190 + t * 0.8); s.rotation.set(-0.3 * smoothstep(0.05, 0.3, k), lerp(r0.y, -0.45, smoothstep(0, 0.35, k)), -0.6 * Math.sin(clamp01(k / 0.6) * Math.PI)); } } finally { s.visible = false; this.hum?.stop?.(1.2); this.hum = null; } }
+  *_skiffLeaves() { const s = this.skiff, p0 = s.position.clone(), r0 = s.rotation.clone(); try { for (let t = 0; t < 7; ) { yield; t += this.ctx.time.dt; const k = clamp01(t / 7), q = k * k; this.tilt = lerp(0, CRUISE, smoothstep(0.1, 0.5, k)); s.position.set(p0.x + q * 95 + t * 0.5, p0.y + smoothstep(0, 1, k) * 30, p0.z - q * 190 + t * 0.8); s.rotation.set(-0.3 * smoothstep(0.05, 0.3, k), lerp(r0.y, -0.45, smoothstep(0, 0.35, k)), -0.6 * Math.sin(clamp01(k / 0.6) * Math.PI)); } } finally { s.visible = false; } }
 
   // ── Foreman ──
   /** The storm swallows the train, something walks in it, the lamps come on. Ends in the player's own eyes, facing it. */
@@ -117,5 +117,5 @@ export class Cinematics {
     ];
     try { for (let i = 0; ; i = (i + 1) % shots.length) { ctx.ui?.veil?.(1, 0); const h = dir.cut({ hand: 0.25, ...shots[i] }); yield 0.05; ctx.ui?.veil?.(0, 1.6); yield Math.max(0.1, shots[i].dur - 1.7); ctx.ui?.veil?.(1, 1.4); yield () => h.done; } } finally { ctx.ui?.veil?.(0, 0.4); }
   }
-  reset() { if (this.skiff) this.skiff.visible = false; this.hum?.stop?.(0); this.hum = null; }
+  reset() { if (this.skiff) this.skiff.visible = false; }
 }

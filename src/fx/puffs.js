@@ -3,7 +3,7 @@ import { AddEquation, BufferAttribute, CustomBlending, DoubleSide, DynamicDrawUs
 import { DEPTH, PUFF_VERT, PUFF_FRAG } from './shaders.js';
 import { pick, rnd, rr, inSun } from './util.js';
 
-export const SHEET = { smoke: 0, blast: 1, dust: 2, fire: 3, glow: 4, solid: 5 };
+export const SHEET = { smoke: 0, blast: 1, dust: 2, fire: 3, jet: 4, glow: 5, solid: 6 };
 /** Cells of the misc sheet: cell + 16 * channel. */
 export const CELL = { soft: 0, core: 1, star: 2, ring: 3, muzzle: 4, tongue: 8, burst: 12, bolt: 16, rays: 20, strand: 24, lick: 28, splash: 32, chunks: 36, drops: 40, haze: 44, spray: 46 };
 const S = 44; // floats per particle
@@ -12,7 +12,7 @@ export const O = { AGE: 6, LIFE: 7, S0: 8, S1: 9, TINT: 17, ALPHA: 20, EMIT: 23,
 const VX = 3, AGE = 6, LIFE = 7, S0 = 8, S1 = 9, SP = 10, ROT = 11, ROTV = 12, SH = 13, F0 = 14, FR = 15, FP = 16, TR = 17, AL = 20, FI = 21, FO = 22, EM = 23, EK = 24, HT = 25, DR = 26, BU = 27, WK = 28, TU = 29, AS = 30, MO = 31, AX = 32, SO = 35, ER = 36, PL = 37, FL = 38, SU = 39, SD = 40, ES = 41, AP = 42, OP = 43;
 
 /** Environment for a burst: what the particles are attached to and how they are lit. Reused, never allocated in effects. */
-export class Env { constructor() { this.platform = -1; this.floor = -1e4; this.sun = 1; this.tint = [1, 1, 1]; this.scale = 1; this.vel = new Vector3(); this.ride = 0; } reset() { this.platform = -1; this.floor = -1e4; this.sun = 1; this.tint[0] = this.tint[1] = this.tint[2] = 1; this.scale = 1; this.vel.set(0, 0, 0); this.ride = 0; return this; } }
+export class Env { constructor() { this.platform = -1; this.floor = -1e4; this.sun = 1; this.tint = [1, 1, 1]; this.scale = 1; this.vel = new Vector3(); this.ride = 0; /** Multiplies the wind: air beside the convoy runs back faster than on the sheltered deck. */ this.air = 1; /** Stretches lifetimes: big explosions are slow. */ this.slow = 1; } reset() { this.platform = -1; this.floor = -1e4; this.sun = 1; this.tint[0] = this.tint[1] = this.tint[2] = 1; this.scale = 1; this.vel.set(0, 0, 0); this.ride = 0; this.air = this.slow = 1; return this; } }
 
 const _p = new Vector3(), _v = new Vector3();
 export class Puffs {
@@ -32,11 +32,11 @@ export class Puffs {
    */
   emit(T, x, y, z, vx, vy, vz, e, k = 1) {
     let i; if (this.n >= this.limit) { if (T.low) return -1; i = (rnd() * this.n) | 0; } else i = this.n++; const d = this.d, o = i * S, s = k * e.scale;
-    d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + VX] = vx + e.vel.x; d[o + VX + 1] = vy + e.vel.y; d[o + VX + 2] = vz + e.vel.z; d[o + AGE] = T.delay ? -pick(T.delay) : 0; d[o + LIFE] = pick(T.life);
+    d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + VX] = vx + e.vel.x; d[o + VX + 1] = vy + e.vel.y; d[o + VX + 2] = vz + e.vel.z; d[o + AGE] = T.delay ? -pick(T.delay) : 0; d[o + LIFE] = pick(T.life) * e.slow;
     const sz = pick(T.size) * s; d[o + S0] = sz; d[o + S1] = sz * pick(T.grow ?? 1); d[o + SP] = T.ease ?? 2; d[o + ROT] = T.rot === undefined ? rnd() * 6.2832 : T.rot === 0 ? 0 : (rnd() * 2 - 1) * T.rot; d[o + ROTV] = T.spin ? (rnd() * 2 - 1) * T.spin : 0;
-    d[o + SH] = T.sheet; d[o + F0] = T.cells ? T.cell + ((rnd() * T.cells) | 0) : T.cell ?? (T.frame0 ? pick(T.frame0) : 0); d[o + FR] = T.sheet > 3.5 ? 0 : T.frames ?? 63; d[o + FP] = T.framePow ?? 1;
+    d[o + SH] = T.sheet; d[o + F0] = T.cells ? T.cell + ((rnd() * T.cells) | 0) : T.cell ?? (T.frame0 ? pick(T.frame0) : 0); d[o + FR] = T.sheet > 4.5 ? 0 : T.frames ?? 63; d[o + FP] = T.framePow ?? 1;
     const c = T.tint ?? WHITE, q = T.vary ? 1 + (rnd() * 2 - 1) * T.vary : 1; d[o + TR] = c[0] * e.tint[0] * q; d[o + TR + 1] = c[1] * e.tint[1] * q; d[o + TR + 2] = c[2] * e.tint[2] * q; d[o + AL] = pick(T.alpha ?? 1); d[o + FI] = T.in ?? 0; d[o + FO] = T.out ?? 0.5; d[o + AP] = T.outPow ?? 1;
-    d[o + EM] = T.emit ? pick(T.emit) : 0; d[o + EK] = T.cool ?? 0; d[o + ES] = T.heatCool ?? 0; d[o + HT] = T.heat ? pick(T.heat) : 1; d[o + DR] = T.drag ?? 1; d[o + BU] = T.rise ?? 0; d[o + WK] = T.wind ?? 1; d[o + TU] = T.turb ?? 0; d[o + AS] = (T.aspect ? pick(T.aspect) : 1) * (T.sheet < 3.5 && rnd() < 0.5 ? -1 : 1); d[o + MO] = T.mode ?? 0; d[o + AX] = 0; d[o + AX + 1] = 1; d[o + AX + 2] = 0;
+    d[o + EM] = T.emit ? pick(T.emit) : 0; d[o + EK] = T.cool ?? 0; d[o + ES] = T.heatCool ?? 0; d[o + HT] = T.heat ? pick(T.heat) : 1; d[o + DR] = T.drag ?? 1; d[o + BU] = T.rise ?? 0; d[o + WK] = (T.wind ?? 1) * e.air; d[o + TU] = T.turb ?? 0; d[o + AS] = (T.aspect ? pick(T.aspect) : 1) * (T.sheet < 4.5 && rnd() < 0.5 ? -1 : 1); d[o + MO] = T.mode ?? 0; d[o + AX] = 0; d[o + AX + 1] = 1; d[o + AX + 2] = 0;
     d[o + SO] = (T.soft ?? 0.35) * Math.max(0.15, sz); d[o + ER] = T.erode ?? 0; d[o + PL] = e.ride || T.ride ? e.platform : -1; d[o + FL] = T.floor === false ? -1e4 : e.floor; d[o + SU] = T.shade ? 2 : e.sun; /* 2: shaded by the convoy's outline, see write() */ d[o + SD] = rnd() * 100; d[o + OP] = T.pop ?? 0; return o;
   }
   /** Set the axis of the record just emitted (stretched or flat sprites). */
@@ -57,7 +57,7 @@ export class Puffs {
   }
   /** Re-test a few particles per frame for sunlight, so smoke that rises out of a shadow lights up. */
   relight(physics, sunDir, dt, n = 10) {
-    if (!this.n) return; const d = this.d; for (let j = 0; j < n; j++) { this.sunCursor = (this.sunCursor + 1) % this.n; const o = this.sunCursor * S; if (d[o + SH] === 4 || d[o + LIFE] < 0.5 || d[o + SU] > 1.5) continue; _p.set(d[o], d[o + 1], d[o + 2]); const t = inSun(physics, _p, sunDir) ? 1 : 0.12; d[o + SU] += (t - d[o + SU]) * 0.5; }
+    if (!this.n) return; const d = this.d; for (let j = 0; j < n; j++) { this.sunCursor = (this.sunCursor + 1) % this.n; const o = this.sunCursor * S; if (d[o + SH] === SHEET.glow || d[o + LIFE] < 0.5 || d[o + SU] > 1.5) continue; _p.set(d[o], d[o + 1], d[o + 2]); const t = inSun(physics, _p, sunDir) ? 1 : 0.12; d[o + SU] += (t - d[o + SU]) * 0.5; }
   }
   /** Squared distance below which the shader's near fade is zero (uNear * 0.25 + size * 0.42 * uNearK). */
   cull(d, o) { const t = 1 - d[o + AGE] / d[o + LIFE], h = d[o + S0] + (d[o + S1] - d[o + S0]) * (1 - Math.pow(t, d[o + SP])), q = this.near + h * 0.42 * this.nearK; return q * q; }
@@ -71,7 +71,7 @@ export class Puffs {
     const w = this.ib.array; let q = 0;
     for (let j = 0; j < m; j++) {
       const o = a[j] * S, life = d[o + LIFE], age = d[o + AGE], t = age / life, sz = d[o + S0] + (d[o + S1] - d[o + S0]) * (1 - Math.pow(1 - t, d[o + SP])); let al = d[o + AL]; const fi = d[o + FI], fo = d[o + FO]; if (fi > 0 && t < fi) al *= t / fi; let fd = 1; if (t > fo) { fd = Math.pow(1 - (t - fo) / (1 - fo), d[o + AP]); al *= fd; }
-      let em = d[o + EM]; if (em) { em *= d[o + EK] ? Math.max(0.28, Math.exp(-d[o + EK] * age)) : 1; if (d[o + SH] > 3.5) em *= fd * (fi > 0 && t < fi ? t / fi : 1); else em *= 1 - t * 0.35; }
+      let em = d[o + EM]; if (em) { em *= d[o + EK] ? Math.max(0.28, Math.exp(-d[o + EK] * age)) : 1; if (d[o + SH] > 4.5) em *= fd * (fi > 0 && t < fi ? t / fi : 1); else em *= 1 - t * 0.35; }
       w[q] = d[o]; w[q + 1] = d[o + 1]; w[q + 2] = d[o + 2]; w[q + 3] = sz; w[q + 4] = d[o + ROT]; w[q + 5] = d[o + AS]; w[q + 6] = d[o + F0] + (d[o + FR] ? d[o + FR] * Math.pow(t, d[o + FP]) : 0); w[q + 7] = d[o + SH]; w[q + 8] = d[o + TR]; w[q + 9] = d[o + TR + 1]; w[q + 10] = d[o + TR + 2]; w[q + 11] = al;
       w[q + 12] = em; w[q + 13] = d[o + HT] * (d[o + ES] ? Math.exp(-d[o + ES] * age) : 1); w[q + 14] = d[o + SO]; w[q + 15] = d[o + ER] * t; w[q + 16] = d[o + AX]; w[q + 17] = d[o + AX + 1]; w[q + 18] = d[o + AX + 2]; let su = d[o + SU]; if (su > 1.5) { const H = this.shade, off = d[o] * H.side - H.w; su = 1; if (off > -1 && d[o + 2] > H.z0 - 6 && d[o + 2] < H.z1 + 8) { const k = (d[o + 1] + Math.max(0, off) * H.slope - H.y + 1.6) / 4; su = k <= 0 ? 0.1 : k >= 1 ? 1 : 0.1 + 0.9 * k * k * (3 - 2 * k); } }
       w[q + 19] = d[o + MO] + Math.min(1, su) * 0.9; q += 20;

@@ -1,0 +1,2 @@
+import { process, ready } from './lodcore.js';
+self.onmessage = async ({ data }) => { await ready; try { const r = process(data.job), t = []; for (const l of r.levels) if (l) t.push(l[0].buffer, l[1].buffer); if (r.shadow) t.push(r.shadow.pos.buffer, r.shadow.index.buffer); if (r.link) t.push(r.link.buffer); self.postMessage({ id: data.id, r }, [...new Set(t)]); } catch (e) { self.postMessage({ id: data.id, error: String(e) }); } };

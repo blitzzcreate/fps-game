@@ -5,6 +5,8 @@ import { CONFIG } from '../core/config.js';
 
 const _l = new Vector3(), _d = new Vector3(), _w = new Vector3();
 const RAYS = []; for (let i = 0; i < 8; i++) RAYS.push(new Vector3(Math.sin((i * Math.PI) / 4), 0.06, Math.cos((i * Math.PI) / 4)).normalize()); RAYS.push(new Vector3(0, 1, 0), new Vector3(0.35, 0.93, 0.1).normalize());
+/** Small machines at their place in layout.js: [platform, collider, sound, volume, rate]. Out of earshot they cost nothing. */
+const SPOTS = [['tail', 'generator_1', 'generator_loop', 1, 1], ['tail', 'cont_1', 'rattle_loop', 1, 1], ['tail', 'cont_6', 'rattle_loop', 0.9, 0.9], ['refinery', 'pump_1', 'pump_loop', 1, 1], ['refinery', 'pump_2', 'pump_loop', 0.9, 1.13], ['refinery', 'pump_3', 'pump_loop', 1, 0.88], ['crane', 'cont_k1', 'rattle_loop', 1, 1.08], ['gundeck', 'capacitor_1', 'hum_loop', 1, 1], ['gundeck', 'capacitor_2', 'hum_loop', 1, 1.004], ['gundeck', 'hut', 'hum_loop', 0.7, 0.5]];
 export class Beds {
   constructor(ctx, eng) { this.ctx = ctx; this.eng = eng; this.loops = {}; this.lv = {}; this.near = new Float32Array(RAYS.length).fill(20); this.ray = 0; this.edge = 0; this.air = 0; this.nextGroan = 6; this.riders = new Map(); this.enclosed = 0; this.trench = 0; this.fall = 0; }
   _bed(name, vol, { rate, low, tc = 0.25 } = {}) {
@@ -30,12 +32,15 @@ export class Beds {
     const long = flying && (body.airTime > 0.45 || body.vel.y < -11) ? clamp01((body.airTime - 0.35) * 1.2 + Math.max(0, -body.vel.y - 9) * 0.05) : 0; this.fall = damp(this.fall, long, long > this.fall ? 5 : 9, realDt); this._bed('fall_wind', this.fall < 0.02 ? 0 : this.fall, { rate: 0.9 + 0.25 * this.fall, tc: 0.08 });
     this._bed('storm_loop', inPlay ? (ctx.environment?.storm ?? 0) * 1.1 * hush : 0, { low: lerp(1200, 15000, ctx.environment?.storm ?? 0), tc: 0.6 });
     const slowing = clamp01((this.v0 ?? C.speed) - C.speed > 0 && dt > 0 ? ((this.v0 - C.speed) / dt) * 0.8 : 0); this.v0 = C.speed; this.brake = damp(this.brake ?? 0, slowing * smoothstep(1, 7, C.speed), 2.5, realDt); this._bed('brake_loop', inPlay && this.brake > 0.02 ? this.brake : 0, { rate: 0.75 + 0.25 * k, tc: 0.3 });
-    this._riders(P); if (inPlay && st !== 'paused') this._incidents(realDt, cam); this._battery(dt);
+    this._riders(P); this._spots(inPlay); if (inPlay && st !== 'paused') this._incidents(realDt, cam); this._battery(dt);
   }
   /** 1 above or beside a running car, falling off with distance; severed cars go quiet as they slow down. */
   _carBelow(cam) { let best = 0; for (const v of this.ctx.convoy.vehicles.values()) { if (!v.isCar || v.hidden) continue; const s = v.platform.size, dx = Math.max(0, Math.abs(cam.x - v.platform.position.x) - s[0] / 2), dz = Math.max(0, Math.abs(cam.z - v.platform.position.z) - s[2] / 2), d = Math.hypot(dx, dz), run = v.severed ? clamp01(1 - v.fallV / this.ctx.convoy.speed) : 1; best = Math.max(best, run * 14 / (14 + d)); } return best; }
   _riders(P) {
     for (const v of this.ctx.convoy.vehicles.values()) { if (v.isCar) continue; let h = this.riders.get(v.id); const on = !v.hidden && v.platform.enabled; if (!on) { h?.stop?.(0.4); this.riders.delete(v.id); continue; } const mine = P === v.platform; if (!h || h.state === 'done') { h = this.eng.play('outrider_loop', { platform: v.platform, pos: _w.copy(v.platform.position).setY(2.6), loop: true, bus: 'ambience' }); if (!h.set) continue; this.riders.set(v.id, h); } const push = 1 + clamp((this.ctx.convoy.speed - v.vel.z) / CONFIG.speed - 1, -0.4, 0.5) * 0.9; h.set({ volume: mine ? 0.8 : 1, rate: push }, 0.2); }
+  }
+  _spots(on) {
+    this.spots ??= []; SPOTS.forEach(([id, col, name, volume, rate], i) => { const P = this.ctx.convoy.get(id), h = this.spots[i]; if (!on || !P?.enabled) { h?.stop?.(0.4); this.spots[i] = null; return; } if (h && h.state !== 'done') return; const c = P.collider(col); if (c) { const v = this.eng.play(name, { platform: P, pos: P.toWorld(_w.copy(c.center)), loop: true, volume, rate, fade: 0.4 }); this.spots[i] = v.set && v.state ? v : null; } });
   }
   /** Couplings knocking and steel complaining. Thunder belongs to the lightning in the environment module. */
   _incidents(dt, cam) {
@@ -49,5 +54,5 @@ export class Beds {
     const c = (this._car ??= this.ctx.convoy.get('gundeck')?.collider('battery_carriage')); if (!c || dt <= 0) return; const z = c.center.z, v = Math.abs(z - (this._cz ?? z)) / dt; this._cz = z; this.cv = damp(this.cv ?? 0, Math.min(v, 14), 10, dt); let h = this.loops.battery; if (this.cv < 0.15) { if (h) { h.stop(0.25); this.loops.battery = null; } return; }
     if (!h || h.state === 'done') h = this.loops.battery = this.eng.play('battery_slide_loop', { platform: 'gundeck', pos: this.ctx.convoy.get('gundeck').toWorld(c.center, _w), loop: true, volume: 0 }); h.set?.({ volume: clamp01(this.cv / 6) ** 0.7, rate: 0.6 + this.cv * 0.055, pos: this.ctx.convoy.get('gundeck').toWorld(c.center, _w) }, 0.06);
   }
-  reset() { this.fall = this.air = 0; this.nextGroan = 6; for (const h of this.riders.values()) h.stop?.(0.2); this.riders.clear(); this._cz = undefined; this.cv = 0; }
+  reset() { this.fall = this.air = 0; this.nextGroan = 6; for (const h of this.riders.values()) h.stop?.(0.2); this.riders.clear(); for (const h of this.spots ?? []) h?.stop?.(0.2); this.spots = []; this._cz = undefined; this.cv = 0; }
 }

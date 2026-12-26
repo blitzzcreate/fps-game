@@ -1,7 +1,8 @@
 // Model viewer with the game's real materials and sun. ?m=<file under models/ or absolute url>&view=yaw,pitch[,zoom[,x,y,z]];...&hide=a,b&pose={"node":[rx,ry,rz]}&elev=7 (height above the salt)
 import * as THREE from 'three'; import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'; import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Assets } from '../src/core/assets.js'; import { CONFIG } from '../src/core/config.js';
-import.meta.glob('../src/*/materials.js', { eager: true }); // module-owned material definitions
+// Module-owned material definitions. Asked for one by one: the dev server caches import.meta.glob and would miss new files.
+for (const m of ['convoy', 'player', 'weapons', 'enemies', 'turrets', 'boss', 'environment', 'fx', 'mission']) { const u = `/src/${m}/materials.js`; if (/javascript/.test((await fetch(u, { method: 'HEAD' })).headers.get('content-type') ?? '')) await import(/* @vite-ignore */ u); }
 const q = new URLSearchParams(location.search), shot = q.has('shot');
 const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(innerWidth, innerHeight); r.setPixelRatio(shot ? 1 : devicePixelRatio); r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = +(q.get('exp') ?? 1); r.shadowMap.enabled = true; document.body.append(r.domElement);
 const s = new THREE.Scene(); const env = await new HDRLoader().loadAsync(q.get('hdri') ?? 'assets/hdri/dev_1k.hdr'); env.mapping = THREE.EquirectangularReflectionMapping; s.environment = env; s.environmentIntensity = 0.75; s.background = new THREE.Color(0x8fa3b0).convertSRGBToLinear();

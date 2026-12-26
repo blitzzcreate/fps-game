@@ -2,7 +2,7 @@
 // Joints have no rest rotation, so a point in a joint's space becomes a point of the undeformed model by adding rest(name).
 import { Group, Mesh, BoxGeometry, Vector3, Matrix4 } from 'three';
 import { toSkinned, cloneSkinned } from '../core/geometry.js'; import { ensureWearAttributes } from '../render/materials.js';
-import { robotMaterial } from './materials.js'; import JOINTS from './joints.json';
+import { robotMaterial } from './materials.js'; import JOINTS from './joints.json'; import DECALS from '../render/decals.json';
 
 const _d = new Vector3();
 
@@ -18,6 +18,12 @@ function placeholder(type) {
   return root;
 }
 
+const NUMBERS = Object.keys(DECALS.rects).filter((n) => n.startsWith('num_')), S = DECALS.size;
+/** Every robot gets its own stencilled numbers: the number decals of a copied mesh are pointed at other numbers in the atlas. */
+function renumber(mesh, from) {
+  const uv = mesh.geometry.attributes.uv, src = from.attributes.uv, pick = {}; for (let i = 0; i < src.count; i++) { const x = src.getX(i) * S, y = src.getY(i) * S; for (const n of NUMBERS) { const r = DECALS.rects[n]; if (x < r[0] - 1.5 || x > r[0] + r[2] + 1.5 || y < r[1] - 1.5 || y > r[1] + r[3] + 1.5) continue; const t = DECALS.rects[(pick[n] ??= NUMBERS[(Math.random() * NUMBERS.length) | 0])]; uv.setXY(i, (t[0] + ((x - r[0]) / r[2]) * t[2]) / S, (t[1] + ((y - r[1]) / r[3]) * t[3]) / S); break; } } uv.needsUpdate = true;
+}
+
 export class RigFactory {
   constructor(ctx) { this.ctx = ctx; this.base = new Map(); this.pool = new Map(); }
   load(types) { for (const t of types) this.ctx.assets.loadModel(`robots/${t}`); }
@@ -28,8 +34,16 @@ export class RigFactory {
     const junk = []; b.root.traverse((o) => { if (!o.isMesh && /__mesh/.test(o.name) && !o.children.length) junk.push(o); }); for (const o of junk) { o.removeFromParent(); b.nodes.delete(o.name); }
     this.base.set(type, b); return b;
   }
-  get(type) { const p = this.pool.get(type); if (p?.length) return p.pop().rewind(); return new Rig(cloneSkinned(this._base(type)), type); }
+  get(type) { if (this.hot) this.cool(true); const p = this.pool.get(type); if (p?.length) return p.pop().rewind(); return new Rig(cloneSkinned(this._base(type)), type); }
   put(rig) { rig.root.removeFromParent(); let p = this.pool.get(rig.type); if (!p) this.pool.set(rig.type, (p = [])); p.push(rig); }
+  /**
+   * Draw every pooled robot a couple of times far below the ground while the menu is up. That compiles the robot shaders, uploads
+   * the meshes and sets up each robot's material, so the first one to appear in play does not cost a frame.
+   */
+  preheat(scene) { this.hot = { rigs: [], frame: this._frame() }; for (const p of this.pool.values()) for (const r of p) { scene.add(r.root); r.root.position.set(0, -400, 0); r.cull(false); r.fk(); this.hot.rigs.push(r); } }
+  _frame() { return this.ctx.render?.renderer?.info?.render?.frame ?? 0; }
+  /** Called every tick; takes the robots away again once they have been drawn, or as soon as the game starts. */
+  cool(force = false) { const h = this.hot; if (!h || (!force && this._frame() < h.frame + 14)) return; for (const r of h.rigs) { r.root.removeFromParent(); r.rewind(); } this.hot = null; }
   warm(counts) { for (const t in counts) { const a = []; for (let i = 0; i < counts[t]; i++) a.push(this.get(t)); for (const r of a) this.put(r); } }
 }
 
@@ -41,6 +55,7 @@ export class Rig {
     for (const o of [root, ...this.list]) { o.matrixAutoUpdate = false; o.matrixWorldAutoUpdate = false; }
     /** Per-robot copy of the shared robot material: soot, bullet marks, eye and lamp brightness. */
     this.mats = []; for (const m of skinned) if (m.material.isRobotMaterial) { m.material = m.material.instance(); this.mats.push(m.material); } this.look = this.mats[0]?.look ?? null;
+    this.tags = []; for (const m of skinned) if (m.material.name === 'M_decal') { const from = m.geometry; m.geometry = from.clone(); this.tags.push([m, from]); renumber(m, from); }
   }
   node(name) { return this.nodes.get(name); }
   /** Rest position of a joint in model space (feet at the origin). */
@@ -48,7 +63,7 @@ export class Rig {
   /** Back to the state it was built in. */
   rewind() {
     for (let i = 0; i < this.list.length; i++) { const o = this.list[i]; o.position.copy(this.offs[i]); o.quaternion.set(0, 0, 0, 1); o.scale.set(1, 1, 1); o.userData.loose = false; }
-    this.root.position.set(0, 0, 0); this.root.quaternion.set(0, 0, 0, 1); this.root.scale.set(1, 1, 1); for (const m of this.mats) m.reset(); this.cull(true); return this;
+    this.root.position.set(0, 0, 0); this.root.quaternion.set(0, 0, 0, 1); this.root.scale.set(1, 1, 1); for (const m of this.mats) m.reset(); for (const [m, from] of this.tags) renumber(m, from); this.cull(true); return this;
   }
   cull(on) { for (const s of this.skinned) s.frustumCulled = on; }
   /** World matrices of all joints. Joints marked loose (torn off) are placed by the wreck simulation instead. */

@@ -1,7 +1,7 @@
 // Things that move in the vertex shader: crawler links running round their loop, and hoses or cables hung between two points.
-import { BufferAttribute, BufferGeometry, InstancedBufferAttribute, InstancedBufferGeometry, Matrix4, Mesh, MeshDepthMaterial, Sphere, Vector3, DynamicDrawUsage } from 'three';
+import { BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Matrix4, Mesh, MeshDepthMaterial, Sphere, Vector3 } from 'three';
 import { PaletteMaterial, palettize, paletteSlot } from './palette.js';
-import { getMaterial } from '../render/materials.js';
+import { getMaterial } from '../render/materials.js'; import { shadowCaster } from './lod.js';
 
 /** Palette material plus vertex code. pars go to the top, normal/position run after the stock chunks, uv after the wear varyings are set. */
 class MotionMaterial extends PaletteMaterial {
@@ -45,7 +45,9 @@ export function buildTracks(link, defs) {
   g.setAttribute('aSlotA', new InstancedBufferAttribute(new Float32Array(A), 4)); g.setAttribute('aSlotB', new InstancedBufferAttribute(new Float32Array(B), 4)); g.setAttribute('aLink', new InstancedBufferAttribute(new Float32Array(K), 2));
   const lo = new Vector3(Infinity, Infinity, Infinity), hi = new Vector3(-Infinity, -Infinity, -Infinity); for (let i = 0; i < A.length; i += 4) { v.set(A[i], A[i + 1], A[i + 2]); lo.min(v); hi.max(v); } g.boundingSphere = new Sphere(lo.clone().add(hi).multiplyScalar(0.5), lo.distanceTo(hi) / 2 + 1.6);
   const uniforms = { uTrack: { value: 0 }, uShift: { value: 0 } }, mat = new MotionMaterial('Track', TRACK, uniforms), mesh = new Mesh(g, mat); mesh.name = 'tracks'; mesh.castShadow = mesh.receiveShadow = true; mesh.customDepthMaterial = depthMaterial('Track', TRACK, uniforms); let travelled = 0;
-  let far = null, isFar = false; return { mesh, pitch, count: g.instanceCount, /** Bare links for distance. */ buildFar(coarse) { const c = coarse(src, 0.07); far = new InstancedBufferGeometry(); for (const k in g.attributes) far.setAttribute(k, g.attributes[k]); far.setIndex(c.index); far.instanceCount = g.instanceCount; far.boundingSphere = g.boundingSphere; }, setFar(on) { if (on === isFar || !far) return; isFar = on; mesh.geometry = on ? far : g; }, advance(m) { travelled += m; const k = travelled / pitch, n = Math.floor(k); uniforms.uTrack.value = k - n; uniforms.uShift.value = ((n % 5040) + 5040) % 5040; } };
+  let far = null, isFar = false; return { mesh, pitch, count: g.instanceCount, link: { pos: src.attributes.position.array, uv: src.attributes.uv.array, masks: src.attributes.masks.array, joints: null, index: src.index.array },
+    /** Simplified link (index buffer) for distance and for shadows. */
+    setFarLink(index) { const make = (keys) => { const f = new InstancedBufferGeometry(); for (const k of keys) f.setAttribute(k, g.attributes[k]); f.setIndex(new BufferAttribute(index, 1)); f.instanceCount = g.instanceCount; f.boundingSphere = g.boundingSphere; return f; }; far = make(Object.keys(g.attributes)); const sh = shadowCaster(make(['position', 'aSlotA', 'aSlotB', 'aLink'])); sh.customDepthMaterial = mesh.customDepthMaterial; mesh.castShadow = false; mesh.add(sh); }, setFar(on) { if (on === isFar || !far) return; isFar = on; mesh.geometry = on ? far : g; }, advance(m) { travelled += m; const k = travelled / pitch, n = Math.floor(k); uniforms.uTrack.value = k - n; uniforms.uShift.value = ((n % 5040) + 5040) % 5040; } };
 }
 /** Bake the link's meshes into one geometry in the link node's own space. */
 function mergeLink(meshes, inv) {
@@ -82,4 +84,19 @@ export class CableSet {
   }
   /** Collapse a cable to nothing. */
   hide(i) { this.A.array[i * 4 + 3] = 0; this.A.needsUpdate = true; }
+}
+
+// ── tarpaulins and flags: cloth held along its top edge, flapping in the head wind
+const CLOTH = {
+  pars: `uniform vec4 uCloth; uniform vec2 uWave;
+    float clothW(vec3 p) { float h = clamp((uCloth.x - p.y) / uCloth.y, 0.0, 1.0); return h * h * uCloth.z; }
+    vec2 clothD(vec3 p) { float a = p.z * 3.3 + p.y * 1.7 - uWave.x * 8.0, b = p.z * 7.9 - p.y * 3.1 - uWave.x * 15.0, g = 0.65 + 0.35 * sin(uWave.x * 1.7 + p.z * 0.6); return vec2(0.6 * sin(a) + 0.28 * sin(b) + 0.5, 0.6 * 3.3 * cos(a) + 0.28 * 7.9 * cos(b)) * g * uWave.y; }`,
+  normal: 'objectNormal = normalize(objectNormal - vec3(0.0, 0.0, 1.0) * clothD(position).y * clothW(position));',
+  position: 'transformed += normal * clothD(position).x * clothW(position);',
+};
+/** extras: top (y of the held edge), len (how far below it moves freely), amp (metres at the free edge). */
+export function buildCloth(node, { top, len = 1.5, amp = 0.12 }, inv) {
+  const meshes = []; node.updateWorldMatrix(true, true); node.traverse((o) => o.isMesh && meshes.push(o)); if (!meshes.length) return null; const g = mergeLink(meshes, inv); g.computeBoundingSphere(); g.boundingSphere.radius += amp * 2;
+  const uniforms = { uCloth: { value: { x: top, y: len, z: amp, w: 0 } }, uWave: { value: { x: Math.random() * 20, y: 1 } } }, mat = new MotionMaterial('Cloth', CLOTH, uniforms), mesh = new Mesh(g, mat); mat.side = DoubleSide; mesh.name = 'cloth'; mesh.castShadow = mesh.receiveShadow = true; mesh.customDepthMaterial = depthMaterial('Cloth', CLOTH, uniforms);
+  return { mesh, update(dt, wind) { uniforms.uWave.value.x += dt * (0.55 + 0.45 * wind); uniforms.uWave.value.y = wind; } };
 }

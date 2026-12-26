@@ -17,7 +17,7 @@ export function guessTier(gpu = '', pixels = 1920 * 1080) {
   const g = gpu.toLowerCase(); let i = 2;
   if (/swiftshader|llvmpipe|software|basic render/.test(g)) i = 0;
   else if (/(rtx|rx) ?(4|5|6|7|9)0?\d\d|radeon pro w|quadro rtx|arc.*(b5|a7)|apple m\d+ (max|ultra)/.test(g)) i = 2;
-  else if (/intel(?!.*arc)|uhd|iris|vega (3|6|8)|mali|adreno|radeon\(tm\) graphics|gtx (6|7|9)\d\d|mx\d\d\d/.test(g)) i = 1;
+  else if (/intel(?!.*arc)|uhd|iris|vega (3|6|8|1\d)|mali|adreno|radeon\(tm\) graphics|radeon (6|7)\d\dm|gtx (6|7|9)\d\d|gtx 1(0[3-6]0|6[35]0)|mx\d\d\d|rx (4|5)[5-8]0|apple m\d+(?! (max|ultra|pro))/.test(g)) i = 1;
   if (pixels > 3e6 && i > 1 && !/rtx ?(3[089]|4|5)|rx ?(6[89]|7[89]|9)|m\d (max|ultra)/.test(g)) i = 1;
   return LEVELS[i];
 }

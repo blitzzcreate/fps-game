@@ -25,13 +25,13 @@ export function reticleMaterial(style = 'ring', color = 0x6fe6ff) {
 export function counterMaterial() {
   return new ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uValue: { value: 30 }, uLow: { value: 0 }, uTime: { value: 0 }, uColor: { value: new Color(0x7fe9ff) } }, vertexShader: VIEW_VERT, fragmentShader: /* glsl */`
     varying vec2 vUv; uniform float uValue, uLow, uTime; uniform vec3 uColor;
-    float box(vec2 p, vec2 c, vec2 h) { vec2 d = abs(p - c) - h; float s = max(d.x, d.y) , w = fwidth(s); return smoothstep(w, -w, s); }
+    float gW; float box(vec2 p, vec2 c, vec2 h) { vec2 d = abs(p - c) - h; return smoothstep(gW, -gW, max(d.x, d.y)); }
     float seg(vec2 p, float n) { // p in 0..1 cell
       int m = 0; int i = int(n + 0.5); if (i == 0) m = 63; else if (i == 1) m = 6; else if (i == 2) m = 91; else if (i == 3) m = 79; else if (i == 4) m = 102; else if (i == 5) m = 109; else if (i == 6) m = 125; else if (i == 7) m = 7; else if (i == 8) m = 127; else m = 111;
       p.x -= (p.y - 0.5) * 0.12; float t = 0.055, k = 0.0; vec2 H = vec2(0.20, t), V = vec2(t * 1.15, 0.155);
       if ((m & 1) != 0) k = max(k, box(p, vec2(0.5, 0.88), H)); if ((m & 2) != 0) k = max(k, box(p, vec2(0.74, 0.69), V)); if ((m & 4) != 0) k = max(k, box(p, vec2(0.74, 0.31), V)); if ((m & 8) != 0) k = max(k, box(p, vec2(0.5, 0.12), H)); if ((m & 16) != 0) k = max(k, box(p, vec2(0.26, 0.31), V)); if ((m & 32) != 0) k = max(k, box(p, vec2(0.26, 0.69), V)); if ((m & 64) != 0) k = max(k, box(p, vec2(0.5, 0.5), H)); return k; }
     void main() {
-      vec2 u = vUv; float x = u.x * 2.0; float d = x < 1.0 ? floor(uValue / 10.0) : mod(uValue, 10.0); vec2 c = vec2(fract(x) * 0.86 + 0.07, u.y * 1.16 - 0.08); float k = seg(c, d), ghost = seg(c, 8.0) * 0.035; vec3 col = mix(uColor, vec3(1.0, 0.32, 0.05), uLow); float blink = mix(1.0, 0.55 + 0.45 * step(0.5, fract(uTime * 3.0)), uLow);
+      vec2 u = vUv; gW = max(fwidth(u.y), 0.004); float x = u.x * 2.0; float d = x < 1.0 ? floor(uValue / 10.0) : mod(uValue, 10.0); vec2 c = vec2(fract(x) * 0.86 + 0.07, u.y * 1.16 - 0.08); float k = seg(c, d), ghost = seg(c, 8.0) * 0.035; vec3 col = mix(uColor, vec3(1.0, 0.32, 0.05), uLow); float blink = mix(1.0, 0.55 + 0.45 * step(0.5, fract(uTime * 3.0)), uLow);
       float scan = 0.92 + 0.08 * sin(u.y * 180.0); gl_FragColor = vec4(vec3(0.004, 0.006, 0.007) + col * (k * 2.6 * blink + ghost) * scan, 1.0); }` });
 }
 
@@ -85,6 +85,7 @@ export class Optics {
     if (R.sight === 'scope' && !this.scope) { this.scope = add(new Mesh(new PlaneGeometry(2, 2), scopeMaterial()), this.rig); this.scope.renderOrder = 999; this.scope.visible = false; }
   }
   hide() { if (this.scope) this.scope.visible = false; }
+  /** Show the scope picture off screen for a moment so that its shader gets compiled. */ warm(on) { if (this.scope) { this.scope.visible = on; this.scope.material.uniforms.uK.value = 0; } }
   update(dt, g, ads) {
     this.t += dt; const o = this.sights[g.id]; if (!o) return; const ar = this.ctx.weapons?.arsenal ?? this.ar, S = ar?.slots[g.id];
     if (o.reticle) { const u = o.reticle.material.uniforms; u.uSight.value.setFromMatrix4(_m.copy(g.root.matrixWorld).invert()); u.uGain.value = damp(u.uGain.value, 3.2 + 2.6 * ads, 12, dt); }

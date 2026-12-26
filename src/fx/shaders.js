@@ -27,7 +27,7 @@ void main() {
 }`;
 
 export const PUFF_FRAG = /* glsl */`
-uniform sampler2D tS0A, tS0B, tS1A, tS1B, tS2A, tS2B, tS3A, tS3B, tMisc, tNoise, tMV; uniform vec3 uSunCol, uAmbM, uAmbG; uniform float uTime;
+uniform sampler2D tS0A, tS0B, tS1A, tS1B, tS2A, tS2B, tS3A, tS3B, tS4A, tS4B, tMisc, tNoise, tMV; uniform vec3 uSunCol, uAmbM, uAmbG; uniform float uTime;
 varying vec2 vUv; varying float vZ, vFade; varying vec4 vHaze; flat varying vec4 vC, vD; flat varying vec3 vSunL, vBy, vPt, vM;
 vec4 A, B;
 void six(sampler2D ta, sampler2D tb, vec2 u0, vec2 u1, float k, vec2 dx, vec2 dy) {
@@ -38,16 +38,16 @@ void six(sampler2D ta, sampler2D tb, vec2 u0, vec2 u1, float k, vec2 dx, vec2 dy
 vec3 fireRamp(float h) { return vec3(h * h * (1.6 - 0.6 * min(h, 1.0)), 0.44 * pow(h, 2.7), 0.10 * pow(h, 4.6)); }
 void main() {
   vec2 uv = vUv, dx = dFdx(uv), dy = dFdy(uv); float fr = vM.x, sh = vM.y; vec3 col; float a;
-  if (sh < 3.5) {
+  if (sh < 4.5) {
     float f0 = floor(fr), k = fr - f0, f1 = f0 + 1.0; if (sh > 2.5) { f0 = mod(f0, 64.0); f1 = mod(f1, 64.0); } else { f0 = min(f0, 63.0); f1 = min(f1, 63.0); }
     vec2 c0 = vec2(mod(f0, 8.0), 7.0 - floor(f0 / 8.0)), c1 = vec2(mod(f1, 8.0), 7.0 - floor(f1 / 8.0)); vec2 q = clamp(uv, 0.004, 0.996); dx *= 0.125; dy *= 0.125;
     #ifdef MOTION
-    { vec2 base = vec2(mod(floor(sh + 0.5), 2.0), 1.0 - floor(sh * 0.5 + 0.001)) * 0.5; vec2 m0 = (texture2D(tMV, base + (c0 + q) * 0.0625).rg - 0.5) * MV_SCALE, m1 = (texture2D(tMV, base + (c1 + q) * 0.0625).rg - 0.5) * MV_SCALE; vec2 q0 = clamp(q - m0 * k, 0.004, 0.996), q1 = clamp(q + m1 * (1.0 - k), 0.004, 0.996); c0 += q0; c1 += q1; }
+    { float si = floor(sh + 0.5); vec2 base = vec2(mod(si, 3.0), 1.0 - floor(si / 3.0 + 0.001)); const vec2 mvs = vec2(1.0 / 3.0, 0.5); vec2 m0 = (texture2D(tMV, (base + (c0 + q) * 0.125) * mvs).rg - 0.5) * MV_SCALE, m1 = (texture2D(tMV, (base + (c1 + q) * 0.125) * mvs).rg - 0.5) * MV_SCALE; vec2 q0 = clamp(q - m0 * k, 0.004, 0.996), q1 = clamp(q + m1 * (1.0 - k), 0.004, 0.996); c0 += q0; c1 += q1; }
     #else
     c0 += q; c1 += q;
     #endif
     c0 *= 0.125; c1 *= 0.125;
-    if (sh < 0.5) six(tS0A, tS0B, c0, c1, k, dx, dy); else if (sh < 1.5) six(tS1A, tS1B, c0, c1, k, dx, dy); else if (sh < 2.5) six(tS2A, tS2B, c0, c1, k, dx, dy); else six(tS3A, tS3B, c0, c1, k, dx, dy);
+    if (sh < 0.5) six(tS0A, tS0B, c0, c1, k, dx, dy); else if (sh < 1.5) six(tS1A, tS1B, c0, c1, k, dx, dy); else if (sh < 2.5) six(tS2A, tS2B, c0, c1, k, dx, dy); else if (sh < 3.5) six(tS3A, tS3B, c0, c1, k, dx, dy); else six(tS4A, tS4B, c0, c1, k, dx, dy);
     a = A.a;
     if (vD.w > 0.0) { float n = texture2D(tNoise, uv * 0.9 + vC.xy * 3.7).r; float e = vD.w; a *= smoothstep(e * 1.15 - 0.22, e * 1.15, a * 0.62 + n * 0.38); }
     a = clamp(a * vC.a, 0.0, 1.0);
@@ -56,9 +56,9 @@ void main() {
     col = vC.rgb * lit * a;
     if (vD.x > 0.0) { float h = B.a * 1.25 * vD.y; col += fireRamp(h) * vD.x * smoothstep(0.0, 0.08, B.a); }
   } else {
-    float ch = floor(fr / 16.0), ce = fr - ch * 16.0; ce = floor(ce + 0.001); vec2 c = vec2(mod(ce, 4.0), 3.0 - floor(ce / 4.0)); float m; if (sh < 4.5 && fr < 1.5) { vec2 g = uv * 2.0 - 1.0; float r2 = min(dot(g, g), 1.0), e = 1.0 - r2; e *= e; m = fr < 0.5 ? e * exp(-2.6 * sqrt(r2)) : e * (exp(-r2 * 138.0) + 0.32 * exp(-r2 * 25.0) + 0.10 * exp(-r2 * 5.7)); }
+    float ch = floor(fr / 16.0), ce = fr - ch * 16.0; ce = floor(ce + 0.001); vec2 c = vec2(mod(ce, 4.0), 3.0 - floor(ce / 4.0)); float m; if (sh < 5.5 && fr < 1.5) { vec2 g = uv * 2.0 - 1.0; float r2 = min(dot(g, g), 1.0), e = 1.0 - r2; e *= e; m = fr < 0.5 ? e * exp(-2.6 * sqrt(r2)) : e * (exp(-r2 * 138.0) + 0.32 * exp(-r2 * 25.0) + 0.10 * exp(-r2 * 5.7)); }
     else { vec3 t = textureGrad(tMisc, (c + clamp(uv, 0.006, 0.994)) * 0.25, dx * 0.25, dy * 0.25).rgb; m = ch < 0.5 ? t.r : ch < 1.5 ? t.g : t.b; m *= m; }
-    if (sh < 4.5) { col = vC.rgb * vD.x * m; a = m * vC.a; } // glow: emission, with optional darkening of what is behind it
+    if (sh < 5.5) { col = vC.rgb * vD.x * m; a = m * vC.a; } // glow: emission, with optional darkening of what is behind it
     else { a = clamp(m * vC.a * 1.6, 0.0, 1.0); col = vC.rgb * (uSunCol * vM.z * (0.55 + 0.45 * vSunL.y) + uAmbM * 0.9 + vPt) * a + vC.rgb * vD.x * a; }
   }
   float f = vFade * softFade(vZ, vD.z); col = mix(col, vHaze.rgb * a, vHaze.a); col *= f; a *= f;

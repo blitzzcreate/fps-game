@@ -28,10 +28,12 @@ export class Bank {
   drop(file) { const e = this.files.get(file); if (!e?.buffer) return; this.bytes -= e.buffer.length * e.buffer.numberOfChannels * 4; this.files.delete(file); }
   /** Seconds to skip at the start when a decoder leaves the MP3 encoder's delay in place. */
   lead(buffer, seconds) { return buffer.duration - seconds > 0.018 ? Math.min(0.0251, buffer.duration - seconds) : 0; }
-  preloadSounds() {
+  /** Everything but the last act; that follows with late = true once the player gets near it (about 65 MB decoded). */
+  preloadSounds(late = false) {
     const names = Object.keys(this.sfx), seen = new Set(), order = []; const take = (n) => { if (!seen.has(n)) { seen.add(n); order.push(n); } };
     for (const p of FIRST) { if (p.endsWith('*')) { const k = p.slice(0, -1); for (const n of names) if (n.startsWith(k)) take(n); } else if (this.sfx[p]) take(p); }
-    names.forEach(take); order.forEach((n, i) => { for (const f of this.sfx[n].files) this.load(f, 50 - i * 0.1); });
+    names.forEach(take); order.forEach((n, i) => { if (!late && LATE.test(n)) return; for (const f of this.sfx[n].files) this.load(f, 50 - i * 0.1); });
   }
 }
+const LATE = /^(boss_|exp_boss|battery_|lance_|harpoon_|raider_|storm_|thunder)/;
 const byPrio = (a, b) => b.prio - a.prio;

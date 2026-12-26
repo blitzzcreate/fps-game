@@ -26,6 +26,7 @@ export class Robot {
 
   // ── arriving
   appear() {
+    if (this.introKind === 'stand' && this.marker && this.type !== 'lancer' && this.sys.watched(this)) this.introKind = this.sys.entrance(this);
     this.platform.object3D.add(this.root); this.platform.object3D.matrixWorld.copy(this.platform.matrix); this.target.alive = true; this.ctx.combat.register(this.target); this.mode = this.startIntro(this.introKind) ? 'intro' : 'live'; this.pose0?.(); this.rig.fk(); this.ctx.events.emit('enemy:spawn', { enemy: this });
   }
   update(dt) {
@@ -97,6 +98,8 @@ export class Robot {
     if (!this.aware) { this.last.copy(this.T.feet); this.wake(); } this.scare = Math.max(this.scare, clamp(a / 30, 0.3, 1.5));
     const dead = this.health <= 0; if (!dead) { this.ctx.events.emit('enemy:hurt', { enemy: this, zone: info.zone, point: info.point ?? this.centre(new Vector3()) }); if (info.dir) { this.platform.dirToLocal(info.dir, _d); const c = Math.cos(this.yaw), s = Math.sin(this.yaw); _w.set(_d.x * c - _d.z * s, _d.y, _d.x * s + _d.z * c); this.flinch(_w, a, info); } } else this.die(info); return { dealt: a, killed: dead, blocked: false };
   }
+  /** How far to the robot's right a world point lies, metres. */
+  sideOf(point) { if (!point) return 0; this.platform.toLocal(point, _v); return clamp((_v.x - this.pos.x) * Math.cos(this.yaw) - (_v.z - this.pos.z) * Math.sin(this.yaw), -0.4, 0.4); }
   /** Freeze the brain for a moment; the body reacts in animate(). */
   stagger(time) { if (this.mode !== 'live') return; this.stun = Math.max(this.stun, time); this.halt(); this.sys.director.release(this); this.cancel?.(); }
 
@@ -118,8 +121,8 @@ export class Robot {
 
   // ── looks
   glow(dt) {
-    const L = this.rig.look; if (!L) return; L.cool(dt); const f = clamp(this.health / this.maxHealth, 0, 1), hurt = this.alive ? smoothstep(0.75, 0.1, f) : 1; L.soot = damp(L.soot, hurt * 0.85, 4, dt); let e = (this.aware ? 5 : 2.5) * (1 + 1.4 * smoothstep(12, 40, this.dist)); if (this.alive && f < 0.4) e *= 0.35 + 0.65 * (noise1(this.t * 14, this.id) > -0.25 ? 1 : 0.1); if (this.mode === 'dying') e *= Math.max(0, noise1(this.t * 26, this.id) + 0.4) * clamp(this.dieT * 2.5, 0, 1); else if (!this.alive) e = 0;
-    L.eye = damp(L.eye, e + this.eyeBoost * 9, this.eyeBoost > 0 ? 30 : 22, dt); L.lamp = this.alive ? (f < 0.4 ? 2.4 * (noise1(this.t * 9, this.id + 3) > 0 ? 1 : 0.15) : 2.4) : damp(L.lamp, 0, 6, dt);
+    const L = this.rig.look; if (!L) return; L.cool(dt); const f = clamp(this.health / this.maxHealth, 0, 1), hurt = this.alive ? smoothstep(0.75, 0.1, f) : 1; L.soot = damp(L.soot, hurt * 0.85, 4, dt); let e = (this.aware ? 6.5 : 3) * (1 + 1.2 * smoothstep(12, 40, this.dist)); if (this.alive && f < 0.4) e *= 0.35 + 0.65 * (noise1(this.t * 14, this.id) > -0.25 ? 1 : 0.1); if (this.mode === 'dying') e *= Math.max(0, noise1(this.t * 26, this.id) + 0.4) * clamp(this.dieT * 2.5, 0, 1); else if (!this.alive) e = 0;
+    L.eye = damp(L.eye, e + this.eyeBoost * 9, this.eyeBoost > 0 ? 30 : 22, dt); L.lamp = this.alive ? (f < 0.4 ? (noise1(this.t * 9, this.id + 3) > 0 ? 0.55 : 0.08) : 0.55) : damp(L.lamp, 0, 6, dt);
     if (this.alive && f < 0.42 && (this.fxT -= dt) <= 0) { this.fxT = this.rng.range(0.35, 1.3) * (0.4 + f * 1.6); this.centre(_v); _v.x += (Math.random() - 0.5) * 0.3; _v.y += (Math.random() - 0.2) * 0.4; this.sys.fx(Math.random() < 0.6 ? 'sparks' : 'smoke_puff', { pos: _v.clone(), normal: new Vector3(Math.random() - 0.5, 0.8, Math.random() - 0.5).normalize(), scale: 0.5, platform: this.platform }); }
   }
 }

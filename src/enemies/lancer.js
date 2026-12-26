@@ -5,7 +5,7 @@ import { Spring, clamp, clamp01, damp, dampAngle, noise1, smoothstep, wrapPi } f
 import { Crawler } from './crawler.js'; import { Robot } from './robot.js'; import { pyr } from './ik.js';
 
 const _v = new Vector3(), _w = new Vector3(), _d = new Vector3(), _u = new Vector3(), _q = new Quaternion();
-const GAIT = { ids: ['a', 'b', 'c'], phase: [0, 1 / 3, 2 / 3], body: 'body', hip: 1.3, stride: (v) => clamp(0.75 + 0.36 * v, 0.75, 1.7), duty: 0.7, lift: 0.2, kick: 0.32, stepTime: 0.36, slack: 0.2, together: 1, bob: 0.014, lean: 0.7, lowDrop: 0.5, wag: 0.03, rock: 0.035, springK: 150, springC: 12 };
+const GAIT = { ids: ['a', 'b', 'c'], phase: [0, 1 / 3, 2 / 3], body: 'body', hip: 1.3, stride: (v) => clamp(0.75 + 0.36 * v, 0.75, 1.7), duty: 0.7, lift: 0.2, kick: 0.32, stepTime: 0.36, slack: 0.2, together: 1, bob: 0.014, lean: 0.7, lowDrop: 0.46, wag: 0.03, rock: 0.035, springK: 150, springC: 12 };
 
 export class Lancer extends Robot {
   build() { this.body = new Crawler(this.rig, GAIT, (l, k) => this.sys.step(this, l.pos, 0.16 + 0.2 * k)); this.b = { x: 0, y: 0, z: 0, yaw: 0, yawRate: 0, vx: 0, vz: 0, air: false, tuck: 0, quat: null, nav: this.nav, low: 0 }; this.tokenKind = 'snipe'; this.turn = this.yaw; this.tilt = 0; this.low = 0; this.wantLow = 0; this.laser = null; this.charge = 0; this.shotsHere = 0; this.cool = this.rng.range(0.4, 1.2); this.aimAt = new Vector3(); this.recoil = new Spring(120, 12); this.line = new Vector3(); this.lock = false; this.body.reset(this.pos.x, this.pos.y, this.pos.z, this.yaw); }
@@ -38,8 +38,8 @@ export class Lancer extends Robot {
   collapse() { if (this.final === 'burst') { const p = new Vector3().setFromMatrixPosition(this.rig.node('cell').matrixWorld); this.ctx.combat.explode({ pos: p, radius: 3, damage: 30, team: 'neutral', source: 'cell', kind: 'small', platform: this.platform }); this.info = { ...this.info, type: 'explosive', origin: p }; } super.collapse(); }
   wreckage(i) { const o = super.wreckage(i); if (o.breaks !== 'all') { const L = this.rng.shuffle(['femur_a', 'femur_b', 'femur_c', 'tibia_a', 'tibia_b', 'tibia_c', 'gun']); o.breaks = L.slice(0, this.rng.int(1, 3)); o.stiff = 0.25; } return o; }
 
-  startIntro(kind) { this.intr = kind; if (kind === 'drop') { this.floorY = this.pos.y; this.pos.y += 16; this.vy = -8; return true; } if (kind === 'climb') { this.sys.climb.begin(this); return true; } return false; }
-  intro(dt) { if (this.intr === 'climb') return this.sys.climb.step(this, dt); if (this.pos.y > this.floorY) { this.vy -= 22 * dt; this.pos.y = Math.max(this.floorY, this.pos.y + this.vy * dt); if (this.pos.y === this.floorY) { this.vy = 0; this.body.land(this._sync(), 1); this.sys.impact(this, 0.7); this.low = 1; this.stT = 0; } return false; } this.low = damp(this.low, 0.1, 5, dt); return this.stT > 0.6; }
+  startIntro(kind) { this.intr = kind; if (kind === 'stand') { this.low = 2.15; this.wantLow = 0; return true; } if (kind === 'drop') { this.floorY = this.pos.y; this.pos.y += 16; this.vy = -8; return true; } if (kind === 'climb') { this.sys.climb.begin(this); return true; } return false; }
+  intro(dt) { if (this.intr === 'climb') return this.sys.climb.step(this, dt); if (this.intr === 'stand') { this.low = 2.15 * (1 - smoothstep(0.15, 1.25, this.stT)); return this.stT > 1.3; } /* unfolds from flat on the ground */ if (this.pos.y > this.floorY) { this.vy -= 22 * dt; this.pos.y = Math.max(this.floorY, this.pos.y + this.vy * dt); if (this.pos.y === this.floorY) { this.vy = 0; this.body.land(this._sync(), 1); this.sys.impact(this, 0.7); this.low = 1; this.stT = 0; } return false; } this.low = damp(this.low, 0.1, 5, dt); return this.stT > 0.6; }
   landed() { this.body.land(this._sync(), 0.6); this.sys.impact(this, 0.3); }
   _sync() { const b = this.b; b.x = this.pos.x; b.y = this.pos.y; b.z = this.pos.z; b.yaw = this.yaw; b.yawRate = this.yawRate; b.vx = this.real.x; b.vz = this.real.z; return b; }
   pose0() { this.animate(1 / 60); }
@@ -52,6 +52,6 @@ export class Lancer extends Robot {
     _q.copy(B.Q).conjugate(); const yaw = wrapPi(this.turn - this.yaw); pyr(0, yaw, 0, n('turret').quaternion).premultiply(_q); pyr(clamp(this.tilt, -0.9, 0.7) + rc * 0.09, 0, 0, n('gun').quaternion); n('gun').position.z = this.rig.rest('gun').z + rc * 0.05; const C = this.charge; pyr(0, 0, this.t * (0.6 + 14 * C * C), n('cell').quaternion);
   }
   late(dt) { if (this.laser && this.st === 'aim') { this.muzzleAt(_w); if (this.lock) _d.copy(this.line); else _d.subVectors(this.aimAt, _w).normalize(); const h = this.ctx.physics.raycast(_w, _d, 120, { visual: true }), far = this._player(_w, _d, h ? h.distance : 120); _u.copy(_w).addScaledVector(_d, far); this.laser.set({ from: _w, to: _u }); if (!this.lock) this.laser.set({ intensity: 0.3 + 0.45 * smoothstep(0, 1, this.charge) }); else this.laser.set({ intensity: Math.sin(this.t * 80) > 0 ? 1.25 : 0.35 }); } const k = this.rig.look; if (k) k.core = 0.5 + 9 * this.charge * this.charge * (this.lock ? 1.6 : 1); }
-  /** The beam stops just short of the player: a line that ends in the eye would fill the screen. */
-  _player(o, d, max) { const c = this.sys.player.chest; _v.subVectors(c, o); const t = _v.dot(d); return t > 0 && t < max && _v.lengthSq() - t * t < 0.3 ? Math.max(0.5, t - 1.5) : max; }
+  /** The beam ends on the player's chest, so its bright end stays out of view and only the line shows. */
+  _player(o, d, max) { const c = this.sys.player.chest; _v.subVectors(c, o); const t = _v.dot(d); return t > 0 && t < max && _v.lengthSq() - t * t < 0.3 ? Math.max(0.5, t - 0.12) : max; }
 }

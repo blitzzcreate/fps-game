@@ -29,11 +29,11 @@ export async function create(ctx) {
   const api = { weather: 'clear', storm: 0, sun: null, wind: new Vector3(0, 0, 14), sunDir: CONFIG.sunDir.clone(), lightning() {}, dustWall(o) { w.wall(o); }, setWeather(name, seconds) { w.set(name, seconds); } }; const w = new Weather(ctx, api); api.state = w;
   if (ctx.headless) { w.apply = (c) => { api.storm = c.storm; api.wind.set(...c.wind); }; w.apply(w.cur); api.lightning = () => ctx.events.emit('lightning', { pos: new Vector3(), strength: 1 }); api.update = (dt) => { w.update(dt); }; api.reset = () => { w.reset(); w.apply(w.cur); }; return api; }
 
-  const [{ atmosphere }, { setBounce }, { wearGlobals }, { Sky }, { Ground }, { FarHaulers, Ranges, Scatter }, { Storm }] = await Promise.all([import('../render/atmosphere.js'), import('../render/lighting.js'), import('../render/materials.js'), import('./sky.js'), import('./ground.js'), import('./scatter.js'), import('./storm.js')]);
+  const [{ atmosphere }, { setBounce }, { wearGlobals }, { Sky }, { Ground }, { FarHaulers, Ranges, Ruts, Scatter }, { Storm }] = await Promise.all([import('../render/atmosphere.js'), import('../render/lighting.js'), import('../render/materials.js'), import('./sky.js'), import('./ground.js'), import('./scatter.js'), import('./storm.js')]);
   const { scene, camera } = ctx, r = ctx.render.renderer, stubRender = !ctx.render.grade, sky = new Sky(ctx), ground = new Ground(ctx, sky), group = new Group(); group.name = 'environment';
   const sun = (api.sun = new DirectionalLight(new Color(...CONFIG.sunColor), 5.2)); sun.castShadow = !stubRender; sun.layers.enable(LAYERS.FX); scene.add(sun, sun.target, sky.mesh, ground.mesh, ground.near, group); ctx.assets.loadModel('convoy/far_hauler');
   await Promise.all([sky.load(), ground.load()]); const noise = ground.u.tMacro.value; sky.u.tNoise.value = noise;
-  const light = { uSunCol: { value: new Color() }, uSkyE: { value: new Color() } }, scatter = new Scatter(ctx, group), ranges = new Ranges(group, light), haulers = new FarHaulers(ctx, group, ground.dust, light), storm = new Storm(ctx, group, { macro: noise, dust: ground.dust }, light);
+  const light = { uSunCol: { value: new Color() }, uSkyE: { value: new Color() } }, scatter = new Scatter(ctx, group), ranges = new Ranges(group, light), ruts = new Ruts(ctx, group, noise), haulers = new FarHaulers(ctx, group, ground.dust, light), storm = new Storm(ctx, group, { macro: noise, dust: ground.dust }, light);
   const az = Math.atan2(CONFIG.sunDir.z, CONFIG.sunDir.x), salt = new Color(), E = light.uSkyE.value, S = light.uSunCol.value; let shade = 0;
 
   w.apply = (c) => {
@@ -49,16 +49,16 @@ export async function create(ctx) {
   const setTier = (t) => { if (!t) return; ground.setQuality(t.ground, Math.min(t.aniso, r.capabilities.getMaxAnisotropy())); scatter.density = t.props; storm.air.steps(t.air); }; ctx.events.on('render:quality', ({ tier }) => setTier(tier)); setTier(ctx.render.tier); ctx.events.on('render:restored', () => sky.lost());
   w.apply(w.cur);
   return Object.assign(api, {
-    sky, ground, scatter, ranges, haulers, stormFx: storm,
+    sky, ground, scatter, ranges, haulers, ruts, stormFx: storm,
     lightning: (o) => storm.strike(o),
     async init() { haulers.useModel(ctx.assets.scene('convoy/far_hauler')); },
     update(dt) { w.update(dt); if (api.weather === 'storm') { if (w.to === WEATHER.gale) storm.loom(clamp01(w.t)); else if (w.hit <= 0 && (storm.mode === 'loom' || w.t >= 1)) storm.mode = 'past'; } else if (storm.mode !== 'none' && (api.weather === 'clear' || w.t > 0.4)) storm.clear(); if (storm.mode === 'none' || storm.mode === 'loom') storm.felt = false; const s = storm.shade; if (Math.abs(s - shade) > 0.004) { shade = s; w.apply(w.cur); } },
     lateUpdate(dt, realDt) {
       const c = camera.position, D = ctx.convoy.distance, cur = w.cur; sun.target.position.copy(c); sun.position.copy(c).addScaledVector(api.sunDir, 100); sun.updateMatrixWorld(); sun.target.updateMatrixWorld(); sky.mesh.position.copy(c); sky.update(ctx.time.now);
-      ground.update(dt, D, ctx.convoy.speed, api.wind); scatter.update(D, c, innerHeight); ranges.update(D); haulers.update(ctx.time.now, D); storm.update(dt, realDt, { storm: cur.storm, wind: api.wind, dist: D, auto: ctx.game.state === 'playing' && !ctx.game.cinematic, dustTint: cur.airTint, air: cur.air, low: cur.low });
+      ground.update(dt, D, ctx.convoy.speed, api.wind); scatter.update(D, c, innerHeight); ranges.update(D); ruts.update(D); haulers.update(ctx.time.now, D); storm.update(dt, realDt, { storm: cur.storm, wind: api.wind, dist: D, auto: ctx.game.state === 'playing' && !ctx.game.cinematic, dustTint: cur.airTint, air: cur.air, low: cur.low });
     },
     /** Called by the renderer before each frame: rebuilds the environment map in a few steps while the weather changes. */
     beforeDraw() { const k = `${w.to === WEATHER.gale ? 'gale' : api.weather}:${w.t >= 1 ? 1 : Math.floor(w.t * 8) / 8}:${Math.round(shade * 3)}`; if (sky.updateEnvironment(r, k)) { ground.u.tEnv.value = scene.environment; ctx.viewScene.environment = scene.environment; } },
-    reset() { w.reset(); storm.clear(); storm.felt = false; shade = 0; w.apply(w.cur); ctx.render?.setGrade?.('day', 0); },
+    reset() { w.reset(); ruts.clear(); storm.clear(); storm.felt = false; shade = 0; w.apply(w.cur); ctx.render?.setGrade?.('day', 0); },
   });
 }

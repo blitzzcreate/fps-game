@@ -21,7 +21,7 @@ def shear(s):
 b.add('mandible_l', shear(-1)); b.add('mandible_r', shear(1))
 
 # ── tail: two-piece boom with cable reel and beacon
-b.add('tail', pin((0, .40, .34), (1, 0, 0), .024, .09), *hp.rod((0, .40, .34), (0, .505, .42), .013, CA, 8, 0), *hp.rod((0, .505, .42), (0, .60, .40), .009, ST, 6, 0), pin((0, .505, .42), (1, 0, 0), .017, .04, verts=8), hp.cyl(.032, .05, at=(0, .455, .405), axis='x', mat=OR, verts=12, bevel=0), *[hp.cyl(.040, .006, at=(s * .027, .455, .405), axis='x', mat=CA, verts=12, bevel=0) for s in (-1, 1)], hp.sphere(.017, at=(0, .612, .397), mat=EYE, seg=10, rings=6), ring(.017, .004, (0, .603, .399), 'y', CA, 8, 4), hose([(.02, .43, .37), (.03, .50, .45), (.012, .56, .415)], .005))
+b.add('tail', pin((0, .40, .34), (1, 0, 0), .024, .09), *hp.rod((0, .40, .34), (0, .505, .42), .013, CA, 8, 0), *hp.rod((0, .505, .42), (0, .60, .40), .009, ST, 6, 0), pin((0, .505, .42), (1, 0, 0), .017, .04, verts=8), hp.cyl(.032, .05, at=(0, .455, .405), axis='x', mat=OR, verts=12, bevel=0), *[hp.cyl(.040, .006, at=(s * .027, .455, .405), axis='x', mat=CA, verts=12, bevel=0) for s in (-1, 1)], hp.sphere(.017, at=(0, .612, .397), mat=EYE, seg=10, rings=6), hp.sphere(.010, at=(0, .621, .397), mat=HOT, seg=8, rings=5), ring(.017, .004, (0, .603, .399), 'y', CA, 8, 4), hose([(.02, .43, .37), (.03, .50, .45), (.012, .56, .415)], .005))
 
 # ── legs
 for i in ('fl', 'fr', 'bl', 'br'):

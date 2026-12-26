@@ -45,18 +45,50 @@ def hand(p):
     d = smin(d, finger(p, 'thumb'), .0085); return smax(d, p[:, 2] - .070, .002)
 def bone_noise(p, s, a): return np.array([noise.noise(Vector((x * s, y * s, z * s))) for x, y, z in p]) * a
 
-g = mesh_sdf(hand, (-.098, -.040, -.212), (.058, .040, .078), .0016, GL, tris=8600, name='glove')
-# split the skin into back (dark) and palm side (tan) along a sewn line
-def split(o, test):
-    bm = bmesh.new(); bm.from_mesh(o.data); bm.normal_update(); b2 = bm.copy(); a = [f for f in bm.faces if test(f)]; bmesh.ops.delete(bm, geom=a, context='FACES'); keep = [f for f in b2.faces if not test(f)]; bmesh.ops.delete(b2, geom=keep, context='FACES')
-    me = o.data; bm.to_mesh(me); bm.free(); m2 = me.copy(); b2.to_mesh(m2); b2.free(); o2 = bpy.data.objects.new('palmskin', m2); bpy.context.scene.collection.objects.link(o2); return o2
-def is_palm(f):
-    c = hp.CI @ f.calc_center_median(); n = (hp.CI.to_3x3() @ f.normal); 
-    if c.z > .004: return False
-    if c.x < -.036 and c.z > -.115: return n.dot(Vector((.55, -.8, .05))) > .12
-    return n.y < -.28
-ps = split(g, is_palm); hp.secondary(ps)
-
+g = mesh_sdf(lambda p: smax(hand(p), p[:, 2] - .010, .001), (-.098, -.040, -.212), (.058, .040, .016), .0016, GL, tris=8200, name='glove')
+def gauntlet(z0=.0035, z1=.0690, rings=17, n=30):
+    """The wrist of the glove as clean rings, so that it can twist and bend without collapsing."""
+    a = np.linspace(0, 2 * math.pi, n, endpoint=False); d = np.column_stack([np.cos(a), np.sin(a), 0 * a]); bm = bmesh.new(); R = []
+    for i in range(rings):
+        z = z0 + (z1 - z0) * i / (rings - 1); lo = np.zeros(n); hi = np.full(n, .05); c = np.array([0, 0, z])
+        for _ in range(22): m = (lo + hi) / 2; f = hand(c + d * m[:, None]) if z < .066 else hand(np.array([0, 0, .066]) + d * m[:, None]); lo = np.where(f < 0, m, lo); hi = np.where(f < 0, hi, m)
+        R.append([bm.verts.new(hp.P(tuple(c + d[k] * lo[k]))) for k in range(n)])
+    for A_, B_ in zip(R, R[1:]):
+        for k in range(n): bm.faces.new((A_[k], A_[(k + 1) % n], B_[(k + 1) % n], B_[k]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if sum(f.normal.x * f.calc_center_median().x + f.normal.z * f.calc_center_median().z for f in bm.faces) < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    return hp._obj(bm, 'gauntlet', GL)
+# split the skin into back (dark) and palm side (tan) along a smooth line, and sew a seam over it
+def normal(p, e=.0012): p = np.atleast_2d(np.asarray(p, float)); g = np.column_stack([hand(p + np.eye(3)[k] * e) - hand(p - np.eye(3)[k] * e) for k in range(3)]); return g / np.linalg.norm(g, axis=1)[:, None]
+def side_of(p):
+    """Positive on the palm side."""
+    n = normal(p, .0022); st = lambda a, b, x: np.clip((x - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((x - a) / (b - a), 0, 1)); w = st(-.026, -.044, p[:, 0]) * st(-.128, -.112, p[:, 2]); D = np.column_stack([.55 * w, -1 + .2 * w, .05 * w]); D /= np.linalg.norm(D, axis=1)[:, None]; return np.minimum((n * D).sum(1) - (.26 - .10 * w), (.004 - p[:, 2]) * 60)
+def split(o):
+    bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.triangulate(bm, faces=bm.faces); co = np.array([tuple(hp.CI @ v.co) for v in bm.verts]); val = {v: float(x) for v, x in zip(bm.verts, side_of(co))}; new = {}
+    for e in [e for e in bm.edges if val[e.verts[0]] * val[e.verts[1]] < 0]:
+        a, b = e.verts; t = val[a] / (val[a] - val[b]); t = min(.94, max(.06, t)); _, v = bmesh.utils.edge_split(e, a, t); val[v] = 0.0; new[v] = 1
+    for f in list(bm.faces):
+        z = [v for v in f.verts if v in new]
+        if len(z) == 2 and len(f.verts) > 3: bmesh.utils.face_split(f, z[0], z[1])
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3]); pal = [f for f in bm.faces if sum(val[v] for v in f.verts) > 0]; ids = {f.index: 0 for f in bm.faces}; bm.faces.index_update(); line = [(hp.CI @ e.verts[0].co, hp.CI @ e.verts[1].co) for e in bm.edges if e.verts[0] in new and e.verts[1] in new and len(e.link_faces) == 2 and (sum(val[v] for v in e.link_faces[0].verts) > 0) != (sum(val[v] for v in e.link_faces[1].verts) > 0)]
+    keep = {f.index for f in pal}; b2 = bm.copy(); b2.faces.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.index in keep], context='FACES'); bmesh.ops.delete(b2, geom=[f for f in b2.faces if f.index not in keep], context='FACES'); me = o.data; m2 = me.copy(); bm.to_mesh(me); bm.free(); b2.to_mesh(m2); b2.free()
+    for m in (me, m2): m.shade_smooth()
+    o2 = bpy.data.objects.new('palmskin', m2); bpy.context.scene.collection.objects.link(o2); return o2, line
+ps, line = split(g); hp.secondary(ps)
+def chain(segs, tol=1e-6):
+    """Order loose segments into polylines."""
+    key = lambda v: tuple(round(c / 1e-5) for c in v); adj = {}
+    for a, b in segs: adj.setdefault(key(a), []).append((key(b), b)); adj.setdefault(key(b), []).append((key(a), a))
+    pos = {key(p): p for s_ in segs for p in s_}; used = set(); out = []
+    for k0 in sorted(adj, key=lambda k: len(adj[k])):
+        if k0 in used: continue
+        path = [pos[k0]]; used.add(k0); k = k0
+        while True:
+            nx = [q for q, _ in adj[k] if q not in used]
+            if not nx: break
+            k = nx[0]; used.add(k); path.append(pos[k])
+        if len(path) > 5: out.append(path)
+    return out
 # raised seams: along both sides of every finger, projected on to the skin
 def project(p, lift=.0003):
     p = np.array([p], float)
@@ -64,11 +96,16 @@ def project(p, lift=.0003):
         d = hand(p); e = .0006; gr = np.column_stack([(hand(p + np.eye(3)[k] * e) - hand(p - np.eye(3)[k] * e)) / (2 * e) for k in range(3)]); p = p - ((d - lift) / np.maximum((gr * gr).sum(1), .3))[:, None] * gr
     return tuple(p[0])
 seams = []
-for n in F:
+for path in chain(line):   # welt over the join
+    L = [path[0]]; 
+    for q in path[1:]:
+        if (q - L[-1]).length > .0034: L.append(q)
+    if len(L) > 4: n_ = normal(np.array([tuple(q) for q in L])); seams.append(hp.tube([q + Vector(m) * .0002 for q, m in zip(L, n_)], .00062, ST, 5, caps=False))
+for n in F if False else []:
     j = J[n]; ax = (j[3] - j[0]).normalized(); sx = Vector((0, 1, 0)).cross(ax)
     for s in (-1, 1):
         path = [project(tuple(j[0] + ax * t + sx * s * .012 + Vector((0, .0015, 0)))) for t in np.linspace(.012, (j[3] - j[0]).length - .006, 15)]; seams.append(hp.tube(path, .00075, ST, 5, caps=False))
-glove_parts = [g, ps, *seams]
+glove_parts = [g, ps, gauntlet(), *seams]
 
 # ── armour on the back of the hand
 def shell(p, lo, hi): d = hand(p); return np.maximum(lo - d, d - hi)
@@ -167,4 +204,10 @@ for i in range(4): p, nrm = on_guard(.1365 + i * .0130, 0, .0126); hp.group(f'le
 
 ru = lambda t: (lerp(.0575, .0680, t), lerp(.0565, .0700, t)); up_ = cloth_tube(-.022, .30, ru, squash=.17, twist=-14, seed=7, tris=2400, m=60, n=52)
 plug = cyl(.0500, .004, at=(0, 0, .0), axis='z', mat='M_dark', verts=28, bevel=0); hp.move([up_, plug], at=(1, 0, 0)); hp.group('upper', [up_, plug], pivot=(1, 0, 0))   # parked to one side so that it does not darken the forearm in the bake
-t = hp.finish(samples=40, distance=.10); hp.export('weapons/arms.glb')
+fore.location = fore.location + Vector((2, 0, 0)); bpy.context.view_layer.update()   # the sleeve must not darken the glove it covers in the rest pose
+t = hp.finish(samples=40, distance=.10)
+# shade the glove only where it disappears into the sleeve
+me = gn.data; ca = me.color_attributes['masks'].data
+for l in me.loops:
+    z = -me.vertices[l.vertex_index].co.y; k = min(1, max(0, (z - .034) / .018)); c = ca[l.index].color; ca[l.index].color = (c[0] * (1 - .85 * k), c[1], c[2], c[3])
+hp.export('weapons/arms.glb')

@@ -1,6 +1,7 @@
 // The rail battery: twin autocannon on an armoured carriage that runs along the left edge of the gun deck.
 import { Vector3 } from 'three';
 import { approach, clamp, clamp01, damp } from '../core/math.js';
+import { Blaze } from '../boss/blaze.js';
 import { Turret } from './turret.js';
 
 const DEG = Math.PI / 180, _v = new Vector3(), _d = new Vector3(), _w = new Vector3();
@@ -19,12 +20,12 @@ export class Battery extends Turret {
   onLeave() { this.firing = false; }
 
   tick(dt) {
-    if (this.wreck) return this._fly(dt); const { ctx } = this, I = ctx.input, on = this.mounted && ctx.player.alive && !ctx.game.cinematic; const before = this.v; let want = 0;
+    if (this.wreck) return this._fly(dt); const { ctx } = this, I = ctx.input, on = this.mounted && ctx.player.alive && !ctx.game.cinematic; let want = 0;
     if (on) { this.aim(dt); want = -I.move.x * BATTERY.slide * (I.down('ads') ? 0.75 : 1); }
     // The carriage has real mass: it takes a moment to get going and to stop.
     const a = want === 0 ? BATTERY.brake : Math.sign(want) !== Math.sign(this.v) && Math.abs(this.v) > 0.5 ? BATTERY.accel * 1.35 : BATTERY.accel; this.v = approach(this.v, want, a * dt); this.z += this.v * dt;
     if (this.z < this.min || this.z > this.max) { this.z = clamp(this.z, this.min, this.max); const hit = Math.abs(this.v); this.v *= -0.22; if (hit > 2.5) { ctx.events.emit('convoy:bump', { id: 'gundeck', strength: clamp01(hit / 14), pos: this.P.toWorld(_v.set(this.x, this.deck + 0.4, this.z)).clone() }); if (on) ctx.cameraRig.shake(0.05 + hit * 0.025); } }
-    if (on && Math.abs(this.v - before) > 1e-3) ctx.cameraRig.kickPos.kick(0, 0, 0); this._place();
+    this._place();
     // Fire: alternating barrels, heat, lockout.
     this.wait -= dt; this.cool -= dt; const trigger = on && this.seatT >= 0.7 && I.down('fire') && !this.overheated; let n = 0; while (trigger && this.wait <= 0 && n++ < 3) { this.wait += 1 / BATTERY.rate; this._shoot(); if (this.overheated) break; } if (this.wait < 0 && !trigger) this.wait = 0;
     const was = this.heat; if (this.cool <= 0) this.heat = Math.max(0, this.heat - BATTERY.cool * dt * (this.overheated ? 0.85 : 1)); if (this.overheated && this.heat <= BATTERY.lockUntil) this.overheated = false; if (this.heat !== was || trigger) ctx.events.emit('turret:heat', { id: this.id, heat: this.heat, overheated: this.overheated });
@@ -43,10 +44,10 @@ export class Battery extends Turret {
   /** Torn off its rail. quiet: it is simply gone (starting a later phase directly). */
   remove(quiet = false) {
     if (this.gone) return; this.leave(); this.setActive(false); this.gone = true; this.alarm(false); this.col.enabled = false; this.P.refreshBounds(); if (quiet) { this.root.visible = false; return; }
-    this.ctx.scene.attach(this.root); this.wreck = { v: new Vector3(-11, 8.5, 5), w: new Vector3(1.6, 0.7, 2.6), t: 0, fx: [this.ctx.fx.spawn('fire', { node: this.root, scale: 1.8 }), this.ctx.fx.spawn('smoke_trail', { node: this.root, scale: 2.4 })] };
+    this.ctx.scene.attach(this.root); this.wreck = { v: new Vector3(-11, 8.5, 5), w: new Vector3(1.6, 0.7, 2.6), t: 0, fx: [new Blaze(this.ctx, this.root, { scale: 1.8 }), this.ctx.fx.spawn('smoke_trail', { node: this.root, scale: 2.4 })] };
   }
   _fly(dt) {
-    const k = this.wreck, r = this.root; k.t += dt; k.v.y -= 15 * dt; r.position.addScaledVector(k.v, dt); r.rotateX(k.w.x * dt); r.rotateZ(k.w.z * dt); r.rotateY(k.w.y * dt); if (r.position.y < 0.7) { r.position.y = 0.7; if (k.v.y < -3) { this.ctx.fx.spawn('salt_spray', { pos: r.position.clone().setY(0.1), scale: 2.4, dir: new Vector3(0, 0.7, 0.7) }); this.ctx.audio.play?.('debris', { pos: r.position.clone(), volume: 1.4 }); } k.v.y = Math.abs(k.v.y) * 0.32; k.v.z += (this.ctx.convoy.speed - k.v.z) * Math.min(1, dt * 12); k.w.x = 5; k.w.z *= 0.7; } if (k.t > 9 || r.position.z > 240) { r.visible = false; for (const h of k.fx) h.stop?.(); }
+    const k = this.wreck, r = this.root; k.t += dt; k.v.y -= 15 * dt; r.position.addScaledVector(k.v, dt); r.rotateX(k.w.x * dt); r.rotateZ(k.w.z * dt); r.rotateY(k.w.y * dt); if (r.position.y < 0.7) { r.position.y = 0.7; if (k.v.y < -3) { this.ctx.fx.spawn('salt_spray', { pos: r.position.clone().setY(0.1), scale: 2.4, dir: new Vector3(0, 0.7, 0.7) }); this.ctx.audio.play?.('debris', { pos: r.position.clone(), volume: 1.4 }); } k.v.y = Math.abs(k.v.y) * 0.32; k.v.z += (this.ctx.convoy.speed - k.v.z) * Math.min(1, dt * 12); k.w.x = 5; k.w.z *= 0.7; } r.updateMatrixWorld(true); for (const h of k.fx) h.update?.(dt); if (k.t > 9 || r.position.z > 240) { r.visible = false; for (const h of k.fx) h.stop?.(); }
   }
   _pose(dt) { if (this.wreck || this.gone) { this.root.updateMatrixWorld(true); return; } super._pose(dt); }
 }

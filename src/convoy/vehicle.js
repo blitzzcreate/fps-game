@@ -1,9 +1,9 @@
 // Visuals of one vehicle: loads its models, folds them into a few draws, and drives everything that moves by node name.
-// Node names understood (see docs/handoff/convoy.md): DYN_ WHEEL_ FAN_ SWING_ SHAKE_ BEACON_ TRACK_ LINK EMIT_ LIGHT_ CABLE_ NS_
+// Node names understood (see docs/handoff/convoy.md): DYN_ WHEEL_ FAN_ SWING_ SHAKE_ BEACON_ JOINT_ TRACK_ LINK EMIT_ LIGHT_ CABLE_ CLOTH_ NS_
 import { Group, Matrix4, Object3D, Quaternion, Sphere, Vector3 } from 'three';
 import { mergeStatic as merge, buildBulletMesh, toSkinned } from '../core/geometry.js';
 import { noise1, Spring, damp, clamp } from '../core/math.js';
-import { palettize } from './palette.js'; import { coarse, fuse, shadowCaster } from './lod.js'; import { buildTracks, CableSet } from './motion.js'; import { blockout, blockoutMesh } from './blockout.js'; import { addClutterColliders, clutterMeshes } from './clutter.js';
+import { palettize } from './palette.js'; import { bare, plain, shadowCaster, simplify, withIndex } from './lod.js'; import { buildCloth, buildTracks, CableSet } from './motion.js'; import { blockout, blockoutMesh } from './blockout.js'; import { addClutterColliders, clutterMeshes } from './clutter.js';
 
 const ANIM = /^(WHEEL|FAN|SWING|SHAKE|BEACON|DRAWBAR|JOINT)/, X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), _q = new Quaternion(), _q2 = new Quaternion(), _v = new Vector3(), TAU = Math.PI * 2;
 const hasMesh = (o, skip) => { if (o.isMesh) return true; for (const c of o.children) if (!skip?.(c) && hasMesh(c, skip)) return true; return false; };
@@ -18,17 +18,17 @@ export class VehicleArt {
   constructor(ctx, vehicle, lamps) {
     this.ctx = ctx; this.vehicle = vehicle; this.platform = vehicle.platform; this.id = vehicle.id; this.lamps = lamps; this.seed = vehicle.idx * 17 + 3;
     this.models = vehicle.isCar ? [`convoy/chassis_${this.id}`, `convoy/${this.id}`] : [`convoy/${this.id}`]; for (const m of this.models) ctx.assets.loadModel(m); ctx.assets.loadModel('props/clutter'); addClutterColliders(this.platform);
-    this.dyn = []; this.spins = []; this.swings = []; this.shakes = []; this.emitters = []; this.locators = new Map(); this.tracks = null; this.cables = null; this.dist = 0; this.t = this.seed; this.sx = new Spring(26, 1.6); this.sz = new Spring(26, 1.6); this.lastRoll = this.lastPitch = this.lastHeave = 0; this.detail = null; /** Speed of wheels that belong to a moving part (gantry) instead of the ground. */ this.localSpeed = 0; this.parts = []; this.statics = []; this.moving = null;
+    this.dyn = []; this.spins = []; this.swings = []; this.shakes = []; this.emitters = []; this.locators = new Map(); this.tracks = null; this.cables = null; this.dist = 0; this.t = this.seed; this.sx = new Spring(26, 1.6); this.sz = new Spring(26, 1.6); this.lastRoll = this.lastPitch = this.lastHeave = 0; this.detail = null; /** Speed of wheels that belong to a moving part (gantry) instead of the ground. */ this.localSpeed = 0; this.parts = []; this.statics = []; this.cloths = []; this.moving = null; this.lods = false;
   }
   build() {
     const { ctx, platform: P } = this, root = (this.root = new Group()); root.name = `art:${this.id}`; const scenes = this.models.map((n) => { const s = ctx.assets.scene(n); if (s) root.add(s); return s; }), top = !!scenes[scenes.length - 1], chassis = !!scenes[0]; this.complete = scenes.every(Boolean);
-    root.updateMatrixWorld(true); const nodes = []; root.traverse((o) => { if (o !== root && isNode(o) && o.name && !scenes.includes(o)) nodes.push(o); }); const animTop = [], dynNodes = new Map(), links = new Map(), trackDefs = [], cables = [];
+    root.updateMatrixWorld(true); const nodes = []; root.traverse((o) => { if (o !== root && isNode(o) && o.name && !scenes.includes(o)) nodes.push(o); }); const animTop = [], dynNodes = new Map(), links = new Map(), trackDefs = [], cables = [], cloths = [];
     for (const o of nodes) {
       const n = o.name, x = o.userData ?? {}; if (!this.locators.has(n)) this.locators.set(n, o);
       if (n.startsWith('DYN_')) dynNodes.set(n.slice(4), o);
       else if (ANIM.test(n)) { if (!animAncestor(o, root)) animTop.push(o); this._register(o, n, x); }
       else if (n.startsWith('TRACK_')) { if (x.loop && x.links) trackDefs.push({ matrix: new Matrix4().copy(o.matrixWorld), loop: [...x.loop], links: x.links, link: x.link ?? 'LINK' }); }
-      else if (/^LINK/.test(n)) links.set(n, o);
+      else if (/^LINK/.test(n)) links.set(n, o); else if (n.startsWith('CLOTH_')) cloths.push([o, x]);
       else if (n.startsWith('EMIT_')) this.emitters.push({ node: o, kind: n.split('_')[1], x, handle: null, timer: 1 + Math.random() * 4 });
       else if (n.startsWith('LIGHT_')) this.lamps.add({ platform: P, node: o, moving: !!animAncestor(o, root), name: n.slice(6), ...x });
       else if (n.startsWith('CABLE_') && x.to) { const a = new Vector3().setFromMatrixPosition(o.matrixWorld), b = new Vector3(...x.to).applyMatrix4(o.parent.matrixWorld); cables.push({ a, b, r: x.r ?? 0.02, sag: x.sag ?? 0.3, sway: x.sway, mat: x.mat }); }
@@ -36,6 +36,7 @@ export class VehicleArt {
     palettize(root); const casters = []; const part = (meshes, under = false) => { const p = { meshes, under, level: 0, levels: meshes.map((m) => [m.geometry]) }; this.parts.push(p); return p; };
     // Tracks.
     if (trackDefs.length) { const l = links.get(trackDefs[0].link) ?? links.values().next().value; if (l) this.tracks = buildTracks(l, trackDefs); } for (const l of links.values()) l.removeFromParent();
+    const inv = new Matrix4(); for (let i = 0; i < cloths.length; i++) { const [o, x] = cloths[i]; cloths[i] = buildCloth(o, x, inv); o.removeFromParent(); } this.cloths = cloths;
     // Moving parts: everything that spins or swings becomes one skinned mesh per material.
     if (animTop.length) { const g = new Group(); g.name = 'moving'; root.add(g); g.updateMatrixWorld(true); for (const o of animTop) g.attach(o); const { skinned } = toSkinned(g), L = P.size[2]; for (const m of skinned) { m.boundingSphere = new Sphere(new Vector3(0, 6, 0), L * 0.5 + 10); m.computeBoundingSphere = () => {}; m.frustumCulled = true; } this.moving = skinned; part(skinned, this.vehicle.isCar); }
     // Doors, gantries, carriages: one group each, positioned at their collider.
@@ -44,20 +45,23 @@ export class VehicleArt {
     const small = nodes.filter((o) => o.name.startsWith('NS_') && o.parent); if (small.length) { this.detail = new Group(); this.detail.name = 'detail'; for (const o of small) this.detail.attach(o); mergeStatic(this.detail); for (const m of this.detail.children) if (m.isMesh) m.castShadow = false; }
     const extra = clutterMeshes(ctx.assets, this.id); if (extra) scenes[scenes.length - 1]?.add(extra); const keep = new Set(dynNodes.values()), statics = []; scenes.forEach((sc, i) => { if (!sc) return; const { meshes } = mergeStatic(sc, { skip: (o) => keep.has(o) }); part(meshes, i === 0 && scenes.length > 1); statics.push(...meshes); }); this.statics = statics; if (this.detail) root.add(this.detail); if (this.tracks) root.add(this.tracks.mesh);
     if (cables.length) this.cables = new CableSet(root, cables);
+    for (const c of cloths) root.add(c.mesh);
     // Fallbacks.
     const using = ctx.game?.using ?? {}, blocks = []; if (!top) { const b = blockout(P, (c) => !(chassis && c.kind === 'hull') && c.kind !== 'barrel' && c.kind !== 'clutter'); root.add(b); blocks.push(...b.children); } if (!chassis && this.vehicle.isCar && top) { const b = blockout(P, (c) => c.kind === 'hull'); root.add(b); blocks.push(...b.children); }
     for (const c of P.colliders) if (c.tags.includes('dynamic') && !dynNodes.has(c.name) && !(c.kind === 'carriage' && (top || using.turrets === 'real'))) { const o = new Object3D(); o.name = `DYN_${c.name}`; const m = blockoutMesh(c, true); m.quaternion.identity(); o.add(m); root.add(o); this.dyn.push({ c, o }); }
     P.object3D.add(root); P.object3D.updateMatrixWorld(true); const solid = [...statics, ...blocks].filter((m) => !m.material.transparent); if (solid.length && (top || chassis)) P.setVisualMesh(buildBulletMesh(solid, P.object3D));
   }
-  /** Coarser index buffers for distance, and a single shadow caster. Needs lodReady(). */
-  buildLods() {
-    for (const p of this.parts) p.levels.forEach((l, i) => { const g = l[0]; if (g.index.count < 900) return l.push(g, g); const mid = coarse(g, 0.02); l.push(mid, coarse(g, 0.07, { uv: 0.2, masks: 0.05, from: mid })); }); this.tracks?.buildFar(coarse);
-    const cast = this.statics.filter((m) => m.castShadow && !m.material.transparent); if (cast.length) { this.shadow = shadowCaster(fuse(cast.map((m) => m.geometry), 0.02)); this.root.add(this.shadow); for (const m of cast) m.castShadow = false; }
+  /** Coarser index buffers for distance, and a single shadow caster. Runs in the background; until it is done the full meshes are used. */
+  async buildLods(background = true) {
+    const slots = this.parts.flatMap((p) => p.meshes.map((m, i) => ({ p, i, m, cast: this.statics.includes(m) && m.castShadow && !m.material.transparent }))); if (!slots.length) return;
+    const r = await simplify({ meshes: slots.map(({ m, cast }) => plain(m.geometry, cast, m.material.transparent)), link: this.tracks?.link ?? null }, background);
+    slots.forEach(({ p, i, m }, k) => { const l = r.levels[k], g = m.geometry; p.levels[i] = l ? [g, withIndex(g, l[0]), withIndex(g, l[1])] : [g, g, g]; }); if (r.link) this.tracks.setFarLink(r.link);
+    if (r.shadow) { this.shadow = shadowCaster(bare(r.shadow)); this.root.add(this.shadow); for (const s of slots) if (s.cast) s.m.castShadow = false; } this.lods = true;
   }
   /** Pick detail levels from the camera position. Under-deck parts stay coarse while the camera is on the deck above them. */
   _lod(cam) {
-    const P = this.platform, [W, , L] = P.size, l = P.toLocal(cam, _v), dx = Math.max(Math.abs(l.x) - W / 2, 0), dz = Math.max(Math.abs(l.z) - L / 2, 0), d = Math.hypot(dx, dz, Math.max(l.y - 14, 0)), h = this._far ? 0.9 : 1; this._far = d > 14; if (this.detail) this.detail.visible = d < 38 * h;
-    for (const p of this.parts) { const above = p.under && l.y > 6.9 && dx + dz < 0.01, k = d > 85 * h ? 2 : d > 14 * h || above ? 1 : 0; if (k === p.level || !p.levels[0]?.[k]) continue; p.level = k; p.meshes.forEach((m, i) => { m.geometry = p.levels[i][k]; }); if (p.meshes === this.moving) for (const m of p.meshes) m.castShadow = k < 2; }
+    if (!this.lods) return; const P = this.platform, [W, , L] = P.size, l = P.toLocal(cam, _v), dx = Math.max(Math.abs(l.x) - W / 2, 0), dz = Math.max(Math.abs(l.z) - L / 2, 0), d = Math.hypot(dx, dz, Math.max(l.y - 14, 0)), h = this._far ? 0.9 : 1; this._far = d > 14; if (this.detail) this.detail.visible = d < 38 * h;
+    for (const p of this.parts) { const above = p.under && l.y > 6.9 && dx + dz < 0.01, k = d > 85 * h ? 2 : d > 14 * h || above ? 1 : 0; if (k === p.level || !p.levels[0]?.[k]) continue; p.level = k; p.meshes.forEach((m, i) => { m.geometry = p.levels[i][k]; }); if (p.meshes === this.moving) for (const m of p.meshes) m.castShadow = k < 1; }
     this.tracks?.setFar(d > 26 * h || (l.y > 6.9 && dx + dz < 0.01));
   }
   _register(o, n, x) {
@@ -71,12 +75,15 @@ export class VehicleArt {
   get speed() { return this.vehicle.severed || !this.vehicle.isCar ? this.ctx.convoy.groundSpeedOf(this.id) : this.ctx.convoy.speed; }
   update(dt) {
     this._lod(this.ctx.camera.position); for (const { c, o } of this.dyn) { o.position.copy(c.center); if (c.rotated) o.quaternion.copy(c.quat); o.visible = c.enabled; }
-    if (dt <= 0 || !this.platform.object3D.visible) return; const v = this.vehicle, gs = Math.max(0, this.speed), t = (this.t += dt); this.dist += gs * dt; this.tracks?.advance(gs * dt);
-    for (const s of this.spins) { s.a = (s.a + s.k * (s.wheel ? (s.local ? this.localSpeed : gs) : 1) * dt) % TAU; s.o.quaternion.copy(s.rest).multiply(_q.setFromAxisAngle(s.axis, s.a)); }
+    if (dt <= 0 || !this.platform.object3D.visible) return; const v = this.vehicle, gs = Math.max(0, this.speed), t = (this.t += dt); this.dist += gs * dt;
+    // At 26 m/s a link moves almost one pitch per frame, which reads as creeping backwards. Show at most a third of a pitch per frame; slow motion shows the true speed.
+    const step = Math.min(gs * dt, this.tracks ? this.tracks.pitch * 0.32 : 0.085); this.tracks?.advance(step);
+    for (const s of this.spins) { s.a = (s.a + s.k * (s.wheel ? (s.local ? this.localSpeed * dt : step) : dt)) % TAU; s.o.quaternion.copy(s.rest).multiply(_q.setFromAxisAngle(s.axis, s.a)); }
     // Jolts reach hanging things as changes in roll, pitch and heave rate.
     const kr = v.roll.v - this.lastRoll, kp = v.pitch.v - this.lastPitch, kh = v.heave.v - this.lastHeave; this.lastRoll = v.roll.v; this.lastPitch = v.pitch.v; this.lastHeave = v.heave.v; const rough = gs / 26;
     this.sx.kick(kr * 2.2 + noise1(t * 1.3, this.seed) * 0.5 * rough * dt * 6); this.sz.kick(kp * 3 + noise1(t * 1.1, this.seed + 9) * 0.5 * rough * dt * 6); this.sx.update(dt); this.sz.update(dt);
     for (const s of this.swings) { s.z.kick((kr * 3.2 + kh * 0.12 * Math.sin(s.seed)) * s.gain + noise1(t * 2.1, s.seed) * 1.1 * rough * s.gain * dt); s.x.kick((kp * 4 + kh * 0.12 * Math.cos(s.seed)) * s.gain + noise1(t * 1.9, s.seed + 5) * 1.1 * rough * s.gain * dt); const ax = clamp(s.x.update(dt), -s.limit, s.limit), az = clamp(s.z.update(dt), -s.limit, s.limit); s.o.quaternion.copy(s.rest).multiply(_q.setFromAxisAngle(X, ax)).multiply(_q2.setFromAxisAngle(_v.set(0, 0, 1), az)); }
+    for (const c of this.cloths) c.update(dt, rough * 0.8 + 0.2 + 0.6 * (this.ctx.environment?.storm ?? 0));
     for (const s of this.shakes) { s.o.position.set(s.p.x + noise1(t * s.hz, s.seed) * s.amp, s.p.y + noise1(t * s.hz * 1.1, s.seed + 1) * s.amp, s.p.z + noise1(t * s.hz * 0.9, s.seed + 2) * s.amp); }
     if (this.cables) this.cables.sway.set(this.sx.x * 0.9 + noise1(t * 2.7, this.seed + 3) * 0.05 * rough, noise1(t * 6.1, this.seed + 4) * 0.02 * rough, this.sz.x * 0.9 + (0.06 + noise1(t * 2.2, this.seed + 5) * 0.06) * rough);
   }

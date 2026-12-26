@@ -20,7 +20,7 @@ export const SCHEMES = {
   wasp: { paint: 0x343a3f, dark: 0x17191b, accent: 0xc4500f, wear: 0.8, grime: 0.55, dust: 0.15 },
   lancer: { paint: 0x2c5f5d, dark: 0x22272a, accent: 0xc9c2b2, wear: 0.9, grime: 0.7, dust: 0.3 },
 };
-const EYE = new Color(1.0, 0.045, 0.004), LAMP = new Color(1.0, 0.86, 0.66), CORE = new Color(1.0, 0.3, 0.03);
+const _c = new Color(), EYE = new Color(1.0, 0.045, 0.004), LAMP = new Color(1.0, 0.76, 0.48), CORE = new Color(1.0, 0.3, 0.03);
 
 const VERT = /* glsl */`
 attribute vec4 masks; varying vec4 vMasks; varying vec2 vWearUv; varying vec3 vWearWorld; varying vec3 vRest;
@@ -58,7 +58,7 @@ const MAP = /* glsl */`
   float so = uState.x * (0.35 + 0.9 * d2.g + 0.35 * cav), sk = smoothstep(0.55, 0.95, so) * matte; col = mix(col, vec3(0.018, 0.016, 0.015), sk * 0.88); wRough = mix(wRough, 0.92, sk * 0.8); wMetal *= 1.0 - 0.7 * sk;
   for (int i = 0; i < ${MARKS}; i++) { vec4 q = uMark[i]; if (q.w <= 0.0) continue; float r = distance(vRest, q.xyz) / q.w * (0.82 + 0.5 * d1.g); if (r > 1.6) continue; float burn = smoothstep(1.5, 0.35, r), pit = smoothstep(0.42, 0.24, r); col = mix(col, vec3(0.014, 0.012, 0.011), burn * 0.9); wRough = mix(wRough, 0.9, burn); wMetal *= 1.0 - burn; col = mix(col, vec3(0.3, 0.28, 0.26), pit * 0.75); wMetal = mix(wMetal, 0.9, pit); wRough = mix(wRough, 0.35, pit); wEmit += vec3(1.0, 0.24, 0.03) * (uHeat[i] * (exp(-r * r * 7.0) * 9.0)); }
   wRough = mix(wRough, wRough * 0.35, uWet * up);
-  if (pi == 9) wEmit += uEyeC * uState.y; else if (pi == 10) wEmit += uLampC * uState.z; else if (pi == 11) wEmit += uCoreC * uState.w * (0.65 + 0.7 * d1.g);
+  if (pi == 9) wEmit += uEyeC * mix(min(uState.y * 0.4, 1.0), uState.y * 1.7, M.b); /* red ring, hot middle: the middle alone feeds the bloom, or the whole lens would bleach to white */ else if (pi == 10) wEmit += uLampC * uState.z; else if (pi == 11) wEmit += uCoreC * uState.w * (0.65 + 0.7 * d1.g);
   diffuseColor.rgb = col;
 }
 `;
@@ -71,8 +71,8 @@ const NORMAL = /* glsl */`
 
 /** Live state of one robot's paint. */
 class Look {
-  constructor() { this.state = new Vector4(0, 2, 1.6, 2); this.marks = Array.from({ length: MARKS }, () => new Vector4(0, 0, 0, 0)); this.heat = new Float32Array(MARKS); this.next = 0; }
-  reset() { this.state.set(0, 2, 1.6, 2); for (const m of this.marks) m.set(0, 0, 0, 0); this.heat.fill(0); this.next = 0; }
+  constructor() { this.state = new Vector4(0, 5, 0.55, 2); this.marks = Array.from({ length: MARKS }, () => new Vector4(0, 0, 0, 0)); this.heat = new Float32Array(MARKS); this.next = 0; }
+  reset() { this.state.set(0, 5, 0.55, 2); for (const m of this.marks) m.set(0, 0, 0, 0); this.heat.fill(0); this.next = 0; }
   get soot() { return this.state.x; } set soot(v) { this.state.x = v; } get eye() { return this.state.y; } set eye(v) { this.state.y = v; } get lamp() { return this.state.z; } set lamp(v) { this.state.z = v; } get core() { return this.state.w; } set core(v) { this.state.w = v; }
   /** Burn a mark at a point of the undeformed model. */
   mark(p, radius = 0.05, heat = 1) { const i = this.next; this.next = (i + 1) % MARKS; this.marks[i].set(p.x, p.y, p.z, radius); this.heat[i] = heat; }
@@ -87,7 +87,7 @@ export class RobotMaterial extends MeshStandardMaterial {
   }
   /** Own copy for one robot: no two have aged in quite the same way. */
   instance() { const m = new RobotMaterial(this.robot, this.scheme); m.name = this.name; m.vary(); return m; }
-  vary() { const s = this.scheme, r = Math.random; this.uniforms_.uAge.value.set(s.wear * (0.85 + 0.35 * r()), s.grime * (0.8 + 0.4 * r()), s.dust * (0.8 + 0.5 * r()), Math.floor(r() * 7) * 0.37); }
+  vary() { const s = this.scheme, r = Math.random, P = this.uniforms_.uPalC.value[1], c = _c.set(s.paint); c.offsetHSL((r() - 0.5) * 0.022, (r() - 0.7) * 0.22, (r() - 0.5) * 0.07); P.set(c.r, c.g, c.b); /* no two batches of paint faded alike */ this.uniforms_.uAge.value.set(s.wear * (0.85 + 0.35 * r()), s.grime * (0.8 + 0.4 * r()), s.dust * (0.8 + 0.5 * r()), Math.floor(r() * 7) * 0.37); }
   reset() { this.look.reset(); this.fade = 0; this.vary(); }
   /** 0 solid .. 1 gone (dithered). */
   get fade() { return this.uniforms_.uFade.value; } set fade(v) { this.uniforms_.uFade.value = v; }

@@ -3,7 +3,7 @@ import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 start(21)
 BONE, POLY, MET, COP, GLOW, CG, ORA, LENS = 'M_vm_bone', 'M_vm_poly', 'M_vm_metal', 'M_vm_copper', 'M_vm_glow', 'M_vm_coilglow', 'M_vm_orange', 'M_vm_lens'
-B = []; box = hp.box; cyl = hp.cyl; sec = hp.secondary
+B = []; sec = hp.secondary
 
 # ── receiver
 rc = section(chamfered(.0240, -.0260, .0330, .0060, .0110), -.215, .120, MET, bevel=.0014)
@@ -24,7 +24,8 @@ B += [box((.0420, .0120, .0022), at=(0, .0390, -.128 - i * .0062), mat=MET, beve
 Z0, STEP, N = -.262, .0800, 7
 B.append(tube_z([(.0098, -.215), (.0098, -.862)], POLY, verts=24)); sec(B[-1])
 for y, w in ((.0345, .0190), (-.0325, .0230)): B.append(box((w, .0085, .640), at=(0, y, -.545), mat=MET, bevel=.0018))
-B.append(box((.0130, .0050, .600), at=(0, .0405, -.545), mat=BONE, bevel=.0014)); B += [box((.0150, .0012, .0220), at=(0, .0426, -.300 - i * .080), mat=MET, bevel=.0004) for i in range(7)]
+B.append(box((.0130, .0050, .600), at=(0, .0405, -.545), mat=BONE, bevel=.0014)); B += [box((.0150, .0014, .0360), at=(0, .0428, -.262 - i * .080), mat=MET, bevel=.0004) for i in range(7)] + [box((.0085, .0010, .0290), at=(0, .0437, -.262 - i * .080), mat=CG, bevel=.0003) for i in range(7)]
+for s in (-1, 1): B += [box((.0010, .0070, .0200), at=(s * .0318, .0190, -.302 - i * .080), mat=CG, bevel=.0003) for i in range(6)] + [box((.0030, .0105, .0250), at=(s * .0300, .0190, -.302 - i * .080), mat=POLY, bevel=.0008) for i in range(6)]
 for i in range(N):
     z = Z0 - i * STEP; B.append(coil(z + .0215, z - .0215, .0235, 8, .0030, verts=22))
     for d in (.0252, -.0252): B += [cyl(.0272, .0046, at=(0, 0, z + d), axis='z', mat=MET, verts=24, bevel=.0010, seg=1)]

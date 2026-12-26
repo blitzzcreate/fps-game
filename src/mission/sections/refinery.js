@@ -4,10 +4,10 @@ import { D, beside } from './common.js';
 
 const shutter = (m, open, s) => m._try(() => m.ctx.convoyArt.shutter?.('refinery', 'shutter_1', open, s), 'shutter');
 const vents = (m, on) => m._try(() => m.ctx.convoyArt.vents?.setActive?.('refinery', on), 'vents');
-/** A weapon the player has not taken yet, lying at a spot. Returns the offer, or null if they own it already. */
-export function gunOffer(m, id, label, platform, at) {
-  if (m.owned.has(id)) return null; const { ctx } = m, show = m._try(() => ctx.weapons.pickups?.spawnWeapon?.(id, { platform, at }), 'weapon display');
-  const h = m.offer({ platform, at, label: `Take the ${label}`, onUse: () => { m.owned.add(id); m._try(() => ctx.weapons.give?.(id, { equip: true })); ctx.events.emit('pickup', { kind: 'weapon', id, label, amount: 1, pos: ctx.convoy.get(platform).toWorld(m._at(at)) }); } }); h.gone = () => m._try(() => show?.remove?.()); return h;
+/** A weapon the player does not own yet, in an open case at a spot; its front faces the point look [x, z]. Returns the offer, or null if they have it. */
+export function gunOffer(m, id, label, platform, at, look) {
+  if (m.owned.has(id)) return null; const { ctx } = m, box = m._try(() => m.props.weaponCase(id, platform, at, look), 'weapon case');
+  return m.offer({ platform, at, label: `Take the ${label}`, onUse: () => { box?.take(); m.owned.add(id); m._try(() => ctx.weapons.give?.(id, { equip: true })); ctx.events.emit('pickup', { kind: 'weapon', id, label, amount: 1, pos: ctx.convoy.get(platform).toWorld(m._at(at)) }); } });
 }
 
 export const refinery = {
@@ -17,7 +17,7 @@ export const refinery = {
     // The shutter starts down while the player is still in the air. It always stops 1.05 m above the deck, so it can only ever cost time.
     shutter(m, false, 2.4); m.say('pa_shutter', { priority: 'urgent' }); m.say('lark_shutter', { priority: 'urgent' }); m.music('combat', 1); m.aim('Slide under the shutter', ['refinery', [0, D, 19.6]]); m.hints.offer('slide', { seconds: 15, when: () => m.local('refinery').z > 21 && m.on('refinery')() });
     yield m.past('refinery', 21.3); vents(m, true); m.music('explore', 3);
-    const gun = gunOffer(m, 'anvil', 'ANVIL shotgun', 'refinery', [4.3, D, 18.6]); if (gun) m.aim('Take the shotgun', ['refinery', [4.3, D, 18.6]], { kind: 'take', use: () => gun.use() });
+    const gun = gunOffer(m, 'anvil', 'ANVIL shotgun', 'refinery', [4.1, D, 16.95], [2.4, 22]); if (gun) m.aim('Take the shotgun', ['refinery', [4.1, D, 16.95]], { kind: 'take', use: () => gun.use() });
     if (!how.respawn) m.say('foreman_refinery', { delay: 0.8 });
     yield* m.until(() => !gun || gun.done || m.past('refinery', 15)(), 14); m.aim('Fight through the refinery', ['refinery', [0.5, D, -3]], { show: false });
     m.wave('ref_a', 'refinery', [['drudge', 'ref_1'], ['drudge', 'ref_2', { delay: 0.6 }], ['drudge', 'ref_3', { delay: 1.2, min: 1 }]]); m.music('combat', 1.5); m.say('lark_steam', { delay: 1.2 });
@@ -30,7 +30,7 @@ export const refineryMid = {
   id: 'refinery_mid', chapter: 2, name: 'Catwalks', weapons: ['kestrel', 'anvil'],
   setup(m) { m.put('refinery', 'cp_refinery_mid'); m.weather('clear', 0); m.grade('day', 0); shutter(m, false, 0); vents(m, true); },
   *play(m, how) {
-    if (!m.owned.has('anvil')) gunOffer(m, 'anvil', 'ANVIL shotgun', 'refinery', [2.9, D, -2.6]);
+    if (!m.owned.has('anvil')) gunOffer(m, 'anvil', 'ANVIL shotgun', 'refinery', [3.9, D, -3.6], [1.5, -1.5]);
     yield how.fresh ? 0.8 : 1.6; m.say('lark_skitters'); m.music('combat', 1); m.aim('Hold off the skitters');
     m.wave('ref_skit', 'refinery', [['skitter', 'ref_skit_1', { delay: 1.4 }], ['skitter', 'ref_skit_2', { delay: 2.4 }], ['skitter', 'ref_skit_3', { delay: 5, min: 1 }], ['skitter', 'ref_skit_4', { delay: 6.5, min: 1 }], ['skitter', 'ref_skit_1', { delay: 9, min: 2 }]]); m.go(function* () { yield 3; m.hints.offer('switch', { seconds: 5 }); yield 5; m.hints.offer('melee', { seconds: 6 }); });
     yield m.cleared('ref_skit', 0); yield 1.2;

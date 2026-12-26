@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(__file__)); from ph_fetch import tex
 OUT = os.path.join(os.path.dirname(__file__), '../../public/assets/textures/env'); os.makedirs(OUT, exist_ok=True)
 rng = np.random.default_rng(11)
 def save(name, a, q=90):
-    im = Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)); im.save(f'{OUT}/{name}.webp', quality=q, method=6, exact=True, alpha_quality=80); print(name, a.shape, os.path.getsize(f'{OUT}/{name}.webp') // 1024, 'KB')
+    im = Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)); im.save(f'{OUT}/{name}.webp', quality=q, method=6, exact=True, alpha_quality=60); print(name, a.shape, os.path.getsize(f'{OUT}/{name}.webp') // 1024, 'KB')
 def eq(x): r = x.ravel().argsort().argsort().astype(np.float32); return (r / (r.size - 1)).reshape(x.shape)
 def noise(N, beta, lo=1, hi=1e9, seed=0):
     """Periodic 1/f^beta noise, unit std, keeping frequencies lo..hi cycles per tile."""
@@ -47,10 +47,10 @@ h = A1 * ridge1 * (1 + 0.34 * crumb2 * ridge1 + 0.16 * crumb) + A2 * ridge2 * (1
 off = np.random.default_rng(51).normal(0, 1, (K1, 3)); cx = (gx - T / 2) / T; h += blur((off[c1, 0] * 0.0022).astype(np.float32), 14) + 0.0016 * noise(N, 2.2, 8, 300, 8) + 0.0009 * noise(N, 1.2, 200, 1400, 9)
 h = h.astype(np.float32); gxh = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) / (2 * px); gyh = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) / (2 * px)
 slope = np.dstack([-gxh, gyh]) * 1.25; nrm = slope / np.sqrt(1 + (slope ** 2).sum(-1, keepdims=True))
-tone = 0.62 + 0.20 * ridge1 * (A1 / 0.06) + 0.10 * ridge2 * (A2 / 0.02) - 0.30 * crack + 0.055 * off[c1, 1].astype(np.float32) + 0.030 * np.random.default_rng(52).normal(0, 1, K2)[c2] + 0.045 * noise(N, 1.8, 3, 400, 10) + 0.018 * crumb
+tone = 0.62 + 0.20 * ridge1 * (A1 / 0.06) + 0.10 * ridge2 * (A2 / 0.02) - 0.30 * crack + 0.035 * off[c1, 1].astype(np.float32) + 0.030 * np.random.default_rng(52).normal(0, 1, K2)[c2] + 0.045 * noise(N, 1.8, 3, 400, 10) + 0.018 * crumb
 down = lambda a: a.reshape(N // 2, 2, N // 2, 2, *a.shape[2:]).mean((1, 3))
 H = down(h); hn = (H - H.min()) / (H.max() - H.min()); print('crust height range (m)', H.min(), H.max(), 'median', np.median(hn)); n2_ = down(nrm)
-save('salt_crust', np.dstack([n2_[..., 0] * .5 + .5, n2_[..., 1] * .5 + .5, hn, np.clip(down(tone), 0, 1)]), 91)
+save('salt_crust', np.dstack([n2_[..., 0] * .5 + .5, n2_[..., 1] * .5 + .5, hn, np.clip(down(tone), 0, 1)]), 84)
 
 # ── Grain: scanned crystalline surface.
 def rd(p, s=1024): return np.asarray(Image.open(p).convert('RGB').resize((s, s), Image.LANCZOS), np.float32) / 255
@@ -59,7 +59,7 @@ a, b = tex('rough_concrete'), tex('snow_01'); na, nb = rd(a['nor_gl'])[..., :2] 
 g = na * 0.9 + np.roll(nb, (311, 173), (0, 1)) * 0.7; g -= blur(g[..., 0], 60)[..., None] * np.array([1, 0]) + blur(g[..., 1], 60)[..., None] * np.array([0, 1])
 flat = lambda x, s: x - blur(x, s) + x.mean()
 t = 0.5 + (flat(la, 40) - la.mean()) * 1.3 + (flat(lb, 40) - lb.mean()) * 0.6
-save('salt_grain', np.dstack([g[..., 0] * .5 + .5, g[..., 1] * .5 + .5, eq(flat(da, 60)), np.clip(t, 0, 1)]), 90)
+save('salt_grain', np.dstack([g[..., 0] * .5 + .5, g[..., 1] * .5 + .5, eq(flat(da, 60)), np.clip(t, 0, 1)]), 84)
 
 # ── Macro variation.
 M = 512; stre = nd.gaussian_filter(np.random.default_rng(61).standard_normal((M, M)), (18, 1.4), mode='wrap')

@@ -6,7 +6,7 @@ export const WEAPONS = {
     id: 'kestrel', name: 'KESTREL MK4', slot: 0, mode: 'auto', rpm: 720, magSize: 30, reserve: 210, maxReserve: 300,
     damage: 24, pellets: 1, range: 280, falloff: [28, 80, 0.55], pierce: 0, impulse: 1,
     spread: { hip: 1.05, ads: 0.05, move: 0.65, air: 2.1, bloom: 0.15, bloomAds: 0.028, max: 1.7, maxAds: 0.24, recover: 7.5 },
-    /** up grows over the first shots, then settles; side wanders. */ recoil: { up: 0.4, side: 0.2, ads: 0.78, shake: 0.035, roll: 0.35 },
+    /** up grows over the first shots, then settles; side wanders. */ recoil: { up: 0.34, side: 0.18, ads: 0.76, shake: 0.035, roll: 0.35 },
     ads: { time: 0.17, zoom: 1.32 }, draw: 0.42, holster: 0.2, sprintOut: 0.13, move: 1, kill: 16,
     reload: { tac: { dur: 1.9, out: 0.46, in: 1.24 }, empty: { dur: 2.45, out: 0.34, in: 1.16, bolt: 1.74 } },
   },

@@ -39,7 +39,7 @@ export class Wasp extends Robot {
   wreckage(i) { return { breaks: 'all', burst: { at: i.origin ? this.platform.toLocal(i.origin) : this.pos.clone(), k: 6, up: 3.2 }, limp: true }; }
   cleanup() { }
 
-  startIntro() { this.end = this.pos.clone(); const s = Math.sign(this.pos.x) || this.rng.sign(); this.pos.set(this.end.x + s * 26, this.end.y - 9, this.end.z + 16); this.v3.set(-s * 14, 9, -6); this.goal.copy(this.end); return true; }
+  startIntro() { const deck = this.platform.size[1]; this.end = this.pos.clone(); if (this.end.y < deck + 3) { this.end.y = deck + this.rng.range(3.4, 5); this.end.x += (Math.sign(this.end.x) || this.rng.sign()) * 4.5; } const s = Math.sign(this.pos.x) || this.rng.sign(); this.pos.set(this.end.x + s * 26, this.end.y - 9, this.end.z + 16); this.v3.set(-s * 14, 9, -6); this.goal.copy(this.end); return true; }
   intro(dt) { this.legT = 1; this.goal.copy(this.end); this.pos.addScaledVector(_v.subVectors(this.end, this.pos), Math.min(1, dt * 0.9)); this.locomote(dt); return this.pos.distanceTo(this.end) < 3 || this.stT > 4; }
   pose0() { this.animate(1 / 60); }
   animate(dt) {

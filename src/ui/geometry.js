@@ -20,5 +20,5 @@ export function project(p, camera, w, h, m, out = {}) {
 export const coneRadius = (a, fovDeg) => (Math.tan(a) / Math.tan((fovDeg * Math.PI) / 360)) * 540;
 /** SVG arc path around the origin from angle a to b (radians, 0 = up, clockwise). */
 export const arcPath = (r, a, b) => { const p = (t) => `${(Math.sin(t) * r).toFixed(2)} ${(-Math.cos(t) * r).toFixed(2)}`; return `M${p(a)}A${r} ${r} 0 ${Math.abs(b - a) > Math.PI ? 1 : 0} ${b > a ? 1 : 0} ${p(b)}`; };
-/** Tapered crescent pointing at the top, for damage arcs. */
-export const crescent = (r, t, half) => { const p = (R, a) => `${(Math.sin(a) * R).toFixed(1)} ${(-Math.cos(a) * R).toFixed(1)}`; return `M${p(r, -half)}A${r} ${r} 0 0 1 ${p(r, half)}A${r * 1.16} ${r * 1.16} 0 0 0 ${p(r, -half)}Z`.replace('Z', '') + `M${p(r, -half)}Q${p(r + t * 2, 0)} ${p(r, half)}A${r} ${r} 0 0 0 ${p(r, -half)}Z`; };
+/** Crescent at the top of a circle of radius r: spans +-half radians, t thick in the middle, sharp at both ends. */
+export const crescent = (r, t, half) => { const x = Math.sin(half) * r, y = -Math.cos(half) * r, s = r * (1 - Math.cos(half)) + t, R = (x * x + s * s) / (2 * s), f = (v) => v.toFixed(2); return `M${f(-x)} ${f(y)}A${f(R)} ${f(R)} 0 0 1 ${f(x)} ${f(y)}A${r} ${r} 0 0 0 ${f(-x)} ${f(y)}Z`; };

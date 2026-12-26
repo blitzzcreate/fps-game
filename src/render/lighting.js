@@ -109,11 +109,14 @@ patch();
 
 const _r = new Vector3(), _u = new Vector3(), _c = new Vector3(), _f = new Vector3(), _t = new Vector3(), _up = new Vector3(0, 1, 0);
 
+/** Frustum that also drops things too small to matter at the tile's resolution. */
+class SizedFrustum extends Frustum { constructor(min) { super(); this.min = min; } intersectsSphere(s) { return s.radius >= this.min && super.intersectsSphere(s); } }
+
 /** Two-tile sun shadow. Assign to a DirectionalLight: light.shadow = new SunShadow(). */
 export class SunShadow extends LightShadow {
   constructor() {
     super(new OrthographicCamera(-5, 5, 5, -5, 0.5, 500)); this.isDirectionalLightShadow = this.isSunShadow = true; this._viewportCount = 2; this._frameExtents.set(2, 1); this._viewports = [new Vector4(0, 0, 1, 1), new Vector4(1, 0, 1, 1)];
-    this.cams = [this.camera, new OrthographicCamera()]; this.frustums = [this._frustum, new Frustum()]; this.range = 340; this.back = 190; this.normalBias = 0; this.bias = 0; this.radius = 1;
+    this.cams = [this.camera, new OrthographicCamera()]; this.frustums = [(this._frustum = new SizedFrustum(0.05)), new SizedFrustum(0.6)]; this.range = 340; this.back = 190; this.normalBias = 0; this.bias = 0; this.radius = 1;
     /** Width of each tile in metres. */ this.near = 28; this.far = 132; this.filter = 2; this.focus = null; this.wide = 1; /** Redraw the wide tile every n frames; it holds distant, mostly static things. */ this.farEvery = 1; this.n = 0; this.last = null;
   }
   /** Call once per frame before rendering: decides whether the wide tile is redrawn. A cut, a fast turn or a new map forces it. */

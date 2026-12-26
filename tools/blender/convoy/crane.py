@@ -30,7 +30,7 @@ def heap(x0, x1, z0, z1, seed):
 for n, m, num, seed in (('bin_l', 'M_box_orange', 'num_03', 5), ('bin_r', 'M_box_orange', 'num_07', 6)):
     f = ext(col(C, f'{n}_fill')); X0, X1, Z0, Z1 = f[0] - .25, f[1] + .25, f[4] - .25, f[5] + .25; H = 1.15; s.add(heap(f[0], f[1], f[4], f[5], seed))
     for a0, a1, b0, b1 in ((X0, X0 + .25, Z0, Z1), (X1 - .25, X1, Z0, Z1), (X0 + .25, X1 - .25, Z0, Z0 + .25), (X0 + .25, X1 - .25, Z1 - .25, Z1)):
-        i = .04; s.add(rbox(a0 + i, a1 - i, D, D + H - .05, b0 + i if a1 - a0 < .3 else b0 + i, b1 - i, m, 0, grid=.6), rbox(a0, a1, D + H - .12, D + H, b0, b1, 'M_paint_dark', .022, seg=2, grid=1.2), rbox(a0, a1, D, D + .1, b0, b1, 'M_paint_dark', .014))
+        i = .04; s.add(rbox(a0 + i, a1 - i, D, D + H - .05, b0 + i, b1 - i, m, 0, grid=.38), rbox(a0, a1, D + H - .12, D + H, b0, b1, 'M_paint_dark', .022, seg=2, grid=1.2), rbox(a0, a1, D, D + .1, b0, b1, 'M_paint_dark', .014))
     n1 = 10
     for k in range(n1 + 1):
         z = Z0 + .1 + (Z1 - Z0 - .2) * k / n1
@@ -57,6 +57,8 @@ for sx, n in ((-1, 'gantry_leg_l'), (1, 'gantry_leg_r')):   # legs straddle the 
     for f in (-1, 1): L.append(hp.prism([(f * .7, D + .5), (f * .42, D + .5), (f * .12, y1 - .3), (f * .12, y1), (f * .52, y1), (f * .52, y1 - .3)], .34, at=(inn + sx * .19, 0, 0), plane='zy', mat=GY, bevel=.018, seg=1)); L.append(rbox(*q(.56, .78), D + 1.15, D + 1.6, *sorted((f * .7, f * .34)), GY, .018))
     A(*q(.0, .32), D + .14, D + .55, -.7, .7, GY, .03); A(*q(.56, .78), D + .12, D + 1.4, -.62, .62, GY, .03); A(*q(.0, .78), D + 1.2, D + 1.62, -.62, .62, GY, .03); A(*q(.02, .36), D + 3.6, D + 3.85, -.34, .34, GY, .015); A(*q(.02, .36), D + 5.4, D + 5.6, -.26, .26, GY, .015)
     L += stripes((inn - sx * .002, D + .36, -.68 * sx), (inn - sx * .002, D + .36, .68 * sx), .3, (-sx, 0, 0), 'hazard_short') + [hp.decal('lbl_pinch', (inn - sx * .002, D + 1.42, 0), (-sx, 0, 0), height=.26, offset=.005)] + [d for f in (-1, 1) for d in stripes((inn + sx * .16 - f * .15, D + .34, f * .702), (inn + sx * .16 + f * .15, D + .34, f * .702), .3, (0, 0, f), 'hazard_short')]
+    ox = inn + sx * .78; L += [rbox(*sorted((ox, ox + sx * .03)), D + .62, D + 1.5, *sorted((f * .56, f * .06)), DK if f > 0 else 'M_paint_orange', .01) for f in (-1, 1)] + stripes((ox + sx * .002, D + .36, sx * .6), (ox + sx * .002, D + .36, -sx * .6), .34, (sx, 0, 0), 'hazard') + [hp.decal('num_03', (ox + sx * .031, D + 1.06, -.31), (sx, 0, 0), height=.4, offset=.004)] + bolts([(ox + sx * .03, D + y, z) for y in (.7, 1.42) for z in (.13, .49, -.13, -.49)], (sx, 0, 0), .02, .018) + bolts([(ox, D + 1.56, z) for z in (-.5, -.25, 0, .25, .5)], (sx, 0, 0), .026, .024)
+    L += [hp.cyl(.09, .1, at=(ox - sx * .11, D + .1, z), axis='x', mat='M_steel_dark', verts=12, bevel=.01, seg=1) for z in (-.42, .42)] + [hp.prism([(sx * .0, 0), (sx * .24, 0), (sx * .0, -.34)], .05, at=(inn + sx * .02, D + 3.6, z), plane='xy', mat=GY, bevel=.006, seg=1) for z in (-.2, .2)] + [hp.tube([(inn + sx * .1, D + 1.7, -.3), (inn + sx * .06, D + 4.2, -.18), (inn + sx * .06, y1 - .1, -.16)], .022, 'M_rubber', 6)]
     if sx < 0: L += ladder((inn + sx * .19, D + .7, .74), (inn + sx * .19, y1 + .5, .62), normal=(0, 0, 1), standoff=.12)
     leg = s.node(f'DYN_{n}', L, ((x0 + x1) / 2, (y0 + y1) / 2, 0), moved=True)
     for i, z in enumerate((-.44, .44)): s.node(f'WHEEL_{n}_{i}', [hp.cyl(.13, .11, at=(sx * 6.62, D + .18, z), axis='x', mat='M_steel_dark', verts=14, bevel=.012, seg=1)], (sx * 6.62, D + .18, z), parent=leg, radius=.13)
@@ -91,4 +93,6 @@ for n, st, m in (('crate_k0', 'steel', 'M_box_oxide'), ('crate_k1', 'steel', 'M_
 for i in range(1, 5): at, sz = base(f'cover_k{i}'); put(cover(at, sz[0], num=f'num_0{i}'))
 for x, z, sd, c in ((-6.88, 23.6, 1, 'white'), (6.88, 24.6, -1, 'white'), (-6.88, -22.6, 1, 'amber'), (6.88, -22.6, -1, 'amber')): pole_lamp(s, x, z, side=sd, color=c)   # none where the gantry legs pass
 for a, b, g in (((-6.1, D + 3.72, 23.6), (-4.9, D + 2.66, 22.6), .2), ((-5.6, D + 5.4, -20), (0, D + 5.9, -24.1), .5), ((5.6, D + 5.4, -20), (0, D + 5.9, -24.1), .5)): s.cable(a, b, .014, g, sway=1.0)
+tarp(s, -5.8, -3.68, 17.4, 20.8, D + 2.6, 1.6, seed=6)
+patches(s, [(-1.9, 6.0, 9.2, 24), (-2.1, 2.1, -9, 8), (-6.2, 6.2, -18.4, -10.8)], 13, 7)
 s.export('convoy/crane.glb', samples=20, distance=2.4)

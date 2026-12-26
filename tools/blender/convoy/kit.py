@@ -13,7 +13,7 @@ LAYOUT = hp.layout()
 CAR = {c['id']: c for c in LAYOUT['cars'] + LAYOUT['outriders']}
 R = random.Random(11)
 # Distinct preview colours for our own materials. They matter: the GLB optimiser merges materials whose properties are identical.
-MY = dict(M_box_oxide=(.2, .045, .02), M_box_blue=(.03, .08, .14), M_box_sand=(.39, .28, .14), M_box_green=(.07, .11, .068), M_box_white=(.48, .46, .41), M_box_orange=(.4, .067, .01), M_track=(.07, .064, .054), M_galv=(.32, .35, .345), M_lagging=(.46, .41, .31))
+MY = dict(M_box_oxide=(.2, .045, .02), M_box_blue=(.03, .08, .14), M_box_sand=(.39, .28, .14), M_box_green=(.07, .11, .068), M_box_white=(.48, .46, .41), M_box_orange=(.4, .067, .01), M_track=(.07, .064, .054), M_galv=(.32, .35, .345), M_lagging=(.46, .41, .31), M_canvas=(.23, .2, .115), M_canvas_orange=(.43, .087, .014))
 _mat = hp.mat
 def _mine(name):
     m = bpy.data.materials.get(name)
@@ -115,7 +115,9 @@ def piston(a, b, r=.08, body=.55, mat='M_paint_dark', rodmat='M_steel_clean', ve
 class Set:
     def __init__(s): s.big, s.little, s.nodes, s.empties, s.occluders, s.later = [], [], [], [], [], []; s.n = {}
     def add(s, *o): s.big += hp.flat(list(o)); return o[0] if len(o) == 1 else o
-    def small(s, *o): s.little += hp.flat(list(o)); return o[0] if len(o) == 1 else o
+    def small(s, *o):
+        for q in hp.flat(list(o)): (s.big if q.get('decal') else s.little).append(q)   # lettering has to read from afar
+        return o[0] if len(o) == 1 else o
     def node(s, name, objs, pivot, parent=None, moved=False, **extras): o = hp.group(name, objs, pivot=pivot, parent=parent, extras=extras or None); s.nodes.append((o, moved, parent)); return o
     def tag(s, name, at, rot=(0, 0, 0), parent=None, **extras): s.empties.append((name, at, rot, parent, extras)); return at
     def count(s, k): s.n[k] = s.n.get(k, 0) + 1; return s.n[k]
@@ -164,14 +166,42 @@ def flood(s, at, to, w=.42, h=.3, color='white', size=2.2, light=0, yoke=True, n
     hp.move(o, rot=(pitch, yaw, 0))
     if yoke: o += hp.move([hp.box((.022, h * .9, .05), at=(sx * (w / 2 + .03), -h * .4, 0), mat='M_steel_dark', bevel=.004, seg=1) for sx in (-1, 1)] + [hp.box((w + .1, .025, .06), at=(0, -h * .85, 0), mat='M_steel_dark', bevel=.004, seg=1)], rot=(0, yaw, 0))
     s.add(hp.move(o, at=tuple(at))); s.light(tuple(at + d * .09), color, name=name, dir=tuple(d), size=size, light=light, **x)
+def half_lathe(prof, at, a0, a1, mat, n=7):
+    """Part of a revolved profile [(r, y)] between two angles (degrees, 0 faces -Z)."""
+    x, y, z = at; m = len(prof); vs = [(x + r * math.sin(math.radians(a0 + (a1 - a0) * i / n)), y + h, z - r * math.cos(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1) for r, h in prof]; return mesh(vs, [(i * m + j, i * m + j + 1, (i + 1) * m + j + 1, (i + 1) * m + j) for i in range(n) for j in range(m - 1)], mat)
 def beacon(s, at, color='amber', name=None, kind='beacon', parent=None, size=1.8, base=True):
-    """Rotating warning beacon standing on `at`."""
-    x, y, z = at; c = {'amber': 'M_glow_amber', 'red': 'M_glow_red'}[color]
-    if base: s.small([hp.cyl(.085, .06, at=(x, y + .03, z), mat='M_paint_dark', verts=12, bevel=.012, seg=1), hp.lathe([(.07, .06), (.072, .15), (.05, .19), (0, .2)], at=at, mat=c, verts=12)])
-    s.light((x, y + .13, z), color, name=name, kind=kind, size=size, intensity=1.3, parent=parent)
+    """Warning beacon standing on `at`. kind 'beacon' really turns: the lit half of the dome sweeps round and carries the glare with it."""
+    x, y, z = at; glow, dull = {'amber': ('M_glow_amber', 'M_paint_orange'), 'red': ('M_glow_red', 'M_paint_red')}[color]; prof = [(.07, .055), (.072, .15), (.05, .19), (.002, .2)]
+    s.small(hp.cyl(.085, .06, at=(x, y + .03, z), mat='M_paint_dark', verts=12, bevel=.012, seg=1))
+    if kind != 'beacon': s.small(hp.lathe(prof, at=at, mat=glow, verts=12)); return s.light((x, y + .13, z), color, name=name, kind=kind, size=size, intensity=1.3, parent=parent)
+    g = s.node(f'BEACON_{s.count("beacon")}', [half_lathe(prof, at, -75, 75, glow), half_lathe(prof, at, 75, 285, dull)], (x, y, z), parent=parent); s.light((x, y + .13, z - .09), color, name=name, dir=(0, 0, -1), size=size * 1.15, intensity=1.9, parent=g)
 def pole_lamp(s, x, z, y=D, h=3.4, side=1, color='white', light=0):
     """Lamp post on the deck edge with a hooded lamp leaning inboard."""
     s.add(hp.tube([(x, y, z), (x, y + h, z), (x + side * .75, y + h + .28, z)], .035, 'M_paint_dark', 8, fillet=.35), hp.box((.2, .03, .2), at=(x, y + .015, z), mat='M_paint_dark', bevel=.006, seg=1), hp.lathe([(.05, .1), (.07, .06), (.17, -.02), (.18, -.05)], at=(x + side * .8, y + h + .26, z), mat='M_paint_dark', verts=14), hp.cyl(.1, .05, at=(x + side * .8, y + h + .235, z), mat=f'M_glow_{color}', verts=10, bevel=.015, seg=1)); s.light((x + side * .8, y + h + .17, z), color, size=1.7, light=light)
+
+def hanging_lamp(s, at, L=.7, color='white', size=1.6, r=.15):
+    """Caged lamp on a cord. Swings with the car."""
+    x, y, z = at; n = f'SWING_lamp{s.count("hang")}'; c = 'white' if color == 'white' else color; o = [hp.tube([(x, y, z), (x, y - L, z)], .012, 'M_rubber', 5), hp.cyl(.03, .06, at=(x, y - .02, z), mat='M_steel_dark', verts=8, bevel=0), hp.lathe([(.035, .1), (.05, .05), (r, -.05), (r + .01, -.07), (r - .02, -.07)], at=(x, y - L, z), mat='M_paint_dark', verts=14), hp.sphere(.055, at=(x, y - L - .06, z), mat=f'M_glow_{c}', seg=10, rings=6), *[hp.tube([(x + math.cos(t) * .1, y - L - .06, z + math.sin(t) * .1), (x + math.cos(t) * .07, y - L - .16, z + math.sin(t) * .07), (x, y - L - .19, z)], .006, 'M_steel_dark', 4, caps=False) for t in (0, 1.57, 3.14, 4.71)]]
+    g = s.node(n, o, (x, y, z), length=L, gain=1.1, limit=.55); s.light((x, y - L - .1, z), color, parent=g, size=size); return g
+def patches(s, rects, n=8, seed=1, y=D):
+    """Repair plates welded onto the deck: 8 mm thick, any old steel, never quite square."""
+    rr = random.Random(seed)
+    for i in range(n):
+        a = rr.choice(rects); w, d = rr.uniform(.45, 1.3), rr.uniform(.4, .9); x, z = rr.uniform(a[0] + .7, a[1] - .7), rr.uniform(a[2] + .7, a[3] - .7); yaw = rr.choice([0, 90]) + rr.uniform(-7, 7); m = rr.choice(['M_rust', 'M_steel', 'M_tread', 'M_paint_grey', 'M_rust']); s.small(hp.move([hp.box((w, .012, d), at=(0, .004, 0), mat=m, bevel=.004, seg=1), hp.box((w + .03, .006, d + .03), at=(0, .002, 0), mat='M_steel_dark', bevel=0)], at=(x, y + i * .0003, z), rot=(0, yaw, 0)))
+
+def tarp(s, x0, x1, z0, z1, y, drape, mat='M_canvas', amp=.14, seed=1):
+    """Tarpaulin thrown over a container roof from x0, hanging down past x1. The free part flaps in the wind (CLOTH_ node)."""
+    rr = random.Random(seed); n, m = max(6, round((z1 - z0) / .3)), 9; vs, fs = [], []; sg = 1 if x1 > x0 else -1
+    for j in range(n + 1):
+        z = z0 + (z1 - z0) * j / n; f = math.sin(j * 1.9) * .05 + rr.uniform(-.02, .02); cutl = rr.uniform(.9, 1.04)
+        for i in range(m + 1):
+            t = i / m
+            if t < .34: u = t / .34; vs.append((x0 + (x1 - x0) * u, y + .03 + abs(f) * .5 * math.sin(u * 3), z))
+            else: k = (t - .34) / .66; vs.append((x1 + sg * (.018 + (f + .07) * .3 * min(1, k * 1.6)), y + .02 - drape * k * cutl, z + math.sin(k * 3 + j) * .03))
+    for j in range(n):
+        for i in range(m): a = j * (m + 1) + i; q = (a, a + m + 1, a + m + 2, a + 1); fs.append(q if sg > 0 else q[::-1])
+    o = mesh(vs, fs, mat, sharp=80); s.node(f'CLOTH_{s.count("cloth")}', [o], (0, 0, 0), top=y - .05, len=drape, amp=amp)
+    s.small([hp.tube([(x1 + sg * .06, y - drape * .75, z), (x1 + sg * .045, y + .02, z), (x1 - sg * .4, y + .075, z), (x0 - sg * .0, y + .06, z)], .011, 'M_paint_orange', 5) for z in (z0 + (z1 - z0) * k for k in (.12, .5, .88))])
 
 # ── deck furniture
 def railing(a, b, h=1.05, post=1.6, r=.024, mat='M_paint_yellow', toe=True, feet=True, mid=True, sides=6):
@@ -282,7 +312,7 @@ def crate(at, size=(1.3, 1.3, 1.3), style='steel', mat='M_paint_orange', yaw=0, 
     """Transport crate filling its box. at = centre of the floor. Returns (big, small)."""
     w, h, d = size; big, sm = [], []; X, Z = w / 2, d / 2
     if style == 'steel':
-        t = .085; big.append(hp.box((w - .06, h - .05, d - .06), at=(0, h / 2, 0), mat=mat, bevel=0, grid=.45))
+        t = .085; big.append(hp.box((w - .06, h - .05, d - .06), at=(0, h / 2, 0), mat=mat, bevel=0, grid=.24))
         P = lambda *a, m='M_paint_dark': big.append(rbox(*a, m, .009))
         for sx in (-1, 1):
             for sz in (-1, 1): P(*sorted((sx * X, sx * (X - t))), .02, h, *sorted((sz * Z, sz * (Z - t))))
@@ -334,7 +364,7 @@ def stairs(x, w, run, rail=(True, True), mat='M_paint_grey', railmat='M_paint_ye
     return big, sm
 def catwalk(x0, x1, z0, z1, y, t=.2, mat='M_paint_grey', posts=()):
     """Grated walkway with channel edges and joists. Top at y."""
-    o = [plate(x0 + .04, x1 - .04, y - .004, z0 + .04, z1 - .04, .7, 'M_walkway', .006, .03, 0)]; E = lambda *a: o.append(rbox(*a, mat, .01)); E(x0, x0 + .05, y - t, y + .006, z0, z1); E(x1 - .05, x1, y - t, y + .006, z0, z1); E(x0 + .05, x1 - .05, y - t, y + .006, z0, z0 + .05); E(x0 + .05, x1 - .05, y - t, y + .006, z1 - .05, z1)
+    o = [plate(x0 + .04, x1 - .04, y - .004, z0 + .04, z1 - .04, .7, 'M_walkway', .006, .03, 0), rbox(x0 + .045, x1 - .045, y - .05, y - .028, z0 + .045, z1 - .045, 'M_walkway', 0, grid=1)]; E = lambda *a: o.append(rbox(*a, mat, .01)); E(x0, x0 + .05, y - t, y + .006, z0, z1); E(x1 - .05, x1, y - t, y + .006, z0, z1); E(x0 + .05, x1 - .05, y - t, y + .006, z0, z0 + .05); E(x0 + .05, x1 - .05, y - t, y + .006, z1 - .05, z1)
     along = (z1 - z0) >= (x1 - x0); L = z1 - z0 if along else x1 - x0; n = max(1, round(L / 1.1)); o += [rbox(x0 + .05, x1 - .05, y - .14, y - .035, z0 + L * i / n - .03, z0 + L * i / n + .03, mat, 0) if along else rbox(x0 + L * i / n - .03, x0 + L * i / n + .03, y - .14, y - .035, z0 + .05, z1 - .05, mat, 0) for i in range(1, n)]; return o
 
 # ── pipes
@@ -382,7 +412,7 @@ def louvre(at, w, h, normal=(0, 0, 1), n=7, mat='M_steel_dark', frame='M_paint_g
     o += [hp.box((w + 2 * f, f, depth), at=(0, sy * (h / 2 + f / 2), depth / 2), mat=frame, bevel=.006, seg=1) for sy in (-1, 1)] + [hp.box((f, h, depth), at=(sx * (w / 2 + f / 2), 0, depth / 2), mat=frame, bevel=.006, seg=1) for sx in (-1, 1)]; return hp.move(o, at=at, rot=(0, yaw, 0))
 def housing(s, x0, x1, y0, y1, z0, z1, mat='M_paint_teal', trim='M_paint_dark', sides='nsew', vents='', labels=True, top='M_tread'):
     """Machine enclosure that fills its box: skid, corner posts, inset panels, lids. sides: which walls get panels (n=-Z, s=+Z, e=+X, w=-X). vents: walls with louvres."""
-    w, h, d = x1 - x0, y1 - y0, z1 - z0; cx, cz = (x0 + x1) / 2, (z0 + z1) / 2; i = .025; s.add(rbox(x0 + i, x1 - i, y0 + .1, y1 - .04, z0 + i, z1 - i, mat, 0, grid=.5)); t = .07
+    w, h, d = x1 - x0, y1 - y0, z1 - z0; cx, cz = (x0 + x1) / 2, (z0 + z1) / 2; i = .025; s.add(rbox(x0 + i, x1 - i, y0 + .1, y1 - .04, z0 + i, z1 - i, mat, 0, grid=.3)); t = .07
     s.add(*[rbox(*sorted((cx + sx * w / 2, cx + sx * (w / 2 - t))), y0 + .1, y1 - .03, *sorted((cz + sz * d / 2, cz + sz * (d / 2 - t))), trim, .01) for sx in (-1, 1) for sz in (-1, 1)])
     s.add(rbox(x0, x1, y0 + .02, y0 + .13, z0, z0 + .12, trim, .01), rbox(x0, x1, y0 + .02, y0 + .13, z1 - .12, z1, trim, .01), rbox(x0, x0 + .1, y0 + .02, y0 + .13, z0 + .12, z1 - .12, trim, .01), rbox(x1 - .1, x1, y0 + .02, y0 + .13, z0 + .12, z1 - .12, trim, .01)); s.add(rbox(x0 - .0, x1, y1 - .06, y1 - .012, z0, z1, trim, .012), plate(x0 + .03, x1 - .03, y1, z0 + .03, z1 - .03, .6, top, .008, .02, 0))
     for k, (n, W, c) in dict(s=((0, 0, 1), w, (cx, z1)), n=((0, 0, -1), w, (cx, z0)), e=((1, 0, 0), d, (x1, cz)), w=((-1, 0, 0), d, (x0, cz))).items():
@@ -535,11 +565,11 @@ def torn_edge(xa, xb, z, dirz, y=D, n=9, reach=(.18, .5), drop=(.15, .6), mat='M
 # ── bulkheads, doors, cabins
 def bulkhead(s, x0, x1, y0, y1, z0, z1, mat='M_paint_grey', trim='M_paint_dark', bay=1.35, foot=True, top=True):
     """Armoured wall across the car: inset plating between ribs that sit flush with the collider faces."""
-    s.add(rbox(x0, x1, y0, y1, z0 + .045, z1 - .045, mat, 0, grid=.6)); n = max(1, round((x1 - x0) / bay)); w = (x1 - x0) / n
+    s.add(rbox(x0, x1, y0, y1, z0 + .045, z1 - .045, mat, 0, grid=.45)); n = max(1, round((x1 - x0) / bay)); w = (x1 - x0) / n
     for sz, z in ((1, z1), (-1, z0)):
         F = lambda d: tuple(sorted((z, z - sz * d))); s.add([rbox(max(x0, x0 + w * i - .06), min(x1, x0 + w * i + .06), y0, y1 - .02, *F(.08), trim, .012) for i in range(n + 1)])
         if foot: s.add(rbox(x0, x1, y0, y0 + .22, *F(.07), trim, .014))
-        s.add(rbox(x0, x1, y1 - .2, y1, *F(.07), trim, .014)) if top else None; m = y0 + (y1 - y0) * .5; s.add([rbox(x0 + w * i + .1, x0 + w * (i + 1) - .1, a, b, *sorted((z - sz * .045, z - sz * .012)), mat, .014) for i in range(n) for a, b in ((y0 + .32, m - .05), (m + .05, y1 - .3))] if y1 - y0 > 1.6 else []); s.small([bolts([(x0 + w * i + .06 + dx, y, z) for i in range(n) for dx in (-.0,) for y in line((0, y0 + .4, 0), (0, y1 - .35, 0), 5)][0:0]), rivets((x0 + .08, y1 - .1, z), (x1 - .08, y1 - .1, z), .22, (0, 0, sz), .016, trim), rivets((x0 + .08, y0 + .11, z), (x1 - .08, y0 + .11, z), .22, (0, 0, sz), .016, trim)])
+        s.add(rbox(x0, x1, y1 - .2, y1, *F(.07), trim, .014)) if top else None; m = y0 + (y1 - y0) * .5; s.add([rbox(x0 + w * i + .1, x0 + w * (i + 1) - .1, a, b, *sorted((z - sz * .045, z - sz * .012)), mat, .014) for i in range(n) for a, b in ((y0 + .32, m - .05), (m + .05, y1 - .3))] if y1 - y0 > 1.6 else []); s.small([rivets((x0 + .08, y1 - .1, z), (x1 - .08, y1 - .1, z), .22, (0, 0, sz), .016, trim), rivets((x0 + .08, y0 + .11, z), (x1 - .08, y0 + .11, z), .22, (0, 0, sz), .016, trim)])
     s.add(rbox(x0, x1, y1 - .02, y1 + .004, z0, z1, trim, .012)) if top else None
 def door_frame(s, hw, y0, y1, yt, z0, z1, mat='M_paint_yellow', post=.16):
     """Guides and header for a guillotine door of half width hw, opening y0..y1, guides up to yt."""
@@ -551,7 +581,7 @@ def door_panel(w, h, d, mat='M_paint_red', ribs=5, at=(0, 0, 0)):
     """Heavy sliding panel centred on `at`."""
     cx, cy, cz = at; o = [rbox(cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2, cz - d / 2 + .04, cz + d / 2 - .04, mat, 0, grid=.55)]
     for sz in (-1, 1):
-        F = lambda t: tuple(sorted((cz + sz * d / 2, cz + sz * (d / 2 - t)))); o += [rbox(cx - w / 2, cx + w / 2, y - .055, y + .055, *F(.06), 'M_paint_dark', .012) for y in (cy - h / 2 + .06 + (h - .12) * i / ribs for i in range(ribs + 1))] + [rbox(cx + sx * w / 2 - (.12 if sx > 0 else 0), cx + sx * w / 2 + (.12 if sx < 0 else 0), cy - h / 2, cy + h / 2, *F(.065), 'M_paint_dark', .012) for sx in (-1, 1)]; o += stripes((cx - sz * (w / 2 - .12), cy - h / 2 + .30, cz + sz * (d / 2 - .038)), (cx + sz * (w / 2 - .12), cy - h / 2 + .30, cz + sz * (d / 2 - .038)), .3, (0, 0, sz), 'hazard'); o.append(hp.decal('keep_clear', (cx, cy + h * .08, cz + sz * (d / 2 - .038)), (0, 0, sz), height=.26, offset=.006))
+        F = lambda t: tuple(sorted((cz + sz * d / 2, cz + sz * (d / 2 - t)))); o += [rbox(cx - w / 2, cx + w / 2, y - .055, y + .055, *F(.06), 'M_paint_dark', .012) for y in (cy - h / 2 + .06 + (h - .12) * i / ribs for i in range(ribs + 1))] + [rbox(cx + sx * w / 2 - (.12 if sx > 0 else 0), cx + sx * w / 2 + (.12 if sx < 0 else 0), cy - h / 2, cy + h / 2, *F(.065), 'M_paint_dark', .012) for sx in (-1, 1)]; o += stripes((cx - sz * (w / 2 - .12), cy - h / 2 + .30, cz + sz * (d / 2 - .038)), (cx + sz * (w / 2 - .12), cy - h / 2 + .30, cz + sz * (d / 2 - .038)), .3, (0, 0, sz), 'hazard'); o.append(hp.decal('keep_clear', (cx, cy - h / 2 + .06 + (h - .12) * (ribs // 2 + .5) / ribs, cz + sz * (d / 2 - .038)), (0, 0, sz), height=.26, offset=.006))
     return o + [rbox(cx - w / 2 + .03, cx + w / 2 - .03, cy - h / 2 - .02, cy - h / 2 + .03, cz - d / 2 + .05, cz + d / 2 - .05, 'M_rubber', .01)]
 def cabin(s, x0, x1, y0, y1, z0, z1, mat='M_paint_white', door='s', win='sew', roof=True):
     """Crew cabin filling its box: ribbed walls, glazing, a door, roof gear. Walls named n=-Z s=+Z e=+X w=-X."""
@@ -564,7 +594,10 @@ def cabin(s, x0, x1, y0, y1, z0, z1, mat='M_paint_white', door='s', win='sew', r
         else: o += [hp.box((.07, H - .4, .03), at=(W * (i / 4 - .5), H / 2, 0), mat=mat, bevel=.008, seg=1) for i in range(1, 4)]
         if k == door: dx = W / 2 - .72; o += [hp.box((.98, 2.12, .035), at=(dx, 1.2, .0), mat='M_paint_teal', bevel=.03, seg=2), hp.box((.44, .5, .02), at=(dx, 1.72, .02), mat='M_glass', bevel=0), hp.box((.52, .58, .02), at=(dx, 1.72, .014), mat='M_paint_dark', bevel=.02, seg=1), hp.tube([(dx - .36, .9, .02), (dx - .36, .9, .07), (dx - .36, 1.25, .07), (dx - .36, 1.25, .02)], .014, 'M_steel', 6)]; sm += [hp.decal('service', (dx, 2.45, .006), (0, 0, 1), height=.1), hp.decal('lbl_robot', (dx, 1.05, .02), (0, 0, 1), height=.18)]
         sm += [hp.decal(R.choice(['leak_rust_1', 'leak_rust_2', 'leak_salt_1']), (R.uniform(-.35, .35) * W, H * .36, -.026), (0, 0, 1), height=1.1, width=.6) for _ in range(2)]; s.add(hp.move(o, at=(c[0], y0, c[1]), rot=(0, yaw, 0))); s.small(hp.move(sm, at=(c[0], y0, c[1]), rot=(0, yaw, 0)))
-    if roof: s.add(rbox(x0 + .3, x0 + 1.35, y1, y1 + .55, cz - .5, cz + .5, 'M_galv', .025), hp.cyl(.36, .06, at=(x0 + .82, y1 + .57, cz), mat='M_dark', verts=18, bevel=0), hp.torus(.37, .025, at=(x0 + .82, y1 + .6, cz), mat='M_paint_dark', seg=20, sides=5), hp.tube([(x1 - .35, y1, z0 + .4), (x1 - .35, y1 + 2.6, z0 + .4)], .02, 'M_steel', 6), hp.tube([(x1 - .6, y1, z0 + .5), (x1 - .6, y1 + 1.7, z0 + .5)], .013, 'M_steel', 5)); s.add([hp.box((.6, .012, .02), at=(x1 - .35, y1 + 2.2 + i * .12, z0 + .4), mat='M_steel', bevel=0) for i in range(3)])
+    if roof: s.add(rbox(x0 + .3, x0 + 1.35, y1, y1 + .55, cz - .5, cz + .5, 'M_galv', .025), hp.cyl(.36, .012, at=(x0 + .82, y1 + .556, cz), mat='M_dark', verts=18, bevel=0), hp.lathe([(.345, 0), (.36, .1), (.4, .1), (.41, 0)], at=(x0 + .82, y1 + .55, cz), mat='M_paint_dark', verts=20), *[hp.tube([(x0 + .82 + math.cos(t) * .38, y1 + .655, cz + math.sin(t) * .38), (x0 + .82 - math.cos(t) * .38, y1 + .655, cz - math.sin(t) * .38)], .007, 'M_steel', 4, caps=False) for t in (0, .52, 1.05, 1.57, 2.09, 2.62)], *louvre((x0 + .825, y1 + .28, cz + .5), .8, .36, (0, 0, 1), 5), *louvre((x0 + .3, y1 + .28, cz), .75, .36, (-1, 0, 0), 5), hp.tube([(x1 - .35, y1, z0 + .4), (x1 - .35, y1 + 2.6, z0 + .4)], .02, 'M_steel', 6), hp.tube([(x1 - .6, y1, z0 + .5), (x1 - .6, y1 + 1.7, z0 + .5)], .013, 'M_steel', 5)); s.add([hp.box((.6, .012, .02), at=(x1 - .35, y1 + 2.2 + i * .12, z0 + .4), mat='M_steel', bevel=0) for i in range(3)]); fan(s, (x0 + .82, y1 + .6, cz))
+def fan(s, at, r=.33, blades=5, speed=18, mat='M_steel_dark'):
+    """Horizontal fan, spinning about Y."""
+    x, y, z = at; o = [hp.cyl(r * .2, .05, at=at, mat=mat, verts=10, bevel=0)] + [hp.move(hp.move([hp.box((r * .78, .008, r * .42), at=(r * .58, 0, 0), rot=(24, 0, 0), mat=mat, bevel=0)], rot=(0, 360 * i / blades, 0)), at=at) for i in range(blades)]; return s.node(f'FAN_f{s.count("fan")}', hp.flat(o), at, speed=speed)
 def floor_vent(s, x, z, name, y=D, w=.95):
     """Steam vent: heavy grate in a striped frame with a warning lamp."""
     h = w / 2; s.add(grate(x - h, x + h, z - h, z + h, y + .012, .08, along='x', depth=.05, t=.014)); s.small(rbox(x - h, x + h, y - .03, y - .02, z - h, z + h, 'M_dark', 0)); b = h + .16

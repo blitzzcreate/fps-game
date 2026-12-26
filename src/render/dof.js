@@ -18,9 +18,10 @@ export class Dof {
   get active() { return this.ap > 0.004; }
   setSize(w, h) { this.w = w; this.h = h; this.free(); }
   free() { this.a?.dispose(); this.b?.dispose(); this.o?.dispose(); this.a = this.b = this.o = null; }
+  /** Returns the target holding the result. */
   render(r, tex, depth, camera) {
     if (!this.a) { this.a = colorTarget(this.w >> 1, this.h >> 1); this.b = colorTarget(this.w >> 1, this.h >> 1); this.o = colorTarget(this.w, this.h); }
     const s = this.shared; s.tDepth.value = depth; s.uNearFar.value.set(camera.near, camera.far); s.uFocus.value[0] = this.focus; s.uFocus.value[1] = this.ap * 0.045; this.d.u.tMap.value = tex; this.d.render(r, this.a); this.g.u.tMap.value = this.a.texture; this.g.u.uTexel.value.set(2 / this.w, 2 / this.h); this.g.u.uRadius.value = this.h * 0.011; this.g.render(r, this.b);
-    this.m.u.tMap.value = tex; this.m.u.tBlur.value = this.b.texture; this.m.render(r, this.o); return this.o.texture;
+    this.m.u.tMap.value = tex; this.m.u.tBlur.value = this.b.texture; this.m.render(r, this.o); return this.o;
   }
 }

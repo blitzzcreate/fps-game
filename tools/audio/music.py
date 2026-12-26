@@ -39,7 +39,7 @@ def _(r):
             if s % 4 == 2 or (s % 8 == 7): put(b, shaker(r, .5 if s % 4 == 2 else .28), bar * 4 + s / 4, 0.16, .35, r)
         if bar % 4 == 3: put(b, rail(r, 'E4', .4), bar * 4 + 2.5, 0.10, -.5, r)
     return bus(room(b, hall(0.8), 0.18), -16, 2)
-GTR = [(0, 'E2', .95, 6), (1.5, 'B2', .5, 3), (2, 'E3', .7, 3), (3, 'G3', .6, 1.2), (4, 'A3', .85, 3, 1.0), (6, 'G3', .55, 1), (6.5, 'E3', .65, 3), (8, 'D3', .7, 1.4), (9, 'E3', .85, 5), (12, 'B2', .5, 2), (12.5, 'D3', .5, 1), (13, 'E3', .7, 2), (14.5, 'G3', .5, 1), (15, 'F#3', .5, 1.4),
+GTR = [(0, 'E2', .95, 6), (1.5, 'B2', .5, 3), (2, 'E3', .7, 3), (3, 'G3', .6, 1.2), (4, 'A3', .85, 3, 2.0), (6, 'G3', .55, 1), (6.5, 'E3', .65, 3), (8, 'D3', .7, 1.4), (9, 'E3', .85, 5), (12, 'B2', .5, 2), (12.5, 'D3', .5, 1), (13, 'E3', .7, 2), (14.5, 'G3', .5, 1), (15, 'F#3', .5, 1.4),
        (16, 'G2', .9, 5), (17, 'D3', .5, 3), (17.5, 'G3', .6, 2), (18, 'B3', .85, 3), (20, 'A3', .6, 1.3), (21, 'G3', .6, 1.4), (22, 'D3', .55, 3), (24, 'F2', .9, 5), (25, 'C3', .5, 3), (25.5, 'F3', .6, 2), (26, 'A3', .7, 1.4), (27, 'C4', .6, 1.3), (28, 'B3', .85, 3), (30, 'A3', .5, 1.4), (31, 'F3', .5, 1.5),
        (32, 'E2', .95, 6), (33.5, 'B2', .5, 3), (34, 'E3', .7, 2), (35, 'G3', .6, 1.3), (36, 'B3', .9, 2.5), (37.5, 'D4', .6, 1), (38, 'B3', .6, 1.4), (39, 'A3', .5, 1.4), (40, 'E4', .95, 5), (44, 'D4', .5, 1), (44.5, 'B3', .5, 1), (45, 'G3', .6, 1.4), (46, 'E3', .65, 2.5),
        (48, 'C2', .9, 5), (49, 'G2', .5, 3), (49.5, 'C3', .5, 3), (50, 'E3', .7, 2), (51, 'G3', .6, 1.4), (52, 'E4', .75, 1.4), (53, 'D4', .5, 1.4), (54, 'C4', .6, 1.4), (55, 'G3', .5, 1.4), (56, 'B1', .95, 6), (57, 'F#2', .5, 3), (57.5, 'B2', .6, 3), (58, 'F#3', .7, 2.5), (60, 'D#3', .85, 3), (62, 'F#3', .5, 1.4), (63, 'D#3', .5, 1.4)]
@@ -69,7 +69,7 @@ def ostinato(r, roots, gain=8, pat=((0, 1., 1), (2, .7, 0), (3, .75, 0), (5, .7,
             nt = LOW[ro]
             if s == 14: nt = {('E', 1): 'G1', ('E', 3): 'F#1' if nx == 'G' else 'D2'}.get((ro, bar % 4), LOW[ro]) if nx == ro else {'G': 'F#1', 'F': 'F#1', 'E': 'D#1' if ro == 'F' else 'D1', 'C': 'B1', 'B': 'C2', 'Bb': 'B1'}.get(nx, LOW[ro])
             dur = (0.55 if op else 0.17) * BEAT * (1.4 if op else 1); put_m(dry, bassnote(r, nt, dur + 0.05, v, not op), bar * 4 + s / 4 + r.normal(0, 0.004)); f = hz(nt); put_m(sub, sine(f, dur) * curve(dur, (0, 0), (0.006, 1), (dur * 0.7, 0.8), (dur, 0)) * v, bar * 4 + s / 4)
-    L = lap(lambda v: amp(v, gain, 2500), dry); dl = np.roll(dry, N(0.0113)); R = lap(lambda v: amp(v, gain * 0.9, 2900), dl); b[0] += unit(L) * 0.16; b[1] += unit(R) * 0.16; mid = unit(lap(lambda v: amp(v, gain * 0.35, 1500), dry)) * 0.08 + unit(lp(sub, 140, 2, True)) * 0.13; return b + mid
+    L = lap(lambda v: amp(v, gain, 2500), dry); dl = np.roll(dry, N(0.0113)); R = lap(lambda v: amp(v, gain * 0.9, 2900), dl); b[0] += unit(hp(L, 115, 2, True)) * 0.15; b[1] += unit(hp(R, 115, 2, True)) * 0.15; mid = unit(lap(lambda v: amp(v, gain * 0.35, 1500), dry)) * 0.12 + unit(lp(sub, 140, 2, True)) * 0.13; return b + mid
 def put_m(b, x, beat, g=1.0): add(b, x, (beat * BEAT) % (len(b) / SR), g, True)
 @stem('bass_a', q=5)
 def _(r): return bus(room(ostinato(r, ROOTS), hall(0.5), 0.06), -14, 3)
@@ -167,7 +167,7 @@ def _(r):
     for bar in range(8):
         up = 0 if bar % 8 < 4 else 1 if bar % 8 < 6 else 3
         for k, nt in enumerate(seq): f = near(hz(nt) * cents(100 * up)); o = k % 3 == 0; put_m(dry, bassnote(r, f, .30 * BEAT + (.12 if o else 0), 1. if o else .75, not o), bar * 4 + k / 3 + r.normal(0, .003)); put_m(sub, sine(hz(f), .3 * BEAT) * curve(.3 * BEAT, (0, 0), (.006, 1), (.14, .8), (.3 * BEAT, 0)), bar * 4 + k / 3)
-    b[0] += unit(lap(lambda v: amp(v, 13, 2400), dry)) * .16; b[1] += unit(lap(lambda v: amp(v, 12, 2850), np.roll(dry, N(.0121)))) * .16; return bus(room(b + unit(lp(sub, 150, 2, True)) * .13, hall(0.5), 0.05), -13, 3.5, 1.2)
+    b[0] += unit(hp(lap(lambda v: amp(v, 13, 2400), dry), 115, 2, True)) * .15; b[1] += unit(hp(lap(lambda v: amp(v, 12, 2850), np.roll(dry, N(.0121))), 115, 2, True)) * .15; b += unit(lap(lambda v: amp(v, 4, 1500), dry)) * .11; return bus(room(b + unit(lp(sub, 150, 2, True)) * .13, hall(0.5), 0.05), -13, 3.5, 1.2)
 @stem('boss2_top')
 def _(r):
     b = buf(16)
@@ -196,7 +196,7 @@ def _(r):
     for bar in range(16):
         up = CLIMB[bar // 4]
         for s in range(16): n = 'E1' if s not in (6, 14) or bar % 2 == 0 else 'F1' if s == 6 else 'G1'; nt = near(hz(n) * cents(100 * up)); o = s in (0, 6, 12); put_m(dry, bassnote(r, nt, .22 * BEAT + (.12 if o else 0), 1. if o else .7 + .1 * (s % 2 == 0), not o), bar * 4 + s / 4 + r.normal(0, .003)); put_m(sub, sine(hz(nt), .22 * BEAT) * curve(.22 * BEAT, (0, 0), (.005, 1), (.09, .8), (.22 * BEAT, 0)), bar * 4 + s / 4)
-    b[0] += unit(lap(lambda v: amp(v, 15, 2500), dry)) * .16; b[1] += unit(lap(lambda v: amp(v, 14, 3000), np.roll(dry, N(.0117)))) * .16; return bus(room(b + unit(lp(sub, 170, 2, True)) * .12, hall(0.5), 0.05), -12, 4, 1.3)
+    b[0] += unit(hp(lap(lambda v: amp(v, 15, 2500), dry), 115, 2, True)) * .15; b[1] += unit(hp(lap(lambda v: amp(v, 14, 3000), np.roll(dry, N(.0117))), 115, 2, True)) * .15; b += unit(lap(lambda v: amp(v, 5, 1500), dry)) * .11; return bus(room(b + unit(lp(sub, 170, 2, True)) * .12, hall(0.5), 0.05), -12, 4, 1.3)
 @stem('boss3_choir')
 def _(r):
     b = buf(16)
@@ -228,11 +228,14 @@ TONE = {  # octave balance 63 Hz .. 16 kHz over ten seconds
     'boss_drums': (0, 0, -3, -6, -8, -10, -13, -18, -26), 'boss_bass': (-1, 0, -2, -5, -7, -9, -14, -26, -40), 'boss_brass': (-3, 0, 0, -1, -3, -7, -13, -23, -35), 'boss2_drums': (0, 0, -3, -6, -8, -10, -12, -16, -24), 'boss2_bass': (0, 0, -2, -5, -7, -9, -14, -26, -40), 'boss2_top': (-8, -3, 0, 0, -2, -6, -11, -20, -32),
     'boss3_drums': (0, 0, -3, -6, -8, -9, -10, -11, -17), 'boss3_bass': (0, 0, -2, -5, -7, -9, -13, -25, -40), 'boss3_choir': (-5, -1, 0, 0, -2, -5, -10, -18, -28),
 }
+def lowmono(x, c):
+    """Nothing below 130 Hz off centre: tight on headphones, nothing lost on one speaker."""
+    m, d = x.mean(0), (x[0] - x[1]) / 2; d = hp(d, 130, 2, c); return np.stack([m + d, m - d])
 PUSH = dict(pulse=6.0, drums_a=7.0, drums_hi=5.0, boss_drums=6.5, boss2_drums=6.5, boss3_drums=6.5)  # drums are driven harder into the clipper
 def one(name):
     s = STEMS[name]; t = time.time()
     try:
-        x = s['fn'](rng('music', name)); x = settle(x, TONE[name], win=10.0, amount=0.8, push=PUSH.get(name, 3.0)) if name in TONE else x; assert s['cue'] or x.shape[-1] == N(s['bars'] * BAR); e = dsp.export(name, x, loop=not s['cue'], q=s['q'], folder='music'); e['loud'] = [round(lufs(x), 1)]; p = OUT / f'music/{name}_1.mp3'; p.replace(OUT / f'music/{name}.mp3'); e['files'] = [f'music/{name}.mp3']; dsp.flush('music'); return f"{name:12s} {x.shape[-1] / SR:6.1f}s  LUFS {lufs(x):6.1f}  crest {todb(np.abs(x).max()) - todb(rms(x)):5.1f}  oct {' '.join(f'{v:4d}' for v in octaves(x, 5))}  {(OUT / e['files'][0]).stat().st_size // 1024} KB  {time.time() - t:.0f}s"
+        x = lowmono(s['fn'](rng('music', name)), not s['cue']); x = settle(x, TONE[name], win=10.0, amount=0.8, push=PUSH.get(name, 3.0)) if name in TONE else x; assert s['cue'] or x.shape[-1] == N(s['bars'] * BAR); e = dsp.export(name, x, loop=not s['cue'], q=s['q'], folder='music'); e['loud'] = [round(lufs(x), 1)]; p = OUT / f'music/{name}_1.mp3'; p.replace(OUT / f'music/{name}.mp3'); e['files'] = [f'music/{name}.mp3']; dsp.flush('music'); return f"{name:12s} {x.shape[-1] / SR:6.1f}s  LUFS {lufs(x):6.1f}  crest {todb(np.abs(x).max()) - todb(rms(x)):5.1f}  oct {' '.join(f'{v:4d}' for v in octaves(x, 5))}  {(OUT / e['files'][0]).stat().st_size // 1024} KB  {time.time() - t:.0f}s"
     except Exception: return f"FAILED {name}\n" + '\n'.join(l[:300] for l in traceback.format_exc().splitlines()[-6:])
 if __name__ == '__main__':
     a = sys.argv[1:]; jobs = 3

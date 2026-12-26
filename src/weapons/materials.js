@@ -38,7 +38,8 @@ function cloth() {
   const L = (u, v) => cell(((u % 1) + 1) % 1, ((v % 1) + 1) % 1); leatherA = weave(S, (u, v) => { const k = 0.44 + 0.16 * L(u, v); return [k, k, k, 1]; }); leatherN = weave(S, (u, v) => { const dx = (L(u + e, v) - L(u - e, v)) * 0.9, dy = (L(u, v + e) - L(u, v - e)) * 0.9, l = 1 / Math.hypot(dx, dy, 1); return [0.5 - dx * l * 0.5, 0.5 + dy * l * 0.5, 0.7 - 0.12 * L(u, v), 0.75 + 0.25 * L(u, v)]; });
 }
 const fabric = (p, kind = 'cloth') => () => { cloth(); const m = new WearMaterial({ rough: 0.9, metal: 0, wear: 0, rust: 0, grime: 0.5, dust: 0.1, normal: 0.25, scale: 4, pattern: 'walkway', patternScale: 62, patternNormal: 0.9, ...p }); m.uniforms_.uDustBoost = dust; m.uniforms_.tPatternA.value = kind === 'cloth' ? clothA : leatherA; m.uniforms_.tPatternNR.value = kind === 'cloth' ? clothN : leatherN; return m; };
-defineMaterial('M_vm_sleeve', fabric({ paint: 0x5b5140, paint2: 0x34302a, grime: 0.5, dust: 0.04, patternScale: 78, patternNormal: 0.8 }));
+defineMaterial('M_vm_sleeve', fabric({ paint: 0x5b5140, paint2: 0x1a1917, grime: 0.5, dust: 0.04, patternScale: 78, patternNormal: 0.8 }));
+defineMaterial('M_vm_trouser', fabric({ paint: 0x3a3c3b, paint2: 0x1a1917, grime: 0.55, dust: 0.1, patternScale: 74, patternNormal: 0.8 }));
 defineMaterial('M_vm_glove', fabric({ paint: 0x26241f, paint2: 0x6d5a3c, rough: 0.72, grime: 0.5, dust: 0.03, patternScale: 95, patternNormal: 0.55 }, 'leather'));
 defineMaterial('M_vm_strap', fabric({ paint: 0x1a1a19, paint2: 0xb8480e, rough: 0.8, grime: 0.4, patternScale: 85, patternNormal: 0.8 }));
 defineMaterial('M_vm_guard', vm({ paint: 0x2b2f31, paint2: 0xb3aa97, rough: 0.5, metal: 0.25, wear: 0.75, grime: 0.6, dust: 0.04, bare: 0x9a9791 }));

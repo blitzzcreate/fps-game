@@ -3,7 +3,7 @@ import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 start(3)
 BONE, POLY, MET, COP, GLOW = 'M_vm_bone', 'M_vm_poly', 'M_vm_metal', 'M_vm_copper', 'M_vm_glow'
-B = []; box = hp.box; cyl = hp.cyl; sec = hp.secondary
+B = []; sec = hp.secondary
 
 # ── upper receiver
 up = section(chamfered(.0205, -.016, .034, .004, .0085), -.205, .094, BONE, bevel=.0012)
@@ -46,8 +46,8 @@ B.append(side([(-.392, -.030), (-.392, -.041), (-.398, -.052), (-.407, -.052), (
 # barrel, coils, flanges, glow gaps
 B.append(tube_z([(.0092, -.200), (.0092, -.470)], MET, verts=24))
 for z in cz:
-    B.append(coil(z + .0215, z - .0215, .0158, 10, .0021)); B += [cyl(.0186, .0028, at=(0, 0, z + d), axis='z', mat=POLY, verts=32, bevel=.0006) for d in (.0245, -.0245)]
-    B += [cyl(.0168, .0022, at=(0, 0, z + d), axis='z', mat=GLOW, verts=28, bevel=0) for d in (.0277, -.0277)]
+    B.append(coil(z + .0215, z - .0215, .0158, 10, .0021)); B += [cyl(.0186, .0028, at=(0, 0, z + d), axis='z', mat=POLY, verts=24, bevel=.0006, seg=1) for d in (.0245, -.0245)]
+    B += [cyl(.0168, .0022, at=(0, 0, z + d), axis='z', mat=GLOW, verts=20, bevel=0) for d in (.0277, -.0277)]
 for y in (.0125, -.0125): B += [hp.rod((x, y, -.206), (x, y, -.428), .0014, MET, 8, .0003)[0] for x in (.0135, -.0135)]
 
 # ── muzzle
@@ -55,7 +55,7 @@ B.append(tube_z([(.0085, -.436), (.0085, -.488), (.0098, -.4885), (.0098, -.494)
 mz = tube_z([(.0062, -.494), (.0135, -.494), (.0142, -.4955), (.0142, -.503), (.0128, -.5045), (.0128, -.509), (.0142, -.5105), (.0142, -.553), (.0128, -.557), (.0062, -.557), (.0056, -.5555), (.0056, -.500)], MET, verts=28)
 hp.cut(mz, [box((.05, .0088, .0085), at=(0, .0012, z), rot=(-14, 0, 0), bevel=0) for z in (-.519, -.5315, -.544)] + [box((.005, .03, .007), at=(0, .014, z), bevel=0) for z in (-.525, -.5375)], bevel=.0006); B.append(mz)
 B.append(sec(tube_z([(.0129, -.5043), (.0137, -.5046), (.0137, -.5089), (.0129, -.5092)], BONE, verts=28)))
-B.append(cyl(.0055, .05, at=(0, 0, -.528), axis='z', mat='M_dark', verts=16, bevel=0))
+B.append(cyl(.0055, .05, at=(0, 0, -.528), axis='z', mat='M_dark', verts=12, bevel=0))
 
 # ── coil driver on the left, cabled into the handguard
 B += [box((.0085, .024, .044), at=(-.0268, .0035, -.1785), mat=MET, bevel=.0016), box((.0025, .020, .038), at=(-.0318, .0035, -.1785), mat=POLY, bevel=.0008)]
@@ -104,8 +104,8 @@ B += [cyl(.0021, .0016, at=(x, .0508, -.0155), axis='z', mat=POLY, verts=14, bev
 # folded front sight
 B += [box((.018, .006, .024), at=(0, .0465, -.401), mat=MET, bevel=.0012), box((.013, .0045, .030), at=(0, .0508, -.398), mat=MET, bevel=.0012), *screw((.0092, .0465, -.401), (1, 0, 0), r=.0024)]
 # round counter: a small screen on a bracket beside the sight, facing the shooter
-CX, CY, CZ = -.0345, .0530, -.0230
-B += [box((.0260, .0165, .0080), at=(CX, CY, CZ), rot=(-20, 9, 0), mat=POLY, bevel=.0016), box((.0190, .0040, .0140), at=(-.0215, .0440, CZ - .004), mat=MET, bevel=.0010), box((.0060, .0110, .0050), at=(CX + .002, .0465, CZ - .003), mat=MET, bevel=.0010)]
+CX, CY, CZ = -.0325, .0520, -.0400
+B += [box((.0205, .0135, .0075), at=(CX, CY, CZ), rot=(-20, 9, 0), mat=POLY, bevel=.0014), box((.0170, .0040, .0130), at=(-.0205, .0440, CZ - .004), mat=MET, bevel=.0010), box((.0055, .0100, .0045), at=(CX + .002, .0465, CZ - .003), mat=MET, bevel=.0010)]
 # ── stencils
 D = lambda n, at, nrm, h, **k: B.append(hp.decal(n, at, nrm, height=h, offset=.0003, **k))
 B.append(side([(.056, -.0088), (.056, .0098), (-.010, .0098), (-.016, .0038), (-.016, -.0088)], .0012, POLY, bevel=.0005, x=-.0226)); D('kestrel', (-.0233, .0032, .0215), (-1, 0, 0), .0110); D('kestrel', (.0224, .0050, .047), (1, 0, 0), .0092); D('serial_1', (-.0233, -.0052, .0215), (-1, 0, 0), .0044); D('lbl_voltage', (-.0207, .0050, -.1475), (-1, 0, 0), .0110); D('hazard_thin', (-.0252, .0185, -.317), (-1, 0, 0), .0052, width=.058, uspan=(0, .36)); D('barcode', (.0224, -.0060, .060), (1, 0, 0), .0075)
@@ -139,5 +139,5 @@ hp.group('mag_rounds', r, pivot=(0, -.045, -.095), parent=mag)
 gl = [hp.prism(rrect(.0356, .0290, .0050, 0, SY), .0012, at=(0, 0, -.0640), plane='xy', mat='M_vm_glass', bevel=0), hp.prism(rrect(.0356, .0290, .0050, 0, SY), .0012, at=(0, 0, -.0290), plane='xy', mat='M_vm_glass', bevel=0)]
 hp.group('NS_glass', gl, pivot=(0, SY, -.046), parent=root)
 
-for n, a, r_ in (('muzzle', (0, 0, -.559), (0, 0, 0)), ('eject', (.024, .012, -.026), (22, -80, 0)), ('sight', (0, SY, -.030), (0, 0, 0)), ('grip_r', (0, -.070, .052), (0, 0, 0)), ('grip_l', (0, -.032, -.300), (0, 0, 0)), ('screen', (CX + .0007, CY + .0015, CZ + .0040), (-20, 9, 0))): hp.empty(n, a, r_, parent=root)
+for n, a, r_ in (('muzzle', (0, 0, -.559), (0, 0, 0)), ('eject', (.024, .012, -.026), (22, -80, 0)), ('sight', (0, SY, -.030), (0, 0, 0)), ('grip_r', (0, -.070, .052), (0, 0, 0)), ('grip_l', (0, -.032, -.300), (0, 0, 0)), ('screen', (CX + .0007, CY + .0014, CZ + .0038), (-20, 9, 0))): hp.empty(n, a, r_, parent=root)
 done('kestrel.glb')

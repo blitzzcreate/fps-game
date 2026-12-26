@@ -188,8 +188,6 @@ def bridge():
     k.box(SD, (.5, .3, .5), (0, T + 3.35, -11.6), ch=.03)
     for i, (x, y) in enumerate(((-2.6, T + 2.95), (2.6, T + 2.95), (0, T + 5.2))):
         with k.at((x, y, -11.2)): pt.beacon(k, .08, .2); k.light((0, .15, 0), None, 'amber', 1.2, 2.4, 0, kind='blink' if i == 2 else 'steady')
-    for x, z, h in ((-2.7, -9.4, 4.4), (2.6, -9.0, 3.6), (2.9, -14.6, 2.6)):
-        with k.at((x, T, z)): pt.whip(k, h, .016, lean=(.1, .25))
     for x in (-2.2, -1.1, 1.1, 2.2): lamp((x, T + .42, -15.5), (x * .05, -.22, -1), .27, 1.6, 3.4)
     with k.at((-1.7, T, -9.6)): k.cyl(WHITE, .36, 1.2, (0, .42, 0), 'z', 16, .06); k.box(SD, (.6, .1, .9), (0, .05, 0), ch=0)
     with k.at((1.4, T, -9.7)): pt.cowl(k, .28, .6, ORANGE)
@@ -266,14 +264,15 @@ def plough():
         for i in range(nu):
             for j in range(nv):
                 a, b, c, d = lerp(s1, s0, i / nu), lerp(s1, s0, (i + 1) / nu), lerp(v0, v1, j / nv), lerp(v0, v1, (j + 1) / nv); uu = (lerp(*u, i / nu), lerp(*u, (i + 1) / nu)); uu = (u[0] + u[1] - uu[0], u[0] + u[1] - uu[1]) if rev else uu; k.dquad(name, [S(*q) + nor(*q) * o for q in ((a, c), (b, c), (b, d), (a, d))], uu, (1 - (j + 1) / nv, 1 - j / nv))
+    FIX = {(1, 2, 3): 'M_rust', (1, 5, 2): 'M_paint_red', (-1, 3, 2): 'M_rust', (-1, 4, 2): ST, (-1, 1, 4): 'M_paint_red', (1, 7, 5): ORANGE}          # replaced wear plates: (side, column, row)
     ss = [0, .1, .21, .33, .45, .57, .68, .79, .9, 1]; vs = [0, .1, .23, .4, .58, .76, .9, 1]; q = random.Random(4)
     for s in (-1, 1):
         with k.flip('x', s < 0):
             ns, nv = 18, 14; w = ns + 1
             for sg in (1, -1): k.add(SD if sg > 0 else DARK, [S(i / ns, j / nv, 0 if sg > 0 else -.12) for j in range(nv + 1) for i in range(w)], [([j * w + i + 1, j * w + i, (j + 1) * w + i, (j + 1) * w + i + 1])[::sg] for j in range(nv) for i in range(ns)])
             for i in range(len(ss) - 1):
-                for j in range(len(vs) - 1): m = ST if j < 2 else ORANGE if j < 6 else DARK; m = q.choice(['M_rust', ST, 'M_paint_red']) if j in (2, 3, 4) and q.random() < .1 else m; patch(m, ss[i] + .0016, ss[i + 1] - .0016, vs[j] + .0035, vs[j + 1] - .0035, .03, .01 + q.uniform(0, .015), 2, 2 if j else 3, q.uniform(0, .15), bolts=2 if j < 5 else 0)
-            art('hazard', .03, .97, .915, .985, 14, 1, u=(0, .98)); art('num_01', .6, .82, .36, .68, 4, 5, rev=s < 0)
+                for j in range(len(vs) - 1): m = ST if j < 2 else ORANGE if j < 6 else DARK; m = FIX.get((s, i, j), m); patch(m, ss[i] + .0016, ss[i + 1] - .0016, vs[j] + .0035, vs[j + 1] - .0035, .03, .01 + q.uniform(0, .015), 2, 2 if j else 3, q.uniform(0, .15), bolts=2 if j < 5 else 0)
+            art('hazard', .03, .97, .915, .985, 14, 1, u=(0, .98)); art('num_01', .6, .82, .36, .68, 4, 5, rev=s < 0); [art(n, a, a + w_, b, b + h_, 3, 3, o=.075 + .004 * e) for e, (n, a, w_, b, h_) in enumerate((('salt_patch', .06, .2, .1, .34), ('salt_patch', .34, .2, .04, .36), ('salt_patch', .72, .22, .06, .4), ('scorch', .42, .16, .5, .3), ('leak_rust_1', .2, .07, .5, .32), ('leak_rust_2', .5, .06, .56, .3), ('leak_salt_1', .86, .08, .42, .46)))]
             for i in range(14):                                                 # digging teeth
                 with k.at(S((i + .6) / 14, .015) + N * .1, normal=N): k.prism(ST, [(-.17, -.12), (.17, -.12), (.17, .34), (-.17, .34)], -.3, .02, .02); k.add(ST, [(-.15, -.14, 0), (.15, -.14, 0), (.15, .16, .02), (-.15, .16, .02), (-.06, -.15, .5), (.06, -.15, .5)], [[1, 0, 4, 5], [2, 5, 4, 3], [1, 5, 2], [3, 4, 0]], [0, .8, .5, .5])
             k.tube(YEL, [S(i / 12, 1, -.05) + V((0, .1, 0)) for i in range(13)], .15, 10); k.tube(SD, [S(i / 12, .9, -.32) for i in range(13)], .1, 8)
@@ -285,15 +284,22 @@ def plough():
             e = S(.46, .3) - N * 1.1; pt.bar(k, ORANGE, (4.3, 3.5, -27.4), e, .7, .9, .06); k.cyl(SD, .5, 1.0, (4.3, 3.5, -27.6), 'x', 18, .04); k.cyl(SD, .42, 1.0, e, 'x', 18, .04); pt.bar(k, DARK, (4.3, 3.0, -29.5), S(.16, .32) - N * .8, .4, .5, .03); e = S(.36, .78) - N * .62; pt.piston(k, (3.0, 6.9, -29.1), e, .24, .55); k.box(DARK, (.9, .9, .8), (3.0, 6.9, -28.9), ch=.06); k.box(DARK, (.7, .6, .7), e, ch=.05)
             for i, e in enumerate((.25, .6, .95)): p = S(e, .03, .5); k.emit('dust', (p.x, .3, p.z), f'plough_{"r" if s > 0 else "l"}{i + 1}', scale=1.5)
             p = S(.5, 0, .3); k.emit('spark', (p.x, .15, p.z), f'plough_{"r" if s > 0 else "l"}', every=2.5)
-    for s in (-1, 1):                                                           # bow wave: broken crust pushed along the blade
+    tab = [q.random() * 2 - 1 for _ in range(512)]
+    def noise(x, k_=0): i = math.floor(x); f = x - i; f = f * f * (3 - 2 * f); return lerp(tab[(i + k_ * 37) % 512], tab[(i + 1 + k_ * 37) % 512], f)
+    for s in (-1, 1):                                                           # bow wave: crust broken up and pushed along by the blade
         with k.flip('x', s < 0):
-            n = 30; prof_ = ((-.9, 1.0), (-.55, .96), (-.1, .72), (.35, .4), (.85, .14), (1.35, -.04)); rows = []
-            for i in range(n + 1):
-                u = lerp(.03, 1.0, i / n); w = .55 + .75 * u; p = S(u, 0); h = lerp(.7, 1.5, u) * (1 + .22 * math.sin(i * 1.9 + s) + q.uniform(-.12, .12)); rows.append([p + N * (o * w + q.uniform(-.05, .05)) + V((0, max(-.2, y * h * q.uniform(.85, 1.1)) - .16, 0)) for o, y in prof_])
-            k.add('M_salt', [p for r in rows for p in r], [[i * 6 + j, (i + 1) * 6 + j, (i + 1) * 6 + j + 1, i * 6 + j + 1] for i in range(n) for j in range(5)])
-            for i in range(46):                                                 # slabs of crust tumbling out of it
-                u = q.random() ** .8; o = q.uniform(-.2, 1.5); y = max(.03, lerp(.75, .05, min(1, max(0, o / 1.3))) * lerp(.7, 1.4, u)); p = S(min(1, u), 0) + N * o * (.55 + .75 * u) + V((0, y - .14, 0)) + D0 * (q.uniform(0, 1.6) if u > .9 else 0); a = q.uniform(.12, .42); k.box('M_salt', (a * q.uniform(1, 1.7), a * q.uniform(.22, .42), a * q.uniform(.8, 1.3)), p, ch=0, rot=(q.uniform(-50, 50), q.uniform(0, 360), q.uniform(-40, 40)))
-            for i in range(9): p = S(1, 0) + D0 * (.4 + i * .55) + N * q.uniform(-.5, .7); k.sphere_heap(p + V((0, -.16, 0)), lerp(.75, .3, i / 8) * q.uniform(.8, 1.2), lerp(.8, .25, i / 8), q)
+            nu, os_ = 64, [-1.0, -.65, -.35, -.05, .22, .48, .74, 1.0, 1.25, 1.5]; m = len(os_); kk = 2 + s
+            def heap(u, o, fine_=True):
+                w = .55 + .7 * u; h = lerp(.7, 1.45, u) * (1 + .2 * noise(u * 7, kk) + .1 * noise(u * 19, kk + 1)); t = min(1, max(0, (o + .45) / (1.75 + .3 * noise(u * 11, kk + 2)))); y = h * (1 - t * t * (3 - 2 * t)) + (.06 * noise(u * 46 + o * 5, kk + 3) + .05 * noise(o * 9 - u * 31, kk + 4) if fine_ else 0); p = S(u, 0) + N * o * w; p.x = min(p.x, 10.9); p.y = max(-.1, y - .08); return p
+            rows = [[heap(lerp(.015, 1.0, i / nu), o) for o in os_] for i in range(nu + 1)]; tip = rows[-1]
+            for e in range(1, 13):                                              # the windrow left behind the wing tip: a ridge that falls off to both sides
+                b = min(1, e / 3); H = 1.35 * (1 - e / 13.5) ** 1.15 * (1 + .28 * noise(e * .8, 6)); rows.append([V((lerp(tp.x, lerp(8.9, 10.9, j / (m - 1)) + .16 * noise(e * 1.1 + j * .6, 8), b), max(-.1, lerp(tp.y, H * math.sin(math.pi * j / (m - 1)) ** .8 - .1, b) + .07 * noise(e * 1.7 + j * 2.3, 9) * b), lerp(tp.z, tip[0].z, b) + .44 * e)) for j, tp in enumerate(tip)])
+            k.add('M_salt', [p for r in rows for p in r], [[i * m + j, (i + 1) * m + j, (i + 1) * m + j + 1, i * m + j + 1] for i in range(len(rows) - 1) for j in range(m - 1)])
+            for i in range(120):                                                # plates of crust riding on it
+                u = q.random() ** .85; o = q.triangular(-.6, 1.6, .7); r = .1 + .5 * q.random() ** 3; tilt = q.uniform(8, 62); a = q.uniform(0, 360); p = heap(u, o, False) + V((0, r * .12, 0)); e = q.choice((4, 5, 5, 6)); b = q.random()
+                if i > 104: p = rows[nu + 1 + int(b * 9)][q.randrange(3, 8)] + V((0, r * .1, 0)); r *= .7
+                M = Matrix.Translation(p) @ Matrix.Rotation(math.radians(a), 4, 'Y') @ Matrix.Rotation(math.radians(tilt), 4, 'X') @ Matrix.Rotation(math.radians(-90), 4, 'X')
+                with k.at(mat=M): k.prism('M_salt', [(r * q.uniform(.7, 1.15) * math.cos(TAU * (j + q.uniform(-.2, .2)) / e), r * q.uniform(.7, 1.15) * math.sin(TAU * (j + q.uniform(-.2, .2)) / e)) for j in range(e)], -r * .07 - .02, r * .05 + .015, ch=0, back=True)
     c = [S(0, v / 12, .02) for v in range(13)]; rings = []                      # cutwater along the prow
     for i, p in enumerate(c): t = (c[min(12, i + 1)] - c[max(0, i - 1)]).normalized(); f = V((1, 0, 0)).cross(t); f = -f if f.z > 0 else f; w = lerp(.42, .26, i / 12); rings.append([p + V((w, 0, .55)), p + V((w * .9, 0, .05)) + f * .1, p + V((.07, 0, 0)) + f * .5, p + V((-.07, 0, 0)) + f * .5, p + V((-w * .9, 0, .05)) + f * .1, p + V((-w, 0, .55))])
     k.loft(ST, rings, closed=False, wear=lambda i, j: .6 if i in (1, 2, 3) else 0)
@@ -309,5 +315,6 @@ root = k.node('engine')
 for s, n in ((-1, 'l'), (1, 'r')):                                              # fans: wall-mounted at the back, flat on the roof
     f = Kit(); pt.rotor(f, 1.72, .2, 8, 30, .34, GALV, ORANGE); f.node(f'FAN_rear_{n}', parent=root, extras={'speed': 9.0 * s}, xf=Matrix.Translation((s * FAN_X, FAN_Y, 20.0)) @ Matrix.Rotation(math.pi / 2, 4, 'X'))
     f = Kit(); pt.rotor(f, 1.9, .18, 9, 26, .32, GALV, ORANGE); f.node(f'FAN_roof_{n}', parent=root, extras={'speed': 11.0}, xf=Matrix.Translation((s * 2.35, YR + 1.05, -3.6)))
+for i, (x, z, h) in enumerate(((-2.7, -9.4, 4.4), (2.6, -9.0, 3.6), (2.9, -14.6, 2.6))): f = Kit(); pt.whip(f, h, .016, lean=(.1, .25)); f.node(f'SWING_whip_{i + 1}', parent=root, extras={'length': .5, 'limit': .3, 'gain': 1.4}, xf=Matrix.Translation((x, 23.2, z)))
 f = Kit(); f.box(WHITE, (2.8, .22, .16), (0, 0, 0), ch=.04); f.box(DARK, (.3, .3, .3), (0, -.12, 0), ch=.03); f.node('FAN_radar', parent=root, extras={'speed': 2.4}, xf=Matrix.Translation((0, 26.87, -11.6)))
 hv.finish('convoy/engine.glb', ao=6 if DRAFT else 32, distance=3.5)

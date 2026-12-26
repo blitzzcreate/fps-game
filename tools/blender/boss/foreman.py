@@ -302,7 +302,7 @@ def arm_r():
 
     k = K()         # the conveyor gantry; s runs from the elbow to the wrist
     with k.at((x0, 10, z0), rot=(0, 180, 0)):       # local z = s, local x = -x
-        k.lathe(SD, [(0, -.94), (.62, -.94), (.95, -.55), (1.02, 0), (.95, .55), (.62, .94), (0, .94)], (0, 0, 0), 'x', 22); [k.lathe(WK, [(.56, 0), (.66, -.09 * s_), (.86, -.09 * s_), (.92, 0)][::s_], (s_ * .93, 0, 0), 'x', 22) for s_ in (1, -1)]
+        k.lathe(SD, [(0, -.94), (.62, -.94), (.95, -.55), (1.02, 0), (.95, .55), (.62, .94), (0, .94)], (0, 0, 0), 'x', 22); [k.lathe(WK, [(.56, 0), (.66, -.09 * s_), (.86, -.09 * s_), (.92, 0)][::s_], (s_ * .93, 0, 0), 'x', 22) for s_ in (1, -1)]; [k.box(WK, (.5, .1, .06), (0, 1.0 * math.cos(q), 1.0 * math.sin(q)), ch=.015, rot=(math.degrees(q), 0, 0)) for q in (TAU * i / 9 for i in range(1, 9))]
         with k.at((0, 0, 0), normal=(-1, 0, 0)): k.prism(Y, [(.5, -.42), (2.9, -.4), (2.9, .4), (2.3, .62), (.5, .62)], -.74, .74, ch=.08, back=True)          # local x = s
         k.box(SD, (.9, .55, 1.0), (0, .85, 1.35), ch=.08); k.cyl(Y, .3, .9, (0, .95, 1.35), 'x', 12, .04); [k.box(SD, (.16, .9, .5), (x, .35, -.95), ch=.04) for x in (-.25, .25)]; k.box(SD, (.7, .5, .7), (0, .3, -.6), ch=.06)
         for x in (-.45, .45): pt.bar(k, Y, (x * 1.4, .4, 1.0), (x, 2.7, 1.6), .16, .16, .02); pt.bar(k, Y, (x * 1.4, .4, 2.5), (x, 2.7, 1.6), .13, .13, .02); [k.tube(SD, [(x, 2.65, 1.62), (x * 1.45, .4, sz_)], .035, 5) for sz_ in (7.6, 14.0)]
@@ -344,6 +344,11 @@ def wheel(x0):
                 m = Y; w = .78; prof = [(.52, 4.12), (-.42, 4.12), (-.86, 4.86), (-.78, 4.98), (-.1, 4.86), (.42, 4.55)]      # (z, y)
                 with k.at((0, 0, 0), normal=(-1, 0, 0)): [k.prism(m, prof, x - .05, x + .05, ch=.02, back=True) for x in (-w, w)]
                 k.quad(m, (-w, 4.12, .52), (w, 4.12, .52), (w, 4.55, .42), (-w, 4.55, .42)); k.quad(m, (-w, 4.55, .42), (w, 4.55, .42), (w, 4.86, -.1), (-w, 4.86, -.1)); k.quad(m, (-w, 4.86, -.1), (w, 4.86, -.1), (w, 4.98, -.78), (-w, 4.98, -.78)); k.quad(SD, (w, 4.12, .5), (-w, 4.12, .5), (-w, 4.8, -.1), (w, 4.8, -.1), g=.6); k.quad(SD, (w, 4.8, -.1), (-w, 4.8, -.1), (-w, 4.9, -.76), (w, 4.9, -.76), g=.5)
+                for x in (-w - .05, w + .05):       # stiffened cheeks, bolted on
+                    sg = 1 if x > 0 else -1
+                    with k.at((x, 0, 0), normal=(sg, 0, 0)): k.bolts(SD, [(-sg * z_, y_, 0) for z_, y_ in ((.38, 4.24), (0, 4.24), (-.32, 4.24), (.3, 4.46), (-.62, 4.72))], .045, .035, washer=False); k.box(Y, (.09, .62, .05), (-sg * .02, 4.5, .02), ch=.015, rot=(0, 0, sg * 16)); k.box(ST, (.5, .1, .05), (sg * .56, 4.84, .02), ch=.015, rot=(0, 0, sg * -14))
+                for x in (-.4, 0, .4): k.box(Y, (.07, .1, .5), (x, 4.76, .2), ch=.015, rot=(40, 0, 0)); k.box(Y, (.07, .08, .6), (x, 4.97, -.42), ch=.015, rot=(-9, 0, 0))
+                i % 4 == 1 and tag(k, 'salt_patch', (.1, 4.965, -.36), (0, 1, .18), .55, up=(0, 0, -1)); i % 3 == 2 and tag(k, 'leak_rust_2', (-.3, 4.34, .515), (0, .2, 1), .42)
                 k.box(ST, (1.72, .12, .26), (0, 4.95, -.82), ch=.03, rot=(-10, 0, 0))
                 for x in (-.63, -.21, .21, .63):
                     with k.at((x, 4.96, -.9), rot=(-12, 0, 0)): k.box(ST, (.2, .17, .52), (0, 0, -.16), ch=.03, warp=lambda p: V((p.x * (1 - .45 * max(0, -p.z - .1) / .32), p.y * (1 - .7 * max(0, -p.z - .1) / .32), p.z)))
@@ -375,15 +380,24 @@ def arm_l():
         k.cyl(SD, .52, 1.5, (0, 11, 0), 'x', 18, .05); k.cyl(ST, .5, .8, (0, 10.5, 0), 'y', 18, .04); k.lathe(SD, [(0, 9.05), (.7, 9.05), (1.0, 9.25), (1.12, 9.6), (1.05, 9.95), (.75, 10.15), (.62, 10.3)], n=26); k.lathe(Y, [(1.13, 9.5), (1.2, 9.55), (1.2, 9.75), (1.12, 9.8)], n=26)
         for i in range(5): a = -math.pi / 2 + TAU * i / 5; c, s = math.cos(a), math.sin(a); t = (-s, 0, c); [k.box(Y, (.55, .6, .14), (1.0 * c + t[0] * o, 9.5, 1.0 * s + t[2] * o), ch=.03, rot=(0, -math.degrees(a), 0)) for o in (-.3, .3)]; k.tube(ST, [(1.02 * c - t[0] * .42, 9.5, 1.02 * s - t[2] * .42), (1.02 * c + t[0] * .42, 9.5, 1.02 * s + t[2] * .42)], .13, 8); k.cyl(SD, .16, .5, (.62 * c, 10.35, .62 * s), 'y', 8, .03)
     put('grab', k)
-    for i in range(5):      # tines: curved, shell-shaped, worn bright at the tips
+    def smooth(P, m=3):      # Catmull-Rom through the control points
+        out = []
+        for i in range(len(P) - 1):
+            p0, p1, p2, p3 = P[max(0, i - 1)], P[i], P[i + 1], P[min(len(P) - 1, i + 2)]
+            for t in (j / m for j in range(m)): out.append(tuple(.5 * ((2 * b_) + (-a_ + c_) * t + (2 * a_ - 5 * b_ + 4 * c_ - d_) * t * t + (-a_ + 3 * b_ - 3 * c_ + d_) * t ** 3) for a_, b_, c_, d_ in zip(p0, p1, p2, p3)))
+        return out + [P[-1]]
+    for i in range(5):      # tines: curved shells with a spine, worn bright at the tips
         p = J[f'finger_{i}']; a = -math.pi / 2 + TAU * i / 5; k = K()
-        spine = [(0, 0, .30, .46), (.42, -.42, .36, .56), (.72, -1.0, .34, .62), (.74, -1.75, .3, .56), (.48, -2.5, .24, .42), (.08, -3.1, .16, .24), (-.22, -3.45, .06, .08)]      # (out, down, half thickness, half width)
+        spine = smooth([(0, 0, .30, .44), (.42, -.42, .36, .56), (.72, -1.0, .34, .64), (.74, -1.75, .3, .58), (.48, -2.5, .24, .44), (.08, -3.1, .16, .26), (-.22, -3.45, .05, .07)])      # (out, down, half thickness, half width)
         with k.at(p, rot=(0, -math.degrees(a), 0)):      # local x = radially outwards, z = sideways
             rings = []
             for j, (o, y, t, w) in enumerate(spine):
-                q0, q1 = spine[max(0, j - 1)], spine[min(len(spine) - 1, j + 1)]; d = V((q1[0] - q0[0], q1[1] - q0[1], 0)).normalized(); n_ = V((-d.y, d.x, 0)) * (1 if d.y < 0 else -1); n_ = V((d.y, -d.x, 0)) * -1; c = V((o, y, 0)); rings.append([c + n_ * t + V((0, 0, -w * .6)), c + n_ * t + V((0, 0, w * .6)), c + V((0, 0, w)), c - n_ * t * .7 + V((0, 0, w * .85)), c - n_ * t * .7 + V((0, 0, -w * .85)), c + V((0, 0, -w))])
-            k.loft(Y, rings[:5], capa=True, wear=lambda i_, j_: .55 if i_ in (1, 2, 4, 5) else .1); k.loft(ST, rings[4:], capb=True, wear=lambda i_, j_: .8)
-            k.cyl(SD, .3, .8, (0, 0, 0), 'z', 14, .04); k.box(SD, (.2, .5, .3), (.42, .05, 0), ch=.04); k.tube(ST, [(.45, .12, 0), (-.2, .85, 0)], .08, 6)
+                q0, q1 = spine[max(0, j - 1)], spine[min(len(spine) - 1, j + 1)]; d = V((q1[0] - q0[0], q1[1] - q0[1], 0)).normalized(); n_ = V((-d.y, d.x, 0)); c = V((o, y, 0)); P_ = lambda u, v: c + n_ * (t * u) + V((0, 0, w * v))
+                rings.append([P_(1.0, -.3), P_(1.0, .3), P_(.72, .78), P_(.5, .86), P_(0, 1), P_(-.32, .95), P_(-.5, .8), P_(-.28, .3), P_(-.28, -.3), P_(-.5, -.8), P_(-.32, -.95), P_(0, -1), P_(.5, -.86), P_(.72, -.78)])
+            n_r = len(rings[0]); edge = {1, 3, 4, 5, 10, 11, 12}; cutj = 13; k.loft(Y, rings[:cutj], capa=True, wear=lambda i_, j_: .75 if i_ in edge else .08); k.loft(ST, rings[cutj - 1:], capb=True, wear=lambda i_, j_: .8)
+            for j in range(1, 12): (o0, y0, t0, _), (o1, y1, t1, _) = spine[j], spine[j + 1]; d = V((o1 - o0, y1 - y0, 0)).normalized(); n_ = V((-d.y, d.x, 0)); pt.bar(k, Y, V((o0, y0, 0)) + n_ * (t0 + .03), V((o1, y1, 0)) + n_ * (t1 + .03), .12, .1, 0, up=tuple(n_), caps=j in (1, 11))
+            for y_, o_ in ((-1.0, 1.09), (-1.75, 1.05)): [k.cyl(SD, .055, .06, (o_ - .06, y_, z_), 'x', 6, 0) for z_ in (-.32, .32)]
+            k.cyl(SD, .32, .84, (0, 0, 0), 'z', 18, .04); k.cyl(ST, .16, .98, (0, 0, 0), 'z', 12, .03); k.box(SD, (.24, .5, .34), (.42, .05, 0), ch=.04); k.tube(ST, [(.45, .12, 0), (-.2, .85, 0)], .08, 8); tag(k, ('leak_rust_1', 'salt_patch', 'leak_oil_1', 'leak_rust_2', 'salt_patch')[i], (1.06, -1.5, .05), (1, .05, 0), .9)
         put(f'finger_{i}', k)
 
 # ───────────────────────── hydraulics: RAM_ (cylinder) on one joint, ROD_ on the other, aimed at each other by the game

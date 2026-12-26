@@ -3,7 +3,7 @@ import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 start(11)
 ORA, BONE, POLY, MET, COP, GLOW, RED = 'M_vm_orange', 'M_vm_bone', 'M_vm_poly', 'M_vm_metal', 'M_vm_copper', 'M_vm_glow', 'M_vm_red'
-B = []; box = hp.box; cyl = hp.cyl; sec = hp.secondary; TY = -.0335
+B = []; sec = hp.secondary; TY = -.0335
 
 # ── receiver: a tall chamfered block with steel cheek plates
 rc = section(chamfered(.0225, -.0470, .0300, .0060, .0100), -.170, .092, ORA, bevel=.0014)
@@ -38,7 +38,7 @@ B += [tube_z([(.0190, -.5652), (.0200, -.5656), (.0200, -.5699), (.0190, -.5703)
 # ── ghost ring and glowing front post
 SY = .0660
 ring = hp.torus(.0112, .0020, at=(0, SY, .022), axis='z', mat=MET, seg=28, sides=10); B += [ring, box((.0100, .0280, .0090), at=(0, .0415, .022), mat=MET, bevel=.0016), *[side([(.034, .0300), (.034, .0500), (.027, .0760), (.017, .0760), (.010, .0500), (.010, .0300)], .0030, MET, bevel=.0010, x=s * .0172) for s in (-1, 1)], box((.0370, .0060, .0260), at=(0, .0325, .022), mat=MET, bevel=.0014)]; B += screw((.0190, .0385, .022), (1, 0, 0), r=.0028)
-B += [side([(-.528, .0130), (-.528, .0200), (-.538, .0500), (-.552, .0500), (-.556, .0130)], .0060, MET, bevel=.0010), *[side([(-.530, .0130), (-.530, .0300), (-.536, .0700), (-.551, .0700), (-.556, .0130)], .0026, MET, bevel=.0008, x=s * .0118) for s in (-1, 1)], box((.0262, .0060, .0280), at=(0, .0165, -.542), mat=MET, bevel=.0014), box((.0050, .0190, .0040), at=(0, SY - .0100, -.5445), mat=MET, bevel=.0004), cyl(.0024, .0090, at=(0, SY, -.5425), axis='z', mat=GLOW, verts=14, bevel=0)]
+B += [side([(-.528, .0130), (-.528, .0200), (-.538, .0500), (-.552, .0500), (-.556, .0130)], .0060, MET, bevel=.0010), *[side([(-.530, .0130), (-.530, .0300), (-.536, .0700), (-.551, .0700), (-.556, .0130)], .0026, MET, bevel=.0008, x=s * .0118) for s in (-1, 1)], box((.0262, .0060, .0280), at=(0, .0165, -.542), mat=MET, bevel=.0014), box((.0066, .0190, .0044), at=(0, SY - .0110, -.5445), mat=MET, bevel=.0005), cyl(.0046, .0080, at=(0, SY, -.5438), axis='z', mat=MET, verts=18, bevel=.0006), cyl(.0034, .0100, at=(0, SY, -.5422), axis='z', mat=GLOW, verts=16, bevel=0)]
 B += top_rail(-.030, -.150, .0295, skip=[])
 
 # ── pressure system on the left: damper cylinder, copper line, gauge

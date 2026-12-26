@@ -39,8 +39,8 @@ export class Biped {
     const cy = Math.cos(yaw), sy = Math.sin(yaw); for (const l of this.legs) { l.reset(); l.pos.set(x + l.home.x * cy + l.home.z * sy, y, z - l.home.x * sy + l.home.z * cy); l.yaw = l.fromYaw = l.toYaw = yaw; } for (const s of 'lr') this.arms[s].gone = false; this.clearPose();
   }
   clearPose() { const p = this.pose; for (const k in p) p[k] = 0; }
-  /** A blow: dir in root space, strength about 1 for a rifle hit. at: 'head' snaps the head more. */
-  hit(dir, k, at) { const z = dir.z, x = dir.x; this.fl.kick(z * 3.2 * k, (Math.random() - 0.5) * 2.4 * k, -x * 3.0 * k); this.hf.kick(z * (at === 'head' ? 11 : 2.5) * k, (Math.random() - 0.5) * 4 * k, -x * (at === 'head' ? 9 : 2.5) * k); this.shove.kick(x * 0.5 * k, -0.25 * k, z * 0.5 * k); }
+  /** A blow: dir in root space, strength about 1 for a rifle hit. at: 'head' snaps the head more. side: how far right of the middle it struck, metres; off-centre hits twist the torso. */
+  hit(dir, k, at, side = 0) { const z = dir.z, x = dir.x, r = Math.random() - 0.5; this.fl.kick(z * 5 * k, (-side * z * 34 + r * 2) * k, -x * 4.6 * k); this.hf.kick(z * (at === 'head' ? 15 : 5) * k, (r * 5 - side * z * 10) * k, -x * (at === 'head' ? 12 : 5) * k); this.shove.kick(x * 0.9 * k, -0.4 * k, z * 0.9 * k); }
 
   _plan(l, b, tr, S) { // where this foot should come down
     const c = this.c, run = this.run, duty = lerp(c.duty[0], c.duty[1], run), T = S / Math.max(this.speed, 0.2), lead = this.moving ? duty * T * 0.5 : 0; const yaw = b.yaw + (b.yawRate ?? 0) * tr * 0.7, cy = Math.cos(yaw), sy = Math.sin(yaw), hx = l.home.x * (c.stepWidth ?? 1) * (1 - 0.45 * run), hz = l.home.z; let x = b.x + b.vx * (tr + lead) + hx * cy + hz * sy, z = b.z + b.vz * (tr + lead) - hx * sy + hz * cy; const ox = b.x + hx * cy, oz = b.z - hx * sy; let y = NaN;

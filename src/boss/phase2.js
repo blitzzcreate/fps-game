@@ -35,7 +35,7 @@ export function* phase2(b, fresh) {
   const { ctx, rig } = b; b.setPhase(2); b.targetParts = []; b.tenderIn = false; b.hooked = null; rig.head.target = () => ctx.player.eyePos; b.lamps(1.6); rig.waist.target = FACE; rig.drive(NEAR - 4, -92, { maxSpeed: 11, smooth: 2 }); rig.wheelSpin.target = 6; rig.armR.to(rig.armR.cock, 2.2); rig.lean.target = 0.1;
   for (const r of ctx.turrets?.raiders?.list ?? []) if (r.alive && !r.free) r.die({ dir: new Vector3(1, 0, 0) }); if (!fresh) yield* takeBattery(b); else yield 2;
   const loop = b.script.run(pattern(b)), t0 = b.script.now;
-  try { yield () => tenderState(ctx) !== 'none' || b.script.now - t0 > (b.tenderAfter ?? 42); if (tenderState(ctx) === 'none') callTender(ctx); b.tenderIn = true; b.targets.joint.alive = true; b.targetParts = ['arm']; b.glow.weakT = 1.3; yield () => b.hooked; } finally { loop.stop(); b.contact = null; }
+  try { yield () => tenderState(ctx) !== 'none' || b.script.now - t0 > (b.tenderAfter ?? 42); if (tenderState(ctx) === 'none') callTender(ctx); b.tenderIn = true; b.targets.joint.alive = true; b.targetParts = ['arm']; b.glow.weakT = 1.6; const J = rig.loc.joint_r, hot = [b.loop('spark_shower', { node: J, scale: 0.35 }), b.loop('fire', { node: J, scale: 0.8 })]; try { yield () => b.hooked; } finally { for (const h of hot) b.end(h); } } finally { loop.stop(); b.contact = null; }
   yield* tug(b); yield* tear(b);
 }
 function* pattern(b) {
@@ -130,7 +130,7 @@ function* tenderLoop(b) {
   }
 }
 /** Short machine-gun burst to keep the player moving on the tender's deck. */
-function* glare(b) { const { ctx, rig } = b, gun = rig.get('mg'), aim = ctx.player.eyePos.clone(); const T = b.windup(1.0), laser = b.loop('laser_sight', { from: rig.at('muzzle_mg', _v).clone(), to: aim, color: [9, 0.5, 0.1], width: 0.03 }); try { b.tell('strafe', 'telegraph', T, _v); for (let t = 0; t < T; ) { t += yield; if (t < T - 0.35) aim.copy(ctx.player.eyePos).setY(ctx.player.eyePos.y - 0.4); laser.set({ from: rig.at('muzzle_mg', _v), to: aim }); } b.end(laser); for (let i = 0; i < 9; i++) { rig.at('muzzle_mg', _v); _d.subVectors(aim, _v).normalize(); _d.x += ctx.rng.range(-0.02, 0.02); _d.y += ctx.rng.range(-0.02, 0.02); _d.z += ctx.rng.range(-0.02, 0.02); _d.normalize(); ctx.combat.hitscan({ origin: _v.clone(), dir: _d.clone(), range: 90, damage: 6, team: 'enemy', weapon: 'boss_mg', source: 'boss', muzzle: _v.clone() }); b.fx('muzzle_enemy', { pos: _v, dir: _d.clone(), scale: 1.8 }); b.sound('raider_fire', { pos: _v, volume: 0.8 }); yield 0.09; } } finally { b.end(laser); void gun; b.tell('strafe', 'end'); } }
+function* glare(b) { const { ctx, rig } = b, gun = rig.get('mg'), aim = ctx.player.eyePos.clone(); const T = b.windup(1.0), laser = b.loop('laser_sight', { from: rig.at('muzzle_mg', _v).clone(), to: aim, color: [9, 0.5, 0.1], width: 0.03 }); try { b.tell('strafe', 'telegraph', T, _v); for (let t = 0; t < T; ) { t += yield; if (t < T - 0.35) aim.copy(ctx.player.eyePos).setY(ctx.player.eyePos.y - 0.4); laser.set({ from: rig.at('muzzle_mg', _v), to: aim }); } b.end(laser); for (let i = 0; i < 9; i++) { rig.at('muzzle_mg', _v); _d.subVectors(aim, _v).normalize(); _d.x += ctx.rng.range(-0.02, 0.02); _d.y += ctx.rng.range(-0.02, 0.02); _d.z += ctx.rng.range(-0.02, 0.02); _d.normalize(); ctx.combat.hitscan({ origin: _v.clone(), dir: _d.clone(), range: 90, damage: 6, team: 'enemy', weapon: 'boss_mg', source: 'boss', muzzle: _v.clone() }); b.fx('muzzle_enemy', { pos: _v, dir: _d.clone(), scale: 1.8 }); b.sound('raider_fire', { pos: _v, volume: 0.8 }); yield 0.09; } } finally { b.end(laser); b.tell('strafe', 'end'); } }
 
 /** The winch bites. Progress comes from the harpoon gun; the machine fights back until the joint gives. */
 export function* tug(b) {
@@ -148,7 +148,7 @@ export function* tug(b) {
 /** The arm comes off. What is left of it dives into the salt behind the tender, stands for a while on its wheel, and topples onto it. */
 export function* tear(b) {
   const { ctx, rig } = b, gun = ctx.turrets?.get?.('harpoon'), P = ctx.player; rig.at('joint_r', _v); const at = _v.clone(); const arm = b.loseArm(); b.hookNode = rig.loc.joint_r; ctx.game.slowmo?.(0.25, 0.8, 14); ctx.game.hitstop?.(90); b.boom(at, 'large', 7); for (let i = 0; i < 4; i++) b.fx('spark_shower', { pos: at, scale: 2 }); b.fx('debris_metal', { pos: at, scale: 3 }); ctx.cameraRig.shake(0.9, { pos: at, radius: 90 });
-  b.loop('sparks', { node: rig.loc.stump_r, scale: 1.4 }); b.loop('fire', { node: rig.loc.stump_r, scale: 1.3 }); b.loop('smoke_column', { node: rig.loc.stump_r, scale: 1.2 }); rig.wheelSpin.target = 0; ctx.events.emit('boss:part', { name: 'arm', pos: at }); if (P.mounted?.id === 'harpoon') P.dismount(); gun?.finish?.(rig.loc.joint_r); b.falling = b.script.run(topple(b, arm)); b.setPhase(3); b.targetParts = [];
+  b.loop('spark_shower', { node: rig.loc.stump_r, scale: 0.45 }); b.loop('fire', { node: rig.loc.stump_r, scale: 1.3 }); b.loop('smoke_column', { node: rig.loc.stump_r, scale: 1.2 }); rig.wheelSpin.target = 0; ctx.events.emit('boss:part', { name: 'arm', pos: at }); if (P.mounted?.id === 'harpoon') P.dismount(); gun?.finish?.(rig.loc.joint_r); b.falling = b.script.run(topple(b, arm)); b.setPhase(3); b.targetParts = [];
   rig.drive(-40, -97, { maxSpeed: 9, smooth: 1.6 }); rig.lean.target = -0.24; rig.jolt({ tilt: -0.8, lean: -0.9, twist: 0.9, heave: -2.5 }); yield 0.4; rig.armL.to(rig.armL.raise, 1.2); yield 2.2; rig.armL.to(rig.armL.idle, 2); rig.lean.target = 0; b.stagger(false);
 }
 function* topple(b, arm) {
@@ -169,4 +169,4 @@ function A_crush(b, C, P) {
   if (C.enabled && !C.vehicle.hidden) { ctx.convoy.jolt('outrider_c', { heave: -5, roll: -0.8, pitch: 0.35 }); for (const [x, z] of [[-1, -5], [1, 0], [0, 5]]) b.boom(C.toWorld(new Vector3(x, 6.4, z)), z ? 'medium' : 'large'); b.loop('fire', { platform: 'outrider_c', pos: C.toWorld(new Vector3(0, 6.2, 1)), scale: 2.6 }); b.loop('smoke_column', { platform: 'outrider_c', pos: C.toWorld(new Vector3(0, 7, -3)), scale: 2.4 }); if (!C.vehicle.severed) ctx.convoy.sever(['outrider_c'], { brake: 5 }); }
   if (on && P.alive) P.damage(400, { type: 'boss', source: 'boss', weapon: 'boss_wheel', lethal: true, dir: new Vector3(0, -1, 0.3) });
 }
-const ATTACK = { high, low, thrust, slam }; void UP;
+const ATTACK = { high, low, thrust, slam };

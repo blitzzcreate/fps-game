@@ -13,7 +13,7 @@ import durations from './voice-durations.json';
 export function create(ctx) {
   const Ctx = globalThis.AudioContext ?? globalThis.webkitAudioContext; const quiet = { state: 'none' };
   if (ctx.headless || !Ctx) return { play: () => INERT, music(s) { quiet.state = s; }, get musicState() { return quiet.state; }, voice: (id) => durations[id] ?? 0, stopVoice() {}, unlock() {}, stats: () => ({}), update() {}, lateUpdate() {}, reset() {} };
-  const bank = new Bank(), eng = new Engine(ctx, bank), music = new Music(eng, bank), beds = new Beds(ctx, eng), speech = new Speech(eng, bank), react = wire(ctx, eng, music, beds); let held = false;
+  const bank = new Bank(), eng = new Engine(ctx, bank), music = new Music(eng, bank), beds = new Beds(ctx, eng), speech = new Speech(eng, bank), react = wire(ctx, eng, music, beds); let held = false, /** the gun deck and boss sounds have been asked for */ far = false;
   const api = {
     /** play(name, {pos | node | platform, volume, rate, loop, delay, bus, fade, low, offset}) -> {stop(fade), set({volume, rate, pos, low}, smoothing)} */
     play(name, o) { if (!eng.live) return INERT; if (name === 'boss_horn') react.S.hornAt = eng.now; const v = eng.play(name, o); if (v !== INERT && v.spatial && v.dist < 60) eng.judge(v); return v; },
@@ -21,13 +21,15 @@ export function create(ctx) {
     /** Speak a line of src/mission/script.json. Returns its length in seconds. */ voice(id) { return speech.say(id); }, stopVoice() { speech.stop(0.08); },
     /** Call from any user gesture; safe to call often. An AudioContext may be passed in (tests use an OfflineAudioContext). */
     unlock(given, out) {
-      if (!eng.ac) { try { eng.start(given ?? new Ctx({ latencyHint: 'interactive' }), out); } catch (e) { console.warn('[audio] no sound:', e.message); return; } bank.preloadSounds(); speech.prefetch(0, 6); }
+      if (!eng.ac) { try { eng.start(given ?? new Ctx({ latencyHint: 'interactive' }), out); } catch (e) { console.warn('[audio] no sound:', e.message); return; } bank.preloadSounds(); speech.prefetch(0, 6); } // loading twice is harmless: the bank knows what it has
       if (eng.ac.state === 'suspended' && eng.ac.resume && !given) eng.ac.resume().catch(() => {});
     },
     /** Muffled hearing after a blast, 0..1. */ deafen(k) { eng.deafen(k); }, stats: () => eng.stats(), engine: eng, bank, score: music,
-    update(dt, realDt) { if (!eng.live) return; const p = ctx.game.state === 'paused'; if (p !== held) { held = p; eng.setPaused(p); speech.pause(p); } eng.update(dt, realDt); beds.update(dt, realDt); react.update(dt, realDt); music.update(dt, realDt); speech.update(dt, realDt); },
-    reset() { react.reset(); beds.reset(); eng.stopAll((v) => v.bus !== 'ui' && !Object.values(beds.loops).includes(v), 0.25); eng.deaf = 0; speech.stop(); music.heat = 0; },
+    update(dt, realDt) { if (!eng.live) return; const p = ctx.game.state === 'paused'; if (p !== held) { held = p; eng.setPaused(p); speech.pause(p); } eng.update(dt, realDt); beds.update(dt, realDt); react.update(dt, realDt); music.update(dt, realDt); speech.update(dt, realDt); if (!far && ctx.player?.body && ctx.player.body.pos.z < 12) { far = true; bank.preloadSounds(true); } },
+    reset() { react.reset(); beds.reset(); eng.stopAll((v) => v.bus !== 'ui' && !Object.values(beds.loops).includes(v), 0.25); eng.deaf = eng.deafNext = 0; speech.stop(); music.heat = 0; },
   };
+  // Fetch and decode while the title screen is up, so the first shot after the first click already has its sound. Screenshots skip it.
+  ctx.events.on('ready', () => { if (!ctx.params?.has('shot')) { bank.preloadSounds(); for (const k of ['drone', 'guitar']) { const f = music.file(k); if (f) bank.load(f, 60); } } });
   const wake = () => { api.unlock(); if (eng.ac?.state === 'running') for (const n of ['pointerdown', 'keydown', 'mousedown', 'touchend']) removeEventListener(n, wake, true); }; for (const n of ['pointerdown', 'keydown', 'mousedown', 'touchend']) addEventListener(n, wake, true);
   document.addEventListener('visibilitychange', () => { if (!eng.ac?.suspend) return; if (document.hidden) eng.ac.suspend().catch(() => {}); else eng.ac.resume().catch(() => {}); });
   return api;

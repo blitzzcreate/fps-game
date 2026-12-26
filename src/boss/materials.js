@@ -4,7 +4,17 @@ import { defineMaterial } from '../render/materials.js';
 
 const glow = (color, k, base = 0x080505) => () => { const m = new MeshStandardMaterial({ color: base, roughness: 0.45, metalness: 0, emissive: new Color(color), emissiveIntensity: k }); m.userData.glow = k; return m; };
 defineMaterial('M_boss_paint', { paint: 0xc98a12, paint2: 0x8f8b80, rough: 0.5, wear: 0.86, rust: 0.62, grime: 0.95, dust: 0.45 });
-defineMaterial('M_boss_eye', glow(0xff2a08, 10));
+/** The lamps on its head. Each one has its own switching moment (uOn 0..1), one of them flickers, and uDead 0..1 puts out more and more of them. */
+export const eyes = { uOn: { value: 0 }, uDead: { value: 0 }, uClock: { value: 0 } };
+defineMaterial('M_boss_eye', () => {
+  const m = glow(0xff2a08, 10)(); m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, eyes); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLamp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLamp = position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLamp; uniform float uOn, uDead, uClock;').replace('#include <emissivemap_fragment>', `{
+      float row = step(23.9, vLamp.y), id = floor((vLamp.x + 2.1) / mix(0.8, 0.56, row)) + row * 9.0, h = fract(sin(id * 12.9898 + 4.1) * 43758.5453), k = fract(sin(id * 78.233 + 1.7) * 9631.13);
+      float lit = smoothstep(h * 0.85, h * 0.85 + 0.05, uOn) * (1.0 - smoothstep(k, k + 0.03, uDead - 0.03)); float fail = (uDead > 0.01 && abs(k - uDead) < 0.12) || id == 11.0 ? step(0.35, fract(sin(floor(uClock * 17.0) * 7.7 + id) * 913.7)) : 1.0;
+      totalEmissiveRadiance *= max(0.012, lit * mix(0.25, 1.0, fail)); }`);
+  }; m.customProgramCacheKey = () => 'boss_eye'; return m;
+});
 /** The fire behind the doors: a rolling bed of heat, white in the middle and red at the walls. uHeat drives it. */
 export const furnace = { uHeat: { value: 0.3 }, uTime: { value: 0 }, uCentre: { value: new Vector3(0, 13, 0) } };
 defineMaterial('M_boss_furnace', () => {

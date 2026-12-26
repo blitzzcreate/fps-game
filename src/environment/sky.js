@@ -29,7 +29,7 @@ void main() {
   if (uVeil.a > 0.003 && d.y > 0.0) c = veil(c, d); c = atmoSky(c, vec3(d.x, max(d.y, 0.002), d.z)); c = mix(uGround, c, smoothstep(-0.03, 0.03, d.y));
   #else
   float mu = dot(d, uAtmo[2].xyz), a = acos(clamp(mu, -1.0, 1.0)); // disc a little larger than life, with a soft limb and a tight aureole
-  vec3 sun = uSunCol * uDisc * (smoothstep(0.0125, 0.0095, a) * 90.0 + 2.2 * exp(-a * 38.0) + 0.42 * exp(-a * 9.0)); c += sun; if (uVeil.a > 0.003) c = veil(c, d); c = atmoSky(c, d);
+  vec3 sun = uSunCol * uDisc * (smoothstep(0.0108, 0.0082, a) * 130.0 + 1.5 * exp(-a * 60.0) + 0.30 * exp(-a * 11.0)); c += sun; if (uVeil.a > 0.003) c = veil(c, d); c = atmoSky(c, d);
   #endif
   gl_FragColor = vec4(min(c, vec3(400.0)), 1.0);
 }`;

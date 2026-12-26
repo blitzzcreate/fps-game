@@ -1,0 +1,34 @@
+// The parts of the interface that can be checked without a page: screen maths, wording, bindings, settings coverage, pointer-lock flow.
+import { describe, it, expect } from 'vitest'; import { PerspectiveCamera, Vector3 } from 'three';
+import { bearing, coneRadius, hitFrom, project } from '../src/ui/geometry.js'; import { causeOf, TIPS } from '../src/ui/credits.js'; import { labelsByCode } from '../src/ui/keyboard.js'; import { SETTINGS } from '../src/ui/menus.js'; import { Flow } from '../src/ui/flow.js'; import { DEFAULTS } from '../src/core/settings.js'; import { BINDINGS } from '../src/core/input.js'; import { bootHeadless } from './helpers.js'; import { clock } from '../src/ui/dom.js';
+const deg = (r) => Math.round((r * 180) / Math.PI) + 0;
+
+describe('screen maths', () => {
+  it('bearing: ahead, right, behind, left, for any view direction', () => { expect(deg(bearing(0, -5, 0))).toBe(0); expect(deg(bearing(5, 0, 0))).toBe(90); expect(Math.abs(deg(bearing(0, 5, 0)))).toBe(180); expect(deg(bearing(-5, 0, 0))).toBe(-90); expect(deg(bearing(-5, 0, Math.PI / 2))).toBe(0); expect(deg(bearing(0, -5, Math.PI / 2))).toBe(90); });
+  it('knows where a hit came from', () => { const eye = new Vector3(0, 8, 0), o = new Vector3(); expect(hitFrom({ dir: new Vector3(0, 0, 1) }, eye, o).z).toBe(-1); expect(hitFrom({ origin: new Vector3(3, 8, 0) }, eye, o).x).toBe(3); expect(hitFrom({ type: 'fall', dir: new Vector3(0, -1, 0) }, eye, o)).toBe(null); expect(hitFrom({}, eye, o)).toBe(null); });
+  it('project: centre, inside, clamped to the border, and behind the camera', () => {
+    const c = new PerspectiveCamera(68, 16 / 9, 0.05, 500); c.position.set(0, 8, 0); c.updateMatrixWorld(); const m = { l: 40, r: 40, t: 60, b: 90 }; const at = (x, y, z) => ({ ...project(new Vector3(x, y, z), c, 1600, 900, m, {}) });
+    const mid = at(0, 8, -20); expect(mid.x).toBeCloseTo(800); expect(mid.y).toBeCloseTo(450); expect(mid.off).toBe(false); const r = at(60, 8, -20); expect(r.off).toBe(true); expect(r.x).toBeCloseTo(1560); expect(deg(r.angle)).toBe(90);
+    for (const [x, y, z] of [[0, 8, 20], [4, 8, 20], [-9, 9, 3], [0, 30, -1], [0, 8.0001, 1]]) { const b = at(x, y, z); expect(b.off).toBe(true); expect(b.x).toBeGreaterThanOrEqual(39.9); expect(b.x).toBeLessThanOrEqual(1560.1); expect(b.y).toBeGreaterThanOrEqual(59.9); expect(b.y).toBeLessThanOrEqual(810.1); } expect(at(6, 8, 20).x).toBeGreaterThan(800); expect(at(-6, 8, 20).x).toBeLessThan(800);
+  });
+  it('spread cones grow with the angle and shrink with the field of view', () => { expect(coneRadius(0.02, 68)).toBeGreaterThan(coneRadius(0.01, 68)); expect(coneRadius(0.02, 40)).toBeGreaterThan(coneRadius(0.02, 68)); expect(coneRadius((34 * Math.PI) / 180, 68)).toBeCloseTo(540); });
+  it('clock', () => { expect(clock(0)).toBe('0:00'); expect(clock(75.9)).toBe('1:15'); expect(clock(3671)).toBe('1:01:11'); });
+});
+
+describe('wording and coverage', () => {
+  it('names a cause for everything that can kill you', () => { for (const [i, re] of [[{ source: { type: 'lancer' }, type: 'bullet' }, /lancer/], [{ type: 'fall' }, /salt/], [{ type: 'left_behind' }, /Left behind/], [{ weapon: 'gantry', source: 'gantry', type: 'melee' }, /load/], [{ weapon: 'boss_slam', type: 'boss' }, /Foreman/], [{ source: { type: 'raider' } }, /interceptor/], [{ weapon: 'steam', type: 'steam' }, /steam/], [{ type: 'explosive' }, /blast/], [{}, /Shot/], [undefined, /Shot/]]) expect(causeOf(i)).toMatch(re); });
+  it('the settings page covers every setting, with its default inside the range', () => { const all = SETTINGS.flatMap(([, l]) => l); expect(all.map((d) => d.k).sort()).toEqual(Object.keys(DEFAULTS).sort()); for (const d of all) { if (d.type === 'range') { expect(DEFAULTS[d.k], d.k).toBeGreaterThanOrEqual(d.min); expect(DEFAULTS[d.k], d.k).toBeLessThanOrEqual(d.max); } if (d.type === 'choice') expect(d.options.map((o) => o[0])).toContain(DEFAULTS[d.k]); if (d.type === 'switch') expect(typeof DEFAULTS[d.k]).toBe('boolean'); } });
+  it('the controls page shows every keyboard binding and nothing uses Ctrl', () => { const lab = labelsByCode(); for (const a in BINDINGS) { if (a === 'skip') continue; const k = BINDINGS[a].filter((c) => !/^(Arrow|Mouse)/.test(c)); if (k.length) expect(k.some((c) => lab[c]), a).toBe(true); } expect(Object.keys(lab).some((c) => /Control/.test(c))).toBe(false); });
+  it('plain wording: no emoji, no long dashes', () => { for (const t of TIPS) expect(t).not.toMatch(/[\u2013\u2014\u{1F300}-\u{1FAFF}]/u); });
+  it('works without a screen', async () => { const g = await bootHeadless('mission,ui'); g.start('crane'); g.step(60); const u = g.ctx.ui; for (const k of ['subtitle', 'objective', 'banner', 'prompt', 'fade', 'letterbox', 'bossBar', 'marker', 'hint', 'toast', 'caption', 'skippable', 'veil']) expect(typeof u[k], k).toBe('function'); await u.fade(1, 0.2); expect(u.log.objective.length).toBeGreaterThan(0); });
+});
+
+describe('taking the mouse', () => {
+  /** A browser that refuses `refuse` requests before it gives the pointer. */
+  const make = (refuse) => { const input = { locked: false, usingPad: false, el: null, tries: 0, async requestLock() { this.tries++; if (this.tries > refuse) { this.locked = true; this.onLockChange?.(true); } return this.locked; }, releaseLock() { this.locked = false; this.onLockChange?.(false); } }; const game = { state: 'menu', pause() { this.state = 'paused'; } }, log = []; const flow = new Flow({ input, game, headless: false }, { waiting: (on) => log.push(on ? 'wait' : 'done'), blocked: () => log.push('blocked') }); return { input, game, flow, log }; };
+  it('starts at once when the browser agrees', async () => { const t = make(0); let ran = 0; expect(await t.flow.enter(() => ran++)).toBe(true); expect(ran).toBe(1); });
+  it('keeps asking for a while after Escape, and tells the player', async () => { const t = make(4); let ran = 0; expect(await t.flow.enter(() => ran++)).toBe(true); expect(ran).toBe(1); expect(t.log).toEqual(['wait', 'done']); });
+  it('gives up politely, then plays without the lock rather than never', async () => { const t = make(1e9); let ran = 0; expect(await t.flow.enter(() => ran++)).toBe(false); expect(ran).toBe(0); expect(t.log).toContain('blocked'); expect(await t.flow.enter(() => ran++)).toBe(true); expect(ran).toBe(1); expect(t.flow.free).toBe(true); }, 9000);
+  it('losing the pointer while playing pauses the game, elsewhere it does not', async () => { const t = make(0); await t.flow.enter(() => { t.game.state = 'playing'; }); t.input.releaseLock(); expect(t.game.state).toBe('paused'); t.game.state = 'dead'; t.input.onLockChange(false); expect(t.game.state).toBe('dead'); });
+  it('a second click while waiting does not start twice', async () => { const t = make(3); let ran = 0; const a = t.flow.enter(() => ran++), b = t.flow.enter(() => ran++); expect(await b).toBe(false); expect(await a).toBe(true); expect(ran).toBe(1); });
+});

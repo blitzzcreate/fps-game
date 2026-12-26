@@ -1,10 +1,10 @@
 // The harpoon gun on the tender: a heavy arcing bolt on a steel cable. Once it bites, the trigger drives the winch.
-import { Matrix4, Object3D, Quaternion, Vector3 } from 'three';
+import { Object3D, Vector3 } from 'three';
 import { clamp01, damp } from '../core/math.js';
 import { CableSet } from '../boss/cables.js';
 import { Turret } from './turret.js';
 
-const DEG = Math.PI / 180, _v = new Vector3(), _d = new Vector3(), _w = new Vector3(), _q = new Quaternion(), _m = new Matrix4();
+const DEG = Math.PI / 180, _v = new Vector3(), _d = new Vector3(), _w = new Vector3();
 export const HARPOON = { speed: 58, gravity: 14, reload: 2.4, reel: 7.0, slip: 0.05 };
 
 export class Harpoon extends Turret {
@@ -31,7 +31,7 @@ export class Harpoon extends Turret {
     this.slack = 1.1 * (1 - this.tension) ** 2; this.spin = pull ? 5 : -1.5; if (this.line) this.line.wave = 0.03 + 0.05 * this.tension;
     // The gun is dragged round to face its catch, and the seat with it.
     this.P.toLocal(this.end.position, _w).sub(this.local); _w.y -= this.node('pitch').position.y; this.yaw = Math.atan2(-_w.x, -_w.z); this.pitch = Math.atan2(_w.y, Math.hypot(_w.x, _w.z)); if (this.mounted) { ctx.cameraRig.setRumble(0.35 + 0.65 * this.tension * (pull ? 1 : 0.4)); }
-    if (pull && !this.reelSound) this.reelSound = ctx.audio.play?.('harpoon_reel_loop', { node: this.root, loop: true, volume: 0.9 }); else if (!pull && this.reelSound) { this.reelSound.stop?.(0.25); this.reelSound = null; } this.reelSound?.set?.({ rate: 0.8 + 0.5 * this.progress }); ctx.events.emit('turret:charge', { id: this.id, charge: this.progress, ready: this.progress >= 1 });
+    if (pull && !this.reelSound) this.reelSound = ctx.audio.play?.('harpoon_reel_loop', { node: this.root, loop: true, volume: 0.9 }); else if (!pull && this.reelSound) { this.reelSound.stop?.(0.25); this.reelSound = null; } this.reelSound?.set?.({ rate: 0.8 + 0.5 * this.progress }); ctx.events.emit('turret:winch', { id: this.id, progress: this.progress, pulling: pull });
     if (pull && Math.random() < dt * 14) ctx.fx.spawn('sparks', { pos: this.muzzle('muzzle', _v).clone(), dir: _d.subVectors(this.end.position, _v).normalize().clone(), scale: 0.5 });
   }
   /** The catch pulls back. */
@@ -42,4 +42,3 @@ export class Harpoon extends Turret {
   update(dt) { super.update(dt); if (this.dragging && this.stuck) { this.end.position.setFromMatrixPosition(this.stuck.node.matrixWorld); this.end.updateMatrixWorld(); this.slack = damp(this.slack, 0.4, 2, dt); } this.cables?.show(!!this.line?.on && this.root.visible); if (this.line?.on) this.cables.update(this.t); }
   reset() { this.dragging = false; this.miss = 0; this.held = false; super.reset(); }
 }
-void _q; void _m;

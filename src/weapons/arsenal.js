@@ -46,7 +46,7 @@ export class Arsenal {
     this.trigger = on && I.down('fire'); if (on && I.pressed('fire')) this.fireBuf = 0.16;
 
     if (on) {
-      if (I.pressed('weapon1')) this.select(ORDER[0]); if (I.pressed('weapon2')) this.select(ORDER[1]); if (I.pressed('weapon3')) this.select(ORDER[2]); if (I.wheel) this.cycleWeapon(I.wheel > 0 ? 1 : -1); if (I.pressed('swap')) this.select(this.slots[this.last].owned ? this.last : this.id);
+      if (I.pressed('weapon1')) this.select(ORDER[0]); if (I.pressed('weapon2')) this.select(ORDER[1]); if (I.pressed('weapon3')) this.select(ORDER[2]); if (I.wheel) this.cycleWeapon(I.wheel > 0 ? 1 : -1); if (I.pressed('swap') && !(this.last !== this.id && this.slots[this.last].owned && this.select(this.last))) this.cycleWeapon(1);
       if (I.pressed('melee') && this.meleeCd <= 0 && this.action?.kind !== 'melee' && this.action?.kind !== 'grenade' && !P.mantling) this._melee(); if (I.pressed('grenade') && this.grenades > 0 && !P.mantling && !['grenade', 'melee', 'holster', 'draw'].includes(this.action?.kind)) this._grenade();
       if (I.pressed('reload')) this.reload(); this.holdR = I.down('reload') ? this.holdR + dt : 0; if (this.holdR > INSPECT.hold && !this.action && !this.canReload) { this.action = { kind: 'inspect', t: 0, dur: INSPECT.dur }; this.holdR = -99; }
     } else if (this.charging) this._uncharge();
@@ -116,7 +116,7 @@ export class Arsenal {
       this.fireBuf = 0; this.charging = true; this.charge = 0; this.chargeHold = 0; this.chargeSound = ctx.audio?.play?.('longbow_charge', { volume: 0.9 }); ctx.events.emit('weapon:charge', { weapon: this.id, charge: 0, ready: false }); return;
     }
     if (!ready) return this._uncharge(); const was = this.charge; this.charge = clamp01(this.charge + dt / D.charge); if (was < 1 && this.charge >= 1) ctx.events.emit('weapon:charge', { weapon: this.id, charge: 1, ready: true });
-    if (this.charge >= 1) { this.chargeHold += dt; if (!this.trigger) { this.charging = false; this._shoot(); this.charge = 0; this.cool = 60 / D.rpm; if (S.mag > 0) { S.open = true; this.action = { kind: 'cycle', t: 0, dur: D.cycle.dur }; } else S.open = true; } else if (this.chargeHold > D.hold) this._uncharge(); }
+    if (this.charge >= 1) { this.chargeHold += dt; if (!this.trigger) { this.charging = false; this.chargeSound?.stop?.(0.04); this._shoot(); this.charge = 0; this.cool = 60 / D.rpm; if (S.mag > 0) { S.open = true; this.action = { kind: 'cycle', t: 0, dur: D.cycle.dur }; } else S.open = true; } else if (this.chargeHold > D.hold) this._uncharge(); }
   }
   _uncharge() { if (!this.charging) return; this.charging = false; this.charge = 0; this.chargeSound?.stop?.(0.12); this.ctx.events.emit('weapon:charge', { weapon: this.id, charge: 0, ready: false }); }
 

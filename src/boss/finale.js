@@ -25,5 +25,4 @@ export function* death(b) {
     const p = rig.at('center').clone(); p.y = 9; ctx.game.slowmo?.(0.35, 0.5); b.boom(p, 'boss', 26); ctx.cameraRig.shake(1); for (const [x, y, z] of [[-6, 3, 4], [7, 6, -3], [0, 14, 2], [3, 1, 9]]) b.boom(p.clone().add(new Vector3(x, y, z)), 'boss', 14); for (let i = 0; i < 6; i++) b.fx('debris_metal', { pos: p, scale: 4 }); ctx.environment?.lightning?.();
     for (const [n, vel, r] of [['up_r', [14, 20, -6], 1.3], ['leg_fl', [16, 16, -14], 1.6], ['leg_br', [-10, 18, 16], 1.6], ['torso', [2, 15, 6], 4], ['leg_bl', [-18, 14, 4], 1.4], ['leg_fr', [18, 12, 8], 1.4]]) off(n, vel, 0.8 + Math.random(), r); b.loop('smoke_column', { pos: p.clone().setY(2), scale: 6, life: 14 }); yield 2.6;
   } finally { run = false; slide.stop(); scrape.stop(); rig.trackSpeed = 1; b.stagger(false); }
-  void FACE;
 }

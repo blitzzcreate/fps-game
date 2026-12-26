@@ -1,6 +1,6 @@
 // The rail lance on the plinth: hold the trigger to charge the coils, release for one shot that goes through anything.
 import { Vector3 } from 'three';
-import { clamp01, damp } from '../core/math.js';
+import { clamp01 } from '../core/math.js';
 import { Turret } from './turret.js';
 
 const DEG = Math.PI / 180, _v = new Vector3(), _d = new Vector3(), _w = new Vector3();
@@ -24,8 +24,8 @@ export class Lance extends Turret {
   _fire() {
     const { ctx } = this, m = this.muzzle('muzzle', _v).clone(); this.converge(m, _d, LANCE.range); const dir = _d.clone(); this.charge = 0; this.ready = this.press = false; this.over = 0; this.cool = LANCE.cooldown; this.flash = 1; this.kick.v += 15; this.gunPitch += 0.09;
     ctx.events.emit('turret:charge', { id: this.id, charge: 0, ready: false }); ctx.events.emit('turret:fire', { id: this.id, muzzle: m, dir, node: this.node('muzzle') });
-    const hits = ctx.combat.hitscan({ origin: m, dir, range: LANCE.range, damage: LANCE.damage, team: 'player', weapon: 'lance', source: 'lance', pierce: 6, impulse: 40, muzzle: m }); const end = hits.length ? hits[0].point : _w.copy(m).addScaledVector(dir, 200); ctx.fx.spawn('beam', { from: m, to: end.clone(), color: [7, 17, 24], width: 0.34, life: 0.28, hit: false }); ctx.fx.spawn('beam', { from: m, to: end.clone(), color: [2.4, 6, 9], width: 1.1, life: 0.5, hit: false });
+    const hits = ctx.combat.hitscan({ origin: m, dir, range: LANCE.range, damage: LANCE.damage, team: 'player', weapon: 'lance', source: 'lance', pierce: 6, impulse: 40, muzzle: m }); const end = _w.copy(hits.length ? hits[hits.length - 1].point : m).addScaledVector(dir, hits.length ? 1.2 : 200); ctx.fx.spawn('beam', { from: m, to: end.clone(), color: [7, 17, 24], width: 0.34, life: 0.28, hit: false }); ctx.fx.spawn('beam', { from: m, to: end.clone(), color: [2.4, 6, 9], width: 1.1, life: 0.5, hit: false });
     ctx.cameraRig.shake(0.7); ctx.cameraRig.kick(0.9, 0.06, 0.1); ctx.game.hitstop?.(45); ctx.render?.pulse?.({ flash: 0.35, chroma: 0.5, time: 0.35 }); ctx.convoy.jolt('gundeck', { roll: -0.1, heave: -0.4 }); ctx.fx.spawn('shockwave', { pos: m, normal: dir, scale: 0.8 }); ctx.fx.spawn('steam_burst', { pos: this.node('pitch').localToWorld(new Vector3(0, 0.3, 0.9)), dir: new Vector3(0, 1, 0), scale: 1, platform: 'gundeck' });
   }
-  pose(dt) { const u = this.coilMat?.userData.u; if (u) { u.uCharge.value = this.charge; u.uFlash.value = this.flash * this.flash; } const s = this.node('slide'); if (s) s.position.z = (s.userData.z0 ??= s.position.z) + this.kick.z * 1.6; void dt; void damp; }
+  pose() { const u = this.coilMat?.userData.u; if (u) { u.uCharge.value = this.charge; u.uFlash.value = this.flash * this.flash; } const s = this.node('slide'); if (s) s.position.z = (s.userData.z0 ??= s.position.z) + this.kick.z * 1.6; }
 }

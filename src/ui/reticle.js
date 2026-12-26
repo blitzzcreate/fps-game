@@ -1,13 +1,14 @@
 // Everything around the centre of the screen: crosshairs per weapon, hitmarkers, damage arcs, warnings, turret sights.
 import { Vector3 } from 'three';
 import { clamp, clamp01, damp, lerp } from '../core/math.js';
-import { arcPath, bearing, coneRadius, hitFrom } from './geometry.js'; import { setText, svg, toggle } from './dom.js';
+import { arcPath, bearing, coneRadius, crescent, hitFrom } from './geometry.js'; import { setText, svg, toggle } from './dom.js';
 
-const DEG = 180 / Math.PI, _v = new Vector3(), _w = new Vector3(), UNIT = 'r';
+const DEG = 180 / Math.PI, _v = new Vector3(), _w = new Vector3();
 /** A line with a dark edge, readable on white salt and on black smoke. */
 const line = (d, w = 2, cls = '') => svg('g', cls ? { class: cls } : null, svg('path.o', { d, 'stroke-width': w + 2.6 }), svg('path.l', { d, 'stroke-width': w }));
 const dot = (r = 1.7) => svg('circle.f', { r });
-const wedge = (r, half, t) => { const p = (R, a) => `${(Math.sin(a) * R).toFixed(1)} ${(-Math.cos(a) * R).toFixed(1)}`; return `M${p(r, -half)}Q${p(r + t, -half * 0.45)} ${p(r + t, 0)}Q${p(r + t, half * 0.45)} ${p(r, half)}A${r} ${r} 0 0 0 ${p(r, -half)}Z`; };
+/** Pictures for the warning badges, drawn around the origin. */
+const ICON = { grenade: 'M-6.5 -4.500H6V7.500a4 4 0 0 1-4 4H-2.500a4 4 0 0 1-4-4ZM-4.500 -11H8V-8H3.500V-6H-4.500Z', missile: 'M0 -13C4 -9 4.500 -5 4.500 0V6L9 11H4.500L3 8H-3L-4.500 11H-9L-4.500 6V0C-4.500 -5 -4 -9 0 -13Z', alert: 'M-2.600 -11H2.600L1.800 3H-1.800ZM-2.400 6H2.400V10.500H-2.400Z' };
 const show = (n, on) => { if (n._on !== on) { n._on = on; n.style.display = on ? '' : 'none'; } };
 const attr = (n, k, v) => { if (n[`_a${k}`] !== v) { n[`_a${k}`] = v; n.setAttribute(k, v); } };
 
@@ -26,8 +27,8 @@ export class Reticle {
     for (const k in this.styles) { show(this.styles[k], false); this.cross.append(this.styles[k]); }
     this.hm = svg('g.hm', ...[45, 135, 225, 315].map((a) => svg('g', { transform: `rotate(${a})` }, svg('path.o', { 'stroke-width': 5 }), svg('path.l', { 'stroke-width': 2.4 })))); this.hb = svg('g.hb', line('M-17 -11V11M17 -11V11', 2.6)); show(this.hm, false); show(this.hb, false);
     this.cue = svg('g.cue', { transform: 'translate(0 74)' }, svg('text')); this.cueText = this.cue.firstChild;
-    this.arcs = Array.from({ length: 6 }, () => { const p = svg('path', { d: wedge(214, 0.46, 9), fill: '#ff4a26', stroke: 'rgba(17,15,12,.45)', 'stroke-width': 1.2 }); show(p, false); return { p, dir: new Vector3(), t: 0, k: 0 }; });
-    this.warns = Array.from({ length: 6 }, () => { const g = svg('g.warn', svg('path.w', { d: 'M0 -278L13 -258H-13Z' }), svg('text', { y: -236 })); show(g, false); return { g, text: g.lastChild, src: null, until: 0 }; }); this.threats = [];
+    this.arcs = Array.from({ length: 6 }, () => { const p = svg('path', { d: crescent(212, 11, 0.44), fill: '#ff4a26', stroke: 'rgba(17,15,12,.45)', 'stroke-width': 1.2 }); show(p, false); return { p, dir: new Vector3(), t: 0, k: 0 }; });
+    this.warns = Array.from({ length: 6 }, () => { const icon = svg('path.w'), badge = svg('g', svg('circle.disc', { r: 22 }), icon), g = svg('g.warn', svg('path.w', { d: 'M0 -301L15 -279H-15Z' }), badge); show(g, false); return { g, badge, icon }; }); this.threats = [];
     root.append(...this.arcs.map((a) => a.p), ...this.warns.map((w) => w.g), this.cross, this.hm, this.hb, this.cue); this._listen();
   }
   _listen() {
@@ -43,18 +44,19 @@ export class Reticle {
 
   update(dt) {
     const { ctx } = this, p = ctx.player, w = ctx.weapons?.current, cam = ctx.camera; this.t += dt; const mount = p.mounted, id = mount ? mount.id : w?.id; const style = mount ? (this.styles[id] ? id : 'none') : id === 'stub' ? 'kestrel' : this.styles[id] ? id : 'kestrel'; for (const k in this.styles) show(this.styles[k], k === style);
-    const ads = !mount && w ? (typeof w.ads === 'number' ? w.ads : w.ads ? 1 : 0) : 0, busy = !mount && (p.sprinting || p.mantling || !p.alive); this.vis = damp(this.vis ?? 1, busy ? 0.25 : 1 - ads, 18, dt); attr(this.cross, 'opacity', this.vis.toFixed(2));
+    const ads = !mount && w ? (w.scoped ? 1 : typeof w.ads === 'number' ? w.ads : w.ads ? 1 : 0) : 0, busy = !mount && (p.sprinting || p.mantling || !p.alive); this.vis = damp(this.vis ?? 1, busy ? 0.25 : 1 - ads, 18, dt); attr(this.cross, 'opacity', this.vis.toFixed(2));
     // Spread arrives as a half angle in radians.
     if (style === 'kestrel' || style === 'anvil') { const r = coneRadius(w?.spread ?? 0.01, cam.fov); this.gap = damp(this.gap, clamp(r, 5, 150), 26, dt); const g = this.gap.toFixed(1); if (style === 'kestrel') { const t = `translate(0 -${g})`; for (const k of this.kt) attr(k.firstChild, 'transform', t); } else { const R = clamp(this.gap, 26, 190), d = arcPath(R, -0.42, 0.42); for (const k of this.ar) { attr(k.firstChild, 'd', d); attr(k.lastChild, 'd', d); } } }
     else if (style === 'longbow') this._ring(this.lb, 46, w?.charge ?? 0, -2.2, 2.2);
     else if (style !== 'none') this._turret(style, mount);
-    if ((this.hotT -= dt) <= 0) { this.hotT = 0.09; let hot = false; if (p.alive && ctx.game.state === 'playing') { const o = mount ? cam.position : p.eyePos, d = mount ? _w.set(0, 0, -1).applyQuaternion(cam.quaternion) : p.forward; const h = ctx.combat.raycastTargets(o, d, 160, { team: 'player' }); if (h) { const wall = ctx.physics.raycast(o, d, h.distance, {}); hot = !wall; } } toggle(this.el, 'hot', hot); }
+    if ((this.hotT -= dt) <= 0) { this.hotT = 0.09; let hot = false; if (p.alive && ctx.game.state === 'playing') { const o = mount ? cam.position : p.eyePos, d = mount ? _w.set(0, 0, -1).applyQuaternion(cam.quaternion) : p.forward; const h = ctx.combat.raycastTargets(o, d, 160, { team: 'player' }); if (h && !(h.target.boss && h.zone === 'armor')) { const wall = ctx.physics.raycast(o, d, h.distance, {}); hot = !wall; } } toggle(this.el, 'hot', hot); }
     this._hits(); this._cue(w, mount); this._arcs(dt); this._warn();
   }
   _ring(g, r, v, a, b) { v = clamp01(v); const d = v > 0.01 ? arcPath(r, a, lerp(a, b, v) - 1e-3) : ''; attr(g.firstChild, 'd', d); attr(g.lastChild, 'd', d); }
   _turret(style, m) {
     const T = this.ctx.turrets.get?.(style) ?? m; const heat = clamp01(T.heat ?? 0), charge = clamp01(T.charge ?? 0); if (style === 'battery') { for (const [i, s] of [[0, -1], [1, 1]]) { const d = heat > 0.01 ? arcPath(74, s * (Math.PI / 2 + 0.55), s * (Math.PI / 2 + 0.55 - 1.1 * heat)) : ''; attr(this.bh[i].firstChild, 'd', d); attr(this.bh[i].lastChild, 'd', d); } toggle(this.styles.battery, 'over', !!T.overheated || heat > 0.86); }
-    else if (style === 'lance') this._ring(this.ln, 76, charge, 0, Math.PI * 2 - 0.002); else this._ring(this.hp, 52, T.reload ?? charge, 0, Math.PI * 2 - 0.002);
+    else if (style === 'lance') { const cool = T.reload ?? 1; this._ring(this.ln, 76, charge > 0 ? charge : cool < 1 ? cool : 0, 0, Math.PI * 2 - 0.002); toggle(this.styles.lance, 'cold', !(charge > 0)); }
+    else { this._ring(this.hp, 52, T.reload ?? charge, 0, Math.PI * 2 - 0.002); toggle(this.styles.harpoon, 'cold', !T.latched); }
   }
   _hits() {
     const h = this.hit; if (!h) { show(this.hm, false); show(this.hb, false); return; } const life = { hit: 0.16, blocked: 0.2, crit: 0.22, kill: 0.42 }[h.kind], u = (this.t - h.t) / life; if (u >= 1) { this.hit = null; return; } const k = 1 - (1 - u) ** 3;
@@ -62,19 +64,18 @@ export class Reticle {
     const from = 9 + (h.kind === 'kill' ? 6 * k : 2 * k), len = { hit: 9, crit: 13, kill: 15 }[h.kind] * (1 - 0.25 * k), d = `M0 -${from.toFixed(1)}V-${(from + len).toFixed(1)}`, c = { hit: '#fffaf0', crit: '#ffb02e', kill: '#ff4a26' }[h.kind]; for (const g of this.hm.children) { attr(g.firstChild, 'd', d); attr(g.lastChild, 'd', d); if (g.lastChild._c !== c) { g.lastChild._c = c; g.lastChild.style.stroke = c; } } attr(this.hm, 'opacity', (1 - u ** 3).toFixed(2));
   }
   _cue(w, mount) {
-    let t = '', red = false; if (mount) { const T = this.ctx.turrets.get?.(mount.id) ?? mount; if (mount.id === 'battery' && T.overheated) { t = 'OVERHEATED'; red = true; } else if (mount.id === 'lance' && (T.charge ?? 0) >= 1) t = 'CHARGED: RELEASE'; }
+    let t = '', red = false; if (mount) { const T = this.ctx.turrets.get?.(mount.id) ?? mount; if (mount.id === 'battery') { if (T.overheated) { t = 'OVERHEATED'; red = true; } } else if (mount.id === 'lance') t = (T.charge ?? 0) >= 1 ? 'CHARGED: LET GO' : (T.reload ?? 1) < 1 ? 'COOLING' : T.charge > 0 ? '' : 'HOLD FIRE TO CHARGE'; else if (mount.id === 'harpoon') t = T.latched ? 'HOLD FIRE TO REEL IT IN' : ''; }
     else if (w && this.ctx.player.alive) { const size = w.magSize || 1; if (w.reloading) t = ''; else if (w.mag <= 0 && !(w.reserve > 0)) { t = 'NO AMMO'; red = true; } else if (w.mag <= size * 0.25 && w.reserve > 0) { t = 'R  RELOAD'; red = w.mag <= 0; } }
-    setText(this.cueText, t); toggle(this.cue, 'red', red); if (t) attr(this.cue, 'opacity', (0.72 + 0.28 * Math.sin(this.t * 9)).toFixed(2));
+    setText(this.cueText, t); attr(this.cue, 'transform', `translate(0 ${mount ? 118 : 74})`); toggle(this.cue, 'red', red); if (t) attr(this.cue, 'opacity', (0.72 + 0.28 * Math.sin(this.t * 9)).toFixed(2));
   }
   _arcs(dt) { const yaw = this.ctx.player.viewYaw ?? this.ctx.player.yaw; for (const a of this.arcs) { if (a.t <= 0) { show(a.p, false); continue; } a.t -= dt; show(a.p, a.t > 0); if (a.t <= 0) continue; attr(a.p, 'transform', `rotate(${(bearing(a.dir.x, a.dir.z, yaw) * DEG).toFixed(1)})`); attr(a.p, 'opacity', (a.k * Math.min(1, a.t / 0.7)).toFixed(2)); } }
   /** Wedges for what the player can not see coming: telegraphs, grenades close by, missiles that are homing in. */
   _warn() {
-    const { ctx } = this, p = ctx.player, yaw = p.viewYaw ?? p.yaw, list = (this._list ??= []); list.length = 0; const add = (pos, text, red) => { if (list.length >= this.warns.length) return; const dx = pos.x - p.eyePos.x, dz = pos.z - p.eyePos.z, b = bearing(dx, dz, yaw); list.push({ b, text, red, d: Math.hypot(dx, dz) }); };
+    const { ctx } = this, p = ctx.player, yaw = p.viewYaw ?? p.yaw, list = (this._list ??= []); list.length = 0; const add = (pos, text, red) => { if (list.length >= this.warns.length) return; const dx = pos.x - p.eyePos.x, dz = pos.z - p.eyePos.z, b = bearing(dx, dz, yaw); list.push({ b, icon: text, red }); };
     if (p.alive && ctx.game.state === 'playing') {
-      for (let i = this.threats.length - 1; i >= 0; i--) { const t = this.threats[i], s = t.src; if (t.until < this.t || s.alive === false) { this.threats.splice(i, 1); continue; } const r = s.root ?? s.target?.root; const at = s.point ?? (r ? _w.setFromMatrixPosition(r.matrixWorld) : null); if (at && Math.abs(bearing(at.x - p.eyePos.x, at.z - p.eyePos.z, yaw)) > 0.62) add(at, '', false); }
-      for (const q of ctx.combat.projectiles) { if (!q.alive || q.team === 'player') continue; const d = q.pos.distanceTo(p.eyePos); if (q.kind === 'grenade' && d < (q.splash?.radius ?? 5) + 3) add(q.pos, 'GRENADE', true); else if ((q.kind === 'missile' || q.kind === 'rocket') && d < 45 && Math.abs(bearing(q.pos.x - p.eyePos.x, q.pos.z - p.eyePos.z, yaw)) > 0.62) add(q.pos, 'MISSILE', true); }
+      for (let i = this.threats.length - 1; i >= 0; i--) { const t = this.threats[i], s = t.src; if (t.until < this.t || s.alive === false) { this.threats.splice(i, 1); continue; } const r = s.root ?? s.target?.root; const at = s.point ?? (r ? _w.setFromMatrixPosition(r.matrixWorld) : null); if (at && Math.abs(bearing(at.x - p.eyePos.x, at.z - p.eyePos.z, yaw)) > 0.62) add(at, 'alert', false); }
+      for (const q of ctx.combat.projectiles) { if (!q.alive || q.team === 'player') continue; const d = q.pos.distanceTo(p.eyePos); if (q.kind === 'grenade' && d < (q.splash?.radius ?? 5) + 3) add(q.pos, 'grenade', true); else if ((q.kind === 'missile' || q.kind === 'rocket') && d < 45 && Math.abs(bearing(q.pos.x - p.eyePos.x, q.pos.z - p.eyePos.z, yaw)) > 0.62) add(q.pos, 'missile', true); }
     }
-    this.warns.forEach((w, i) => { const q = list[i]; show(w.g, !!q); if (!q) return; const a = q.b * DEG; attr(w.g, 'transform', `rotate(${a.toFixed(1)})`); setText(w.text, q.text); attr(w.text, 'transform', `rotate(${(-a).toFixed(1)} 0 -241)`); toggle(w.g, 'red', q.red); attr(w.g, 'opacity', (0.7 + 0.3 * Math.sin(this.t * 16)).toFixed(2)); });
+    this.warns.forEach((w, i) => { const q = list[i]; show(w.g, !!q); if (!q) return; const a = q.b * DEG; attr(w.g, 'transform', `rotate(${a.toFixed(1)})`); attr(w.icon, 'd', ICON[q.icon]); attr(w.badge, 'transform', `translate(0 -250) rotate(${(-a).toFixed(1)}) scale(${(1.08 + 0.08 * Math.sin(this.t * 15)).toFixed(3)})`); toggle(w.g, 'red', q.red); });
   }
 }
-export { UNIT };

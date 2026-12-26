@@ -7,7 +7,9 @@ from hv import *
 DRAFT = 'draft' in sys.argv
 WHITE, GREY, DARK, ORANGE, YEL, SD, ST, GALV, TEAL, FAB = 'M_paint_white', 'M_paint_grey', 'M_paint_dark', 'M_paint_orange', 'M_paint_yellow', 'M_steel_dark', 'M_steel', 'M_galv', 'M_paint_teal', 'M_fabric'
 UP, FWD = (0, 1, 0), (0, 0, -1)
-hp.reset(21); k = Kit(21); q = random.Random(21)
+# The skiff is drawn as it is, without the convoy's palette step, so similar materials are folded together here.
+BLACK = 'M_paint_orange*'; MAP = {SD: BLACK, DARK: BLACK, 'M_rubber': BLACK, GREY: WHITE, GALV: ST, 'M_steel_clean': ST, 'M_lens': 'M_glass', 'M_paint_green': TEAL, 'M_glow_green': 'M_glow_amber', 'M_dark': BLACK}
+hp.reset(21); k = Kit(21, MAP); q = random.Random(21)
 
 # ── fuselage: stations z, half width, bottom, top, lower and upper corner size
 ST_ = [(-5.42, .34, 1.32, 1.70, .12, .12), (-5.18, .66, 1.08, 1.92, .2, .2), (-4.62, .93, .88, 2.18, .22, .24), (-3.95, 1.06, .78, 2.62, .22, .3), (-3.3, 1.13, .73, 3.0, .22, .34), (-2.3, 1.18, .70, 3.14, .22, .32), (-.95, 1.2, .70, 3.16, .22, .3), (1.25, 1.2, .70, 3.16, .22, .3), (2.45, 1.18, .76, 3.14, .24, .3), (3.5, .98, 1.28, 3.04, .3, .3), (4.6, .64, 1.86, 2.9, .24, .24), (5.5, .36, 2.2, 2.78, .14, .16)]
@@ -156,7 +158,7 @@ def pylons():
         A, B = sec(a, .62, .17), sec(b, .36, .13); k.loft(TEAL, [A, B] if s > 0 else [A, B], closed=True, flipn=s < 0, capb=True); k.cyl(SD, .2, .3, (x1 + s * .05, y, z), 'x', 16, .03); k.cyl(ORANGE, .23, .06, (x1 - s * .1, y, z), 'x', 16, .015); pt.piston(k, (x0 + s * .15, y - .22, z + .35), (x1 - s * .02, y - .16, z + .3), .05, .55, hose=False)
         pt.cables(k, [(x0, y + .2, z + .1), (lerp(x0, x1, .5), y + .2, z + .12), (x1, y + .16, z + .1)], 3, .014, .03, seed=int(z * 7 + x)); k.decal('no_step', (lerp(x0, x1, .5), y + .155, z - .05), .09, normal=UP, up=FWD)
 def nacelle(i, root):
-    x, y, z, r = NAC[i]; s = 1 if x > 0 else -1; n = Kit(i); h = .62
+    x, y, z, r = NAC[i]; s = 1 if x > 0 else -1; n = Kit(i, {**MAP, ST: BLACK}); h = .62
     pt.shroud(n, r, h, WHITE, .13, SD, 32, .09, lipmat=ORANGE, flare=.05); n.lathe(TEAL, [(r + .094, -h * .28), (r + .094, -.02)], n=32)
     n.cyl(SD, .17, .22, (-s * (r + .13), 0, 0), 'x', 16, .02); [n.lathe(SD, [(r + .095, e - .02), (r + .115, e - .012, 1), (r + .115, e + .012, 1), (r + .095, e + .02)], n=32) for e in (-h * .3, .0)]
     n.lathe(DARK, [(.0, -.36), (.12, -.33), (.2, -.2), (.22, -.06), (.22, .02)], n=16)
@@ -166,13 +168,13 @@ def nacelle(i, root):
     [n.box(SD, (.05, .06, .012), ((r + .092) * math.cos(a), -h * .2, (r + .092) * math.sin(a)), ch=0, rot=(0, 90 - math.degrees(a), 0)) for a in (TAU * e / 12 + .13 for e in range(12))]
     n.tube('M_rubber', [(-s * (r + .1), .1, .12), (-s * (r + .16), .02, .3), (-s * (r + .02), -.12, .5)], .02, 5, fillet=.08); n.box(GREY, (.3, .16, .1), (0, -.1, -r - .11), ch=.02); n.decal('serial_3', (0, -.1, -r - .163), .05, normal=FWD)
     n.decal('leak_oil_1' if i % 2 else 'leak_rust_1', (0, -.12, r + .097), .4, .3); node = n.node(f'NACELLE_{i + 1}', parent=root, xf=Matrix.Translation((x, y, z)))
-    f = Kit(i + 9); pt.rotor(f, r - .015, .2, 7, 24, .36, DARK, ORANGE, t=.012, hub_h=.2); f.node(f'FAN_{i + 1}', parent=node, extras={'speed': 46.0 * (1 if i % 2 else -1)}, xf=Matrix.Translation((x, y + .06, z)))
+    f = Kit(i + 9, MAP); pt.rotor(f, r - .015, .2, 7, 24, .36, DARK, ORANGE, t=.012, hub_h=.2); f.node(f'FAN_{i + 1}', parent=node, extras={'speed': 46.0 * (1 if i % 2 else -1)}, xf=Matrix.Translation((x, y + .06, z)))
 
 def framed_at(k, mat, x, y, w, h, z=.03):
     with k.at((x, y, z)): pt.framed(k, mat, w, h, .045, .03, ch=.008)
 skin(); cabin(); doors(); topside(); basket(); tail(); pylons(); print('[skiff] body', k.tris())
 root = k.node('skiff')
 for i in range(4): nacelle(i, root)
-h = Kit(); h.tube(SD, [(0, 0, 0), (0, -.34, 0)], .014, 5); h.box(YEL, (.12, .14, .08), (0, -.38, 0), ch=.02); h.tube(ST, [(0, -.44, 0), (0, -.5, 0), (.07, -.56, 0), (.03, -.64, 0), (-.05, -.62, 0), (-.07, -.55, 0)], .02, 7, fillet=.03); h.cyl(SD, .05, .06, (0, -.02, 0), 'x', 10, .01); h.node('SWING_hook', parent=root, extras={'length': .6}, xf=Matrix.Translation((0, .68, .45)))
+h = Kit(remap={**MAP, ST: BLACK}); h.tube(SD, [(0, 0, 0), (0, -.34, 0)], .014, 5); h.box(YEL, (.12, .14, .08), (0, -.38, 0), ch=.02); h.tube(ST, [(0, -.44, 0), (0, -.5, 0), (.07, -.56, 0), (.03, -.64, 0), (-.05, -.62, 0), (-.07, -.55, 0)], .02, 7, fillet=.03); h.cyl(SD, .05, .06, (0, -.02, 0), 'x', 10, .01); h.node('SWING_hook', parent=root, extras={'length': .6}, xf=Matrix.Translation((0, .68, .45)))
 hp.empty('door', at=(-1.5, .645, .15), rot=(0, 90, 0), parent=root); hp.empty('cockpit', at=(.45, 2.35, -3.55), parent=root); hp.empty('cargo_hook', at=(0, .05, .45), parent=root)
 hv.finish('convoy/skiff.glb', ao=6 if DRAFT else 48, distance=1.4, ground=0)

@@ -22,6 +22,13 @@ describe('fx', () => {
       c.events.emit('player:slide', { on: true, surface: 'metal', pos, dir: new Vector3(0, 0, -1) }); c.events.emit('player:land', { speed: 9, pos }); c.events.emit('player:step', { pos, speed: 8, surface: 'metal' }); c.events.emit('player:salt', { pos }); c.events.emit('player:dash', { dir: new Vector3(1, 0, 0) }); for (const type of ['drudge', 'skitter', 'bulwark', 'wasp', 'lancer']) c.events.emit('enemy:death', { type, pos: pos.clone(), platform: c.convoy.get('tail') }); c.events.emit('turret:fire', { id: 'battery', muzzle: pos, dir: new Vector3(-1, 0, 0) }); g.step(120);
     }); expect(errs).toEqual([]); expect(c.fx.debris.live).toBeGreaterThan(0);
   });
+  it('does not pile up sprites while paused', async () => {
+    const g = await boot(), c = g.ctx, pos = c.convoy.get('tail').markerWorld('cp_tail_mid'); c.fx.spawn('beam', { pos, to: pos.clone().add(new Vector3(0, 2, -9)) }); c.fx.spawn('laser_sight', { pos, to: pos.clone().add(new Vector3(2, 2, -9)) }); c.combat.spawnProjectile({ kind: 'missile', pos: pos.clone().add(new Vector3(0, 4, 0)), vel: new Vector3(0, 0, -5), life: 9 }); g.step(10); g.pause(); g.step(1); const n = c.fx.puffs.n, l = c.fx.lines.n; g.step(120); expect(c.fx.puffs.n).toBe(n); expect(c.fx.lines.n).toBe(l); expect(l).toBeGreaterThan(2); g.resume(); g.step(5); expect(c.fx.puffs.n).toBeLessThan(n + 40);
+  });
+  it('keeps the light count constant and never leaks trails', async () => {
+    const g = await boot(), c = g.ctx, count = () => { let n = 0; c.scene.traverse((o) => { if (o.isLight) n++; }); c.viewScene.traverse((o) => { if (o.isLight) n++; }); return n; }, n0 = count(), pos = c.convoy.get('tail').markerWorld('cp_tail_mid');
+    for (let i = 0; i < 12; i++) { c.combat.explode({ pos: pos.clone(), radius: 4, damage: 0, kind: 'large' }); c.combat.spawnProjectile({ kind: 'rocket', pos: pos.clone().add(new Vector3(0, 5, 0)), vel: new Vector3(5, 1, -9), life: 0.5 }); g.step(10); } expect(count()).toBe(n0); g.step(400); expect(c.fx.trails.list.filter((t) => t.open).length).toBe(0); c.fx.reset(); expect(c.fx.trails.list.some((t) => t.on)).toBe(false);
+  });
   it('carries emitters with a severed car', async () => {
     const g = await boot(), c = g.ctx, P = c.convoy.get('tail'), pos = P.markerWorld('cp_tail_mid'); c.fx.spawn('fire', { pos, platform: 'tail' }); g.step(10); c.convoy.sever(['tail']); g.step(240); const e = c.fx.list[0]; expect(e.pos.z).toBeGreaterThan(pos.z + 10); expect(e.pos.distanceTo(P.toWorld(e.off))).toBeLessThan(0.01);
   });

@@ -28,6 +28,16 @@ describe('the fight', () => {
   it('puts everything back after a win', async () => { const g = await boot(), B = g.ctx.boss; g.start(); g.teleport('gundeck', [0, 7, 3]); g.ctx.player.damage = () => 0; B.start(3); g.step(120); B.coreLeft = 0; B.script.stop(); B.script.run(B._die()); g.step(60 * 14); expect(B.dead).toBe(true); g.reset(); expect(untouched(B)).toEqual([]); expect(g.ctx.turrets.get('battery').col.enabled).toBe(true); expect(g.ctx.convoy.get('gundeck').collider('boss_grab')?.enabled ?? false).toBe(false); g.start(); B.start(1); g.step(60); expect(B.health).toBe(1); expect(B.phase).toBe(1); });
 });
 
+describe('the furnace', () => {
+  it('takes one hit per opening however often it is shot, and three openings to kill', async () => {
+    const g = await boot(), { ctx } = g, B = ctx.boss, F = B.targets.furnace; g.start(); g.teleport('gundeck', [3, 7, -2]); ctx.player.damage = () => 0; B.start(3);
+    const shoot = () => ctx.combat.damage(F, { amount: 1000, weapon: 'lance', type: 'bullet', team: 'player', point: F.aimPoint(new Vector3()), normal: new Vector3(1, 0, 0), dir: new Vector3(-1, 0, 0), zone: F.hitboxes[0].zone, hitbox: F.hitboxes[0] });
+    shoot(); expect(B.coreLeft).toBe(3); // doors shut: nothing
+    const counts = []; ctx.events.on('boss:attack', (p) => { if (p.name === 'doors' && p.stage === 'start') counts.push(B.coreLeft); });
+    for (let i = 0; i < 60 * 120 && !B.dying; i++) { g.step(1, 1 / 60); shoot(); } expect(B.dying).toBe(true); expect(counts).toEqual([3, 2, 1]); expect(B.health).toBe(0);
+  }, 60000);
+});
+
 describe('no way to get stuck', () => {
   it('dying in any phase and starting over works', async () => { const g = await boot(), B = g.ctx.boss; for (const phase of [1, 2, 3]) { g.start(); g.teleport('gundeck', [0, 7, 3]); B.start(phase); g.step(200); g.ctx.player.die({ type: 'test' }); g.step(90); expect(g.state).toBe('dead'); g.respawn(); g.teleport('gundeck', [0, 7, 3]); B.start(phase); g.step(120); expect(B.phase).toBe(phase); expect(g.state).toBe('playing'); } });
   it('the tender waits for a player who dawdles, or gets off and on again', async () => {

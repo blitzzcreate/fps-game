@@ -19,7 +19,7 @@ describe('render and environment without a screen', () => {
 
 describe('haze', () => {
   it('fades with distance and thins out with height', () => { const t = air(WEATHER.clear); expect(t(100)).toBeGreaterThan(0.97); expect(t(6000)).toBeLessThan(0.62); expect(t(3000, 600)).toBeGreaterThan(t(3000, 5)); });
-  it('storm: about 90 m of sight, yet a machine at 50 m still stands out', () => { const t = air(WEATHER.storm); expect(t(90)).toBeLessThan(0.2); /* the dust sheets take their share on top */ expect(t(140)).toBeLessThan(0.03); expect(t(50)).toBeGreaterThan(0.4); });
+  it('storm: about 90 m of sight, yet a machine at 50 m still stands out', () => { const t = air(WEATHER.storm); expect(t(90)).toBeLessThan(0.25); /* the dust sheets take their share on top */ expect(t(140)).toBeLessThan(0.05); /* 5% contrast is where things vanish */ expect(t(50)).toBeGreaterThan(0.4); });
   it('before the front hits you can still see it far out', () => { const t = air(WEATHER.gale); expect(t(1200, 200)).toBeGreaterThan(0.4); });
   it('every weather sets the same numbers', () => { const k = Object.keys(WEATHER.clear).sort(); for (const w of Object.values(WEATHER)) expect(Object.keys(w).sort()).toEqual(k); const m = mixWeather(WEATHER.clear, WEATHER.storm, 0.5); expect(m.sun).toBeCloseTo((WEATHER.clear.sun + WEATHER.storm.sun) / 2); });
 });
@@ -33,7 +33,7 @@ describe('sun shadows', () => {
 });
 
 describe('quality', () => {
-  it('picks a sensible first tier', () => { expect(guessTier('ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 ...)')).toBe('high'); expect(guessTier('ANGLE (Intel, Intel(R) UHD Graphics 620 ...)')).toBe('medium'); expect(guessTier('llvmpipe')).toBe('low'); for (const l of LEVELS) expect(TIERS[l]).toBeTruthy(); });
+  it('picks a sensible first tier', () => { expect(guessTier('ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 ...)')).toBe('high'); expect(guessTier('ANGLE (Intel, Intel(R) UHD Graphics 620 ...)')).toBe('medium'); expect(guessTier('ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 6GB Direct3D11 vs_5_0 ps_5_0)')).toBe('medium'); expect(guessTier('ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)')).toBe('medium'); expect(guessTier('ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)')).toBe('high'); expect(guessTier('ANGLE (AMD, AMD Radeon RX 6700 XT Direct3D11)')).toBe('high'); expect(guessTier('llvmpipe')).toBe('low'); for (const l of LEVELS) expect(TIERS[l]).toBeTruthy(); });
   const run = (g, seconds, cost) => { let changes = 0; for (let t = 0; t < seconds; ) { const gpu = cost * g.scale ** 2, dt = Math.max(1 / 60, gpu); if (g.sample(dt, gpu)) changes++; t += dt; } return changes; };
   it('settles instead of pumping', () => { const g = new Governor(); expect(run(g, 40, 0.024)).toBeLessThanOrEqual(3); expect(0.024 * g.scale ** 2).toBeLessThan(1 / 60 * 1.14); expect(run(g, 60, 0.024)).toBe(0); });
   it('climbs back when there is room again', () => { const g = new Governor(); run(g, 20, 0.03); expect(g.scale).toBeLessThan(1); run(g, 60, 0.008); expect(g.scale).toBe(1); });

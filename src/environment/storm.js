@@ -18,7 +18,7 @@ void main() {
   vec2 p = puff(vP.z, vP.y); vec4 A = texture2D(tDust, p), B = texture2D(tDust, p * 3.3 + vec2(0.0, -uFlow.y / 1500.0) + 0.4); vec2 n = (A.gb * 2.0 - 1.0) * 1.05 + (B.gb * 2.0 - 1.0) * 0.55; vec3 N = normalize(vec3(-uWall.x * 0.75, n.y, n.x)), L = uAtmo[2].xyz; float H = A.r + (B.r - 0.5) * 0.22, v = vTV.y;
   vec3 ray = vP - cameraPosition, V = normalize(ray); float ao = smoothstep(0.12, 0.78, H), sun = max(dot(N, L) * 0.85 + 0.12, 0.0), fwd = pow(max(dot(V, L), 0.0), 5.0), rim = smoothstep(0.62, 1.0, v + (H - 0.5) * 0.30);
   vec3 c = uDust * 0.3183 * (uSunCol * (sun * ao * ao * 1.15 + rim * (0.12 + 1.6 * fwd)) + uSkyE * (0.10 + 0.55 * (0.5 + 0.5 * N.y)) * (0.10 + 0.90 * ao) * (0.30 + 0.60 * v));
-  float t = pow(atmoTransmittance(ray), 0.42), foot = smoothstep(0.0, 0.20, v + (H - 0.55) * 0.22); vec3 haze = atmoInscatter(V); c = c * t + haze * (1.0 - t); c = mix(haze * 0.82, c, foot * 0.92 + 0.08);
+  float t = pow(atmoTransmittance(ray), 0.42), foot = smoothstep(0.0, 0.20, v + (H - 0.55) * 0.22); vec3 haze = atmoInscatter(V); c = c * t + haze * (1.0 - t); c = mix(haze * 0.82, c, foot * 0.92 + 0.08) + atmoFlash(V, t * 0.4) * (0.4 + 0.8 * ao);
   float a = smoothstep(0.0, 0.085, 1.0 - v + (H - 0.55) * 0.20 - A.a * 0.05) * uWall.w * smoothstep(1.0, 0.72, abs(vTV.z) + (H - 0.5) * 0.12) * smoothstep(-0.01, 0.05, v + (H - 0.6) * 0.08); if (a < 0.012) discard; gl_FragColor = vec4(c, a);
 }`;
 class Wall {

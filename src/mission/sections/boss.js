@@ -18,11 +18,11 @@ export const boss = {
   id: 'boss', chapter: 6, name: 'Foreman', line: 'Broadside', weapons: guns,
   setup(m) { base(m); m.put('gundeck', [-3.4, D, 5], 90); },
   *play(m, how) {
-    const sig = signals(); m.weather('storm', 6); m.stage.hide('outrider_c'); m.ctx.turrets.setActive?.('battery', true);
+    const sig = signals(); if ((m.ctx.environment.storm ?? 0) < 0.6) m.weather('storm', 4); m.stage.hide('outrider_c'); m.ctx.turrets.setActive?.('battery', true);
     yield* listen(m, sig, function* () {
       if (!how.respawn) yield* m.cine.bossReveal(); m.music('boss_1', 1); begin(m, 1);
       m.say('lark_boss', { delay: 0.6 }); m.say('lark_boss_battery', { delay: 1 }); m.aimGun('Destroy both missile pods', 'battery');
-      m.go(chatter(m, ['foreman_p1_a', 'foreman_p1_b'], 26, 24)); m.go(function* () { const g = m.goal; for (;;) { const on = m.ctx.player.mounted?.id === 'battery'; if (g) g.show = !on; yield 0.2; } });
+      m.go(chatter(m, ['foreman_p1_a', 'foreman_p1_b'], 26, 24));
       yield () => sig.phase >= 2 || sig.dying;
     });
   },

@@ -1,5 +1,5 @@
 // What the attacks need to know about the gun deck and the player: coordinates, hit volumes, telegraphs, shoves.
-import { Matrix4, Quaternion, Vector3 } from 'three';
+import { Matrix4, Vector3 } from 'three';
 import { clamp } from '../core/math.js';
 
 const _a = new Vector3(), _b = new Vector3(), _p = new Vector3(), _q = new Vector3(), _l = new Vector3(), _m = new Matrix4();
@@ -56,4 +56,3 @@ export class Arena {
   drop(h) { if (h) { h.stop?.(); this.handles.delete(h); } }
   clear() { for (const h of this.handles) h.stop?.(); this.handles.clear(); }
 }
-export const _quat = new Quaternion();

@@ -7,7 +7,7 @@ const _a = new Vector3(), _b = new Vector3(), _d = new Vector3(), _u = new Vecto
 
 export class System {
   constructor(ctx) {
-    this.ctx = ctx; this.rng = ctx.rng; this.rigs = new RigFactory(ctx); this.navs = new Map(); this.sight = new Sight(this.navs); this.director = new Director(this); this.wrecks = new Wrecks(this, wreckDefs(JOINTS)); this.climb = new Climb(this); this._covers = new Map(); this._views = new Map(); this.list = []; this.alive = []; this.frame = 0; this.nextId = 1; this.turn = 0;
+    this.ctx = ctx; this.rng = ctx.rng; this.rigs = new RigFactory(ctx); this.navs = new Map(); this.sight = new Sight(this.navs); this.director = new Director(this); this.wrecks = new Wrecks(this, wreckDefs(JOINTS)); this.climb = new Climb(this); this._covers = new Map(); this._views = new Map(); this.list = []; this.alive = []; this.frame = 0; /** When this run (or respawn) began. */ this.since = 0; this.nextId = 1; this.turn = 0;
     /** Snapshot of the player, world space. vel is measured, so it includes the vehicle's own motion. */
     this.player = { alive: true, pos: new Vector3(), eye: new Vector3(), chest: new Vector3(), fwd: new Vector3(0, 0, -1), vel: new Vector3(), prev: new Vector3(), speed: 0, sliding: false, dashing: false, grounded: true, platform: null, health: 100, fresh: true };
   }
@@ -28,7 +28,7 @@ export class System {
     const used = (this._used ??= new Set()); used.clear(); for (const r of L) used.add(r.platform); for (const W of this.wrecks.list) used.add(W.P); for (const P of used) P.object3D.matrixWorld.copy(P.matrix); if (this.frame % 10 === 0) for (const P of used) this.navs.get(P)?.sync(); for (const P of used) if (this._covers.has(P)) this._covers.get(P).update(this.view(P), 9);
     // Two path searches per tick at most; robots take turns.
     let budget = 2; for (let i = 0; i < this.alive.length && budget; i++) { const r = this.alive[(this.turn + i) % this.alive.length]; if (r.needPath && r.mode === 'live') { this._crowd(r); r.plan(); budget--; this.turn += i + 1; } }
-    this._separate(dt); for (let i = 0; i < L.length; i++) { const r = L[i]; if (r.mode === 'dead') continue; if (!r.platform.enabled) { if (r.alive) r.die({ type: 'lost' }); continue; } r.update(dt); }
+    this._separate(dt); for (let i = 0; i < L.length; i++) { const r = L[i]; if (r.mode === 'dead') continue; if (!r.platform.enabled) { if (r.alive) r.die({ type: 'script' }); continue; } r.update(dt); }
     this.wrecks.update(dt); for (let i = L.length - 1; i >= 0; i--) if (L[i].gone) L.splice(i, 1);
   }
   _crowd(me) { const n = me.nav; n.crowdClear(); for (const r of this.alive) if (r !== me && r.platform === me.platform && r.mode === 'live' && r.real.lengthSq() < 0.5) n.crowdAdd(r.pos.x, r.pos.y, r.pos.z, 0.55 + r.def.gap * 0.5); }
@@ -45,9 +45,13 @@ export class System {
   flankers(me) { let n = 0; for (const r of this.alive) if (r !== me && r.platform === me.platform && r.purpose === 'flank') n++; return n; }
   /** A robot fell: those near it flinch, take cover a little longer, and the sleeping ones wake up. */
   mourn(dead) { for (const r of this.alive) { if (r.platform !== dead.platform || r.mode !== 'live') continue; const d = r.pos.distanceTo(dead.pos); if (d > 9) continue; r.wake(true); r.scare = Math.max(r.scare, 1.1 - d * 0.08); r.onLoss?.(dead, d); } }
+  /** Player bullets striking close by keep heads down. */
+  nearMiss(pos) { for (const r of this.alive) if (r.mode === 'live' && Math.abs(r.centre(_a).y - pos.y) < 2 && _a.distanceTo(pos) < 1.7) { r.scare = Math.max(r.scare, 0.55); if (!r.aware) r.wake(); } }
   noise(pos, radius) { for (const r of this.alive) if (!r.aware && r.mode === 'live' && r.centre(_a).distanceTo(pos) < radius) { r.wake(true); r.react += this.rng.range(0.1, 0.6); } }
-  /** A live grenade of the player's within reach, or null. */
-  danger(r, radius) { const L = this.ctx.combat.projectiles; for (let i = 0; i < L.length; i++) { const p = L[i]; if (p.alive && p.team === 'player' && (p.kind === 'grenade' || p.fuse !== undefined) && r.centre(_a).distanceTo(p.pos) < radius) return p; } return null; }
+  /** A live grenade this robot has noticed within reach, or null. Noticing takes a moment, and some never do. */
+  danger(r, radius) {
+    const L = this.ctx.combat.projectiles, now = this.director.t; for (let i = 0; i < L.length; i++) { const p = L[i]; if (!p.alive || p.team !== 'player' || (p.kind !== 'grenade' && p.fuse === undefined) || r.centre(_a).distanceTo(p.pos) > radius) continue; if (r.nade?.p !== p) r.nade = { p, at: now + this.rng.range(0.35, 0.95), dull: this.rng.chance(0.3) }; if (!r.nade.dull && now >= r.nade.at) return p; } return null;
+  }
   /** A hanging load that is about to sweep over this robot, or null. secs: how far ahead to look. */
   load(r, secs = 0.8) { for (const s of r.nav.dyn) { if (s.kind !== 'load' || !s.on) continue; const v = s.vz || 0, dz = r.pos.z - s.cz, gap = Math.abs(dz) - (s.z1 - s.z0) / 2; if (Math.abs(r.pos.x - s.cx) > (s.x1 - s.x0) / 2 + 0.6 || Math.abs(v) < 0.35 || s.y0 > r.pos.y + r.def.height + 0.3) continue; if (gap < 0.55 || (dz * v > 0 && gap < Math.abs(v) * secs + 0.55)) return s; } return null; }
   /** Can this robot walk to (near) a point of its own vehicle? */
@@ -80,8 +84,16 @@ export class System {
   fx(name, o) { try { return this.ctx.fx?.spawn?.(name, o) ?? NOFX; } catch (e) { if (!this._fxErr) { this._fxErr = true; console.error('[enemies] fx.spawn failed', name, e); } return NOFX; } }
   sound(name, o) { try { return this.ctx.audio?.play?.(name, o) ?? NOFX; } catch { return NOFX; } }
 
+  // ── entrances
+  /** Would a robot appearing at this spot pop up in front of the player's eyes? */
+  watched(r) {
+    const c = this.ctx, g = c.game; if (g.state !== 'playing' || g.cinematic || !this.player.alive || c.time.now - this.since < 1.2) return false; const cam = c.camera; r.platform.toWorld(_a.set(r.pos.x, r.pos.y + 1, r.pos.z), _a); _d.subVectors(_a, this.player.eye); const l = _d.length(); if (l > 48 || _d.dot(this.player.fwd) < l * 0.35) return false; void cam; return this.sight.clear(this.player.eye, _a) || this.sight.clear(this.player.eye, _b.set(_a.x, _a.y + 0.8, _a.z));
+  }
+  /** A better way in than simply being there: from the sky if it is open, else over the side. */
+  entrance(r) { const p = r.pos, open = !r.nav.shapes.some((s) => s.on && s.solid && s.y0 > p.y + 1.5 && s.y0 < p.y + 22 && s.dist(p.x, p.z) < 0.9); return open ? 'drop' : 'climb'; }
+
   // ── book-keeping
   retire(r) { if (r.gone) return; r.gone = true; r.mode = 'dead'; this.wrecks.drop(r); this.rigs.put(r.rig); }
-  clear() { for (const r of this.list) { if (r.alive) { r.alive = r.target.alive = false; this.ctx.combat.unregister(r.target); r.cleanup(); } if (r.spot) r.spot.claim = null; if (!r.gone) { r.gone = true; r.mode = 'dead'; this.rigs.put(r.rig); } } this.wrecks.list.length = 0; this.list.length = 0; this.alive = []; this.director.reset(); for (const c of this._covers.values()) c.clear(); this.player.fresh = true; }
+  clear() { this.since = this.ctx.time.now; for (const r of this.list) { if (r.alive) { r.alive = r.target.alive = false; this.ctx.combat.unregister(r.target); r.cleanup(); } if (r.spot) r.spot.claim = null; if (!r.gone) { r.gone = true; r.mode = 'dead'; this.rigs.put(r.rig); } } this.wrecks.list.length = 0; this.list.length = 0; this.alive = []; this.director.reset(); for (const c of this._covers.values()) c.clear(); this.player.fresh = true; }
 }
 const NOFX = { stop() {}, set() {} };

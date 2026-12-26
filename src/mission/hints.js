@@ -2,12 +2,16 @@
 const HINTS = {
   move: { keys: ['W', 'A', 'S', 'D'], text: 'Move' }, sprint: { keys: ['Shift'], text: 'Sprint' }, slide: { keys: ['C'], text: 'Slide while running' }, jump: { keys: ['Space'], text: 'Jump' }, dash: { keys: ['Q'], text: 'Dash out of the way' },
   ads: { keys: ['RMB'], text: 'Aim down the sights' }, reload: { keys: ['R'], text: 'Reload' }, grenade: { keys: ['G'], text: 'Throw a grenade' }, melee: { keys: ['V'], text: 'Melee' }, switch: { keys: ['1', '2', '3'], text: 'Change weapon' }, charge: { keys: ['LMB'], text: 'Hold to charge, release to fire' },
-  carriage: { keys: ['A', 'D'], text: 'Slide the gun along its rail' }, lance: { keys: ['LMB'], text: 'Hold to charge the lance' }, leave: { keys: ['E'], text: 'Leave the gun' },
+  carriage: { keys: ['A', 'D'], text: 'Slide the gun along its rail' }, lance: { keys: ['LMB'], text: 'Hold to charge the lance, let go to fire' }, winch: { keys: ['LMB'], text: 'Hold to reel it in' },
+  under: { keys: ['C'], text: 'Slide under it' }, over: { keys: ['Space'], text: 'Jump over it' },
 };
+/** Boss attacks that have one right answer. Each cue is shown twice, then the player knows. */
+const ANSWER = { sweep_high: 'under', beam_high: 'under', sweep_low: 'over', beam_low: 'over' };
 export class Hints {
   constructor(m) {
     this.m = m; this.ctx = m.ctx; this.learned = new Set(); this.current = null; this.moved = 0; const e = this.ctx.events; const on = (name, id, test) => e.on(name, (p) => { if (!test || test(p)) this.learn(id); });
     on('player:slide', 'slide', (p) => p.on); on('player:jump', 'jump'); on('player:dash', 'dash'); on('weapon:reload', 'reload', (p) => p.stage === 'start'); on('grenade:throw', 'grenade'); on('weapon:melee', 'melee'); on('weapon:switch', 'switch', (p) => p.from && p.to); on('weapon:ads', 'ads', (p) => p.on); on('turret:charge', 'lance', (p) => p.charge > 0.5); on('weapon:fire', 'charge', (p) => p.weapon === 'longbow');
+    this.shown = {}; e.on('boss:attack', ({ name, stage, time = 1 }) => { const id = ANSWER[name]; if (!id || stage !== 'telegraph' || this.ctx.player.mounted || (this.shown[id] ?? 0) >= 2) return; this.shown[id] = (this.shown[id] ?? 0) + 1; this.offer(id, { seconds: time + 0.5 }); }); e.on('turret:latch', ({ on: o }) => { if (o) this.offer('winch', { seconds: 4 }); });
   }
   learn(id) { if (this.learned.has(id)) return; this.learned.add(id); if (this.current?.id === id) this._hide(0.35); }
   /** Offer a hint for up to `seconds`, optionally only while when() is true. */

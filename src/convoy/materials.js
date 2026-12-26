@@ -29,3 +29,6 @@ class PropMaterial extends MeshStandardMaterial {
   customProgramCacheKey() { return 'convoyProp'; }
 }
 defineMaterial('M_props', () => new PropMaterial());
+// Tarpaulins: sun-bleached canvas, stiff with salt.
+defineMaterial('M_canvas', { paint: 0x857b5f, rough: 0.94, wear: 0.02, rust: 0.12, grime: 0.85, dust: 0.5, normal: 0.9, scale: 1.6 });
+defineMaterial('M_canvas_orange', { paint: 0xb0531f, rough: 0.92, wear: 0.02, rust: 0.1, grime: 0.8, dust: 0.5, normal: 0.9, scale: 1.6 });

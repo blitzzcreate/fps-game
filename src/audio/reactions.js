@@ -27,14 +27,24 @@ export function wire(ctx, eng, music, beds) {
   on('weapon:dry', () => play('dry_fire'));
   on('weapon:reload', ({ weapon, stage, cycle }) => {
     if (weapon === 'kestrel') { const n = { mag_out: 'kestrel_mag_out', mag_in: 'kestrel_mag_in', bolt: 'kestrel_bolt' }[stage]; if (n) play(n); }
-    else if (weapon === 'anvil') { if (stage === 'shell') play('anvil_shell'); else if (stage === 'bolt') { play('anvil_pump'); if (cycle) shell('casing', 0.42, 0.72); } }
+    else if (weapon === 'anvil') { if (stage === 'shell') play('anvil_shell'); else if (stage === 'bolt') { play('anvil_pump', cycle ? undefined : { delay: 0.05 }); if (cycle) shell('casing', 0.42, 0.72); } }
     else if (weapon === 'longbow') { const n = { mag_out: 'longbow_cell_out', mag_in: 'longbow_cell_in', bolt: 'longbow_cycle' }[stage]; if (n) play(n); } if (stage === 'start') play('ads_out', { volume: 1.4 });
   });
-  on('weapon:switch', () => play('weapon_swap')); on('weapon:ads', ({ on: o }) => play(o ? 'ads_in' : 'ads_out')); on('weapon:melee', ({ hit }) => { play('melee_swing', { offset: 0.06 }); if (hit) play('melee_hit', { delay: 0.015 }); });
+  on('weapon:switch', () => play('weapon_swap')); on('weapon:ads', ({ on: o }) => play(o ? 'ads_in' : 'ads_out')); on('weapon:melee', ({ hit }) => { play('melee_swing', { offset: 0.06 }); if (hit) play('melee_hit'); });
   on('grenade:throw', () => play('grenade_throw')); on('pickup', ({ kind }) => play(kind === 'health' ? 'pickup_health' : 'pickup_ammo', { rate: kind === 'grenade' ? 0.85 : 1 }));
 
+  /**
+   * Handling sounds are cued from the weapon's own action clock, so that the seat of a magazine or the close of a bolt lands on its frame and the
+   * scrape before it is heard before it. The events above do the same job a little later for anything that has no clock; the second call is dropped.
+   */
+  const LEAD = { kestrel_mag_in: 0.080, kestrel_bolt: 0.152, longbow_cell_in: 0.120, longbow_cycle: 0.09, anvil_shell: 0.056 };
+  const cuesFor = (a) => { const W = ctx.weapons, id = W.arsenal.id, r = a.r, c = []; const cue = (t, n, o) => c.push([t, n, o]);
+    if (a.kind === 'reload' && r) { cue(r.in - LEAD[id === 'longbow' ? 'longbow_cell_in' : 'kestrel_mag_in'], id === 'longbow' ? 'longbow_cell_in' : 'kestrel_mag_in'); if (r.bolt) id === 'longbow' ? cue(r.bolt - LEAD.longbow_cycle, 'longbow_cycle', { rate: 1.2 }) : cue(r.bolt - LEAD.kestrel_bolt, 'kestrel_bolt'); }
+    else if (a.kind === 'reload' && a.phase === 'shell') cue(a.phaseT + W.defs[id].reload.seat - LEAD.anvil_shell, 'anvil_shell'); else if (a.kind === 'melee') cue(0.03, 'melee_swing'); else if (a.kind === 'grenade') cue(0.08, 'grenade_throw'); else if (a.kind === 'holster') cue(0, 'weapon_swap'); else if (a.kind === 'inspect') { cue(0.15, 'weapon_swap', { volume: 0.7 }); cue(1.9, 'weapon_swap', { volume: 0.6, rate: 0.92 }); } return c; };
+  const handling = () => { const a = ctx.weapons?.arsenal?.action ?? null, key = a && a.phase ? a.phaseT : 0; if (a !== S.act || key !== S.actKey) { S.act = a; S.actKey = key; S.cues = a ? cuesFor(a) : null; if (S.cues) S.cues = S.cues.filter((c) => a.t <= c[0] + 0.1); } if (S.cues) while (S.cues.length && a.t >= S.cues[0][0]) { const [, n, o] = S.cues.shift(); play(n, o); } };
+
   // ── the player's body
-  on('player:step', ({ surface, speed = 5, platform }) => { const s = clamp(speed / 5.6, 0.35, 1.6); play(STEP[surface] ?? 'step_metal', { volume: 0.55 + 0.5 * (s - 0.35), rate: 0.94 + 0.05 * s }); if (platform?.id === 'tail' && Math.random() < 0.06) play('robot_servo', { volume: 0.25 }); });
+  on('player:step', ({ surface, speed = 5 }) => { const s = clamp(speed / 5.6, 0.35, 1.6); play(STEP[surface] ?? 'step_metal', { volume: 0.55 + 0.5 * (s - 0.35), rate: 0.94 + 0.05 * s }); });
   on('player:jump', () => play('jump')); on('player:dash', () => play('dash')); on('player:mantle', () => play('mantle'));
   on('player:land', ({ speed = 5, surface }) => { if (speed < 3) return void play(STEP[surface] ?? 'step_metal', { volume: 1 }); if (speed > 10.5) { play('land_hard', { volume: clamp(speed / 14, 0.75, 1.35) }); beds.nextGroan = Math.min(beds.nextGroan, 0.5); } else play('land_light', { volume: clamp(speed / 7.5, 0.6, 1.3) }); if (surface === 'salt' || surface === 'grate') play(STEP[surface], { volume: 1.3 }); });
   on('player:slide', ({ on: o, surface }) => { if (o) { play('slide_start'); S.slide?.stop(0.05); S.slide = play('slide_loop', { loop: true, volume: 0.9, fade: 0.06, rate: surface === 'grate' ? 1.12 : 1 }); } else { S.slide?.stop(0.16); S.slide = null; } });
@@ -82,7 +92,7 @@ export function wire(ctx, eng, music, beds) {
 
   // ── turrets and raiders
   on('turret:active', ({ on: o }) => o && play('turret_dismount', { volume: 0.6 })); on('turret:mount', () => play('turret_mount')); on('turret:dismount', () => { play('turret_dismount'); S.lance?.stop(0.2); S.lance = null; });
-  on('turret:fire', ({ id }) => { play(id === 'harpoon' ? 'harpoon_fire' : id === 'lance' ? 'lance_fire' : 'battery_fire'); music.stir(0.015); if (id === 'lance') { S.lance?.stop(0.03); S.lance = null; eng.deafen(0.45); } }); on('turret:heat', ({ overheated }) => { if (overheated && !S.hot) play('battery_overheat'); S.hot = overheated; });
+  on('turret:fire', ({ id }) => { play(id === 'harpoon' ? 'harpoon_fire' : id === 'lance' ? 'lance_fire' : 'battery_fire'); music.stir(0.015); if (id === 'lance') { S.lance?.stop(0.03); S.lance = null; later(0.3, () => eng.deafen(0.4)); } }); on('turret:heat', ({ overheated }) => { if (overheated && !S.hot) play('battery_overheat'); S.hot = overheated; });
   on('turret:charge', ({ id, charge = 0, ready }) => { if (id !== 'lance') return; if (charge > (S.ch ?? 0) && charge > 0.01 && !S.lance) S.lance = play('lance_charge', { loop: false }); if (charge < (S.ch ?? 0) - 0.02 && S.lance) { S.lance.stop(0.25); S.lance = null; } if (ready && !S.rdy) play('lance_ready'); S.rdy = ready; S.ch = charge; });
   on('raider:spawn', ({ raider }) => { const h = play('raider_loop', { node: nodeOf(raider), loop: true, rate: 0.95 + Math.random() * 0.12 }); if (h.set) S.riders.set(raider, h); }); on('raider:fire', ({ raider, muzzle }) => play('raider_fire', muzzle ? { pos: muzzle } : { node: nodeOf(raider) })); on('raider:death', ({ raider, pos }) => { put('raider_die', pos); S.riders.get(raider)?.stop(0.12); S.riders.delete(raider); });
 
@@ -118,7 +128,7 @@ export function wire(ctx, eng, music, beds) {
       const P = ctx.player; if (P) { const h = P.alive ? clamp01(P.health / (P.maxHealth || 100)) : 1; S.health = h; const k = P.alive && ctx.game.state === 'playing' ? clamp01((0.38 - h) / 0.3) : 0; if (k > 0.02) { if (!S.heart || S.heart.state === 'done') S.heart = play('heartbeat_loop', { loop: true, volume: 0, fade: 0.3 }); S.heart.set?.({ volume: 0.35 + 0.8 * k, rate: 1 + 0.28 * k }, 0.3); } else if (S.heart) { S.heart.stop(0.6); S.heart = null; } eng.muffle = 0.30 * k; }
       const br = rig()?.root, up = !!br?.visible && !ctx.boss.dead; if (up && (!S.boss || S.boss.state === 'done')) S.boss = play('boss_loop', { node: br, loop: true, fade: 1.5 }); else if (!up && S.boss) { S.boss.stop?.(1.5); S.boss = null; }
       if (ctx.game.cinematic && !S.skiff && (S.look = (S.look ?? 0) - realDt) <= 0) { S.look = 0.25; const o = ctx.scene.getObjectByName('skiff'); if (o?.visible) S.skiff = Object.assign(play('skiff_loop', { node: o, loop: true, fade: 0.4 }), { craft: o }); } if (S.skiff && !S.skiff.craft?.visible) { S.skiff.stop?.(0.5); S.skiff = null; }
-      if (dt <= 0) return;
+      if (dt <= 0) return; handling();
       for (const [e, b] of S.bugs) { b.heat -= dt; b.h?.set?.({ volume: b.heat > 0 ? 1 : 0 }, b.heat > 0 ? 0.03 : 0.07); if (b.heat < -1.5 && b.h) { b.h.stop?.(0.05); b.h = null; } }
       for (const [r, h] of S.riders) if (r.alive === false) { h.stop(0.2); S.riders.delete(r); } for (const [e, h] of S.wasps) if (e.alive === false) { h.stop(0.1); S.wasps.delete(e); } if (S.beam && S.beam.state === 'done') S.beam = null;
       // Projectiles: missiles drag their sound along, everything hostile hisses as it goes by

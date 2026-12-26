@@ -104,13 +104,19 @@ void main() {
     ruts = fetch(tMacro, vec2(P.x * 26.0, P.y - uScroll2.y), ${f1(TILE.drift)}, vec2(0.0), g1 + g2).b; slope = mix(slope, slope * 0.25 + vec2((ruts - 0.5) * 0.55, 0.0), lane); slope = mix(slope, slope * 0.45 + vec2((ruts - 0.5) * 0.22, 0.0), bed); slope.x += sgn * hx * heap * 0.42; slope += (gr.xy * 2.0 - 1.0) * heap * 0.7; hgt = mix(hgt, 0.10 + 0.05 * ruts, max(lane, bed * 0.7)) + heap * 0.16;
   }
 
+  // Old tyre marks: pairs of wheel tracks wandering along the route, broken up where the crust healed.
+  float mark = 0.0;
+  #if Q > 0
+  if (abs(P.x) > 11.0 && abs(P.x) < 75.0) { float k = (P.y - uScroll.w) * ${f1(+((Math.PI * 2) / TILE.wide).toFixed(8))}, w = 0.03 + px * 0.6; vec4 x = vec4(19.0 + 5.0 * sin(k * 3.0) + 2.0 * sin(k * 7.0 + 1.0), -23.0 + 7.0 * sin(k * 2.0 + 2.0) + 2.5 * sin(k * 9.0), 47.0 + 14.0 * sin(k * 2.0 + 4.0), -52.0 + 11.0 * sin(k * 4.0 + 1.0)); vec4 d = abs(abs(P.x - x) - 0.98) - 0.17; vec4 m = smoothstep(vec4(w), vec4(-w), d); mark = max(max(m.x, m.y), max(m.z, m.w)) * smoothstep(0.25, 0.55, mac.a) * (1.0 - smoothstep(0.35, 1.0, px)); slope *= 1.0 - 0.6 * mark; hgt = mix(hgt, 0.12, mark * 0.7); }
+  #endif
+
   // Brine: shallow basins where water stands between the ridges, with a damp rim.
   float basin = basinOf(wide, mac) * uWet, level = mix(-0.12, 0.34, basin), band = 0.018 + min(px * 0.5, 0.16);
   float water = smoothstep(level + band, level - band, hgt) * step(0.001, basin) * (1.0 - 0.35 * lane) * (1.0 - 0.8 * bed), damp = max(smoothstep(level + 0.22 + band, level - 0.02, hgt) * step(0.001, basin), lane * 0.42);
 
   // Colour.
   float age = clamp(mac.r * 0.55 + wide.r * 0.6 - 0.18, 0.0, 1.0); vec3 alb = mix(uSaltA, uSaltB, age * age * (3.0 - 2.0 * age)); alb *= 0.60 + 0.58 * cr.a + (gr.a - 0.5) * 0.30 * grainFade; alb *= (0.95 + 0.10 * mac.a) * pits;
-  alb = mix(alb, alb * vec3(0.70, 0.675, 0.655), damp); alb = mix(alb, uBrine * (0.8 + 0.4 * mac.a), water * 0.86); alb *= 1.0 - lane * (0.16 + 0.24 * (1.0 - ruts)); alb *= 1.0 - bed * 0.10 * (0.5 + ruts); alb = mix(alb, uSaltA * (0.86 + 0.2 * gr.a), heap * 0.7);
+  alb = mix(alb, alb * vec3(0.70, 0.675, 0.655), damp); alb = mix(alb, uBrine * (0.8 + 0.4 * mac.a), water * 0.86); alb *= 1.0 - lane * (0.16 + 0.24 * (1.0 - ruts)); alb *= 1.0 - bed * 0.10 * (0.5 + ruts); alb *= 1.0 - 0.17 * mark; alb = mix(alb, uSaltA * (0.86 + 0.2 * gr.a), heap * 0.7);
   vec3 N = normalize(vec3(slope.x, 1.0, slope.y) * vec3(1.0 - 0.85 * water, 1.0, 1.0 - 0.85 * water)); float NV = max(dot(N, V), 0.02);
 
   // Sunlight, with the convoy's shadow from the shadow map where it reaches and from boxes beyond it.
@@ -140,7 +146,7 @@ void main() {
   #if Q > 0
   // Glints: crystal faces that happen to mirror the sun. Cells keep a constant size on screen, so they never alias into noise or vanish.
   float still = smoothstep(3.0, 0.6, length(uBlur) / max(px, 1e-4)); float lobe = exp(-(1.0 - max(Hv.y, 0.0)) * 5.5) * sun * uGlint;
-  if (still * lobe > 0.02 && dist < 900.0) { float l = log2(max(fine, 0.0012) / 0.0036), l0 = floor(l), k = l - l0; vec2 q = vec2(P.x, P.y - uScroll.y); float s0 = textureLod(tGrain, q / (${f1(TILE.grain)} * exp2(l0)) + 0.37, 0.0).b, s1 = textureLod(tGrain, q / (${f1(TILE.grain)} * exp2(l0 + 1.0)) + 0.37, 0.0).b; float sp = mix(smoothstep(0.986, 1.0, s0), smoothstep(0.986, 1.0, s1), k); col += uSunCol * sp * lobe * still * 1.1 * (1.0 - water); }
+  if (still * lobe > 0.02 && dist < 900.0) { float l = log2(max(fine, 0.0012) / 0.0052), l0 = floor(l), k = l - l0; vec2 q = vec2(P.x, P.y - uScroll.y); float s0 = textureLod(tGrain, q / (${f1(TILE.grain)} * exp2(l0)) + 0.37, 0.0).b, s1 = textureLod(tGrain, q / (${f1(TILE.grain)} * exp2(l0 + 1.0)) + 0.37, 0.0).b; float sp = mix(smoothstep(0.988, 1.0, s0), smoothstep(0.988, 1.0, s1), k); col += uSunCol * sp * lobe * still * 0.62 * (1.0 - water); }
   #endif
   // A soft sheen towards the sun on damp and flat-lying crystals.
   { float nh = max(dot(N, Hv), 0.0), F = 0.04 + 0.96 * pow(1.0 - max(dot(V, Hv), 0.0), 5.0); float rough = mix(0.62, 0.30, damp), a2 = rough * rough; a2 *= a2; float dn = nh * nh * (a2 - 1.0) + 1.0; col += uSunCol * sun * nl * F * min(a2 / (PI * dn * dn), 60.0) * 0.25 / max(nl * NV * 2.0 + 0.3, 0.3); }
@@ -149,7 +155,7 @@ void main() {
   if (water > 0.004) {
     vec2 rip = (fetch(tGrain, vec2(P.x, P.y - uScroll.y) * 0.31 + warp, ${f1(TILE.grain)}, g1 * 0.31, g2 * 0.31).xy - 0.5) * 0.05 + (mac.ab - 0.5) * 0.012; vec3 nw = normalize(vec3(rip.x, 1.0, rip.y)), R = reflect(-V, nw); R.y = max(abs(R.y), 0.004); R = normalize(R);
     float F = 0.02 + 0.98 * pow(1.0 - max(dot(nw, V), 0.0), 5.0); vec3 refl = atmoSky(skyColor(R), R); float mu = max(dot(R, L), 0.0); refl += uSunCol * sun * uGlitter * (pow(mu, 1600.0) * 46.0 + pow(mu, 130.0) * 0.55);
-    if (abs(P.x) < 70.0) { float hit = convoyBlock(g, R, 0.004); refl = mix(refl, vec3(0.055, 0.056, 0.06) * (amb / 3.0 + 0.6), hit); }
+    if (abs(P.x) < 70.0) { float hit = convoyBlock(g, normalize(R + vec3(rip.x, 0.0, rip.y) * 1.5), 0.05); refl = mix(refl, vec3(0.055, 0.056, 0.06) * (amb / 3.0 + 0.6), hit * (0.72 + 0.28 * mac.a)); }
     col = mix(col, col * (1.0 - F) + refl * F, water);
   }
 
@@ -195,7 +201,7 @@ export class Ground {
     const u = this.u, W = TILE.drift / 0.01, m = (x, p) => ((x % p) + p) % p; u.uScroll.value.set(m(dist, TILE.crust), m(dist, TILE.grain), m(dist, TILE.macro), m(dist, TILE.wide)); this.drift[0] = m(this.drift[0] + wind.x * dt, W); this.drift[1] = m(this.drift[1] + wind.z * 1.4 * dt, W); u.uScroll2.value.set(m(dist, TILE.crustB), m(dist, TILE.drift), this.drift[0], this.drift[1]); 
     // Shutter: half a frame at 60 Hz, using the ground's velocity relative to the camera. A camera left standing on the salt sees it sharp.
     const c = this.ctx.camera.position, rd = Math.max(dt, 1e-4); if (dt > 0) { const px = this.prev, dx = px ? c.x - px[0] : 0, dz = px ? c.z - px[1] : 0; if (Math.hypot(dx, dz) < 1.2 + 60 * rd) { const k = Math.min(1, dt * 20); this.vel.x += (dx / rd - this.vel.x) * k; this.vel.y += (dz / rd - this.vel.y) * k; } else this.cut = true; this.prev = [c.x, c.z]; if (this.cut) { this.cut = false; this.vel.set(0, 0); this.settle = 2; } else if (this.settle > 0) { this.settle--; this.vel.set(dx / rd, dz / rd); } }
-    const ts = this.ctx.time.scale / 120; u.uBlur.value.set(-this.vel.x * ts, (speed - this.vel.y) * ts);
+    const ts = (this.ctx.time.scale / 120) * (this.ctx.settings.motionBlur === false ? 0.3 : 1); u.uBlur.value.set(-this.vel.x * ts, (speed - this.vel.y) * ts);
     this.mesh.position.set(c.x, 0, c.z); const low = c.y < 3.2; this.near.visible = low; this.near.position.copy(this.mesh.position); this.mesh.geometry.setDrawRange(low ? (64 + (INNER - 1) * 128) * 3 : 0, Infinity); u.uRelief.value = Math.min(1, Math.max(0, (3.2 - c.y) / 0.8));
     for (let i = 0; i < NBOX; i++) { const b = this.boxes[i], C = u.uBoxC.value[i], H = u.uBoxH.value[i]; if (!b || b.v.hidden) { C.set(0, -1e4, 0, 0); H.set(0, 0, 0, 0); continue; } const p = b.v.platform.position, q = b.dyn?.center; C.set((q ? q.x : b.c[0]) + p.x, (q ? q.y : b.c[1]) + p.y, (q ? q.z : b.c[2]) + p.z, 0); H.set(b.h[0], b.dyn && !b.dyn.enabled ? 0 : b.h[1], b.h[2], 0); }
     let i = 0; for (const v of this.ctx.convoy.vehicles.values()) { if (i >= NCAR) break; const p = v.platform.position, [w, h, l] = v.platform.size; u.uCarA.value[i].set(p.x, p.z, w / 2 - 0.4, l / 2); u.uCarB.value[i].set(v.hidden ? 0.001 : h + (v.isCar ? 1.5 : 1), 2, 0, 0); if (v.hidden) u.uCarA.value[i].y = 1e5; i++; }

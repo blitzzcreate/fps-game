@@ -39,9 +39,9 @@ float atmoDepth(vec3 ray) {
 float atmoTransmittance(vec3 ray) { return exp(-atmoDepth(ray)); }
 /** Colour of an infinitely deep layer of haze seen along dir (unit). */
 vec3 atmoInscatter(vec3 dir) {
-  float c = dot(dir, uAtmo[2].xyz), g = uAtmo[2].w; float hg = (1.0 - g * g) / pow(max(1.0 + g * g - 2.0 * g * c, 1e-4), 1.5);
+  float c = dot(dir, uAtmo[2].xyz), g = uAtmo[2].w; float hg = (1.0 - g * g) / pow(max(1.0 + g * g - 2.0 * g * c, 1e-4), 1.5); hg /= 1.0 + hg * 0.055; // forward scattering, rolled off so the glow has no plateau
   float wide = 0.5 + 0.5 * c; wide *= wide;
-  return uAtmo[0].rgb + uAtmo[1].rgb * (0.30 * wide + 0.085 * min(hg, 18.0));
+  return uAtmo[0].rgb + uAtmo[1].rgb * (0.30 * wide + 0.085 * hg);
 }
 /** Lightning lights the dust behind things more than the dust in front of them, so shapes turn into silhouettes. */
 vec3 atmoFlash(vec3 dir, float t) { float c = 0.5 + 0.5 * dot(dir, uAtmo[5].xyz); return uAtmo[7].rgb * (0.30 + 0.90 * c * c * c) * (1.0 - t) * (1.0 - t); }

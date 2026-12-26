@@ -105,8 +105,6 @@ def build(v):
         pt.plated(k, COL, ((X, y0, zf), (-X, y0, zf), (-X, belt, zf), (X, belt, zf)), 3, 1, rivet=.28, seed=9); k.decal('meridian', (0, y0 + .56, zf - .036), .42, normal=FWD)
         for x in (-1.5, -.75, 0, .75, 1.5) if v != 'b' else (-1.8, 1.8):          # roof lamps, kept low and at the front lip
             with k.at((x, 8.47, -7.18), normal=(x * .05, -.1, -1)): pt.flood(k, .14, .16, visor=False); k.box(SD, (.05, .14, .05), (0, -.14, -.08), ch=0); k.light((0, 0, .05), (0, 0, 1), 'white', 1.2, 2.4)
-        for x, h in ((-2.12, 3.0), (2.12, 2.2)):
-            with k.at((x, 8.3, -4.2)): pt.whip(k, h, .012, lean=(.05, .3))
         # chin: grille, headlamps, crash bar, winch
         for s in (-1, 1): k.box(DARK, (.3, 2.0, .7), (s * 1.95, 4.95, -7.4), ch=.05); pt.plated(k, COL, ((s * 2.3, 4.1, -7.1), (s * 2.3, 4.1, -7.75), (s * 2.3, 5.45, -7.75), (s * 2.3, 5.45, -7.1)) if s > 0 else ((-2.3, 4.1, -7.75), (-2.3, 4.1, -7.1), (-2.3, 5.45, -7.1), (-2.3, 5.45, -7.75)), 1, 1, rivet=.3, back=None)
         with k.at((0, 4.78, -7.76), normal=FWD):
@@ -116,7 +114,7 @@ def build(v):
                 for y, r in ((.24, .24), (-.3, .18)): k.cyl(DARK, r + .07, .12, (s * 1.76, y, .08), 'z', 18, .02, hide='a'); k.lathe(GALV, [(r + .03, .14), (r + .03, .18, 1), (r - .02, .18, 1), (r - .04, .12)], (s * 1.76, y, 0), axis='z', n=18); k.lathe('M_glow_white', [(r - .02, .13), (r * .5, .17), (0, .18)], (s * 1.76, y, 0), axis='z', n=14); k.light((s * 1.76, y, .22), (0, 0, 1), 'white', 1.8, 3.6)
         bz = -8.35; k.box(DARK, (5.0, .62, .5), (0, 3.75, bz + .1), ch=.06); k.hazard((2.4, 3.75, bz - .155), (-2.4, 3.75, bz - .155), .42, FWD); [k.box(DARK, (.3, .4, .9), (s * 1.12, 3.95, -7.8), ch=.03) for s in (-1, 1)]
         for s in (-1, 1): k.tube(COL if v == 'a' else SD, [(s * 2.2, 4.0, bz), (s * 2.2, 5.6, bz - .05), (s * 1.3, 5.75, bz - .1), (0, 5.75, bz - .1)], .07, 8, fillet=.25); k.tube(COL if v == 'a' else SD, [(s * 2.2, 4.85, bz - .02), (0, 4.85, bz - .08)], .05, 7); k.tube(COL if v == 'a' else SD, [(s * .75, 4.0, bz), (s * .75, 5.74, bz - .1)], .06, 7); k.tube(ST, [(s * 1.7 - .1, 3.7, bz - .15), (s * 1.7 - .1, 3.6, bz - .4), (s * 1.7 + .1, 3.6, bz - .4), (s * 1.7 + .1, 3.7, bz - .15)], .045, 7, fillet=.08)
-        k.cyl(ST, .13, .7, (0, 4.2, bz + .02), 'x', 14, .01); [k.cyl(DARK, .2, .05, (x, 4.2, bz + .02), 'x', 16, .01) for x in (-.37, .37)]; k.box(COL, (.3, .36, .36), (.62, 4.2, bz + .02), ch=.03); k.box(DARK, (.34, .14, .1), (0, 4.0, bz - .2), ch=.02); k.tube(SD, [(0, 4.05, bz - .1), (0, 3.95, bz - .28), (0, 3.4, bz - .3)], .016, 5); k.tube('M_paint_red', [(0, 3.42, bz - .3), (.09, 3.3, bz - .3), (0, 3.18, bz - .3), (-.08, 3.26, bz - .3)], .025, 6, fillet=.05)
+        k.cyl(ST, .13, .7, (0, 4.2, bz + .02), 'x', 14, .01); [k.cyl(DARK, .2, .05, (x, 4.2, bz + .02), 'x', 16, .01) for x in (-.37, .37)]; k.box(COL, (.3, .36, .36), (.62, 4.2, bz + .02), ch=.03); k.box(DARK, (.34, .14, .1), (0, 4.0, bz - .2), ch=.02)
         k.box(SD, (2.8, 1.5, 3.0), (0, 4.0, -5.7), ch=.1); k.lathe(SD, [(0, -.6), (.5, -.5), (.55, .3), (.3, .7), (.16, 1.6)], (0, 3.6, -4.2), axis='z', n=14)              # engine and gearbox
 
     # ── things that make each one what it is
@@ -215,7 +213,10 @@ def build(v):
         with k.at((0, 8.13, zc - .15)): pt.beacon(k, .1, .2); k.light((0, .16, 0), None, 'amber', 1.6, 2.6, 0, kind='beacon')
         for s in (-1, 1):
             with k.at((s * .8, 7.4, zc - .25), normal=(-s * .2, -.6, -1)): pt.flood(k, .16, .16); k.light((0, 0, .05), (0, 0, 1), 'white', 1.2, 2.2, light=.8)
-    print(f'[outrider_{v}] body', k.tris()); root = k.node(f'outrider_{v}'); n = 0
+    print(f'[outrider_{v}] body', k.tris()); zr = S['axles'][2]; [k.emit('dust', (s * XW, .25, zr + 1.2), 'r' if s > 0 else 'l', scale=1.0, dir=[s * .1, .28, 1]) for s in (-1, 1)]; [k.emit('dust', (s * XW, .25, S['axles'][0] + 1.2), 'fr' if s > 0 else 'fl', scale=.6, dir=[s * .2, .22, 1]) for s in (-1, 1)]
+    root = k.node(f'outrider_{v}'); n = 0
+    for i, (x, h) in enumerate(((-2.12, 3.0), (2.12, 2.2))): w = Kit(); pt.whip(w, h, .012, lean=(.05, .3)); w.node(f'SWING_whip_{i + 1}', parent=root, extras={'length': .4, 'limit': .35, 'gain': 1.6}, xf=Matrix.Translation((x, 8.3, -4.2)))
+    w = Kit(); w.tube(SD, [(0, 0, 0), (0, -.58, 0)], .016, 5); w.tube('M_paint_red', [(0, -.54, 0), (.09, -.66, 0), (0, -.78, 0), (-.08, -.7, 0)], .028, 6, fillet=.05); w.node('SWING_hook', parent=root, extras={'length': .6, 'limit': .5}, xf=Matrix.Translation((0, 3.98, -8.63)))        # winch hook under the bumper
     for z in S['axles']:
         for s in (-1, 1):
             n += 1; w = Kit(n)
@@ -227,6 +228,6 @@ def build(v):
         turns = 17; prof = []
         for i in range(turns): x = lerp(-1.18, 1.18, i / turns); e = 2.36 / turns; prof += [(r + .0, x), (r + .035, x + e * .5)]
         d.lathe(SD, prof + [(r, 1.18)], axis='x', n=20)
-        d.node('DRUM_1', parent=root, extras={'radius': .78}, xf=Matrix.Translation((0, yc, zc)))
+        d.node('DRUM_1', parent=hp.empty('JOINT_drum', at=(0, yc, zc), parent=root), extras={'radius': .78}, xf=Matrix.Translation((0, yc, zc)))      # the JOINT_ parent keeps the runtime from merging it
     hv.finish(f'convoy/outrider_{v}.glb', ao=6 if DRAFT else 32, distance=2.5, ground=0)
 for v in WHICH: build(v)

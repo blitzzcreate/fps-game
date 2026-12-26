@@ -8,7 +8,7 @@ A Kit collects parts into one mesh per material, which keeps thousands of parts 
     root = k.node('crate')                       # one hp.group node
 Material names may end in '*' to use the material's second paint colour. `ch` is the chamfer; chamfers carry the edge-wear mask.
 Bolts, rivets, small decals and everything built inside `with k.fine():` end up in a child node NS_<name>: no shadow, hidden from afar.
-k.light() and k.emit() add LIGHT_ and EMIT_ locators in the current frame.
+k.light() and k.emit() add LIGHT_ and EMIT_ locators in the current frame. Kit(remap={a: b}) swaps materials, to save draw calls on models that are not merged at load time.
 """
 import bpy, bmesh, math, os, random, sys
 from contextlib import contextmanager
@@ -50,7 +50,7 @@ class _MB:
     def __init__(s): s.vs, s.fs, s.fe, s.fg = [], [], [], []
 
 class Kit:
-    def __init__(s, seed=None): s.mb = {}; s.ns = {}; s.isfine = 0; s.stack = [Matrix()]; s.objs = []; s.gs = [0.0]; s.locs = []; s.r = random.Random(seed) if seed is not None else rnd
+    def __init__(s, seed=None, remap=None): s.remap = remap or {}; s.mb = {}; s.ns = {}; s.isfine = 0; s.stack = [Matrix()]; s.objs = []; s.gs = [0.0]; s.locs = []; s.r = random.Random(seed) if seed is not None else rnd
     # ── frames
     @property
     def m(s): return s.stack[-1]
@@ -85,7 +85,7 @@ class Kit:
     # ── raw geometry
     def add(s, mat, pts, faces, edges=None, g=0.0):
         """pts in the local frame, faces counter-clockwise from outside, edges = wear per face (0..1)."""
-        b = (s.ns if s.isfine else s.mb).setdefault(mat, _MB()); m = s.m; f_ = m.to_3x3().determinant() < 0; o = len(b.vs); b.vs += [m @ V(p) for p in pts]; g += s.gs[-1]
+        mat = s.remap.get(mat, mat); b = (s.ns if s.isfine else s.mb).setdefault(mat, _MB()); m = s.m; f_ = m.to_3x3().determinant() < 0; o = len(b.vs); b.vs += [m @ V(p) for p in pts]; g += s.gs[-1]
         for i, f in enumerate(faces): b.fs.append([o + j for j in (reversed(f) if f_ else f)]); b.fe.append(edges[i] if edges else 0.0); b.fg.append(g)
         return s
     def hp(s, objs):
@@ -204,10 +204,6 @@ class Kit:
         return s.add(mat, P, F, E, g)
     def quad(s, mat, a, b, c, d=None, two=False, g=0.0):
         P = [a, b, c] + ([d] if d is not None else []); f = list(range(len(P))); return s.add(mat, P * (2 if two else 1), [f] + ([[len(P) + i for i in reversed(f)]] if two else []), None, g)
-    def sphere_heap(s, p, r, h, q, mat='M_salt', n=9):
-        """Low irregular pile of loose material standing on p."""
-        p = V(p); P = [p + V((r * a * math.cos(TAU * i / n) * q.uniform(.85, 1.15), h * b * q.uniform(.85, 1.15), r * a * math.sin(TAU * i / n) * q.uniform(.85, 1.15))) for a, b in ((1, 0), (.72, .5), (.34, .9)) for i in range(n)] + [p + V((0, h, 0))]
-        F = [[j * n + (i + 1) % n, j * n + i, (j + 1) * n + i, (j + 1) * n + (i + 1) % n] for j in range(2) for i in range(n)] + [[2 * n + (i + 1) % n, 2 * n + i, 3 * n] for i in range(n)]; return s.add(mat, P, F)
     # ── fasteners
     def rivets(s, mat, pts, r=.022, h=.012, n=4, g=0.0):
         """Domed rivets at local points on a surface facing +Z. Four triangles each."""
@@ -289,7 +285,7 @@ class Kit:
             bpy.context.view_layer.update()
         cnt = {}
         for n, m, x in s.locs:                                           # locators; names ending in '_' get numbered
-            cnt[n] = cnt.get(n, 0) + 1; e = hp.empty(n + str(cnt[n]) if n.endswith('_') else n, parent=o, extras=x); e.matrix_world = hp.C @ m @ hp.CI
+            cnt[n] = cnt.get(n, 0) + 1; e = hp.empty((n if parent is None else f'{n}{name}_') + str(cnt[n]) if n.endswith('_') else n, parent=o, extras=x); e.matrix_world = hp.C @ m @ hp.CI
         s.locs = []; bpy.context.view_layer.update(); return o
     def tris(s): return sum(len(f) - 2 for q in (s.mb, s.ns) for b in q.values() for f in b.fs) + sum(len(p.vertices) - 2 for o in s.objs for p in o.data.polygons)
 

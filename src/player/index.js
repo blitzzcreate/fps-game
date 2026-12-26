@@ -7,6 +7,7 @@ import { Movement } from './movement.js';
 import { Vitals } from './vitals.js';
 import { CameraFeel } from './cameraFeel.js';
 import { TUNE } from './tuning.js';
+import { attachRumble, friction } from './pad.js';
 
 const PITCH = 1.5, _e = new Euler(0, 0, 0, 'YXZ'), _v = new Vector3(), _w = new Vector3();
 
@@ -45,7 +46,7 @@ export function create(ctx) {
     lookAt(point, seconds = 0.7) { look = point ? { point, t: 0, dur: Math.max(0.01, seconds), yaw: p.yaw, pitch: p.pitch } : null; },
     /** View recoil in radians, called by weapons. */
     addRecoil(up, side) { rec.tx += up; rec.ty += side; rec.since = 0; },
-    recoil: rec, move: null, vitals: null, feel: null,
+    /** Stick slowdown over targets, 1 for the mouse. */ friction: () => friction(ctx), recoil: rec, move: null, vitals: null, feel: null,
     /** World point the player's hand holds during a mantle, or null. */
     mantlePoint(out) { const m = move.mantle; return m ? m.platform.toWorld(m.hand, out) : null; }, mantleT: () => (move.mantle ? move.mantle.t : 0),
 
@@ -79,5 +80,5 @@ export function create(ctx) {
     else { feel.eyes(dt); feel.update(dt); }
     p.target.platform = body.platform; hb.h = body.height; hb.c[1] = body.height / 2; p.target.center.y = body.height / 2; root.position.copy(body.pos); root.updateMatrixWorld();
   }
-  ctx.combat.register(p.target); return p;
+  attachRumble(ctx); ctx.combat.register(p.target); return p;
 }

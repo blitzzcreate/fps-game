@@ -4,10 +4,19 @@ import { clamp } from '../core/math.js';
 
 export class Climb {
   constructor(sys) { this.sys = sys; }
-  /** Find the edge next to the marker: outward direction, rail height, and a free landing spot inside. */
+  /**
+   * Where to come aboard: the stretch of side rail closest to the marker that is free, has room to land behind it, nothing tall in
+   * the way, and is not right next to the player or another climber. Markers in the middle of the deck are fine.
+   */
   site(r) {
-    const nav = r.nav, p = r.pos, W = nav.W / 2, L = nav.L / 2, deck = nav.P.size[1], ox = Math.abs(p.x) / W > Math.abs(p.z) / L ? Math.sign(p.x) || 1 : 0, oz = ox ? 0 : Math.sign(p.z) || 1; const ex = ox ? ox * W : p.x, ez = oz ? oz * L : p.z; let rail = deck; for (const s of nav.shapes) if (s.on && s.solid && s.kind === 'rail' && s.dist(ex - ox * 0.15, ez - oz * 0.15) < 0.25 && s.y0 < deck + 0.3) rail = Math.max(rail, s.y1);
-    let land = null; for (let d = 0.8; d < 3 && !land; d += 0.25) { const n = nav.nearest(r.cls, ex - ox * d, deck, ez - oz * d, 0.8); if (n >= 0) land = nav.nodePos(n, new Vector3()); } return { ox, oz, ex, ez, deck, rail, land: land ?? new Vector3(ex - ox, deck, ez - oz) };
+    const nav = r.nav, p = r.pos, W = nav.W / 2, deck = nav.P.size[1], key = r.cls, exact = Math.abs(p.x) > W - 0.3, near = nav.nearest(key, clamp(p.x, 1 - W, W - 1), deck, p.z, 3.5), comp = near >= 0 ? nav.comp[key][near] : 0, f = r.T.feet; let best = null, bs = 1e9;
+    for (const side of [1, -1]) {
+      if (exact && Math.sign(p.x) !== side) continue; for (let k = 0; k <= 18; k++) {
+        const dz = (k & 1 ? 1 : -1) * Math.ceil(k / 2) * 0.7, z = p.z + dz, x = side * W; if (Math.abs(z) > nav.L / 2 - 1) continue; let n = -1; for (let d = 0.9; d < 2.6 && n < 0; d += 0.3) { n = nav.nearest(key, side * (W - d), deck, z, 0.3, comp); if (n >= 0 && (Math.abs(nav.y[n] - deck) > 0.1 || nav.nodePos(n, _v).distanceTo(_w.set(side * (W - d), deck, z)) > 0.6)) n = -1; } if (n < 0) continue;
+        if (nav.shapes.some((s) => s.on && s.solid && s.kind !== 'rail' && s.kind !== 'deck' && s.kind !== 'curb' && s.y1 > deck + 0.5 && s.y0 < deck + 3 && s.dist(x - side * 0.25, z) < 0.5)) continue; let v = Math.abs(dz) + (exact || Math.sign(p.x || 1) === side ? 0 : 1.2 + Math.abs(p.x) * 0.4); if (Math.hypot(f.x - x, f.z - z) < 4.5) v += 7; for (const o of this.sys.alive) if (o !== r && o.site && o.mode === 'intro' && Math.hypot(o.site.ex - x, o.site.ez - z) < 1.5) v += 5; if (v < bs) { bs = v; best = { ox: side, oz: 0, ex: x, ez: z, land: nav.nodePos(n, new Vector3()) }; }
+      }
+    }
+    best ??= { ox: Math.sign(p.x) || 1, oz: 0, ex: (Math.sign(p.x) || 1) * W, ez: p.z, land: near >= 0 ? nav.nodePos(near, new Vector3()) : new Vector3(p.x, deck, p.z) }; let rail = deck; for (const s of nav.shapes) if (s.on && s.solid && s.kind === 'rail' && s.y0 < deck + 0.3 && s.dist(best.ex - best.ox * 0.15, best.ez) < 0.25) rail = Math.max(rail, s.y1); return { ...best, deck, rail };
   }
   /**
    * Track for something that crawls over the edge: up the hull, over the rail, down to the deck. Returns {len, at(t, pos, dir, up)}:
@@ -32,4 +41,4 @@ export class Climb {
   /** Where a hand holds on, platform space. side: -1 left, 1 right. */
   hands(r, side, out) { const s = r.site; return out.set(s.ex - s.ox * 0.1 - s.oz * 0.34 * side * -1, s.rail + 0.03, s.ez - s.oz * 0.1 - s.ox * 0.34 * side); }
 }
-const _v = new Vector3();
+const _v = new Vector3(), _w = new Vector3();

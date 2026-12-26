@@ -1,0 +1,38 @@
+# FX: every transient effect
+
+`src/fx/` draws muzzle flashes, tracers, impacts, sparks, smoke, dust, steam, fire, explosions, beams, decals, brass, wreckage and all projectiles.
+Everything in section 8 of the contract works through `ctx.fx.spawn(name, opts)`. Most of it happens by itself from events, so **emit the events** and only call `spawn` for the rest.
+
+## Calling it
+- `spawn(name, {pos|from, normal, dir, scale, platform, node, offset, color, life})` returns `{stop(), set({...}), alive}`. `platform` may be an id or a Platform. Vectors are world space and are copied. Defaults: normal up, dir = normal, scale 1.
+- With `node` the effect follows the object (`pos`, `dir` given in world space at spawn are kept relative to it; without `dir` it points along the node's local +Y). It stops by itself when the node leaves the scene and pauses while it is hidden. With `platform` it rides along, also when the car is cut loose.
+- **Until stopped, or for `life` seconds:** `smoke_column`, `smoke_trail` (follow a node), `fire`, `steam_jet`, `spark_shower`, `dust_plume`. `set({scale, rate, color, pos, dir, life})`.
+- `dust_plume {node, scale, vehicle: id, rate}`: put it at ground level behind a track. The last coupled car adds the big wake by itself. All plumes share one particle budget.
+- `beam {from|node, to|dir+length, width (metres), color (linear, HDR above 1.5), hit: false, life}`, `laser_sight {from, to}`, `electric_arc {from, to, life}` (no `to`: crackles around `from`; default life 0.16 s). `to` may be an Object3D. Move them with `set({from, to})` every tick.
+- `telegraph_circle {pos, radius, time, platform}`, `telegraph_strip {from, to | dir + length, width, time, platform}`: fills up over `time`, then goes. `set({progress, pos, radius, color})`, `stop()` cancels.
+- `impact_*`: pass `decal: true` for a mark on static surfaces. `explosion_*` scale 1 has a visible fireball radius of 1.25 / 2.7 / 5 / 10 m (small, medium, large, boss), 1.9 grenade, 3.1 barrel. `debris_* {color: [r,g,b]}` tints the wreckage. `casing_* {dir | vel}`.
+- `fx.light(pos, {color, peak, radius, life})` flashes a light from the fixed pool of five. Never add lights at runtime. `fx.view.toWorld(p, out)` maps a point on the first-person layer to the same pixel in the world.
+- `fx.stats`: `puffs, lines, emitters, fill` (estimated overdraw in screens), `nearK`.
+
+## Reactions to events
+`tracer, impact, explosion, projectile:*, weapon:fire` (flash on `viewMuzzle`, view light, barrel smoke, brass from the model's `eject` node, world light at `muzzle`), `enemy:fire, raider:fire, turret:fire, enemy:death, enemy:shield, enemy:step` (weight > 0.35), `player:step/land/slide/dash/leap/salt, convoy:bump`.
+Explosions shake the camera and pulse the screen when close. Decals are skipped on targets and on the salt. `raider:death`, `boss:*` do nothing here: call `combat.explode` or `spawn`.
+Projectiles: `bolt, heavybolt, grenade, rocket, missile, shell, harpoon, lance, plasma, debris`; optional `p.scale`, `p.color`. The harpoon's cable is not drawn.
+
+## How it works
+| file | what |
+|---|---|
+| `effects.js` | templates `T` (sprites), `K` (sparks) and all recipes: tune looks here |
+| `puffs.js` | lit sprites, glows and flashes in one sorted draw call, simulated on the CPU |
+| `sparks.js`, `lines.js`, `trails.js` | sparks with deck bounces in the vertex shader; streaks and beams; smoke ribbons |
+| `marks.js`, `debris.js`, `lights.js` | decals and telegraphs; brass, wreckage, projectile bodies; light pool |
+| `view.js`, `projectiles.js`, `index.js`, `shaders.js`, `textures.js` | first-person side; projectile looks; API and events; GLSL; sheets |
+
+- Smoke, blast, dust, fire and steam are real fluid simulations (`tools/blender/fx/fluid.cpp`, driven by `tools/textures/fx_flipbooks.py`; Mantaflow is broken in this Blender wheel). Each sheet stores light arriving from six directions, opacity, heat and motion vectors, so sprites take the sun, sky and muzzle flashes correctly in every weather and blend between frames. `fx_misc.py` and `fx_decals.py` make the rest. Total about 7 MB. Nothing third-party.
+- Wind comes from `environment.wind`; air beside the convoy runs back faster than on the deck. Sun colour from `environment.sun`; sky and salt light are recovered from `environment.sky.u.uGround`.
+- FX layer: 5 draw calls at most (telegraphs, ribbons, sprites, sparks, lines), plus decals, one call per debris shape in use (4 cast shadows), and 1 on the first-person layer. All shaders compile during the first drawn frame.
+- Quality: low / medium / high / ultra scale emission (0.45 / 0.7 / 1 / 1.2), the particle cap and an overdraw budget (2.2 / 3.5 / 5 / 8 screens). When smoke reaches the camera, near sprites fade earlier until it fits.
+
+## Testing
+- `npx vitest run tests/fx.test.js`: every name, resets, pausing, severed cars, constant light count.
+- Gallery: `/dev/fx.html` (click a name) or `node tools/shot.mjs page "/dev/fx.html?shot&real=fx,render,environment,convoy&fx=explosion_medium&t=0.05,0.2,0.5,1" out.png --w 1920 --h 270`. More in the header of `dev/fx.js`; `fxg.sheet({...})` and `fxg.rows([...])` from `--eval` stage anything.

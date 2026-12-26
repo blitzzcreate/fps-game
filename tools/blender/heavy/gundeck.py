@@ -113,7 +113,7 @@ def bulwark(i, x, z, art):
     """2.8 x 1.2 x 0.7 m. A thick shell-proof slab faces the enemy (-Z); behind it ribs, shelves and a full-depth ledge to crouch under."""
     q = random.Random(i); W, H, DD = 2.8, 1.2, .7; hx = W / 2
     with k.at((x, D, z)):
-        k.box(SD, (W - .12, H - .08, .2), (0, (H - .08) / 2, -.09), ch=0, hide='tbk'); k.box(DARK, (W, .13, DD), (0, H - .065, 0), ch=.03); k.box('M_rubber', (W - .3, .02, DD - .24), (0, H + .006, 0), ch=.008, hide='b')
+        k.box(SD, (W - .05, H - .08, .2), (0, (H - .08) / 2, -.09), ch=0, hide='tbk'); k.box(DARK, (W, .13, DD), (0, H - .065, 0), ch=.03); k.box('M_rubber', (W - .3, .02, DD - .24), (0, H + .006, 0), ch=.008, hide='b')
         for s in (-1, 1): k.hazard((-s * (hx - .06), H - .065, s * (DD / 2 + .002)), (s * (hx - .06), H - .065, s * (DD / 2 + .002)), .1, (0, 0, s))
         with k.at((0, 0, -.17), normal=FWD):                                    # the slab with applique plates, dents and scars
             k.prism(ARM, [(-hx + .08, .02), (hx - .08, .02), (hx, .14), (hx, H - .13), (-hx, H - .13), (-hx, .14)], 0, .15, ch=.04, ring=.16, g=.05)
@@ -254,15 +254,23 @@ def hoist(z, seed):
             pt.gusset(k, DARK, (s * .78, -.4, .02), (s * .78, -.4, .64), (s * .78, -1.1, .02), .04)
         for y in (-1.5, -.6): k.box(ORANGE, (1.5, .1, .1), (0, y, .8), ch=.012)
         k.box(ORANGE, (1.9, .3, .34), (0, 3.1, .75), ch=.03); k.cyl(DARK, .2, .5, (.3, 3.42, .75), 'x', 16, .02); k.box(GREY, (.44, .34, .4), (-.35, 3.42, .75), ch=.03); k.cyl(SD, .16, .1, (0, 2.94, .75), 'x', 16, .01); k.decal('max_load', (0, 3.1, .922), .11)
-        [k.tube(SD, [(x, 2.9, .75), (x, 1.05, .75)], .011, 4, caps=False) for x in (-.04, .04)]; k.box(YEL, (.24, .2, .12), (0, 1.0, .75), ch=.02)
-        k.box(DARK, (1.36, .08, .8), (0, -.04, .74), ch=.015); [k.box(YEL, (.05, .95, .05), (x, .46, y), ch=.006) for x in (-.64, .64) for y in (.42, 1.08)]; k.box(YEL, (1.32, .05, .05), (0, .92, .42), ch=.006); k.box(YEL, (1.32, .05, .05), (0, .92, 1.08), ch=.006); k.box(YEL, (.05, .05, .7), (0, .92, .75), ch=.006); [k.box(YEL, (.05, .05, .66), (x, .92, .75), ch=.006) for x in (-.64, .64)]
-        for i, sx in enumerate((-.42, -.14, .14, .42)):                          # shells
-            for j, sy in enumerate((.6, .9)):
-                if (i, j) == (2, 0) and seed: continue
-                k.lathe('M_brass', [(.1, 0), (.11, .02, 1), (.11, .04), (.1, .05), (.1, .5), (.088, .56)], (sx, .0, sy), n=9); k.lathe(DARK, [(.086, .56), (.086, .64), (.05, .82), (0, .92)], (sx, 0, sy), n=9); k.lathe(YEL, [(.0895, .6), (.0895, .635)], (sx, 0, sy), n=9)
         k.box(DARK, (1.5, .7, .04), (0, -1.05, .98), ch=.01); k.hazard((-.7, -1.05, 1.002), (.7, -1.05, 1.002), .4, (0, 0, 1)); pt.cables(k, [(.95, 3.0, .6), (.95, 1.0, .55), (.95, -1.2, .5)], 3, .018, .03, seed=seed)
         with k.at((.98, 1.35, .25)): pt.jbox(k, .3, .42, .14, YEL, 2, L=1.2); [k.cyl(c, .03, .03, (0, y, .16), 'z', 8, .005) for c, y in (('M_paint_red', .1), (ST, 0), (ST, -.1))]
         with k.at((-.62, 2.75, .6), normal=(0, -.6, -1)): pt.flood(k, .12, .14, visor=False); k.light((0, 0, .05), (0, 0, 1), 'white', 1.0, 1.8, light=1)
+def cradle(z, i, root):
+    """Shell cradle hanging from the hoist; its origin is the sheave."""
+    c = Kit(i); [c.tube(SD, [(x, 0, 0), (x, -1.86, 0)], .011, 4, caps=False) for x in (-.04, .04)]; c.box(YEL, (.24, .2, .12), (0, -1.94, 0), ch=.02); y0 = -2.98
+    c.box(DARK, (1.3, .08, .8), (0, y0, 0), ch=.015); [c.box(YEL, (.05, .95, .05), (x, y0 + .5, y), ch=0, hide='b') for x in (-.62, .62) for y in (-.33, .33)]; [c.box(YEL, (1.28, .05, .05), (0, y0 + .96, y), ch=0) for y in (-.33, .33)]; [c.box(YEL, (.05, .05, .62), (x, y0 + .96, 0), ch=0) for x in (-.62, 0, .62)]
+    for a, sx in enumerate((-.42, -.14, .14, .42)):
+        for b, sy in enumerate((-.15, .15)):
+            if (a, b) == (2, 0) and i: continue
+            c.lathe('M_brass', [(.1, 0), (.11, .02, 1), (.11, .04), (.1, .05), (.1, .5), (.088, .56)], (sx, y0 + .04, sy), n=9); c.lathe(DARK, [(.086, .56), (.086, .64), (.05, .82), (0, .92)], (sx, y0 + .04, sy), n=9); c.lathe(YEL, [(.0895, .6), (.0895, .635)], (sx, y0 + .04, sy), n=9)
+    c.node(f'SWING_cradle_{i + 1}', parent=root, extras={'length': 2.9, 'limit': .07, 'gain': .5}, xf=frame((8.8, D + 2.94, z), (1, 0, 0)))
+def fender(z, i, root):
+    """Tyre hung on chains over the open side."""
+    r = .42 + .05 * (z % 2); t = Kit(i)
+    with t.at((0, -r * 1.5, 0)): pt.tyre_fender(t, r, .24)
+    t.node(f'SWING_tyre_{i + 1}', parent=root, extras={'length': .7, 'limit': .16, 'gain': .7}, xf=frame((-8.13, 6.92, z), (-1, 0, 0)))
 def mast(z, h=6.6, seed=0, x=8.32):
     """Light mast bolted to the deck edge, lamps turned to the deck."""
     s = 1 if x > 0 else -1; q = random.Random(seed)
@@ -291,8 +299,6 @@ def edges():
                 L = h * hp.DECALS['rects'][n][2] / hp.DECALS['rects'][n][3] + .5
                 with k.at((8.1, 6.7, z), normal=(1, 0, 0)): k.slab(ORANGE if n == 'num_02' else DARK, L, .54, .025, ch=.008, ring=.1); k.decal(n, (0, 0, .025), h)
             for z in (27, 13.0, 3.2 if s < 0 else -3.0, -8.2, -20.4, -27.6): k.decal('leak_rust_1' if z > 0 else 'leak_rust_2', (8.125, 6.55, z), .55, .3, normal=(1, 0, 0))
-    for z in (28.0, 20.2, 12.2, 10.9, -10.4, -13.6, -27.0):                      # tyres to fend off the outriders on the open side
-        with k.at((-8.12, 6.42, z), normal=(-1, 0, 0)): pt.tyre_fender(k, .42 + .05 * (z % 2), .24)
     for s in (-1, 1):
         pt.channel(k, DARK, (-8, 6.7, s * 31.98), (8, 6.7, s * 31.98), .1, .6, .03, side=-s); k.box(YEL, (15.9, .06, .2), (0, D - .03, s * 31.9), ch=.012); k.hazard((-7.9, D, s * 31.88), (7.9, D, s * 31.88), .17, UP)
         with k.at((0, 6.7, s * 32.06), normal=(0, 0, s)):
@@ -312,5 +318,6 @@ def loose():
 deck(); rails(); trench()
 for i, art in enumerate((('num_02', 'bay_a'), ('barcode', 'lbl_plain'), ('unit', 'bay_a'), ('num_02', 'keep_clear'), ('haulage', 'bay_b'), ('barcode', 'bay_b'))): c = COL[f'bulwark_{i + 1}']['c']; bulwark(i, c[0], c[2], art)
 lance(); capacitor(-24.4, 0); capacitor(-28.2, 1); hut(); right_edge(); hoist(21.5, 0); hoist(-14.2, 1); [mast(z, h, i) for i, (z, h) in enumerate(((25.2, 6.6), (6.6, 7.0), (-20.6, 6.6)))]; mast(31.4, 3.6, 7, -8.3); mast(-31.4, 3.6, 8, -8.3); edges(); loose(); print('[gundeck] static', k.tris())
-root = k.node('gundeck')
+for a, b, r, sag, y in ((25.2, 6.6, .022, .9, 12.2), (25.2, 6.6, .014, 1.3, 11.9), (6.6, -20.6, .022, 1.5, 12.2), (6.6, -20.6, .014, 2.0, 11.9), (-20.6, -31.2, .018, .7, 11.4)): k.loc('CABLE_', (8.36, y, a), to=[8.36, y if b > -31 else 9.0, b], r=r, sag=sag, mat='M_rubber')       # power lines from mast to mast
+root = k.node('gundeck'); [cradle(z, i, root) for i, z in enumerate((21.5, -14.2))]; [fender(z, i, root) for i, z in enumerate((28.0, 20.2, 12.4, 10.6, -10.4, -13.6, -27.0))]      # hanging things move with the car
 hv.finish('convoy/gundeck.glb', ao=6 if DRAFT else 32, distance=2.5)

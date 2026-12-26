@@ -8,7 +8,7 @@ import hp_lib as hp
 
 OUT = 'weapons/'
 # Preview colours. They also keep the materials apart: the GLB optimiser merges materials that look identical.
-VM = {'M_vm_bone': ((.42, .38, .31), 0, .5), 'M_vm_orange': ((.45, .07, .005), 0, .5), 'M_vm_metal': ((.018, .02, .022), .9, .4), 'M_vm_poly': ((.008, .009, .01), 0, .65), 'M_vm_copper': ((.4, .13, .05), 1, .3), 'M_vm_glow': ((.1, .7, 1), 0, .3), 'M_vm_lamp': ((1, .4, .02), 0, .3), 'M_vm_lamp_green': ((.1, 1, .2), 0, .3), 'M_vm_glass': ((.3, .6, .6), 0, .02), 'M_vm_lens': ((.03, .02, .08), .4, .03), 'M_vm_sleeve': ((.105, .083, .052), 0, .95), 'M_vm_glove': ((.02, .018, .014), 0, .75), 'M_vm_strap': ((.011, .011, .01), 0, .8), 'M_vm_guard': ((.025, .029, .031), .2, .5), 'M_vm_red': ((.15, .012, .008), 0, .45), 'M_vm_coilglow': ((.12, .75, 1), 0, .31)}
+VM = {'M_vm_bone': ((.42, .38, .31), 0, .5), 'M_vm_orange': ((.45, .07, .005), 0, .5), 'M_vm_metal': ((.018, .02, .022), .9, .4), 'M_vm_poly': ((.008, .009, .01), 0, .65), 'M_vm_copper': ((.4, .13, .05), 1, .3), 'M_vm_glow': ((.1, .7, 1), 0, .3), 'M_vm_lamp': ((1, .4, .02), 0, .3), 'M_vm_lamp_green': ((.1, 1, .2), 0, .3), 'M_vm_glass': ((.3, .6, .6), 0, .02), 'M_vm_lens': ((.03, .02, .08), .4, .03), 'M_vm_sleeve': ((.105, .083, .052), 0, .95), 'M_vm_glove': ((.02, .018, .014), 0, .75), 'M_vm_strap': ((.011, .011, .01), 0, .8), 'M_vm_guard': ((.025, .029, .031), .2, .5), 'M_vm_red': ((.15, .012, .008), 0, .45), 'M_vm_trouser': ((.04, .042, .044), 0, .94), 'M_vm_coilglow': ((.12, .75, 1), 0, .31)}
 def start(seed=1):
     hp.reset(seed)
     for n, (c, me, r) in VM.items():
@@ -62,6 +62,14 @@ def screw(at, normal=(1, 0, 0), r=.0032, h=.0016, mat='M_vm_metal', kind='hex', 
     if bright: hp.secondary(o[0])
     return o
 
+def box(size, **k):
+    """hp.box with one bevel step on small parts: nobody can see the second."""
+    if max(size) < .036 and 'seg' not in k: k['seg'] = 1
+    return hp.box(size, **k)
+def cyl(r, h, **k):
+    if r < .013: k.setdefault('seg', 1); k['verts'] = min(k.get('verts', 32), 18 if r > .006 else 12)
+    return hp.cyl(r, h, **k)
+
 def pin(at, r=.0025, w=.03, mat='M_vm_metal'):
     o = hp.cyl(r, w, at=at, axis='x', mat=mat, verts=12, bevel=.0005, seg=1); hp.secondary(o); return o
 
@@ -80,11 +88,17 @@ def coil(z0, z1, r, turns, wire, mat='M_vm_copper', axis_y=0, x=0, verts=22):
     for i in range(turns):
         c = -L / 2 + (i + .5) * st
         for a in (-75, 0, 75): prof.append((r + wire * math.cos(math.radians(a)) - wire * .5, c + st * .5 * math.sin(math.radians(a))))
-    prof.append((r * .8, L / 2)); return hp.lathe(prof, at=(x, axis_y, (lo + hi) / 2), axis='z', mat=mat, verts=verts, edge_angle=80)
+    prof.append((r * .8, L / 2)); return thin_wear(hp.lathe(prof, at=(x, axis_y, (lo + hi) / 2), axis='z', mat=mat, verts=verts, edge_angle=80), k=0)
 
+def thin_wear(o, lim=.0019, k=.75):
+    """hp.lathe marks every short segment as a worn edge; at this scale only the really narrow ones are edges."""
+    me = o.data; a = me.attributes.get('edge')
+    if a:
+        for p in me.polygons: v = [me.vertices[i].co for i in p.vertices]; a.data[p.index].value = k if min((v[i] - v[i - 1]).length for i in range(len(v))) < lim else 0.0
+    return o
 def tube_z(profile, mat, at=(0, 0, 0), verts=32, edge=30): 
     """Lathe along Z. profile: [(radius, z)] with z in gun space (muzzle negative)."""
-    return hp.lathe(profile, at=at, axis='z', mat=mat, verts=verts, edge_angle=edge)
+    return thin_wear(hp.lathe(profile, at=at, axis='z', mat=mat, verts=verts, edge_angle=edge))
 
 def louvres(n, size, at, normal, up=(0, 1, 0), pitch=.006, mat='M_dark'):
     """A row of small dark slots sunk into a face."""

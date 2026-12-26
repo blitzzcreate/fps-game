@@ -2,10 +2,11 @@
 //   enter()  walks it out of the dust for the reveal; start(phase) begins fighting; reset() puts everything back.
 // Body: rig.js (joints), arms.js. Patterns: phase1.js, phase2.js, phase3.js, finale.js. Everything is a generator run by script.js.
 import { Group, Vector3 } from 'three';
-import { furnace } from './materials.js';
+import { eyes, furnace } from './materials.js';
 import { getMaterial } from '../render/materials.js';
 import { clamp, clamp01, damp, ease, lerp } from '../core/math.js';
 import { Arena } from './arena.js';
+import { Blaze } from './blaze.js';
 import { Debris } from './debris.js';
 import { Rig, RIG, jointAt } from './rig.js';
 import { aimQuat } from './arms.js';
@@ -18,6 +19,7 @@ import { death } from './finale.js';
 
 const HP = { plate: 620, pod: 2300 }; const FACE = -Math.PI / 2;
 const LINE = { 1: 'Broadside', 2: 'The Wheel', 3: 'Furnace' };
+const BRIEF = { spark_shower: 0.45, fire: 1.2, smoke_column: 4, steam_jet: 0.8, dust_plume: 2, smoke_trail: 2 };
 const _v = new Vector3();
 
 export class Boss {
@@ -27,12 +29,12 @@ export class Boss {
     /** Names for the HUD: what is still standing, and what to shoot now. */ this.parts = ['pod_l', 'pod_r', 'arm', 'furnace']; this.targetParts = [];
     /** Highest phase reached in this session; survives reset() so a mission can offer to retry from there. */ this.reached = 1;
     /** Live world positions for cameras: middle of the torso, the lamps, and the point a cutscene should look at. */ this.center = new Vector3(); this.eyes = new Vector3(); this.focus = new Vector3();
-    this.glow = { eye: 0, eyeT: 0, furnace: 0.25, furnaceT: 0.25, weak: 0.4, weakT: 0.4, flash: 0 }; this.missiles = [];
+    this.glow = { eye: 0, eyeT: 0, furnace: 0.25, furnaceT: 0.25, weak: 0.4, weakT: 0.4, flash: 0, on: 0 }; this.missiles = [];
   }
   // ── module interface
   init() {
     const { ctx, rig } = this; rig.build(ctx.assets.scene('boss/foreman')); this.wreckage = new Group(); this.wreckage.name = 'foreman_wreckage'; ctx.scene.add(this.wreckage); this.debris = new Debris(ctx, this.wreckage); this.dents = new Dents(ctx);
-    this.mats = { eye: getMaterial('M_boss_eye'), weak: getMaterial('M_boss_weak') }; this._targets(); this.reset();
+    this.audioNode = rig.loc.center; this.mats = { eye: getMaterial('M_boss_eye'), weak: getMaterial('M_boss_weak') }; this._targets(); this.reset();
   }
   /**
    * The machine comes out of the dust on the left and squares up to the train, for the reveal cutscene. Returns the seconds until it stands there.
@@ -41,7 +43,7 @@ export class Boss {
   enter({ seconds = 4.8, horn = seconds + 0.2, to = [-52, -86], from = [-128, -44] } = {}) { this._clear(); this.rig.show(true); this.script.run(this._enter(seconds, horn, to, from)); return seconds; }
   /** Begin fighting at phase 1, 2 or 3. */
   start(phase = 1) {
-    const seen = this.rig.root.visible && phase === 1 && !this.dead; if (seen) this.script.stop(); else this._clear(); this.rig.show(true); this.active = true; this.reached = Math.max(this.reached, phase); this._arm(); if (!seen) this._setup(phase); this.glow.eyeT = 1; this.ctx.events.emit('boss:start', {}); this.script.run(this._fight(phase));
+    const seen = this.rig.root.visible && phase === 1 && !this.dead; if (seen) this.script.stop(); else this._clear(); this.rig.show(true); this.active = true; this.reached = Math.max(this.reached, phase); this._arm(); if (!seen) { this._setup(phase); this.glow.on = 1; } this.glow.eyeT = 1; this.ctx.events.emit('boss:start', {}); this.script.run(this._fight(phase));
   }
   get health() { return clamp01(this.pods.l.share + this.pods.r.share + (1 - this.armPull) / 3 + this.coreLeft / 9); }
   reset() { this._clear(); }
@@ -49,7 +51,7 @@ export class Boss {
   _clear() {
     this.script.stop(); this.arena.clear(); for (const h of this.fxs) h.stop?.(); this.fxs.clear(); for (const s of this.sounds) s.stop?.(0.1); this.sounds.clear(); this.missiles.length = 0; this.debris?.clear(); this.dents?.clear(); this.rig.reset(); this.active = this.dying = this.dead = this.staggered = false; this.phase = 0; this.targetParts = [];
     const hp = this.ctx.difficulty.health, pod = () => ({ plates: [HP.plate * hp, HP.plate * hp], hp: HP.pod * hp, max: HP.pod * hp, alive: true, share: 1 / 6, hitAt: -9 }); this.pods = { l: pod(), r: pod() }; this.armPull = 0; this.coreLeft = 3; this.armOff = false; this.hooked = null; this.lanced = null; this.hurtAt = -9; this.idle = false; this.aimAt = null; this.plumes = null; this.contact = null; this.falling = null; this.hanging = false; this.tenderIn = false; this.pullNow = 0; if (this.post) this.grip(false);
-    Object.assign(this.glow, { eye: 0, eyeT: 0, furnace: 0.25, furnaceT: 0.25, weak: 0.4, weakT: 0.4, flash: 0 }); for (const t of Object.values(this.targets ?? {})) { this.ctx.combat.unregister(t); t.alive = false; } this._materials();
+    Object.assign(this.glow, { eye: 0, eyeT: 0, furnace: 0.25, furnaceT: 0.25, weak: 0.4, weakT: 0.4, flash: 0, on: 0 }); for (const t of Object.values(this.targets ?? {})) { this.ctx.combat.unregister(t); t.alive = false; } this._materials();
   }
 
   // ── the fight
@@ -115,9 +117,11 @@ export class Boss {
   aim(q, dir, top) { return aimQuat(dir, top, q); }
 
   // ── effects and sound
-  fx(name, o = {}) { return this.ctx.fx.spawn(name, o.pos ? { ...o, pos: o.pos.clone() } : o); }
+  /** One-shot effect. Continuous ones get a short life here, so that nothing keeps burning in mid-air. */
+  fx(name, o = {}) { const p = { ...o }; if (o.pos) p.pos = o.pos.clone(); if (BRIEF[name] && p.life === undefined) p.life = BRIEF[name]; return this.ctx.fx.spawn(name, p); }
   /** A continuous effect that reset() cleans up. */
-  loop(name, o) { const h = this.ctx.fx.spawn(name, o); this.fxs.add(h); return h; }
+  /** Continuous effect, stopped by end() or reset(). Fire on a joint goes where the joint goes. */
+  loop(name, o) { const h = name === 'fire' && o.node ? new Blaze(this.ctx, o.node, o) : this.ctx.fx.spawn(name, o); this.fxs.add(h); return h; }
   end(h) { if (h) { h.stop?.(); this.fxs.delete(h); this.sounds.delete(h); } }
   sound(name, o = {}) { if (o.pos) o = { ...o, pos: o.pos.clone() }; return this.ctx.audio.play?.(name, o) ?? { stop() {}, set() {} }; }
   hum(name, o = {}) { const h = this.sound(name, { loop: true, ...o }); this.sounds.add(h); return h; }
@@ -125,15 +129,15 @@ export class Boss {
   boom(pos, kind = 'medium', radius = { small: 2.5, medium: 5, large: 8, boss: 14 }[kind]) { this.ctx.events.emit('explosion', { pos: pos.clone(), radius, kind, team: 'enemy', platform: null, source: 'boss', normal: new Vector3(0, 1, 0) }); }
   lamps(k = 1.4) { this.glow.eyeT = 1; this.glow.eye = Math.max(this.glow.eye, k); }
   /** Salt thrown up by the four crawlers, and the stacks. */
-  dust(scale = 1) { if (this.plumes) for (const h of this.plumes) this.end(h); this.plumes = ['fl', 'fr', 'bl', 'br'].map((k) => { const p = jointAt(`pod_${k}`); return this.loop('dust_plume', { node: this.rig.root, pos: this.rig.root.localToWorld(new Vector3(p[0], 0.3, p[2] + 4)), dir: new Vector3(0, 0.35, 1), scale: scale * (k[0] === 'b' ? 2.2 : 1.5) }); }); for (const i of [1, 2]) this.plumes.push(this.loop('smoke_column', { node: this.rig.loc[`smoke_${i}`], scale: 0.9 })); }
+  dust(scale = 1) { if (this.plumes) for (const h of this.plumes) this.end(h); this.plumes = ['fl', 'fr', 'bl', 'br'].map((k) => { const p = jointAt(`pod_${k}`); return this.loop('dust_plume', { node: this.rig.root, pos: this.rig.root.localToWorld(new Vector3(p[0], 0.3, p[2] + 4)), dir: new Vector3(0, 0.35, 1), scale: scale * (k[0] === 'b' ? 2.2 : 1.5) }); }); for (const i of [1, 2]) this.plumes.push(this.loop('smoke_column', { node: this.rig.loc[`smoke_${i}`], scale: 1.5, rate: 1.8 })); }
 
   update(dt) {
     if (!this.rig.root.visible) { this.debris?.update(dt); return; } if (dt <= 0) { this.rig.update(0); return; }
-    const { rig, ctx, glow } = this; this.script.update(dt); if (!rig.root.visible) return; if (this.aimAt) rig.face(typeof this.aimAt === 'function' ? this.aimAt() : this.aimAt); rig.update(dt); this.contact?.(dt); rig.at('center', this.center); rig.at('eyes', this.eyes); this.focus.copy(this.center); this._missiles(dt); this.debris.update(dt); this.dents.update(dt);
-    glow.eye = damp(glow.eye, glow.eyeT, 5, dt); glow.furnace = damp(glow.furnace, glow.furnaceT, 4, dt); glow.weak = damp(glow.weak, glow.weakT, 5, dt); glow.flash = Math.max(0, glow.flash - dt * 7); this._materials();
+    const { rig, ctx, glow } = this; this.script.update(dt); if (!rig.root.visible) return; if (this.aimAt) rig.face(typeof this.aimAt === 'function' ? this.aimAt() : this.aimAt); rig.update(dt); for (const h of this.fxs) h.update?.(dt); this.contact?.(dt); rig.at('center', this.center); rig.at('eyes', this.eyes); this.focus.copy(this.center); this._missiles(dt); this.debris.update(dt);
+    glow.eye = damp(glow.eye, glow.eyeT, 5, dt); glow.on = glow.eyeT > 0 ? Math.min(1, glow.on + dt * 0.8) : Math.max(0, glow.on - dt * 1.5); glow.furnace = damp(glow.furnace, glow.furnaceT, 4, dt); glow.weak = damp(glow.weak, glow.weakT, 5, dt); glow.flash = Math.max(0, glow.flash - dt * 7); this._materials();
     const near = clamp01(1 - (Math.abs(rig.pos.x) - 20) / 70); if (this.active) ctx.cameraRig.setRumble(0.35 * near);
   }
-  _materials() { const g = this.glow, m = this.mats; if (!m) return; const t = this.rig.t, fl = 0.92 + 0.08 * Math.sin(t * 31) * Math.sin(t * 17.3); m.eye.emissiveIntensity = 0.15 + g.eye * 11 * fl; furnace.uHeat.value = (0.25 + g.furnace) * (0.93 + 0.07 * Math.sin(t * 23) * Math.sin(t * 9.1)); furnace.uTime.value = t; m.weak.emissiveIntensity = 0.25 + g.weak * (5 + 2.5 * Math.sin(t * 7)) + g.flash * 16; }
+  _materials() { const g = this.glow, m = this.mats; if (!m) return; const t = this.rig.t, fl = 0.92 + 0.08 * Math.sin(t * 31) * Math.sin(t * 17.3); m.eye.emissiveIntensity = 0.15 + g.eye * 11 * fl; eyes.uOn.value = g.on; eyes.uClock.value = t; eyes.uDead.value = this.phase ? (1 - this.health) * 0.55 : 0; furnace.uHeat.value = (0.25 + g.furnace) * (0.93 + 0.07 * Math.sin(t * 23) * Math.sin(t * 9.1)); furnace.uTime.value = t; m.weak.emissiveIntensity = 0.25 + g.weak * (5 + 2.5 * Math.sin(t * 7)) + g.flash * 16; }
 
   // ── missiles fly on curves, but as ordinary projectiles: combat moves them, tests hits and explodes them
   launch(pod, cell, to, T) {
@@ -152,7 +156,7 @@ export class Boss {
   /** Run one attack on its own: boss.attack('high'), 'low', 'thrust', 'slam', 'volley', 'cannon', 'strafe', 'beam', 'fist'. Start with boss.sandbox(phase). */
   attack(name, o = {}) { const f = P1[name] ?? P2[name] ?? P3[name]; return this.script.run(f(this, o)); }
   /** Stand in a phase without running its pattern. */
-  sandbox(phase = 2) { this._clear(); this.rig.show(true); this.active = true; this._arm(); this._setup(phase); this.glow.eyeT = this.glow.eye = 1; this.phase = phase; this.idle = true; if (phase === 2) this.rig.place(-24, -92, FACE); if (phase === 3) P3.hold(this, true); for (let i = 0; i < 90; i++) this.rig.update(1 / 60); return this; }
+  sandbox(phase = 2) { this._clear(); this.rig.show(true); this.active = true; this._arm(); this._setup(phase); this.glow.eyeT = this.glow.eye = this.glow.on = 1; this.phase = phase; this.idle = true; if (phase === 2) this.rig.place(-24, -92, FACE); if (phase === 3) P3.hold(this, true); for (let i = 0; i < 90; i++) this.rig.update(1 / 60); return this; }
 }
 export { FACE, RIG };
 export function create(ctx) { ctx.assets.loadModel('boss/foreman'); return new Boss(ctx); }

@@ -1,11 +1,14 @@
 // Draws the player's hands and weapon in ctx.viewScene: poses, springs, recoil, reloads, inverse kinematics for both arms.
-import { Vector3, Quaternion, Matrix4, Euler, Group, Object3D, Mesh, BoxGeometry, CylinderGeometry, MeshStandardMaterial } from 'three';
+import { Vector3, Quaternion, Matrix4, Euler, Group, Object3D, Mesh, BoxGeometry, CylinderGeometry, MeshStandardMaterial, Sphere } from 'three';
 import { Spring, SpringV, clamp, clamp01, damp, ease, lerp, noise1, smoothstep, wrapPi, DEG } from '../core/math.js';
 import { WEAPONS, ORDER, MELEE, GRENADE } from './defs.js';
 import { RIGS, COMMON } from './rigs.js';
 import { Arm, POSES, mixPose } from './hands.js';
 import { Optics } from './optics.js';
+import { Legs } from './legs.js';
 import { coilGlow } from './materials.js';
+import { viewPalette } from './fold.js';
+import { toSkinned } from '../core/geometry.js';
 
 const _e = new Euler(0, 0, 0, 'YXZ'), _q = new Quaternion(), _q2 = new Quaternion(), _m = new Matrix4(), _m2 = new Matrix4(), _v = new Vector3(), _w = new Vector3(), _s = new Vector3(1, 1, 1), ONE = new Vector3(1, 1, 1), ZERO3 = [0, 0, 0];
 const EASE = { io: ease.inOutQuad, o: ease.outCubic, i: ease.inQuad, l: (t) => t, b: ease.outBack, s: () => 0 };
@@ -20,10 +23,11 @@ function sample(keys, t, out) {
 /** One weapon model with its moving parts. */
 class Gun {
   constructor(id, scene, rig) {
-    this.id = id; this.rig = rig; this.root = new Group(); this.root.name = `view:${id}`; this.model = scene ?? this._standIn(id); this.root.add(this.model); this.nodes = new Map(); this.rest = new Map(); this.model.traverse((o) => { if (o.name && !this.nodes.has(o.name)) this.nodes.set(o.name, o); if (o.isMesh) o.frustumCulled = false; });
+    this.id = id; this.rig = rig; this.root = new Group(); this.root.name = `view:${id}`; this.model = scene ? toSkinned(viewPalette(scene)).root : this._standIn(id); this.root.add(this.model); this.nodes = new Map(); this.rest = new Map(); this.model.traverse((o) => { if (o.name && !this.nodes.has(o.name)) this.nodes.set(o.name, o); if (o.isMesh) { o.frustumCulled = false; if (o.isSkinnedMesh) o.boundingSphere = new Sphere(new Vector3(0, 0, -0.4), 1.5); if (o.material.transparent) o.renderOrder = o.material.name === 'M_decal' ? 1 : 10; } });
     for (const [n, o] of this.nodes) this.rest.set(n, { p: o.position.clone(), q: o.quaternion.clone() }); this.root.updateMatrixWorld(true); this.sight = new Vector3(); this.nodes.get('sight')?.getWorldPosition(this.sight); this.root.visible = false;
   }
   node(n) { return this.nodes.get(n) ?? this.model; }
+  /** Parts are joints of one skinned mesh, so they are hidden by shrinking them. */ show(n, on) { const o = this.nodes.get(n); if (o) { o.scale.setScalar(on ? 1 : 1e-5); o.visible = on; } }
   /** Offset a part from its rest pose. */
   part(n, x = 0, y = 0, z = 0, rx = 0, ryy = 0, rz = 0) { const o = this.nodes.get(n), r = this.rest.get(n); if (!o) return; o.position.set(r.p.x + x, r.p.y + y, r.p.z + z); if (rx || ryy || rz) o.quaternion.copy(r.q).multiply(_q.setFromEuler(_e.set(rx * DEG, ryy * DEG, rz * DEG))); else o.quaternion.copy(r.q); }
   /** Boxes with the same node names, for when a model is missing. */
@@ -35,15 +39,15 @@ export class ViewModel {
     this.ctx = ctx; this.ar = ar; this.rig = new Group(); this.rig.name = 'view-weapons'; ctx.viewScene.add(this.rig); this.guns = {}; this.optics = new Optics(ctx, this.rig);
     this.out = new Float32Array(6); this.clipOff = new Float32Array(6); this.off = Array.from({ length: 6 }, (_, i) => new Spring(i < 3 ? 420 : 340, i < 3 ? 36 : 31)); this.parts = {};
     this.kickP = new SpringV(330, 24); this.kickR = new SpringV(260, 19); this.lag = new SpringV(150, 17); this.push = new SpringV(120, 15); this.shift = new SpringV(130, 15); this.land = new Spring(170, 14); this.heat = 0;
-    this.w = { sprint: 0, slide: 0, low: 0, crouch: 0, mantle: 0, air: 0 }; this.prev = { yaw: 0, pitch: 0 }; this.phase = 0; this.bobAmp = 0; this.t = 0; this.trig = 0; this.boltT = 9; this.shotT = 9; this.wasBolt = 0;
+    this.w = { sprint: 0, slide: 0, low: 0, crouch: 0, mantle: 0, wall: 0 }; this.warm = ctx.headless ? 0 : 3; this.prev = { yaw: 0, pitch: 0 }; this.phase = 0; this.bobAmp = 0; this.t = 0; this.trig = 0; this.boltT = 9; this.shotT = 9; this.wasBolt = 0;
     this.handL = { pos: new Vector3(), q: new Quaternion(), dp: new Vector3(), dq: new Quaternion(), pose: Float32Array.from(POSES.wrap), dk: 0, key: '' }; this.handR = { pos: new Vector3(), q: new Quaternion(), dp: new Vector3(), dq: new Quaternion(), pose: Float32Array.from(POSES.pistol), dk: 0, key: '' };
     this.shoulderR = new Vector3(0.17, -0.27, 0.06); this.shoulderL = new Vector3(-0.17, -0.27, -0.02); this.poleR = new Vector3(0.55, -1, 0.15); this.poleL = new Vector3(-0.7, -1, 0.1); this.P = new Vector3(); this.Q = new Quaternion(); this.visible = true; this.fov = 56;
   }
   init() {
     const { ctx } = this, arms = ctx.assets.scene('weapons/arms'); for (const id of ORDER) { const g = new Gun(id, ctx.assets.instance(`weapons/${id}`), RIGS[id] ?? RIGS.kestrel); this.guns[id] = g; this.rig.add(g.root); this.optics.fit(g); }
-    this.armR = new Arm(1, arms); this.armL = new Arm(-1, arms); this.rig.add(this.armR.root, this.armL.root);
+    this.armR = new Arm(1, arms); this.armL = new Arm(-1, arms); this.legs = new Legs(ctx.assets.scene('weapons/legs')); this.rig.add(this.armR.root, this.armL.root, this.legs.root);
     const nade = ctx.assets.instance('weapons/grenade') ?? new Mesh(new CylinderGeometry(0.03, 0.03, 0.09, 14), new MeshStandardMaterial({ color: 0x3d4a35, roughness: 0.5 })); this.nade = nade; nade.visible = false; this.rig.add(nade); this.armL.hand.updateMatrixWorld();
-    this._select(this.ar.id); this.ar.muzzle = (out) => this.muzzleWorld(out); const P = ctx.player, ev = ctx.events; this.ar.onShot = (D, ads) => this.shot(D, ads); ev.on('player:land', (e) => { this.land.kick(-clamp(e.speed, 0, 13) * 0.095); this.push.kick(0, 0, 0); }); ev.on('player:damage', (e) => { const k = clamp(e.amount / 30, 0.2, 1.2); this.kickR.kick((Math.random() - 0.3) * 40 * k, (Math.random() - 0.5) * 60 * k, (Math.random() - 0.5) * 50 * k); }); ev.on('player:dash', () => { this.push.kick(0, -0.35, 0.5); }); ev.on('player:step', (e) => { if (e.speed > 6.5) this.land.kick(-0.12); }); this.prev.yaw = P.yaw; this.prev.pitch = P.pitch;
+    this._select(this.ar.id); this.ar.muzzle = (out) => this.muzzleWorld(out); const P = ctx.player, ev = ctx.events; this.ar.onShot = (D, ads) => this.shot(D, ads); ev.on('player:land', (e) => { this.land.kick(-clamp(e.speed, 0, 13) * 0.095); this.push.kick(0, 0, 0); }); ev.on('player:damage', (e) => { const k = clamp(e.amount / 30, 0.2, 1.2); this.kickR.kick((Math.random() - 0.3) * 40 * k, (Math.random() - 0.5) * 60 * k, (Math.random() - 0.5) * 50 * k); }); ev.on('player:dash', () => { this.push.kick(0, -0.35, 0.5); ctx.render?.pulse?.({ blur: 0.3, chroma: 0.12, time: 0.26 }); }); ev.on('player:step', (e) => { if (e.speed > 6.5) this.land.kick(-0.12); }); this.prev.yaw = P.yaw; this.prev.pitch = P.pitch;
   }
   reset() { for (const s of [this.kickP, this.kickR, this.lag, this.push, this.shift, this.land, ...this.off]) s.reset(); for (const k in this.w) this.w[k] = 0; this.w.low = 1; this.fallen = null; this.heat = 0; if (this.guns[this.ar.id]) this._select(this.ar.id); }
   get gun() { return this.guns[this.cur]; }
@@ -59,7 +63,10 @@ export class ViewModel {
   }
 
   // ── per frame
+  /** The first few frames draw every gun and sight behind the camera, so that shaders and buffers are ready before they are needed. */
+  _warmUp() { this.warm--; const done = this.warm <= 0; this.rig.visible = true; this.rig.position.set(0, 0, done ? 0 : 6); for (const k in this.guns) this.guns[k].root.visible = !done || k === this.cur; this.nade.visible = this.legs.root.visible = !done; this.optics.warm(!done); if (done) this.rig.visible = false; }
   update(dt) {
+    if (this.warm > 0) this._warmUp(); if (this.warm > 0) return;
     const { ctx, ar } = this, P = ctx.player, show = this.visible && !P.mounted && !ctx.game.cinematic && ctx.game.state !== 'menu' && ctx.game.state !== 'loading' && !P.tumbling; this.rig.visible = show; if (!show) { this.w.low = 1; this.optics.hide(); return; } if (dt <= 0 && this.ready) return; this.ready = true; if (this.cur !== ar.id) this._select(ar.id);
     const g = this.gun, R = g.rig, D = ar.def, a = ar.action, b = P.body, W = this.w, ads = ar.adsK, hip = 1 - ads; this.t += dt; this.boltT += dt; this.shotT += dt; this.heat = Math.max(0, this.heat - dt * 0.35);
 
@@ -67,7 +74,9 @@ export class ViewModel {
     const lowT = !P.alive ? 1 : a?.kind === 'holster' ? ease.inQuad(clamp01(a.t / a.dur)) : a?.kind === 'draw' ? 1 - ease.outCubic(clamp01(a.t / a.dur)) : 0; W.low = a?.kind === 'holster' || a?.kind === 'draw' ? lowT : damp(W.low, lowT, 9, dt);
     const reload = a?.kind === 'reload' ? 0.35 : a && a.kind !== 'cycle' && a.kind !== 'draw' ? 0.2 : 1; W.sprint = damp(W.sprint, ar.sprintW * reload, 14, dt); W.slide = damp(W.slide, P.sliding ? (a?.kind === 'reload' ? 0.4 : 1) : 0, P.sliding ? 13 : 9, dt); W.crouch = damp(W.crouch, P.crouched ? 1 : 0, 9, dt); W.mantle = damp(W.mantle, P.mantling ? 1 : 0, P.mantling ? 22 : 9, dt);
     const p = this.P.set(R.hip.p[0], R.hip.p[1], R.hip.p[2]), r = _w.set(R.hip.r[0], R.hip.r[1], R.hip.r[2]); const mix = (o, k) => { if (k < 1e-4) return; p.x = lerp(p.x, o.p[0], k); p.y = lerp(p.y, o.p[1], k); p.z = lerp(p.z, o.p[2], k); r.x = lerp(r.x, o.r[0], k); r.y = lerp(r.y, o.r[1], k); r.z = lerp(r.z, o.r[2], k); };
-    p.x += R.crouch.p[0] * W.crouch; p.y += R.crouch.p[1] * W.crouch; p.z += R.crouch.p[2] * W.crouch; r.x += R.crouch.r[0] * W.crouch; r.y += R.crouch.r[1] * W.crouch; r.z += R.crouch.r[2] * W.crouch; mix(R.sprint, W.sprint); mix(R.slide, W.slide * hip); mix(R.mantle, W.mantle); mix(R.low, W.low);
+    p.x += R.crouch.p[0] * W.crouch; p.y += R.crouch.p[1] * W.crouch; p.z += R.crouch.p[2] * W.crouch; r.x += R.crouch.r[0] * W.crouch; r.y += R.crouch.r[1] * W.crouch; r.z += R.crouch.r[2] * W.crouch; mix(R.sprint, W.sprint);
+    // Close to a wall the gun is drawn in and tipped up.
+    if ((this._wt = (this._wt ?? 0) - dt) <= 0) { this._wt = 0.05; const h = P.alive ? ctx.physics.raycast(P.eyePos, P.forward, 1.0, { salt: false }) : null; this._wd = h ? h.distance : 9; } W.wall = damp(W.wall, clamp01((0.95 - this._wd) / 0.55) * (1 - W.sprint), 10, dt); if (W.wall > 0.001) { p.z += 0.1 * W.wall; p.y -= 0.02 * W.wall; r.x += 13 * W.wall; r.z -= 6 * W.wall; } mix(R.slide, W.slide * hip); mix(R.mantle, W.mantle); mix(R.low, W.low);
 
     // Clip offset goes through a spring so that key poses turn into motion with weight.
     const clip = this._clip(a), t = a ? (a.phase ? a.p ?? 0 : a.t) : 0; sample(clip?.gun, t, this.clipOff); const o = this.off; for (let i = 0; i < 6; i++) { o[i].target = this.clipOff[i] * (i < 3 ? 1 : 1); o[i].update(dt); }
@@ -87,11 +96,11 @@ export class ViewModel {
     g.root.position.copy(p); g.root.quaternion.copy(this.Q);
 
     coilGlow.uCharge.value = damp(coilGlow.uCharge.value, ar.id === 'longbow' ? ar.charge : 0, ar.charging ? 30 : 7, dt); coilGlow.uFlash.value = ar.id === 'longbow' ? Math.max(0, 1 - this.shotT / 0.16) ** 2 : 0;
-    this._lamps(dt); this._parts(g, a, clip, t, dt); g.root.updateMatrixWorld(true); this._hands(g, a, clip, t, dt); this.optics.update(dt, g, ads); this.armR.root.visible = this.armL.root.visible = !this.optics.scoped;
+    this.legs.update(dt, P.sliding ? 1 : 0, clamp01(sp / 9)); this._lamps(dt); this._parts(g, a, clip, t, dt); g.root.updateMatrixWorld(true); this._hands(g, a, clip, t, dt); this.optics.update(dt, g, ads); this.armR.root.visible = this.armL.root.visible = !this.optics.scoped;
   }
 
   /** Health lamps on the left forearm: one per segment, amber and blinking on the last one. */
-  _lamps(dt) { const L = this.armL.leds; if (!L.length) return; const P = this.ctx.player, seg = (P.maxHealth ?? 100) / L.length, low = P.health <= seg; for (let i = 0; i < L.length; i++) { const f = clamp01((P.health - i * seg) / seg), on = f > 0.02 ? 0.25 + 0.75 * f : 0, blink = low ? 0.55 + 0.45 * Math.sin(this.t * 9) : 1, m = L[i]; m.emissiveIntensity = damp(m.emissiveIntensity, on * blink * 3.2 + 0.03, 14, dt); if (low !== this._lowLamp) m.emissive.setHex(low ? 0xff7a18 : 0x7dff9a); } this._lowLamp = low; }
+  _lamps(dt) { const L = this.armL; if (!L.setLamp) return; const P = this.ctx.player, seg = (P.maxHealth ?? 100) / 4, low = P.health <= seg; (this._lv ??= [-1, -1, -1, -1]); for (let i = 0; i < 4; i++) { const f = clamp01((P.health - i * seg) / seg), v = damp(Math.max(0, this._lv[i]), (f > 0.02 ? 0.25 + 0.75 * f : 0) * (low ? 0.55 + 0.45 * Math.sin(this.t * 9) : 1), 14, dt); if (Math.abs(v - this._lv[i]) < 0.004 && low === this._low) continue; this._lv[i] = v; if (low) L.setLamp(i, 3.4 * v + 0.02, 0.62 * v + 0.012, 0.03 * v + 0.01); else L.setLamp(i, 0.36 * v + 0.012, 2.5 * v + 0.02, 0.72 * v + 0.014); } this._low = low; }
 
   _clip(a) {
     if (!a) return null; const C = this.gun.rig.clips; switch (a.kind) {
@@ -107,7 +116,7 @@ export class ViewModel {
     const mag = R.mag ?? 'mag', node = g.nodes.get(mag); if (node && a?.kind === 'reload' && clip?.mag) {
       if (clip.drop && t >= clip.drop && t < clip.mag[0][0]) { const f = t - clip.drop; use(mag, -0.03 * f, -4.6 * f * f - 0.25 * f, 0.05 * f, -90 * f, 0, 40 * f); } else if (t >= clip.mag[0][0] || !clip.drop) { sample(clip.mag, t, out); use(mag, out[0], out[1], out[2], out[3], out[4], out[5]); }
     }
-    const rounds = g.nodes.get(`${mag}_rounds`); if (rounds) rounds.visible = a?.kind === 'reload' && clip?.fresh ? t > clip.fresh || S.mag > 0 : S.mag > 0;
+    g.show(`${mag}_rounds`, a?.kind === 'reload' && clip?.fresh ? t > clip.fresh || S.mag > 0 : S.mag > 0);
   }
 
   /** Matrix of a hand key in view space. */
@@ -129,9 +138,9 @@ export class ViewModel {
     if (rk === hold) { const f = this.w.sprint > 0.5 || !ar.enabled ? 'straight' : this.trig > 0.3 ? 'trigger' : null; (this._rk ??= [[0, 'hold', null, null, null]])[0][4] = f; rk = this._rk; }
     this._hand(g, 'r', rk, t, this.handR, this.armR, this.shoulderR, this.poleR, dt, rtag); this._hand(g, 'l', lk, lt, this.handL, this.armL, this.shoulderL, this.poleL, dt, ltag);
     // A loose shell in the fingers.
-    const sh = g.nodes.get('shell'); if (sh) { const c = clip?.carry, on = !!c && t >= c.from && t < c.to; sh.visible = on; if (on) { _m.compose(this.handL.pos, this.handL.q, ONE); _m2.compose(_v.set(c.p[0], c.p[1], c.p[2]), _q.setFromEuler(_e.set(c.r[0] * DEG, c.r[1] * DEG, c.r[2] * DEG)), ONE); _m.multiply(_m2).premultiply(_m2.copy(sh.parent.matrixWorld).invert()); _m.decompose(sh.position, sh.quaternion, _s); sh.updateMatrixWorld(true); } }
+    const sh = g.nodes.get('shell'); if (sh) { const c = clip?.carry, on = !!c && t >= c.from && t < c.to; g.show('shell', on); if (on) { _m.compose(this.handL.pos, this.handL.q, ONE); _m2.compose(_v.set(c.p[0], c.p[1], c.p[2]), _q.setFromEuler(_e.set(c.r[0] * DEG, c.r[1] * DEG, c.r[2] * DEG)), ONE); _m.multiply(_m2).premultiply(_m2.copy(sh.parent.matrixWorld).invert()); _m.decompose(sh.position, sh.quaternion, _s); sh.updateMatrixWorld(true); } }
     const n = this.nade; n.visible = a?.kind === 'grenade' && a.t > 0.09 && a.t < GRENADE.release; if (n.visible) { n.quaternion.copy(this.handL.q).multiply(_q.setFromEuler(_e.set(0, 0, 90 * DEG))); n.position.set(0.004, -0.046, -0.082).applyQuaternion(this.handL.q).add(this.handL.pos); }
   }
   /** Left hand planted on the ledge while the body climbs over it. */
-  _mantleKeys() { const c = this.ctx.camera, k = (this._mk ??= [[0, 'view', [0, 0, 0], [0, 0, 0], 'flat']]), P = this.ctx.player; if (P.mantlePoint?.(_v)) { _v.sub(c.position).applyQuaternion(_q.copy(c.quaternion).invert()); const f = Math.tan((this.ctx.viewCamera.fov * DEG) / 2) / Math.tan((c.fov * DEG) / 2); const z = Math.min(_v.z, -0.24); k[0][2][0] = clamp(_v.x * f - 0.14, -0.3, -0.06); k[0][2][1] = clamp(_v.y * f + 0.03, -0.42, 0.1); k[0][2][2] = clamp(z * 0.8 + 0.1, -0.5, -0.24); k[0][3][0] = 14; k[0][3][1] = -12; k[0][3][2] = 6; } return k; }
+  _mantleKeys() { const c = this.ctx.camera, k = (this._mk ??= [[0, 'view', [0, 0, 0], [0, 0, 0], 'flat']]), P = this.ctx.player; if (P.mantlePoint?.(_v)) { _v.sub(c.position).applyQuaternion(_q.copy(c.quaternion).invert()); const f = Math.tan((this.ctx.viewCamera.fov * DEG) / 2) / Math.tan((c.fov * DEG) / 2); const z = Math.min(_v.z, -0.24); k[0][2][0] = clamp(_v.x * f - 0.13, -0.26, -0.08); k[0][2][1] = clamp(_v.y * f + 0.035, -0.2, 0.06); k[0][2][2] = clamp(z * 0.8 + 0.1, -0.44, -0.3); k[0][3][0] = 26; k[0][3][1] = -14; k[0][3][2] = 8; } return k; }
 }

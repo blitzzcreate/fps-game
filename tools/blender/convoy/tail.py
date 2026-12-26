@@ -27,19 +27,9 @@ for n, m, name, tag, num, door in (('cont_1', 'M_box_oxide', 'meridian', 1, 'num
 for x, z, sg in ((0, 14.03, 1), (-5.1, -9.97, 1), (-5.1, -16.03, -1)):   # cross lashings on the stacked bays
     for a, b in ((-1, 1), (1, -1)): s.small(lashing((x + a * 1.12, D + .08, z + sg * .16), (x + b * 1.1, D + 2.66, z + sg * .05)))
     s.small([hp.box((.16, .05, .16), at=(x + a * 1.12, D + .03, z + sg * .16), mat='M_steel_dark', bevel=.01, seg=1) for a in (-1, 1)])
-def tarp(x0, x1, z0, z1, y, drape, mat='M_fabric'):   # tarpaulin over a container roof, hanging down one side with folds
-    n, m = 16, 7; vs, fs = [], []
-    for j in range(n + 1):
-        z = z0 + (z1 - z0) * j / n; f = math.sin(j * 1.9) * .05 + R.uniform(-.02, .02)
-        for i in range(m + 1):
-            t = i / m
-            if t < .45: vs.append((x0 + (x1 - x0) * t / .45, y + .03 + abs(f) * .5 * math.sin(t / .45 * 3), z))
-            else: k = (t - .45) / .55; vs.append((x1 + math.copysign(.018 + (f + .07) * .3 * min(1, k * 1.6), x1 - x0), y + .02 - drape * k * (1 + .12 * math.sin(j * .8)), z + math.sin(k * 3 + j) * .03))
-    for j in range(n):
-        for i in range(m): a = j * (m + 1) + i; fs.append((a, a + m + 1, a + m + 2, a + 1))
-    return mesh(vs, fs, mat, sharp=80, fix=True)
-s.add(tarp(5.9, 3.68, 8.4, 13.2, D + 2.6, 1.5)); s.add(tarp(-4.2, -6.32, -15.4, -12.6, D + 5.2, 1.9))
-for z in (8.9, 10.8, 12.7): s.small(hp.tube([(3.62, D + 1.12, z), (3.6, D + 2.6, z), (4.4, D + 2.67, z), (6.1, D + 2.66, z), (6.16, D + 1.9, z)], .011, 'M_paint_orange', 5))
+tarp(s, 5.9, 3.68, 8.4, 13.2, D + 2.6, 1.5, seed=2); tarp(s, -4.2, -6.32, -15.4, -12.6, D + 5.2, 1.9, seed=3); tarp(s, 5.8, 3.68, -15.2, -12.4, D + 2.6, .9, 'M_canvas_orange', .1, 4)
+for sx in (-1, 1):   # a line over each lane with two lamps on it
+    for z, L in ((12.9, .5), (9.4, .62)): s.add(hp.tube([(sx * 1.24, D + 2.72, z), (sx * 1.9, D + 2.6, z), (sx * 2.46, D + 2.56, z), (sx * 3.0, D + 2.6, z), (sx * 3.66, D + 2.72, z)], .011, 'M_rubber', 5)); hanging_lamp(s, (sx * 2.46, D + 2.56, z), .16, 'white', 1.5, .12)
 
 # ── the fallen girder: 1.05 m of clearance, painted so nobody misses it
 (gx, gy, gz), (gw, gh, gd) = base('slide_beam_1'); z0, z1 = gz - gd / 2, gz + gd / 2; top = gy + gh; A, B = -8.6, 7.9
@@ -58,7 +48,6 @@ def shards(x, sg, seed):   # torn end of the box section
 s.add(shards(A, -1, 1), shards(B, 1, 2)); s.add(rbox(A + .02, A + .05, gy + .1, top - .1, z0 + .07, z1 - .07, 'M_dark', 0), rbox(B - .05, B - .02, gy + .1, top - .1, z0 + .07, z1 - .07, 'M_dark', 0))
 for i, (x, y) in enumerate(((-8.5, gy + .4), (-8.3, gy + 1.2), (-8.55, gy + .9), (7.8, gy + .5), (7.85, gy + 1.1))): L = 1.1 + i * .22; s.node(f'SWING_strand{i}', hp.tube([(x, y, gz), (x - math.copysign(.12, -x), y - .12, gz + .05), (x + math.copysign(.02, x), y - L * .6, gz + .08), (x - math.copysign(.06, x), y - L, gz)], .018 if i % 2 else .03, 'M_steel_dark', 6, fillet=.1), (x, y, gz), length=L, gain=1.2)
 for x in (-4.9, -2.46, 2.46, 4.9): s.small(hp.box((.2, .07, .05), at=(x, gy + .42, z1 - .02), mat='M_paint_dark', bevel=.008, seg=1), hp.box((.15, .045, .02), at=(x, gy + .42, z1 + .01), mat='M_glow_amber', bevel=0)); s.light((x, gy + .42, z1 + .04), 'amber', dir=(0, 0, 1), size=1.5, kind='blink' if abs(x) < 3 else 'steady')
-flood(s, (5.35, D + 1.86, 8.45), (2.4, D + .3, 6.4), size=2.6); s.add(hp.tube([(5.35, D + 1.6, 8.45), (5.35, D + .02, 8.45)], .025, 'M_paint_dark', 6), *[hp.tube([(5.35, D + .7, 8.45), (5.35 + math.cos(t) * .42, D + .01, 8.45 + math.sin(t) * .3)], .018, 'M_paint_dark', 5) for t in (.5, 2.6, 4.7)]) if False else None
 flood(s, (-2.46, top + .42, gz + .12), (-2.46, D, 11.2), size=2.4, name='slide_l'); flood(s, (2.46, top + .42, gz + .12), (2.46, D, 11.2), size=2.4, name='slide_r')
 for n in ('beam_prop_l', 'beam_prop_r'): at, sz = base(n); put(crate(at, sz, 'steel', 'M_box_oxide'))
 
@@ -79,11 +68,11 @@ s.add(rbox(-3.2, 3.2, D + .18, D + .98, 23.0, 23.05, 'M_box_oxide', .012, grid=1
 
 # ── the hole in the deck
 p0, p1, q0, q1 = -7, 5.6, -6.6, -3.0; F = 4.65
-s.add(rbox(-7, 5.6, 4.35, 4.42, q0 - .3, q1 + .3, 'M_paint_dark', 0) if False else rbox(-6.7, -1.62, 4.4, 4.6, q0, q1, 'M_paint_dark', 0, grid=1), rbox(2.42, 5.6, 4.4, 4.6, q0, q1, 'M_paint_dark', 0, grid=1)); s.add(plate(-6.7, -4.2, F, q0, q1, .6, 'M_tread'), plate(-4.19, -1.62, F, q0, q1, .6, 'M_paint_grey'), plate(2.42, 5.6, F, q0, q1, .6, 'M_tread')); s.add(grate(-1.55, 2.35, q0 + .02, q1 - .02, F, .1, along='x', depth=.07, t=.012)); s.add([rbox(x - .06, x + .06, 4.35, 4.58, q0, q1, 'M_paint_dark', .01) for x in (-1.6, -.25, 1.05, 2.4)])
+s.add(rbox(-6.7, -1.62, 4.4, 4.6, q0, q1, 'M_paint_dark', 0, grid=1), rbox(2.42, 5.6, 4.4, 4.6, q0, q1, 'M_paint_dark', 0, grid=1)); s.add(plate(-6.7, -4.2, F, q0, q1, .6, 'M_tread'), plate(-4.19, -1.62, F, q0, q1, .6, 'M_paint_grey'), plate(2.42, 5.6, F, q0, q1, .6, 'M_tread')); s.add(grate(-1.55, 2.35, q0 + .02, q1 - .02, F, .1, along='x', depth=.07, t=.012)); s.add([rbox(x - .06, x + .06, 4.35, 4.58, q0, q1, 'M_paint_dark', .01) for x in (-1.6, -.25, 1.05, 2.4)])
 for z, f in ((q1, -1), (q0, 1)):   # torn frames and broken bays of the hull behind the lips
-    s.add(rbox(-7, 5.6, F - .3, 6.4, *sorted((z + .0 * f, z - f * .3)), 'M_box_oxide', 0, grid=.7), rbox(-7, 5.9, 6.38, 6.62, *sorted((z - f * .02, z - f * .3)), 'M_paint_dark', .02)); fr = f
+    s.add(rbox(-7, 5.6, F - .3, 6.4, *sorted((z, z - f * .3)), 'M_box_oxide', 0, grid=.7), rbox(-7, 5.9, 6.38, 6.62, *sorted((z - f * .02, z - f * .3)), 'M_paint_dark', .02))
     for i, x in enumerate((-6.2, -4.5, -2.75, -1.0, .75, 2.5, 4.3)):
-        L = .16 + (i * 37 % 10) * .042; s.add(rbox(x - .03, x + .03, F, 6.6, *sorted((z, z + fr * .12)), 'M_paint_dark', .008)); s.add(*[rbox(x - .12, x + .12, y, y + .03, *sorted((z, z + fr * L * k)), 'M_rust', .006) for y, k in ((6.55, 1), (6.86, .8))], rbox(x - .015, x + .015, 6.58, 6.86, *sorted((z, z + fr * L * .9)), 'M_rust', .004))
+        L = .16 + (i * 37 % 10) * .042; s.add(rbox(x - .03, x + .03, F, 6.6, *sorted((z, z + f * .12)), 'M_paint_dark', .008)); s.add(*[rbox(x - .12, x + .12, y, y + .03, *sorted((z, z + f * L * k)), 'M_rust', .006) for y, k in ((6.55, 1), (6.86, .8))], rbox(x - .015, x + .015, 6.58, 6.86, *sorted((z, z + f * L * .9)), 'M_rust', .004))
     s.add(torn_edge(-7, 5.5, z, f, n=13, seed=7 + f, reach=(.16, .46), drop=(.2, .62))); s.small(stain('leak_rust_1', (-3.4, 5.7, z + f * .004), (0, 0, f), (1.4, 1.5)), stain('leak_oil_1', (1.6, 5.8, z + f * .004), (0, 0, f), (1.2, 1.4)), stain('leak_salt_1', (4.0, 5.7, z + f * .004), (0, 0, f), (1.0, 1.5)), stain('scorch', (-.6, 5.6, z + f * .005), (0, 0, f), 1.6))
 for y, r, m in ((5.95, .09, 'M_galv'), (5.62, .06, 'M_paint_red'), (5.3, .12, 'M_lagging')):   # cut pipes
     for z, f, L in ((q1, -1, R.uniform(.2, .5)), (q0, 1, R.uniform(.2, .6))): x = -6.0 + y; s.add(hp.tube([(x, y, z - f * .1), (x, y, z + f * L)], r, m, 10, caps=False), hp.torus(r, .012, at=(x, y, z + f * L), axis='z', mat='M_rust', seg=10, sides=4), rbox(x - r * .7, x + r * .7, y - r * .7, y + r * .7, *sorted((z + f * (L - .04), z + f * (L - .05))), 'M_dark', 0))
@@ -98,4 +87,5 @@ for n, w in (('cover_c1', 'num_04'), ('cover_c2', 'num_06')): at, sz = base(n); 
 for n, st, m in (('crate_c1', 'steel', 'M_paint_orange'), ('crate_c2', 'case', 'M_paint_green'), ('crate_c3', 'case', 'M_box_sand')): at, sz = base(n); put(crate(at, sz, st, m))
 for x, z, sd, c in ((-6.88, 17.4, 1, 'white'), (6.88, 9.0, -1, 'white'), (-6.88, 2.6, 1, 'amber'), (6.88, -7.4, -1, 'white'), (-6.88, -18.6, 1, 'white'), (6.88, -21.2, -1, 'amber')): pole_lamp(s, x, z, side=sd, color=c)
 for a, b in (((-6.1, D + 3.72, 17.4), (-1.1, D + 5.3, 13.9)), ((1.1, D + 5.3, 13.6), (6.1, D + 3.72, 9.0)), ((-6.1, D + 3.72, 2.6), (-3.9, D + 2.65, 8.2)), ((6.1, D + 3.72, -7.4), (5.0, D + 2.66, -10.1)), ((-6.1, D + 3.72, -18.6), (-5.1, D + 5.25, -15.9)), ((-3.9, D + 5.24, -11), (3.8, D + 2.7, -10.6))): s.cable(a, b, .014, .55, sway=1.0)
+patches(s, [(-6.3, 6.3, 14.6, 22.2), (-6.3, 6.3, -2.4, 6.4), (-6.3, 6.3, -22, -7.2)], 13, 5)
 s.export('convoy/tail.glb', samples=20, distance=2.2)

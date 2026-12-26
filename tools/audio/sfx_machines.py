@@ -56,6 +56,24 @@ def _(r, i):
     for f, q in ((742, 40), (1118, 50), (1530, 46), (2290, 60), (3080, 60)): w = np.maximum(0, wander(d, 0.9, r, True)) ** 0.7; p = ptone(f * (1 + 0.012 * wander(d, 2.5, r, True))); b += w * (0.6 * np.sin(p + 1.2 * np.sin(p * 0.5)) + 0.5 * unit(lsvf(lnoise(d, band(300, 6000), r), f, q, 'bp'))) * (900 / f) ** 0.6
     g = lring(lnoise(d, band(120, 3000, -0.3), r) * np.abs(wander(d, 34, r, True)), plate(3, 1.5, 0.02, r, 0.4, 700, 1, 5000, 60)); return unit(b) * 0.42 + unit(g) * 0.34 + unit(lnoise(d, band(30, 200, -0.6), r)) * 0.22 + unit(lnoise(d, band(900, 9000), r)) * 0.05
 
+# ── Small machines standing around on the cars ───────────────────────────────
+@sfx('generator_loop', 1, loop=True)
+def _(r, i): d = 2.0; ex = pistons(r, d, 46, 2, 0.25, 0.0036, ((92, 2.5, 1), (184, 3, 0.9), (390, 3, 0.7), (810, 3, 0.45), (1500, 2.5, 0.2)), 0.55, 0.008, (200, 3500)); tk = np.zeros(N(d)); [add(tk, clack(r, 2100 * jit(r, 0.1), 0.025, 0.0002, 420, 0.3, 0.1, 0.06), t, r.uniform(0.3, 1), True) for t in every(d, 1 / 23, r, 0.04)]; return lsat(ex * 0.5, 1.4) + unit(tk) * 0.10 + whine(r, d, 640, 0.01, 2) * 0.03 + unit(lnoise(d, band(700, 5000), r)) * 0.07
+@sfx('pump_loop', 1, loop=True)
+def _(r, i):
+    """A brine pump: thud, suck, valve, twice a cycle."""
+    d = 2.4; x = np.zeros(N(d)); m = bar(265, r, 0.12, 1500, ratios=DISC[:7])
+    for t in every(d, 0.6, r, 0.01): add(x, norm(ring(hitpulse(N(0.35), 0, 0.0012), m), 0), t, 0.8, True); add(x, thump(0.25, 105, 58, 0.02, 0.05), t, 0.9, True); add(x, norm(svf(pink(0.34, r), 420 + 900 * np.sin(np.pi * T(0.34) / 0.34), 2.0, 'bp') * np.sin(np.pi * T(0.34) / 0.34) ** 1.5, 0), t + 0.13, 0.55, True); add(x, clack(r, 1250 * jit(r, 0.05), 0.04, 0.0004, 240, 0.6, 0.1, 0.12), t + 0.33, 0.35, True)
+    return unit(x) * 0.5 + whine(r, d, 148, 0.004, 1, ((1, 1), (2, 0.6), (3, 0.35), (6, 0.15))) * 0.16 + unit(lnoise(d, band(150, 1800, -0.4), r)) * 0.12
+@sfx('hum_loop', 1, loop=True)
+def _(r, i): d = 2.0; h = sum(np.sin(ptone(np.full(N(d), 100.0 * k)) + r.uniform(0, 6)) * a for k, a in ((1, 1), (2, 0.8), (3, 0.6), (4, 0.25), (5, 0.35), (6, 0.2), (7, 0.22), (9, 0.12), (11, 0.10), (13, 0.06))); return lsat(h * 0.4 * (1 + 0.08 * wander(d, 3, r, True)), 1.6) + unit(sparks(r, d, 14, 1800, 7000, True)) * 0.05 + unit(lnoise(d, band(300, 3000), r)) * 0.03
+@sfx('rattle_loop', 1, loop=True)
+def _(r, i):
+    """Lashing chains and a loose tarpaulin working in the wind."""
+    d = 6.0; x = np.zeros(N(d)); g = np.maximum(0.12, wander(d, 1.4, r, True))
+    for t in np.sort(r.uniform(0, d, 70)): add(x, norm(ring(hitpulse(N(0.18), 0, r.uniform(0.0002, 0.0006)), bar(r.uniform(1500, 3400), r, 0.06, 5000)), 0), t, r.lognormal(-1, 0.6) * g[min(N(d) - 1, int(t * SR))], True)
+    fl = np.zeros(N(d)); [add(fl, burst(r, 0.12, [(90, 0.08, 0), (260, 0.06, 1), (800, 0.04, -2), (2500, 0.025, -8)], 0.003), t, r.uniform(0.3, 1) * g[min(N(d) - 1, int(t * SR))], True) for t in np.sort(r.uniform(0, d, 34))]; return unit(x) * 0.5 + unit(fl) * 0.45
+
 # ── Couplings, structure, steam, doors ───────────────────────────────────────
 def slab(r, w=2.4, h=2.0, t=0.012, ringt=0.8, f=None, dur=1.4, pulses=((0, 0.0016, 1), (0.05, 0.002, 0.4))): f_ = sum(hitpulse(N(dur), a, b, c) for a, b, c in pulses); return norm(ring(f_, plate(w, h, t, r, ringt, 420, 0.95, 5500, 24, keep=190)), 0)
 @sfx('coupler_clank', 6)
@@ -119,8 +137,20 @@ def _(r, i):
 @sfx('raider_die', 3, q=4)
 def _(r, i): x = punch(boom(r, 1.5, (135 * jit(r), 42, 0.04, 0.16, 1.0), [(50, 0.8, 0), (120, 0.7, 2), (320, 0.55, 2), (900, 0.38, 1), (2500, 0.24, 0), (7000, 0.13, -3)], 0.008), BANG, 0.12, 4.5); s = svf(saw(40 + 260 * np.exp(-T(1.3) / 0.35)), 2200 * np.exp(-T(1.3) / 0.4) + 200, 1.2) * dec(1.3, 0.4, 0.02); h = blow(r, 1.2, plate(2.6, 1.4, 0.004, r, 0.6, 900, 0.95, 7000, 30, keep=160, tilt=0.2), STEEL, (110, 50, 0.02, 0.05), ((0, 0.0005, 1), (0.13, 0.0006, 0.6), (0.34, 0.0007, 0.35)), 0.4, 3); return finish(space(mix((x, 1), (norm(s, 0), 0.16, 0.05), (h, 0.42, 0.2), (clatter(r, 1.8, 14, (300, 3200), (0.06, 0.4)), 0.18, 0.2)), flats(2.4, 85 + i, 1.1, 2.6, 1, 1), 0.28, 40), 1.35, end=-48, fade=0.5)
 # ── Foreman ──────────────────────────────────────────────────────────────────
+def klaxon(r, dur, freqs, bite=1.0, growl=0.4, rel=0.5):
+    """Diaphragm horns driven past their limit: hard-edged pulses through steel trumpets, a flutter from the failing valve, all of it clipping together."""
+    t = T(dur); e = curve(dur, (0, 0), (0.03, 1), (0.10, 0.82), (0.30, 1), (dur - rel, 0.94), (dur, 0)); L = []; fl = 1 - growl * (0.5 + 0.5 * np.sin(phase(np.full(N(dur), 27.0) * (1 + 0.10 * wander(dur, 6, r))))) ** 1.5
+    for c in range(2):
+        x = np.zeros(N(dur))
+        for k, f in enumerate(freqs):
+            on = r.uniform(0, 0.07); g = f * (1 - 0.085 * np.exp(-np.maximum(t - on, 0) / 0.06) - 0.05 * np.clip((t - (dur - rel)) / rel, 0, 1) ** 2) * (1 + 0.003 * wander(dur, 8, r) + r.normal(0, 0.002)); w = pulse(g, width=0.14) + 0.55 * saw(g) + 0.06 * white(dur, r); w = w * np.clip((t - on) / 0.012, 0, 1)
+            x += sum(svf(w, fr * r.uniform(0.96, 1.04), q, 'bp') * a for fr, q, a in ((max(260, f * 2), 1.2, 1.0), (560, 2.6, 0.9), (1180, 3.2, 1.0 * bite), (2350, 3.0, 0.9 * bite), (3700, 2.5, 0.45 * bite))) + 0.5 * lp(w, f * 2.5, 2)
+        L.append(sat(sat(norm(x * e * fl, 0), 4.0, 0.15), 1.6))
+    return np.stack(L)
 @sfx('boss_horn', 2, q=3)
-def _(r, i): f = np.array([46.25, 49.0, 69.3, 98.0, 103.8, 146.8]) * (1 if i == 0 else 0.944); h = horns(r, 3.6 + 0.6 * i, f, 5.0, 0.45, 0.06, 2100, 0.5); s = sine(np.full(h.shape[1], f[0] * 0.5)) * curve(h.shape[1] / SR, (0, 0), (0.2, 1), (3, 0.9), (h.shape[1] / SR, 0)); return finish(space(h + 0.35 * s, flats(5.5, 90, 1.5, 5.5, 1.3), 0.40, 40), 1.5, end=-50, fade=1.4)
+def _(r, i):
+    """E, F, B flat and B at once: the whole of Foreman's motif in one breath."""
+    d = 3.4 + 0.7 * i; f = np.array([82.4, 87.3, 116.5, 123.5, 164.8, 174.6]) * (1 if i == 0 else 0.891); h = klaxon(r, d, f); s = np.sin(phase(np.full(N(d), f[0] / 2))) * curve(d, (0, 0), (0.15, 1), (d - 0.4, 0.9), (d, 0)); x = match(h, (-9, -3, -1, 0, -1, -2, -6, -14, -26), 1.0, 0.9) ; x = x / np.abs(x).max() + 0.28 * s; blast_ = burst(r, 0.35, [(200, 0.2, 0), (700, 0.16, 0), (2500, 0.12, 0), (7000, 0.08, -4)], 0.004); return finish(space(mix((x, 1), (blast_, 0.25)), flats(6.0, 90, 1.7, 5.5, 1.4), 0.42, 60), 1.3, end=-50, fade=1.6)
 @sfx('boss_loop', 1, loop=True, q=3)
 def _(r, i):
     d = 8.0; n = N(d); ex = pistons(r, d, 22, 8, 0.5, 0.012, ((38, 2.5, 1), (77, 3, 0.8), (140, 3, 0.6), (290, 2, 0.3)), 0.4, 0.01, (60, 700)); wheel = np.zeros(n); ch = np.zeros(n)
@@ -165,7 +195,7 @@ def _(r, i):
     d = 4.4; w = 1.75; f = np.maximum(0, T(d) - w); whoomp = np.exp(-((f - 0.16) / 0.30) ** 2) * (f > 0); roar = svf(brown(d, r) + 0.35 * pink(d, r), 160 + 2600 * whoomp + 420 * (f > 0), 0.9) * np.where(f > 0, np.minimum(f / 0.05, 1) * (0.5 + 0.5 * np.exp(-f / 0.6)), 0) * (1 + 0.25 * np.clip(bp(white(d, r), 6, 24) * 6, -1, 1)) * taper(N(d), 0.42); op = blow(r, 2.0, plate(5, 3, 0.03, r, 1.5, 600, 0.95, 5000, 26, keep=200, tilt=0.15), HUGE, (95, 30, 0.05, 0.2), ((0, 0.0008, 1), (0.11, 0.001, 0.4)), 0.5, 4.5); lk = blow(r, 0.8, plate(1.2, 0.8, 0.02, r, 0.5, 900, 1, 6000, 60), STEEL, (110, 50, 0.02, 0.05), ((0, 0.0006, 1), (0.09, 0.0007, 0.6)), 0.4, 3)
     return finish(space(mix((lk, 0.75), (servo(r, 1.6, 30, 88, 15, 0.15, 0.15, 1.3, 0.03), 0.28, 0.12), (groan(r, 1.5, 34 + 30 * T(1.5), lattice(r, 60, 18, 1.2)), 0.32, 0.2), (air(r, 1.4, 0.4, 400, 7500, 0.03), 0.16, 0.1), (op, 0.9, 1.68), (norm(roar, 0), 0.85), (thump(1.2, 80, 30, 0.08, 0.3), 0.6, 1.76), dur=d), flats(3.2, 100, 1.2, 3.0, 1.1), 0.22, 32), 1.5, end=-50, fade=0.9)
 @sfx('boss_roar', 2, q=3)
-def _(r, i): d = 3.4; u = T(d) / d; e = np.sin(np.pi * u ** 0.55) ** 0.7; g = groan(r, d, 38 + 52 * np.sin(np.pi * u ** 0.6), lattice(r, 54, 20, 1.2), e); h = horns(r, d, np.array([41.2, 43.65, 61.7, 87.3, 92.5]) * (1 + 0.03 * i), 6, 0.6, 0.12, 1500, 0.9).mean(0) * e; f = svf(brown(d, r), 200 + 1900 * e, 1.3, 'lp') * e; return finish(space(mix((g, 0.6), (norm(h, 0), 0.75), (norm(f, 0), 0.6), (norm(sine(34 + 10 * e) * e, 0), 0.5)), flats(4.4, 101, 1.4, 4.0, 1.2), 0.32, 32), 2.2, end=-50, fade=1.2)
+def _(r, i): d = 3.4; u = T(d) / d; e = np.sin(np.pi * u ** 0.55) ** 0.7; g = groan(r, d, 38 + 52 * np.sin(np.pi * u ** 0.6), lattice(r, 54, 20, 1.2), e); h = klaxon(r, d, np.array([41.2, 43.65, 58.3, 61.7, 87.3]) * (1 + 0.03 * i) , 0.6, 0.6, 1.2).mean(0) * e; f = svf(brown(d, r), 200 + 1900 * e, 1.3, 'lp') * e; return finish(space(mix((g, 0.6), (norm(h, 0), 0.75), (norm(f, 0), 0.6), (norm(sine(34 + 10 * e) * e, 0), 0.5)), flats(4.4, 101, 1.4, 4.0, 1.2), 0.32, 32), 2.2, end=-50, fade=1.2)
 @sfx('boss_die', 1, q=3)
 def _(r, i):
     """Seven blasts running through it while the turbines sag, then eleven thousand rivets meet the salt."""

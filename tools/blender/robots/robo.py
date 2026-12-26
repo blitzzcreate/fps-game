@@ -8,7 +8,7 @@ import sys, os, json, math, time; sys.path.insert(0, os.path.join(os.path.dirnam
 import bpy, numpy as np, hp_lib as hp
 from mathutils import Vector
 JOINTS = json.load(open(os.path.join(hp.ROOT, 'src/enemies/joints.json'))); PAL = json.load(open(os.path.join(hp.ROOT, 'src/enemies/palette.json')))
-OR, DK, YE, ST, CA, CH, RU, BR, GL, EYE, LAMP, CORE, HEAT, BLADE, HULL, WARN = 'M_paint_orange', 'M_paint_dark', 'M_paint_yellow', 'M_steel', 'M_steel_dark', 'M_steel_clean', 'M_rubber', 'M_brass', 'M_glass', 'M_glow_red', 'M_glow_white', 'M_glow_orange', 'M_rust', 'M_tread', 'M_paint_white', 'M_paint_red'
+OR, DK, YE, ST, CA, CH, RU, BR, GL, EYE, HOT, LAMP, CORE, HEAT, BLADE, HULL, WARN = 'M_paint_orange', 'M_paint_dark', 'M_paint_yellow', 'M_steel', 'M_steel_dark', 'M_steel_clean', 'M_rubber', 'M_brass', 'M_glass', 'M_glow_red', 'M_glow_green', 'M_glow_white', 'M_glow_orange', 'M_rust', 'M_tread', 'M_paint_white', 'M_paint_red'
 
 def V(*a): return Vector(a[0]) if len(a) == 1 else Vector(a)
 def tris(objs): return sum(len(p.vertices) - 2 for o in hp.flat(objs) for p in o.data.polygons)
@@ -26,7 +26,28 @@ class Bot:
             P = nodes[parent] if parent else None
             if count and self.parts[n]: print(f'  {n:12s} {tris(self.parts[n]):6d} tris')
             nodes[n] = hp.group(n, self.parts[n], pivot=(x, y, z), parent=P) if self.parts[n] else hp.empty(n, at=(x, y, z), parent=P)
-        total = hp.finish(ao=False); self.ao = self._occlusion(samples, reach); self._palette(); out = path or f'robots/{self.kind}.glb'; hp.export(out); print(f'[robo] {self.kind}: {total} triangles'); return total
+        self._strip(); total = hp.finish(ao=False); self.ao = self._occlusion(samples, reach); self._palette(); out = path or f'robots/{self.kind}.glb'; hp.export(out); print(f'[robo] {self.kind}: {total} triangles'); return total
+    def _strip(self):
+        """Delete faces that lie entirely inside another solid of the same joint. They can never be seen, whatever the pose."""
+        import bmesh; from mathutils.bvhtree import BVHTree; cut = was = 0; dirs = [V(math.cos(i * 2.4) * math.sqrt(1 - z * z), math.sin(i * 2.4) * math.sqrt(1 - z * z), z) for i in range(9) for z in [(i + .5) / 4.5 - 1]]
+        for o in [o for o in bpy.context.scene.objects if o.type == 'MESH']:
+            bm = bmesh.new(); bm.from_mesh(o.data); dec = {i for i, m in enumerate(o.data.materials) if m and m.name.startswith('M_decal')}; solid = [f for f in bm.faces if f.material_index not in dec]; vs = [v.co.copy() for v in bm.verts]; bm.verts.index_update(); tree = BVHTree.FromPolygons(vs, [[v.index for v in f.verts] for f in solid]); gone = []
+            def inside(p):
+                yes = 0
+                for k, d in enumerate(dirs): # surfaces left minus surfaces entered on the way out: more than zero means enclosed
+                    q, w = p, 0
+                    for _ in range(40):
+                        loc, nrm, _, _ = tree.ray_cast(q, d)
+                        if loc is None: break
+                        w += 1 if nrm.dot(d) > 0 else -1; q = loc + d * 2e-5
+                    yes += w > 0
+                    if yes + len(dirs) - 1 - k < 8: return False
+                return yes >= 8
+            for f in solid:
+                c = f.calc_center_median(); n = f.normal
+                if all(inside(q + n * .0012) for q in [c, *[v.co.lerp(c, k) for k in (.06, .22, .4, .6, .8) for v in f.verts], *[(e.verts[0].co + e.verts[1].co) / 2 * .9 + c * .1 for e in f.edges]]): gone.append(f)
+            was += sum(len(f.verts) - 2 for f in solid); cut += sum(len(f.verts) - 2 for f in gone); bmesh.ops.delete(bm, geom=gone, context='FACES'); bm.to_mesh(o.data); bm.free(); o.data.update()
+        print(f'[robo] stripped {cut} hidden triangles of {was}')
     def _occlusion(self, samples=36, reach=.42, inset=.24):
         """Ambient occlusion for low-poly hard-surface parts. Sampling exactly at the vertices would test the crevice between two parts and
         smear its darkness over the whole panel, so every face corner is tested a little way into its face. Returns {object: ao per loop}."""
@@ -69,6 +90,8 @@ class Bot:
                 nm = names[mi[p.index]]
                 if nm != 'M_decal':
                     for li in p.loop_indices: buf[li, 3] = idx[nm] / 15.0
+                    if nm in (EYE, HOT): # the grime mask marks the hot middle of an eye
+                        for li in p.loop_indices: buf[li, 2] = 1.0 if nm == HOT else 0.0
             ca.data.foreach_set('color', buf.ravel()); isd = np.array([names[i] == 'M_decal' for i in mi]); has = bool(isd.any()); me.materials.clear(); me.materials.append(body)
             if has: me.materials.append(dec)
             me.polygons.foreach_set('material_index', isd.astype(np.int32) if has else np.zeros(len(mi), np.int32)); me.update()
@@ -77,7 +100,7 @@ class Bot:
 def lens(at, r, normal=(0, 0, -1), glow=EYE, depth=.02, ring=CA, seg=14):
     """Recessed glowing lens in a turned metal ring."""
     n = V(normal).normalized(); a = V(at)
-    def mk(L): return [hp.lathe([(r * 1.42, -depth), (r * 1.40, depth * .65), (r * 1.30, depth * .8), (r * 1.06, depth * .8), (r * .98, depth * .1)], mat=ring, verts=seg), hp.lathe([(r * 1.0, 0), (r * .62, depth * .3), (0, depth * .42)], mat=glow, verts=seg, edge_angle=80)]
+    def mk(L): return [hp.lathe([(r * 1.42, -depth), (r * 1.40, depth * .65), (r * 1.30, depth * .8), (r * 1.06, depth * .8), (r * .98, depth * .1)], mat=ring, verts=seg), hp.lathe([(r * 1.0, 0), (r * .44, depth * .34)], mat=glow, verts=seg, edge_angle=80), hp.lathe([(r * .44, depth * .34), (0, depth * .42)], mat=HOT if glow == EYE else glow, verts=seg, edge_angle=80)]
     return hp.between(a - n * depth, a + n * depth, mk)
 def lamp(at, r, normal=(0, 0, -1), body=DK, seg=10):
     """Small work lamp: dark bucket, bright lens."""

@@ -9,7 +9,7 @@ void main() { vec2 d = (uSun - vUv) * uLen / float(TAPS); float j = fract(52.982
 const _s = new Vector3();
 export class Shafts {
   constructor() {
-    this.sun = new Vector2(); this.color = new Vector3(1, 0.8, 0.58); this.strength = 0.15; this.mask = new Pass(MASK, { tDepth: null, uSun: { value: this.sun }, uAspect: 1.78, uNearFar: { value: new Vector2() } });
+    this.sun = new Vector2(); this.color = new Vector3(1, 0.8, 0.58); this.strength = 0.115; this.mask = new Pass(MASK, { tDepth: null, uSun: { value: this.sun }, uAspect: 1.78, uNearFar: { value: new Vector2() } });
     this.b1 = new Pass(BLUR, { tMap: null, uSun: { value: this.sun }, uLen: 0.34, uDecay: 0.97, uJit: 0 }, { defines: { TAPS: 12 } }); this.b2 = new Pass(BLUR, { tMap: null, uSun: { value: this.sun }, uLen: 0.95, uDecay: 0.93, uJit: 7 }, { defines: { TAPS: 16 } });
     this.tint = new Pass('varying vec2 vUv; uniform sampler2D tMap; uniform vec3 uCol; void main() { gl_FragColor = vec4(texture2D(tMap, vUv).r * uCol, 1.0); }', { tMap: null, uCol: { value: this.color } });
   }

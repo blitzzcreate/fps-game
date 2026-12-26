@@ -1,10 +1,13 @@
 // The player's arms. The glove is one soft skin bent by finger bones; armour plates ride on the bones rigidly.
 // Hand space (right hand): wrist at the origin, fingers along -Z, palm facing -Y, thumb towards -X. The left arm is a mirror image.
-import { Vector3, Quaternion, Matrix4, Euler, Object3D, Mesh, SkinnedMesh, Skeleton, BufferAttribute, BufferGeometry, Group, CapsuleGeometry, BoxGeometry, MeshStandardMaterial } from 'three';
+import { Vector3, Quaternion, Matrix4, Euler, Object3D, Mesh, SkinnedMesh, Skeleton, BufferAttribute, BufferGeometry, Group, CapsuleGeometry, BoxGeometry, MeshStandardMaterial, MeshBasicMaterial, Sphere } from 'three';
 import { clamp, clamp01, smoothstep, DEG } from '../core/math.js';
+import { getMaterial } from '../render/materials.js';
+import { bake, joinParts, viewPalette } from './fold.js';
 
 export const FINGERS = ['index', 'middle', 'ring', 'pinky'];
 /** Upper arm and forearm length. */ export const UPPER = 0.3, FORE = 0.268;
+const MAX_BEND = 0.7;
 // thumb: [curl at the base, swing, twist, middle joint, tip joint]; fingers: [spread, knuckle, middle joint, tip joint]. Degrees, positive curls inwards.
 export const POSES = {
   open: [0, 0, 0, 8, 6, 0, 6, 8, 6, 0, 5, 8, 6, 0, 7, 9, 6, 0, 9, 10, 8],
@@ -37,35 +40,34 @@ function weigh(p, chains, wrist, outI, outW, at) {
 const isMesh = (o) => o.isMesh; const own = (n) => n.children.filter((c) => c.isMesh || /__mesh/.test(c.name)); // mesh holders of a node, not its child nodes
 /** Meshes of a node as [{geometry, material, matrix relative to the node}]. */
 function meshesOf(node) { const out = [], inv = new Matrix4().copy(node.matrixWorld).invert(); for (const h of own(node)) h.traverse((o) => { if (isMesh(o)) out.push({ g: o.geometry, mat: o.material, m: new Matrix4().multiplyMatrices(inv, o.matrixWorld) }); }); if (node.isMesh) out.push({ g: node.geometry, mat: node.material, m: new Matrix4() }); return out; }
-/** Plain float copy of a geometry with a matrix applied, optionally mirrored in X. */
-function bake(g, m, mirror) {
-  const n = g.attributes.position.count, P = new Float32Array(n * 3), N = new Float32Array(n * 3), v = new Vector3(), nm = new Matrix4().copy(m).invert().transpose(), o = new BufferGeometry(), s = mirror ? -1 : 1;
-  for (let i = 0; i < n; i++) { v.fromBufferAttribute(g.attributes.position, i).applyMatrix4(m); P[i * 3] = v.x * s; P[i * 3 + 1] = v.y; P[i * 3 + 2] = v.z; v.fromBufferAttribute(g.attributes.normal, i).transformDirection(nm); N[i * 3] = v.x * s; N[i * 3 + 1] = v.y; N[i * 3 + 2] = v.z; }
-  o.setAttribute('position', new BufferAttribute(P, 3)); o.setAttribute('normal', new BufferAttribute(N, 3)); for (const k of ['uv', 'masks']) if (g.attributes[k]) { const a = g.attributes[k], f = new Float32Array(n * a.itemSize); for (let i = 0; i < n; i++) for (let c = 0; c < a.itemSize; c++) f[i * a.itemSize + c] = a.getComponent(i, c); o.setAttribute(k, new BufferAttribute(f, a.itemSize)); }
-  const src = g.index ? Array.from(g.index.array) : Array.from({ length: n }, (_, i) => i); if (mirror) for (let i = 0; i < src.length; i += 3) { const t = src[i + 1]; src[i + 1] = src[i + 2]; src[i + 2] = t; } o.setIndex(src); return o;
-}
-
 export class Arm {
   /** side: 1 right, -1 left. src: the arms model scene, or null for a plain stand-in. */
   constructor(side, src) {
     this.side = side; this.root = new Group(); this.root.name = side > 0 ? 'arm_r' : 'arm_l'; this.upper = new Object3D(); this.fore = new Object3D(); this.hand = new Object3D(); /** half-way between hand and forearm, so that the wrist twists over a length */ this.mid = new Object3D(); this.upper.name = 'upper'; this.fore.name = 'fore'; this.hand.name = 'hand'; this.mid.name = 'mid'; this.root.add(this.upper, this.fore, this.hand, this.mid);
-    this.bones = new Map(); this.rest = new Map(); this.pose = Float32Array.from(POSES.relaxed); this.wrist = new Vector3(); this.wristQ = new Quaternion(); this.leds = []; src ? this._build(src) : this._standIn();
+    this.bones = new Map(); this.rest = new Map(); this.pose = Float32Array.from(POSES.relaxed); this.wrist = new Vector3(); this.wristQ = new Quaternion(); /** (index, r, g, b), left arm only */ this.setLamp = null; src ? this._build(src) : this._standIn();
   }
   _build(src) {
-    const mir = this.side < 0, hand = src.getObjectByName('hand'); src.updateMatrixWorld(true);
-    const addMeshes = (node, to) => { if (!node) return; for (const { g, mat, m } of meshesOf(node)) { if (mir && mat.name === 'M_decal') continue; const me = new Mesh(bake(g, m, mir), mat); me.castShadow = !mat.transparent; me.receiveShadow = true; me.frustumCulled = false; me.name = node.name + ':' + mat.name; to.add(me); } };
+    const mir = this.side < 0, hand = src.getObjectByName('hand'); src.updateMatrixWorld(true); const parts = []; // {g, mat, to} geometry in the space of the bone it rides on
+    const addMeshes = (node, to, m0 = null, mirror = mir) => { if (node) for (const { g, mat, m } of meshesOf(node)) if (!(mirror && mat.name === 'M_decal')) parts.push({ g: bake(g, m0 ? new Matrix4().multiplyMatrices(m0, m) : m, mirror), mat, to }); };
     const nodeKids = (n) => n.children.filter((c) => !c.isMesh && !/__mesh/.test(c.name) && c.name !== 'glove');
     const copyBone = (n, parent) => { const o = new Object3D(); o.name = n.name; o.position.copy(n.position); o.quaternion.copy(n.quaternion); if (mir) { o.position.x *= -1; o.quaternion.y *= -1; o.quaternion.z *= -1; } parent.add(o); this.bones.set(n.name, o); this.rest.set(n.name, o.quaternion.clone()); addMeshes(n, o); for (const c of nodeKids(n)) copyBone(c, o); };
-    addMeshes(hand, this.hand); for (const c of nodeKids(hand)) copyBone(c, this.hand); addMeshes(src.getObjectByName('forearm'), this.fore); addMeshes(src.getObjectByName('upper'), this.upper);
+    addMeshes(hand, this.hand); for (const c of nodeKids(hand)) copyBone(c, this.hand); const fore = src.getObjectByName('forearm'), toFore = new Matrix4().copy(fore.matrixWorld).invert(); addMeshes(fore, this.fore); addMeshes(src.getObjectByName('upper'), this.upper);
     // Parts that must not be mirrored (stencils) are modelled once per side.
-    const only = src.getObjectByName(mir ? 'forearm_l' : 'forearm_r'); if (only) for (const { g, mat, m } of meshesOf(only)) { const me = new Mesh(bake(g, new Matrix4().copy(src.getObjectByName('forearm').matrixWorld).invert().multiply(only.matrixWorld).multiply(m), false), mat); me.name = only.name; me.frustumCulled = false; this.fore.add(me); }
-    /** Four lamps on the left guard: one per health segment. */ this.leds = []; if (mir) for (let i = 1; i <= 4; i++) { const n = src.getObjectByName('led_' + i); if (!n) continue; const rel = new Matrix4().copy(src.getObjectByName('forearm').matrixWorld).invert().multiply(n.matrixWorld); for (const { g, mat, m } of meshesOf(n)) { const lm = mat.clone(), me = new Mesh(bake(g, new Matrix4().multiplyMatrices(rel, m), false), lm); me.frustumCulled = false; me.name = 'led_' + i; this.fore.add(me); this.leds.push(lm); } }
-    // Skin the glove.
-    this.root.updateMatrixWorld(true); const list = [this.hand, this.mid, this.fore], chains = []; const wp = (o) => new Vector3().setFromMatrixPosition(o.matrixWorld);
+    const only = src.getObjectByName(mir ? 'forearm_l' : 'forearm_r'); if (only) addMeshes(only, this.fore, new Matrix4().multiplyMatrices(toFore, only.matrixWorld), false);
+    /** Four lamps on the left guard, one per health segment: one mesh with a colour per lamp. */ const lamps = []; if (mir) for (let i = 1; i <= 4; i++) { const n = src.getObjectByName('led_' + i); if (n) for (const { g, m } of meshesOf(n)) lamps.push({ g: bake(g, new Matrix4().multiplyMatrices(toFore, n.matrixWorld).multiply(m), false), i: i - 1 }); }
+    if (lamps.length) { const g = joinParts(lamps, [{ name: 'color', size: 3, get: (p, k, o) => { o[0] = o[1] = o[2] = p.i; } }]), a = g.attributes.color, of = Uint8Array.from({ length: a.count }, (_, k) => a.getX(k)); const me = new Mesh(g, new MeshBasicMaterial({ vertexColors: true })); me.frustumCulled = false; me.name = 'leds'; this.fore.add(me); this.setLamp = (i, r, gg, b) => { for (let k = 0; k < of.length; k++) if (of[k] === i) a.setXYZ(k, r, gg, b); a.needsUpdate = true; }; }
+
+    // One skeleton for everything. Rigid parts follow a single bone, the glove is bent smoothly.
+    this.root.updateMatrixWorld(true); const list = [this.hand, this.mid, this.fore, this.upper], chains = [], wp = (o) => new Vector3().setFromMatrixPosition(o.matrixWorld);
     for (const f of ['thumb', ...FINGERS]) { const b = [1, 2, 3].map((i) => this.bones.get(f + i)), tip = this.bones.get(f + '_tip'), pts = [...b, tip].map(wp), len = [0]; for (let i = 0; i < 3; i++) len.push(len[i] + pts[i].distanceTo(pts[i + 1])); const at = list.length; list.push(...b); chains.push({ pts, len, bones: [at, at + 1, at + 2], r: f === 'thumb' ? 0.0145 : f === 'pinky' ? 0.0092 : 0.0108, blend: f === 'thumb' ? [0.02, 0.01, 0.008] : [0.011, 0.0075, 0.006], s: 0 }); }
-    const skeleton = new Skeleton(list), v = new Vector3(), glove = src.getObjectByName('glove'); if (glove) for (const { g, mat, m } of meshesOf(glove)) {
-      const rel = new Matrix4().copy(hand.matrixWorld).invert().multiply(glove.matrixWorld).multiply(m), geo = bake(g, rel, mir), n = geo.attributes.position.count, I = new Uint16Array(n * 4), W = new Float32Array(n * 4); for (let i = 0; i < n; i++) weigh(v.fromBufferAttribute(geo.attributes.position, i), chains, 1, I, W, i);
-      geo.setAttribute('skinIndex', new BufferAttribute(I, 4)); geo.setAttribute('skinWeight', new BufferAttribute(W, 4)); const sk = new SkinnedMesh(geo, mat); sk.name = 'glove'; sk.frustumCulled = false; sk.castShadow = sk.receiveShadow = true; this.root.add(sk); sk.updateMatrixWorld(true); sk.bind(skeleton, sk.matrixWorld); }
+    const holder = new Group(), v = new Vector3(), put = (g, mat, extra) => { const m = new Mesh(g, mat); m.userData = extra; holder.add(m); };
+    for (const p of parts) { let b = p.to; while (list.indexOf(b) < 0) b = b.parent; put(p.g.applyMatrix4(p.to.matrixWorld), p.mat, { bone: list.indexOf(b) }); }
+    const glove = src.getObjectByName('glove'); if (glove) for (const { g, mat, m } of meshesOf(glove)) { const geo = bake(g, new Matrix4().copy(hand.matrixWorld).invert().multiply(glove.matrixWorld).multiply(m), mir), n = geo.attributes.position.count, I = new Uint16Array(n * 4), W = new Float32Array(n * 4); for (let i = 0; i < n; i++) weigh(v.fromBufferAttribute(geo.attributes.position, i), chains, 1, I, W, i); put(geo, mat, { I, W }); }
+    // Straps share the sleeve's cloth (its second colour); their bright tabs are plain paint.
+    const cloth = getMaterial('M_vm_sleeve'), tab = getMaterial('M_vm_orange'), isStrap = (o) => o.material.name === 'M_vm_strap'; for (const o of [...holder.children]) if (isStrap(o)) { const M = o.geometry.attributes.masks, tabs = joinParts([{ g: o.geometry }], [], (p, a) => M.getW(a) < 0.5); if (tabs.index.count) { const T = tabs.attributes.masks; for (let i = 0; i < T.count; i++) T.setW(i, 1); put(tabs, tab, o.userData); } const rest = joinParts([{ g: o.geometry }], [], (p, a) => M.getW(a) >= 0.5), R = rest.attributes.masks; for (let i = 0; i < R.count; i++) R.setW(i, 0); o.geometry = rest; o.material = cloth; }
+    viewPalette(holder); const skeleton = new Skeleton(list), by = new Map(); for (const o of holder.children) { if (!by.has(o.material)) by.set(o.material, []); by.get(o.material).push({ g: o.geometry, ...o.userData }); }
+    const extras = [{ name: 'skinIndex', size: 4, get: (p, k, o) => { for (let c = 0; c < 4; c++) o[c] = p.I ? p.I[k * 4 + c] : c ? 0 : p.bone; } }, { name: 'skinWeight', size: 4, get: (p, k, o) => { for (let c = 0; c < 4; c++) o[c] = p.W ? p.W[k * 4 + c] : c ? 0 : 1; } }];
+    for (const [mat, list_] of by) { const g = joinParts(list_, extras); g.setAttribute('skinIndex', new BufferAttribute(Uint16Array.from(g.attributes.skinIndex.array), 4)); const sk = new SkinnedMesh(g, mat); sk.name = 'arm:' + mat.name; sk.frustumCulled = false; sk.castShadow = !mat.transparent; sk.receiveShadow = true; if (mat.transparent) sk.renderOrder = 2; sk.boundingSphere = new Sphere(new Vector3(0, 0, -0.4), 1.5); this.root.add(sk); sk.updateMatrixWorld(true); sk.bind(skeleton, sk.matrixWorld); }
   }
   /** Boxes and capsules, used when the model is missing. */
   _standIn() {
@@ -88,6 +90,8 @@ export class Arm {
   solve(pos, quat, shoulder, pole, twist = 0.5) {
     this.wrist.copy(pos); this.wristQ.copy(quat); this.hand.position.copy(pos); this.hand.quaternion.copy(quat); _s.copy(shoulder); _a.subVectors(pos, _s); let d = _a.length(); const max = (UPPER + FORE) * 0.965; if (d > max) { _s.addScaledVector(_a, (d - max) / d); _a.subVectors(pos, _s); d = max; } _a.multiplyScalar(1 / d);
     const c = clamp((UPPER * UPPER + d * d - FORE * FORE) / (2 * UPPER * d), -1, 1), along = UPPER * c, off = UPPER * Math.sqrt(1 - c * c); _b.copy(pole).addScaledVector(_a, -pole.dot(_a)); if (_b.lengthSq() < 1e-6) _b.set(this.side, -1, 0); _b.normalize(); const elbow = _c.copy(_s).addScaledVector(_a, along).addScaledVector(_b, off);
+    // A wrist only bends so far. Past that the elbow gives way: it is off screen, the wrist is not.
+    _z.subVectors(elbow, pos).normalize(); _x.set(0, 0, 1).applyQuaternion(quat); const bend = _z.angleTo(_x); if (bend > MAX_BEND) { _y.crossVectors(_z, _x); if (_y.lengthSq() > 1e-8) { _z.applyAxisAngle(_y.normalize(), bend - MAX_BEND); elbow.copy(pos).addScaledVector(_z, FORE); } }
     // Forearm: +Z runs from wrist to elbow. Its outer face (+Y) starts from a neutral direction and turns part of the way with the hand, always the way a real arm can.
     _z.subVectors(elbow, pos).normalize(); _y.set(0, 1, 0).applyQuaternion(quat); _y.addScaledVector(_z, -_y.dot(_z)); if (_y.lengthSq() < 1e-5) _y.set(0, 1, 0); _y.normalize(); _up.set(this.side * 0.6, 1, 0); _up.addScaledVector(_z, -_up.dot(_z)).normalize(); _x.crossVectors(_up, _y);
     let a = Math.atan2(_x.dot(_z), _up.dot(_y)) * this.side; if (a > 1.75) a -= Math.PI * 2; a = clamp(a, -3.4, 1.75) * this.side; _y.copy(_up).applyAxisAngle(_z, a * twist).normalize(); _x.crossVectors(_y, _z).normalize(); _y.crossVectors(_z, _x); this.fore.quaternion.setFromRotationMatrix(_m.makeBasis(_x, _y, _z)); this.fore.position.copy(pos);

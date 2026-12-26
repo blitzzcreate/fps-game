@@ -26,6 +26,7 @@ export const battery = {
     // Company from behind: the gun is no place to be alone.
     m.wave('gs', 'gundeck', [['skitter', 'gun_skit_2', { min: 1 }], ['skitter', 'gun_skit_3', { min: 2, delay: 1 }]]); yield* m.until(gone, 70);
     yield 2; raid(5 + extra, 'mixed'); m.weather('storm', 60); yield 2; yield* m.until(gone, 90); m._try(() => T.raiders?.clear?.()); yield* m.until(m.cleared('gs'), 20); guide.cancel();
-    m.aim('Look left'); m.music('storm', 3); m.say('lark_raiders_done'); m._try(() => ctx.environment.dustWall?.({ from: 'left', seconds: 14 }), 'dust wall'); yield 3; yield m.say('lark_storm'); yield 1.2;
+    // The front comes down on the train. The cut to Foreman waits until it has hit.
+    m.aim('Look left'); m.music('storm', 3); m.say('lark_raiders_done'); yield 1.5; m._try(() => ctx.environment.dustWall?.({ from: 'left', seconds: 12.5 }), 'dust wall'); yield 2.6; m.say('lark_storm'); yield 7; yield* m.until(() => (ctx.environment.storm ?? 1) > 0.75, 8);
   },
 };

@@ -1,9 +1,9 @@
 // Hydraulic rams and cables. A ram is a pair of nodes, RAM_<id> (cylinder) and ROD_<id>, that keep pointing at each other.
-import { Matrix4, Object3D, Quaternion, Vector3 } from 'three';
+import { Object3D, Quaternion, Vector3 } from 'three';
 import RIG from './rig.json';
 import { CableSet } from './cables.js';
 
-const _a = new Vector3(), _b = new Vector3(), _d = new Vector3(), _q = new Quaternion(), _m = new Matrix4();
+const _a = new Vector3(), _b = new Vector3(), _d = new Vector3(), _q = new Quaternion();
 /** Turn node so that its rest direction (parent space) points along dir (world space). */
 export function pointAt(node, rest, dir) { node.quaternion.setFromUnitVectors(rest, _d.copy(dir).applyQuaternion(_q.setFromRotationMatrix(node.parent.matrixWorld).invert()).normalize()); node.updateMatrixWorld(true); }
 
@@ -25,4 +25,3 @@ export class Links {
     this.cables?.update(this.rig.t);
   }
 }
-export { _m };
