@@ -2,6 +2,7 @@
 // A camera in the 'ground' frame is therefore carried past the train by the desert.
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Object3D, Vector3 } from 'three';
 import { clamp01, ease, lerp, noise1, smoothstep } from '../core/math.js';
+import { partTwoScenes } from './cinematics2.js';
 
 const _v = new Vector3(), CRUISE = -1.2;
 /** Where the skiff holds still over the stern: sideways, so that its port door looks up the train. Clear of the mast and the winch. */
@@ -84,26 +85,20 @@ export class Cinematics {
   /** Short look at something in the middle of a fight. The player keeps standing where they are and cannot be hurt. */
   *glance(shots, { blend = 0.35 } = {}) { const { dir } = this; dir.begin({ skippable: true, letterbox: true }); try { yield* dir.play(shots); } finally { dir.finish({ blend }); } }
 
-  // ── Ending ── The boss needs about eleven seconds to come apart; the storm opens, the train rolls out.
-  *ending() {
-    const { m, ctx, dir } = this, B = ctx.boss, mid = B.center ?? new Vector3(-40, 15, -80), real = !!B.rig, C = ctx.convoy; dir.begin(); ctx.weapons.setHidden?.(true); const follow = (dy = 0) => (u, t, o) => o.copy(real ? mid : _v.set(-42, 14, lerp(-88, 60, u))).setY((real ? mid.y : 14) + dy);
+  // ── Foreman comes apart ── He needs about eleven seconds; the storm opens behind him. Ends on the front of the gun deck, facing the engine.
+  *foremanFalls() {
+    const { m, ctx, dir } = this, B = ctx.boss, mid = B.center ?? new Vector3(-40, 15, -80), real = !!B.rig; dir.begin(); ctx.weapons.setHidden?.(true); const follow = (dy = 0) => (u, t, o) => o.copy(real ? mid : _v.set(-42, 14, lerp(-88, 60, u))).setY((real ? mid.y : 14) + dy);
     try {
       yield* dir.play([
-        // Its grip goes.
+        // His grip goes.
         { dur: 3.3, frame: 'gundeck', lookFrame: 'convoy', cam: [[-1.4, 8.4, -4], [-2.6, 8.8, -8]], look: follow(1), fov: [58, 50], hand: 1.3, on: () => ctx.cameraRig.setRumble(0.5) },
-        // It slides back along the flank, shedding parts.
+        // He slides back along the flank, shedding parts.
         { dur: 3.9, cam: [[-13, 17, -98], [-14, 19, -66], [-13, 20, -34]], look: follow(-3), fov: [54, 44], hand: 1, cues: [[2.4, () => m.say('lark_win_1')]] },
         // Behind the train, and gone.
         { dur: 4.7, cam: [[-5.5, 12.5, -14], [-4.6, 13, -20]], look: follow(-4), fov: [46, 34], hand: 0.9, cues: [[3.2, () => m.weather('sunset', 5.5)]] },
-        // Light.
-        { dur: 7.5, cam: [[-26, 12, -96], [-30, 16, -132], [-31, 19, -170]], look: [[-4, 9, -150], [0, 11, -176], [2, 12, -182]], fov: [46, 40], hand: 0.4, start: () => { C.targetSpeed = 3; }, cues: [[1.2, () => m.say('lark_win_2')]] },
-        // It rolls to a stop.
-        { dur: 5, frame: 'ground', lookFrame: 'convoy', cam: [[-13, 0.8, -196], [-12.4, 0.9, -196]], look: [[-5, 5, -176], [-4, 7, -176]], fov: [44, 40], hand: 0.3, start: () => { C.targetSpeed = 0; } },
-        // The whole of it, very small.
-        { dur: 11, cam: [[-92, 5, -252], [-104, 10, -262], [-112, 18, -270]], look: [[-6, 12, -140], [-6, 14, -128]], fov: [34, 30], hand: 0.2, cues: [[1.4, () => m.say('lark_end')]] },
       ]);
-      if (dir.skipped) { m.dialogue.clear(); ctx.environment.setWeather?.('sunset', 0); C.targetSpeed = 0; }
-    } finally { ctx.ui.letterbox?.(false); ctx.ui.skippable?.(false); }
+      if (dir.skipped) { m.dialogue.clear(); ctx.environment.setWeather?.('sunset', 0); } m.put('gundeck', [0, 7, -27]); yield 0.03;
+    } finally { ctx.weapons.setHidden?.(false); dir.finish(); }
   }
 
   // ── Title background ──
@@ -121,3 +116,4 @@ export class Cinematics {
   }
   reset() { if (this.skiff) this.skiff.visible = false; }
 }
+Object.assign(Cinematics.prototype, partTwoScenes);

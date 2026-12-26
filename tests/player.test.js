@@ -97,3 +97,15 @@ describe('mounting', () => {
 it('runs a long random session without errors or getting stuck in geometry', async () => {
   let g; const errs = await errorsDuring(async () => { g = await boot(); open(g); const r = () => Math.random(); let bot = {}; at(g, 'tail', 0, 18, 0); drive(g, 60, (t, i) => { if (i % 20 === 0) bot = { move: { x: r() * 2 - 1, y: r() * 1.6 - 0.4 }, look: { x: (r() - 0.5) * 0.08, y: (r() - 0.5) * 0.01 }, down: { sprint: r() < 0.6, jump: r() < 0.3, slide: r() < 0.3, dash: r() < 0.15 } }; return bot; }, () => { const p = g.ctx.player; if (!p.alive) g.respawn(); expect(Number.isFinite(p.body.pos.x + p.body.pos.y + p.body.pos.z + p.yaw)).toBe(true); }); }); expect(errs).toEqual([]);
 });
+
+describe('fire', () => {
+  it('burns steadily, tells the others in portions, does not kick the view, and can kill', async () => {
+    const g = await boot(), c = g.ctx, p = c.player; at(g, 'gundeck', -4, 26); g.log.length = 0; const kick = c.cameraRig.kick; let kicks = 0; c.cameraRig.kick = (...a) => { kicks++; return kick.apply(c.cameraRig, a); };
+    const burn = (s) => drive(g, s, {}, () => p.damage(18 / 60, { type: 'fire', weapon: 'slag' })); burn(2); const hits = g.saw('player:damage'); expect(p.health).toBeGreaterThan(61); expect(p.health).toBeLessThan(66); expect(hits.length).toBeGreaterThan(3); expect(hits.length).toBeLessThan(9); expect(kicks).toBe(0);
+    drive(g, 0.6, {}); const told = g.saw('player:damage').reduce((s, [, e]) => s + e.amount, 0); expect(told).toBeCloseTo(36, 0); p.damage(10, { type: 'bullet' }); expect(kicks).toBeGreaterThan(0); g.log.length = 0; burn(6); expect(p.alive).toBe(false); expect(g.saw('player:death').length).toBe(1); expect(g.saw('player:death')[0][1].info.weapon).toBe('slag');
+  });
+  it('nobody is brought back into slag or under a hammer', async () => {
+    const g = await boot(), c = g.ctx, p = c.player; c.convoy.setTrain(2); at(g, 'slagcar', 3.6, 9.6); drive(g, 0.6, {}); const safe = p.lastSafe.local.clone(); expect(p.lastSafe.platform.id).toBe('slagcar'); at(g, 'slagcar', 0, 7); drive(g, 1, {}); expect(p.lastSafe.local.distanceTo(safe)).toBeLessThan(0.3); at(g, 'foundry', 0, 16.5); drive(g, 1, {}); expect(p.lastSafe.platform.id).toBe('slagcar');
+    at(g, 'slagcar', 5.4, 19.8, -90); drive(g, 0.6, {}); const from = p.lastSafe.local.clone(); g.teleport('slagcar', [14, 7, 19.8]); let salt = 0; drive(g, 3.5, {}, () => { salt = g.saw('player:salt').length; }); expect(salt).toBe(1); expect(p.alive).toBe(true); expect(p.body.platform.id).toBe('slagcar'); expect(p.lastSafe.local.distanceTo(from)).toBeLessThan(1.5);
+  });
+});

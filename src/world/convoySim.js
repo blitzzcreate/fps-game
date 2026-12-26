@@ -41,7 +41,7 @@ export class ConvoySim {
   /** Steer an outrider to a convoy-frame position. Outriders hold formation there with a little weave. */
   drive(id, { x, z, maxSpeed = 12, smooth = 1.4, weave = 1 }) { const v = this.vehicle(id); if (!v || v.severed) return v; v.target = new Vector3(x ?? v.base.x, 0, z ?? v.base.z); v.maxSpeed = maxSpeed; v.smooth = smooth; v.weave = weave; v.arrived = false; v.platform.enabled = true; v.platform.object3D.visible = true; v.hidden = false; return v; }
   /** Put a vehicle somewhere instantly. */
-  place(id, x, z) { const v = this.vehicle(id); v.base.set(x, 0, z); v.vel.set(0, 0, 0); v.target = null; v.arrived = true; v.severed = false; v.fallV = 0; v.platform.enabled = true; v.platform.object3D.visible = true; v.hidden = false; this._pose(v, 0); v.platform.teleport(v.platform.position.x, v.platform.position.y, v.platform.position.z, 0); return v; }
+  place(id, x, z) { const v = this.vehicle(id); v.base.set(x, 0, z); v.vel.set(0, 0, 0); v.yaw = 0; v.target = null; v.arrived = true; v.severed = false; v.fallV = 0; v.platform.enabled = true; v.platform.object3D.visible = true; v.hidden = false; this._pose(v, 0); v.platform.teleport(v.platform.position.x, v.platform.position.y, v.platform.position.z, 0); return v; }
   /** Cut vehicles loose: they brake and fall behind the convoy, then get hidden. */
   sever(ids, { delay = 0, brake = 2.6 } = {}) { for (const id of ids) { const v = this.vehicle(id); if (!v) continue; v.severed = true; v.severDelay = delay; v.brake = brake; v.fallV = 0; } this.ctx.events.emit('convoy:sever', { ids }); }
   /** Hide and disable a vehicle. */

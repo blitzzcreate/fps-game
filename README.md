@@ -4,6 +4,8 @@ A first-person shooter on a runaway land-train crossing a salt desert. It runs i
 
 The Meridian is hauling eleven thousand tonnes of salt towards a town and nobody is at the wheel. You get dropped on the last car. The brakes are at the front. In between are a few hundred metres of moving deck, a crew of machines that would rather you left, and Foreman, who runs the place and has very firm views about schedules.
 
+It turns out the brakes answer to somebody else. A second train, the Vesper, runs on the line beside the first: a foundry on tracks, crossing a plain of black glass at night. So you go over there too.
+
 ![The engine of the Meridian pushing through the salt](docs/images/engine.jpg)
 
 | | |
@@ -22,7 +24,7 @@ npm install
 npm run dev
 ```
 
-Then open http://127.0.0.1:5173. A first run takes about fifteen to twenty minutes, and progress is saved at every checkpoint.
+Then open http://127.0.0.1:5173. A first run takes about thirty to forty minutes, and progress is saved at every checkpoint.
 
 | | Keyboard and mouse | Gamepad |
 |---|---|---|
@@ -44,6 +46,9 @@ A few things worth knowing:
 - A dash makes you untouchable for a moment. Use it on anything that glows before it hits you.
 - Health comes back by itself, but only up to the next quarter. The white lockers with the green light do the rest.
 - Shields stop everything from the front. Walk around them.
+- On the Vesper the orange parts of the floor burn, and so does the circle under a ladle that is about to pour.
+- Drop hammers flash their lamps just before they fall. Go under while they are on the way up.
+- Green beams are repairs. Shoot the small drone at the other end first.
 - Reset game, on the title and pause screens, erases your progress and settings after asking once.
 - If it runs badly, lower the quality in the settings. On automatic it adjusts the resolution by itself.
 
@@ -55,9 +60,9 @@ Everything is made for this project: the vehicles, robots and guns are modelled 
 src/core       physics on moving vehicles, combat, camera, input, game loop
 src/world      the layout of the train and how it moves
 src/render     lighting, post-processing, worn-metal materials
-src/environment  salt flats, sky, dust storm
-src/convoy     the train itself: tracks, doors, gantry, steam, barrels
-src/player, src/weapons, src/enemies, src/turrets, src/boss
+src/environment  salt flats, the Char, sky, weather
+src/convoy     the train itself: tracks, doors, gantry, steam, barrels, slag, hammers
+src/player, src/weapons, src/enemies, src/turrets, src/boss, src/auditor
 src/fx, src/audio, src/ui, src/mission
 tools          Blender, texture and sound scripts, screenshot and test tools
 docs           architecture, notes per module, credits

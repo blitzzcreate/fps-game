@@ -54,4 +54,4 @@ export class Encounters {
   touched() { this.quiet = 0; this.quarry = null; }
   reset() { this.pending.length = 0; this.quiet = 0; this.woken = false; this.t = 0; this.quarry = null; this.lost.clear(); }
 }
-const DEFAULT_INTRO = { skitter: 'climb', wasp: 'fly' };
+const DEFAULT_INTRO = { skitter: 'climb', wasp: 'fly', mender: 'fly' };

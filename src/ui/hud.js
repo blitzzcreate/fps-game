@@ -4,19 +4,19 @@ import { clamp01, damp, invLerp } from '../core/math.js';
 import { caps, el, names, replay, setStyle, setText, svg, toggle } from './dom.js'; import { project } from './geometry.js'; import { Reticle } from './reticle.js';
 
 const _p = new Vector3(), _s = {};
-const SPEAKER = { LARK: 'LARK', FOREMAN: 'FOREMAN', PA: 'MERIDIAN PA' };
-const PART = { pod_l: 'Pod L', pod_r: 'Pod R', cannon: 'Cannon', arm: 'Wheel arm', wheel: 'Wheel', joint: 'Arm joint', furnace: 'Furnace', core: 'Core', head: 'Head' };
+const SPEAKER = { LARK: 'LARK', FOREMAN: 'FOREMAN', AUDITOR: 'AUDITOR', PA: 'MERIDIAN PA' };
+const PART = { pod_l: 'Pod L', pod_r: 'Pod R', cannon: 'Cannon', arm: 'Wheel arm', wheel: 'Wheel', joint: 'Arm joint', furnace: 'Furnace', core: 'Core', head: 'Head', truck_fl: 'Truck FL', truck_fr: 'Truck FR', truck_bl: 'Truck BL', truck_br: 'Truck BR', ram_l: 'Ram L', ram_r: 'Ram R' };
 const PICK = { ammo: (p) => [`+${p.amount ?? ''}`, 'rounds'], health: (p) => [`+${Math.round(p.amount ?? 0)}`, 'health'], grenade: (p) => [`+${p.amount ?? 1}`, (p.amount ?? 1) > 1 ? 'grenades' : 'grenade'], weapon: (p) => ['', p.label ?? 'New weapon'] };
 const GRENADE = 'M2.2 4.6h6.6v9.2a2 2 0 0 1-2 2H4.2a2 2 0 0 1-2-2zM3.6 1.2h5.2v2H7.2v1H3.8z';
 const flag = 'M0 34L-9 20H-4V4H4V20H9Z', huntIcon = 'M-11 12L0 26L11 12L11 19L0 33L-11 19Z', leapIcon = 'M-19 30H-7V26H-13C-12 14-6 8 0 8S9 12 11.500 19L6 19 14.500 30 21 17.500 16 18C13.500 9 7.500 3 0 3S-17 11-18 26H-19Z', useIcon = 'M0 2A14 14 0 1 0 0 30 14 14 0 1 0 0 2ZM0 6.500A9.500 9.500 0 1 1 0 25.500 9.500 9.500 0 1 1 0 6.500ZM0 11A5 5 0 1 0 0 21 5 5 0 1 0 0 11Z';
 
 /** Parts that are already off when a fight is taken up in the middle, where no event announces them. */
-const partGone = (B, n) => (n === 'pod_l' ? B.pods?.l.alive === false : n === 'pod_r' ? B.pods?.r.alive === false : n === 'arm' ? !!B.armOff : n === 'furnace' ? B.coreLeft === 0 : false);
+const partGone = (B, n) => (n === 'pod_l' ? B.pods?.l.alive === false : n === 'pod_r' ? B.pods?.r.alive === false : n === 'arm' ? !!B.armOff : n === 'furnace' ? B.coreLeft === 0 : B.targets?.[n]?.alive === false);
 
 export class Hud {
   constructor(ctx, root) {
     this.ctx = ctx; this.root = root; this.objT = 0; this.goal = null; this.boss = null; this.low = 0; this.dmg = 0; this.lastMag = null; this.toastT = [];
-    this.lowEl = el('div.layer.edge'); this.dmgEl = el('div.layer.flashdmg'); this.hud = el('div.hud'); this.marks = el('div.marks'); this.ret = new Reticle(ctx);
+    this.lowEl = el('div.layer.edge'); this.fireEl = el('div.layer.edgefire'); this.fire = 0; this.dmgEl = el('div.layer.flashdmg'); this.hud = el('div.hud'); this.marks = el('div.marks'); this.ret = new Reticle(ctx);
     // Objective
     this.objText = el('b'); this.obj = el('div.obj.rest', el('span.tag', 'Objective'), this.objText);
     // Health and dash
@@ -31,27 +31,28 @@ export class Hud {
     this.railPos = el('i'); this.rail = el('div.rail.off', el('div.line', this.railPos), el('div.ends', el('span.tag', 'Rear'), el('span.tag', 'Front')));
     this.toasts = el('div.toasts'); this.picks = el('div.picks'); this.mk = this._mark('mk'); this.marks.append(this.mk.el);
     this.hud.append(this.obj, this.vit, this.ammo, this.prompt, this.hintEl, this.bossEl, this.rail, this.toasts, this.picks); this.speaker = el('b'); this.line = el('i', { style: 'font-style:normal' }); this.subSpan = el('span', this.speaker, this.line); this.subs = el('div.subs.off', this.subSpan);
-    this.scrims = [el('div.scrim.l'), el('div.scrim.r')]; root.append(this.lowEl, this.dmgEl, ...this.scrims, this.marks, this.ret.el, this.hud, this.subs); this._listen(); this.reset();
+    this.scrims = [el('div.scrim.l'), el('div.scrim.r')]; root.append(this.lowEl, this.fireEl, this.dmgEl, ...this.scrims, this.marks, this.ret.el, this.hud, this.subs); this._listen(); this.reset();
   }
   _mark(cls) { const icon = svg('path'), d = el('span.d'), arrow = svg('svg.arrow', { viewBox: '-50 -50 100 100' }, svg('path', { d: 'M0 -46L9 -33H-9Z' })); const pic = svg('svg', { viewBox: '-17 0 34 36' }, icon); return { el: el(`div.mk${cls === 'mk' ? '' : '.' + cls}.off`, pic, arrow, d), icon, d, arrow, pic }; }
   _listen() {
     const e = this.ctx.events; e.on('interact', (p) => this._prompt(p.on ? p : null)); e.on('interact:progress', ({ t }) => this.ringP.setAttribute('stroke-dasharray', `${(t * 100).toFixed(1)} 100`));
-    e.on('weapon:switch', ({ to }) => { this.magKey = null; replay(this.nameRow, 'pop'); this._slots(to); }); e.on('player:damage', ({ amount }) => { this.dmg = Math.min(1, this.dmg + 0.35 + amount / 60); });
-    e.on('checkpoint', () => this.toast('Checkpoint', 'Progress saved')); e.on('pickup', (p) => this._pick(p)); e.on('reset', () => this.reset()); e.on('boss:part', (p) => this._part(p.name, 'gone')); e.on('boss:start', () => { this.parts?.clear(); });
+    e.on('weapon:switch', ({ to }) => { this.magKey = null; replay(this.nameRow, 'pop'); this._slots(to); }); e.on('player:damage', ({ amount, info }) => { if (info?.type === 'fire') { this.fire = Math.min(1, this.fire + 0.45 + amount / 40); return; } this.dmg = Math.min(1, this.dmg + 0.35 + amount / 60); });
+    e.on('checkpoint', () => this.toast('Checkpoint', 'Progress saved')); e.on('pickup', (p) => this._pick(p)); e.on('reset', () => this.reset()); e.on('boss:part', (p) => this._part(p.name, 'gone')); e.on('boss:start', () => { this.parts?.clear(); }); e.on('auditor:part', (p) => this._part(p.name, 'gone'));
   }
-  reset() { this.prompt.classList.add('off'); this.hintEl.classList.add('off'); this._bossOff(); this.goal = null; this.toasts.replaceChildren(); this.picks.replaceChildren(); this.low = this.dmg = 0; this.objT = 0; this.obj.classList.add('rest'); this.subtitle(null); this.lag = 1; }
+  reset() { this.prompt.classList.add('off'); this.hintEl.classList.add('off'); this._bossOff(); this.goal = null; this.toasts.replaceChildren(); this.picks.replaceChildren(); this.low = this.dmg = this.fire = 0; this.objT = 0; this.obj.classList.add('rest'); this.subtitle(null); this.lag = 1; }
 
   // ── API used by index.js ──
-  subtitle(who, text, seconds = 3) { if (!who || !this.ctx.settings.subtitles) { this.subT = 0; this.subs.classList.add('off'); return; } this.speaker.textContent = SPEAKER[who] ?? who; this.line.textContent = text; this.subSpan.className = who; this.subT = seconds; this.subs.classList.remove('off'); }
+  subtitle(who, text, seconds = 3) { if (!who || !this.ctx.settings.subtitles) { this.subT = 0; this.subs.classList.add('off'); return; } this.speaker.textContent = who === 'PA' && this.ctx.convoy.train === 2 ? 'VESPER PA' : SPEAKER[who] ?? who; this.line.textContent = text; this.subSpan.className = who; this.subT = seconds; this.subs.classList.remove('off'); }
   objective(text) { clearTimeout(this._objSwap); if (!text) { this.obj.classList.add('rest'); this.objT = 0; return; } this.obj.classList.add('swap'); this.obj.classList.remove('rest'); this._objSwap = setTimeout(() => { this.objText.textContent = text; this.obj.classList.remove('swap'); }, 140); this.objT = 9; }
   /** Show the objective line again for a moment (Tab). */
   recall() { if (this.objText.textContent) { this.obj.classList.remove('rest'); this.objT = 4; } }
   marker(g) { this.goal = g; if (g) { this.mk.icon.setAttribute('d', { leap: leapIcon, go: flag, hunt: huntIcon }[g.kind] ?? useIcon); this.mk.t = 0; } this.mk.el.classList.toggle('hunt', g?.kind === 'hunt'); this.mk.el.classList.toggle('leap', g?.kind === 'leap'); this.mk.el.classList.toggle('off', !g); this.mk.a = 0; setStyle(this.mk.el, 'opacity', '0'); }
   hint(h, { done = false, delay = 0 } = {}) { clearTimeout(this._hintT); if (h) { this.hintEl.replaceChildren(caps(h.keys), el('span', h.text)); this.hintEl.classList.remove('off', 'done'); return; } if (done) this.hintEl.classList.add('done'); this._hintT = setTimeout(() => this.hintEl.classList.add('off'), delay * 1000); }
   toast(title, small) { const t = el('div.toast.off', el('span.tag', small ?? ''), title); this.toasts.append(t); requestAnimationFrame(() => t.classList.remove('off')); setTimeout(() => t.classList.add('off'), 2600); setTimeout(() => t.remove(), 3100); }
-  bossBar({ name, show = true } = {}) { if (!show) return this._bossOff(); this.boss = true; this.bossName.textContent = name ?? 'FOREMAN'; this.parts = new Map(); this.bossParts.replaceChildren(); this.lag = this.ctx.boss.health ?? 1; this.bossEl.classList.remove('off'); this._partList(); }
+  /** boss: which module the bar follows, ctx.boss or ctx.auditor. */
+  bossBar({ name, show = true, boss = 'boss' } = {}) { if (!show) return this._bossOff(); this.boss = this.ctx[boss] ?? this.ctx.boss; this.bossName.textContent = name ?? 'FOREMAN'; this.parts = new Map(); this.bossParts.replaceChildren(); this.lag = this.boss.health ?? 1; this.bossEl.classList.remove('off'); this._partList(); }
   _bossOff() { this.boss = null; this.bossEl.classList.add('off'); }
-  _partList() { const list = this.ctx.boss.parts; const names = Array.isArray(list) ? list.map((p) => p.name ?? p.id ?? p) : list instanceof Map ? [...list.keys()] : list && typeof list === 'object' ? Object.keys(list) : []; for (const n of names) this._part(n, null); }
+  _partList() { const list = this.boss.parts; const names = Array.isArray(list) ? list.map((p) => p.name ?? p.id ?? p) : list instanceof Map ? [...list.keys()] : list && typeof list === 'object' ? Object.keys(list) : []; for (const n of names) this._part(n, null); }
   _part(name, state) { if (!this.parts) return; let p = this.parts.get(name); if (!p) { if (!PART[name]) return; p = el('span.part', PART[name]); this.parts.set(name, p); this.bossParts.append(p); } if (state === 'gone') { p.classList.remove('now'); p.classList.add('gone'); } }
   _prompt(p) { this.prompt.classList.toggle('off', !p); if (!p) return; this.prompt.classList.toggle('tap', !(p.hold > 0)); this.promptKey.replaceChildren(caps(p.key ?? 'E')); this.promptText.textContent = p.hold > 0 ? `Hold: ${p.label}` : p.label; this.ringP.setAttribute('stroke-dasharray', '0 100'); }
   _pick(p) { const [n, t] = (PICK[p.kind] ?? (() => ['', p.kind]))(p); const d = el('div', n ? el('em', n) : null, t); this.picks.append(d); setTimeout(() => d.classList.add('off'), 1700); setTimeout(() => d.remove(), 2100); while (this.picks.childElementCount > 4) this.picks.firstChild.remove(); if (p.kind === 'weapon') this.toast(p.label ?? 'New weapon', 'Picked up'); }
@@ -66,7 +67,7 @@ export class Hud {
     const p = this.ctx.player, f = clamp01(p.health / p.maxHealth), n = this.segs.length; setText(this.num, String(Math.max(p.alive ? 1 : 0, Math.ceil(p.health)))); this.segs.forEach((s, i) => { const v = `scaleX(${clamp01(f * n - i).toFixed(3)})`; setStyle(s.i, 'transform', v); setStyle(s.u, 'transform', v); }); toggle(this.vit, 'warn', f <= 0.5 && f > 0.25); toggle(this.vit, 'crit', f <= 0.25);
     const c = p.dashCharges ?? 0, r = p.dashRecharge ?? 1; this.dash.forEach((d, i) => { const v = i < c ? 1 : i === c ? r : 0; const s = v.toFixed(2); if (d._f !== s) { d._f = s; d.style.setProperty('--f', s); } }); this._edge(dt, p.alive ? 1 - invLerp(0.12, 0.42, f) : 0);
   }
-  _edge(dt, target) { this.low = damp(this.low, target, 3, dt); this.dmg = damp(this.dmg, 0, 5, dt); const beat = 0.86 + 0.14 * Math.sin(this.ctx.time.real * 5.2); setStyle(this.lowEl, 'opacity', (this.low * beat).toFixed(2)); setStyle(this.dmgEl, 'opacity', Math.min(1, this.dmg).toFixed(2)); }
+  _edge(dt, target) { this.low = damp(this.low, target, 3, dt); this.dmg = damp(this.dmg, 0, 5, dt); const beat = 0.86 + 0.14 * Math.sin(this.ctx.time.real * 5.2); setStyle(this.lowEl, 'opacity', (this.low * beat).toFixed(2)); setStyle(this.dmgEl, 'opacity', Math.min(1, this.dmg).toFixed(2)); this.fire = damp(this.fire, 0, 2.6, dt); setStyle(this.fireEl, 'opacity', (Math.min(1, this.fire) * (0.8 + 0.2 * Math.sin(this.ctx.time.real * 23) * Math.sin(this.ctx.time.real * 7.1))).toFixed(2)); }
   _ammo() {
     const W = this.ctx.weapons, w = W.current, m = this.ctx.player.mounted; toggle(this.ammo, 'off', !!m || !w); if (!w || m) return; const k = `${w.id}|${w.mag}|${w.magSize}`; setText(this.res, String(w.reserve ?? 0));
     if (this.magKey !== k) { this.magKey = k; setText(this.wname, w.name ?? w.id); setText(this.wtag, { auto: 'automatic', pump: 'pump', charge: 'hold to charge' }[w.mode] ?? ''); setText(this.mag, String(w.mag)); const n = w.magSize || 0; if (this.ticks.childElementCount !== n) this.ticks.replaceChildren(...Array.from({ length: n }, () => el('i'))); for (let i = 0; i < n; i++) toggle(this.ticks.children[i], 'x', i < n - w.mag); toggle(this.ammo, 'low', w.mag <= n * 0.25); }
@@ -75,8 +76,8 @@ export class Hud {
   /** What is on the other keys, for a moment after changing weapon. */
   _slots(to) { const l = this.ctx.weapons.list ?? []; if (l.length < 2) return; const all = ['kestrel', 'anvil', 'longbow']; this.slots.replaceChildren(...l.map((w) => el(`span${w.id === to ? '.on' : ''}`, el('i', names([String(all.indexOf(w.id) + 1)], this.ctx.input.usingPad)[0].replace('D-pad ', '')), String(w.name).split(' ')[0].toLowerCase().replace(/^./, (c) => c.toUpperCase())))); this.slots.classList.remove('off'); this.slotT = 2.6; }
   _boss(dt) {
-    if (!this.boss) return; const h = clamp01(this.ctx.boss.health ?? 1); setStyle(this.bossFill, 'transform', `scaleX(${h.toFixed(4)})`); setStyle(this.bossLag, 'transform', `scaleX(${h.toFixed(4)})`);
-    const B = this.ctx.boss, now = B.targetParts ?? null; if (now) for (const [n, p] of this.parts) { if (partGone(B, n)) this._part(n, 'gone'); toggle(p, 'now', now.includes(n) && !p.classList.contains('gone')); }
+    if (!this.boss) return; const B = this.boss, h = clamp01(B.health ?? 1); setStyle(this.bossFill, 'transform', `scaleX(${h.toFixed(4)})`); setStyle(this.bossLag, 'transform', `scaleX(${h.toFixed(4)})`);
+    const now = B.targetParts ?? null, mends = B === this.ctx.auditor; if (now) for (const [n, p] of this.parts) { const gone = partGone(B, n); if (gone) this._part(n, 'gone'); else if (mends) p.classList.remove('gone'); /* her menders put trucks back together */ toggle(p, 'now', now.includes(n) && !p.classList.contains('gone')); }
   }
   _rail() {
     const m = this.ctx.player.mounted, on = m?.id === 'battery'; toggle(this.rail, 'off', !on); if (!on) return; const P = this.ctx.convoy.get('gundeck'), c = P.collider('battery_carriage'); const a = P.marker('battery_min').pos.z, b = P.marker('battery_max').pos.z; setStyle(this.railPos, 'left', `${(invLerp(a, b, c.center.z) * 100).toFixed(1)}%`);

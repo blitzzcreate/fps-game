@@ -1,6 +1,6 @@
 // The campaign, played by a bot without a screen: no soft locks and no errors at any difficulty, from any checkpoint, with a death anywhere.
 import { describe, it, expect } from 'vitest'; import { Vector3 } from 'three';
-import { bootHeadless, errorsDuring } from './helpers.js'; import { playBot } from './mission.bot.js'; import { BEATS, CHECKPOINTS } from '../src/mission/sections/index.js'; import { estimate, LINES } from '../src/mission/dialogue.js';
+import { bootHeadless, errorsDuring } from './helpers.js'; import { playBot } from './mission.bot.js'; import { BEATS, CHECKPOINTS } from '../src/mission/sections/index.js'; import { estimate, LINES } from '../src/mission/dialogue.js'; import { Progress } from '../src/mission/progress.js';
 
 // Runs on stubs in seconds. HP_FULL=1 plays the same campaigns with every real module (minutes); HP_REAL=a,b picks modules.
 const REAL = process.env.HP_FULL ? 'all' : process.env.HP_REAL ?? 'mission,ui', LIMIT = REAL === 'mission,ui' ? 60000 : 900000;
@@ -11,7 +11,7 @@ const run = async (setup, opts) => { let r, g; const errs = await quiet(async ()
 describe('campaign', () => {
   for (const difficulty of ['story', 'normal', 'hard']) it(`can be finished on ${difficulty}, cutscenes watched`, async () => {
     const r = await run((g) => { g.ctx.settings.difficulty = difficulty; g.start(); }, { skip: false }); expect(r.errs).toEqual([]); expect(r.why ?? '').toBe(''); expect(r.ok).toBe(true); expect(r.g.ctx.mission.runner.errors).toBe(0);
-    const seen = [...new Set(r.log.map((l) => l.beat))]; for (const b of BEATS) if (b.id !== 'ending') expect(seen).toContain(b.id); expect(r.g.ctx.mission.stats.kills).toBeGreaterThan(30); expect(r.g.ctx.mission.progress.finished).toBe(true);
+    const seen = [...new Set(r.log.map((l) => l.beat))]; for (const b of BEATS) if (b.id !== 'ending') expect(seen).toContain(b.id); expect(r.g.ctx.mission.stats.kills).toBeGreaterThan(50); expect(r.g.ctx.mission.progress.finished).toBe(true);
   }, LIMIT);
   it('harder means more machines', async () => { const n = {}; for (const d of ['story', 'normal', 'hard']) { const r = await run((g) => { g.ctx.settings.difficulty = d; g.start(); }, {}); n[d] = r.g.ctx.mission.stats.kills; } expect(n.story).toBeLessThan(n.normal); expect(n.normal).toBeLessThan(n.hard); expect(n.hard / n.story).toBeLessThan(2.4); }, LIMIT);
   for (const c of CHECKPOINTS) it(`starts from "${c.id}" and reaches the ending`, async () => { const r = await run((g) => g.start(c.id), {}); expect(r.errs).toEqual([]); expect(r.why ?? '').toBe(''); expect(r.log[0].cp).toBe(c.id); }, LIMIT);
@@ -34,7 +34,7 @@ describe('mission rules', () => {
   }, LIMIT);
   it('gaps are jumpable whenever a leap is asked for', async () => {
     const g = await boot(), m = g.ctx.mission; const seen = new Map(); g.start('sever'); playBot(g, { idle: 6, until: (x) => x.ctx.mission.beat === 'gundeck', each: () => { const q = m.goal; if (q?.gap && m.stage.stations.size) { const gap = m.stage.gap(...q.gap); const k = q.gap.join('>'); const s = seen.get(k) ?? { min: 99, max: 0 }; s.min = Math.min(s.min, gap); s.max = Math.max(s.max, gap); seen.set(k, s); } } });
-    expect([...seen.keys()]).toEqual(expect.arrayContaining(['refinery>outrider_a', 'outrider_a>outrider_b', 'outrider_b>crane'])); for (const [k, s] of seen) { expect(s.min, k).toBeGreaterThan(1); expect(s.max, k).toBeLessThan(5.2); }
+    expect([...seen.keys()]).toEqual(expect.arrayContaining(['refinery>outrider_a', 'outrider_a>outrider_b', 'outrider_b>crane'])); m.beat = null; g.start('crossing'); playBot(g, { idle: 6, until: (x) => x.ctx.mission.beat === 'slagcar', each: () => { const q = m.goal; if (q?.gap) { const gap = m.stage.gap(...q.gap), k = q.gap.join('>'), s = seen.get(k) ?? { min: 99, max: 0 }; s.min = Math.min(s.min, gap); s.max = Math.max(s.max, gap); seen.set(k, s); } } }); expect([...seen.keys()]).toContain('outrider_a>slagcar'); for (const [k, s] of seen) { expect(s.min, k).toBeGreaterThan(1); expect(s.max, k).toBeLessThan(5.2); }
   }, LIMIT);
   it('nobody spawns in the player\'s face', async () => { const g = await boot(), p = new Vector3(); let worst = 99; g.ctx.events.on('enemy:spawn', ({ enemy }) => { p.setFromMatrixPosition(enemy.root.matrixWorld); const l = enemy.root.position.clone(); const w = enemy.platform.toWorld ? enemy.platform.toWorld(l) : p; const d = w.distanceTo(g.ctx.player.body.pos); if (enemy.platform.id !== 'outrider_a' && enemy.platform.id !== 'outrider_b') worst = Math.min(worst, d); }); g.start(); playBot(g, {}); expect(worst).toBeGreaterThan(3); }, LIMIT);
   it('three deaths in a row at one checkpoint make the waves smaller, and only there, and never on hard', async () => {
@@ -42,5 +42,22 @@ describe('mission rules', () => {
     playBot(g, { until: (x) => x.ctx.mission.beat === 'sever' }); expect(m.checkpoint).toBe('sever'); die(); expect(m.spawns.level).toBe(1); expect(m.stats.deaths).toBe(5);
   }, LIMIT);
   it('never more than twelve enemies at once', async () => { const g = await boot(); g.ctx.settings.difficulty = 'hard'; let most = 0; g.start(); playBot(g, { killEvery: 2.5, each: () => { most = Math.max(most, g.ctx.enemies.alive.length); } }); expect(most).toBeLessThanOrEqual(12); expect(most).toBeGreaterThan(3); }, LIMIT);
+  it('part two: the right train on the right ground from every checkpoint, and part one again after it', async () => {
+    const g = await boot(), c = g.ctx, two = CHECKPOINTS.filter((x) => x.chapter >= 7).map((x) => x.id); expect(two).toEqual(['crossing', 'slagcar', 'slagcar_mid', 'foundry', 'foundry_mid', 'foundry_rush', 'foundry_big', 'casthouse', 'auditor', 'auditor_2', 'auditor_3', 'brake']);
+    for (const id of two) { g.start(id); g.step(20); expect(c.convoy.train, id).toBe(id === 'crossing' ? 1 : 2); expect(c.environment.biome, id).toBe(id === 'crossing' ? 'salt' : 'char'); expect(c.player.body.platform?.enabled, id).toBe(true); g.start('crane'); g.step(5); expect(c.convoy.train).toBe(1); expect(c.environment.biome).toBe('salt'); expect(c.convoy.get('slagcar').object3D.visible).toBe(false); }
+  }, LIMIT);
+  it('each new machine is met by itself first', async () => {
+    const g = await boot(), c = g.ctx, first = {}; c.events.on('enemy:spawn', ({ enemy: e }) => { if (e.type in first || !['stoker', 'thumper', 'mender'].includes(e.type)) return; first[e.type] = [...new Set(c.enemies.alive.filter((x) => x !== e).map((x) => x.type))]; }); g.start('crossing'); playBot(g, { killEvery: 3 });
+    expect(Object.keys(first).sort()).toEqual(['mender', 'stoker', 'thumper']); for (const t in first) for (const x of first[t]) expect(['drudge', 'skitter'], `${t} came with a ${x}`).toContain(x);
+  }, LIMIT);
+  it('leaving after Foreman has fallen does not mean fighting him again', async () => { const g = await boot(), m = g.ctx.mission; g.start('boss_3'); playBot(g, { until: (x) => x.ctx.mission.beat === 'brakes' }); expect(m.checkpoint).toBe('crossing'); expect(m.progress.last).toBe('crossing'); }, LIMIT);
+  it('saves from before part two still mean something', () => {
+    const order = CHECKPOINTS.map((c) => c.id), load = (o) => { globalThis.localStorage = { getItem: () => JSON.stringify(o), setItem() {} }; try { return new Progress(order); } finally { delete globalThis.localStorage; } }; const run = { time: 700, kills: 80 };
+    let p = load({ last: 'crane', furthest: 'gundeck', finished: false, best: null, run }); expect([p.last, p.furthest, p.run.time]).toEqual(['crane', 'gundeck', 700]); expect(p.unlocked('crossing')).toBe(false);
+    p = load({ last: 'boss_3', furthest: 'boss_3', finished: false, best: null, run }); expect([p.last, p.furthest]).toEqual(['boss_3', 'boss_3']); p = load({ last: 'ending', furthest: 'boss_3', finished: false, best: null, run }); expect(p.last).toBe('boss_3');
+    p = load({ last: null, furthest: 'boss_3', finished: true, best: { time: 900 }, run: null }); expect([p.last, p.furthest, p.finished, p.best]).toEqual(['crossing', 'crossing', false, null]); expect(p.unlocked('boss')).toBe(true); expect(p.unlocked('slagcar')).toBe(false);
+    p = load({ last: 'refinery', furthest: 'boss_3', finished: true, best: { time: 900 }, run }); expect([p.last, p.run.time]).toEqual(['refinery', 700]); expect(p.unlocked('crossing')).toBe(true);
+    p = load({ v: 2, last: null, furthest: 'brake', finished: true, best: { time: 1500 }, run: null }); expect(p.finished).toBe(true); expect(p.best.time).toBe(1500); p = load({}); expect([p.last, p.furthest]).toEqual([null, null]);
+  });
   it('remembers progress and offers to continue', async () => { const store = new Map(); globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) }; try { const g = await boot(); g.start(); playBot(g, { until: (x) => x.ctx.mission.beat === 'crane' }); const g2 = await boot(), P = g2.ctx.mission.progress; expect(P.last).toBe('crane'); expect(P.unlocked('refinery')).toBe(true); expect(P.unlocked('boss')).toBe(false); g2.start('crane'); expect(g2.ctx.mission.stats.kills).toBeGreaterThan(5); } finally { delete globalThis.localStorage; } }, LIMIT);
 });

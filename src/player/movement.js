@@ -186,6 +186,7 @@ export class Movement {
   /** Keep a respawn point well inside a deck, never at its edge. */
   _markSafe(b) {
     const P = b.platform, c = b.groundCollider; if (!P || c?.tags.includes('dynamic') || c?.kind === 'rail') return;
+    P.toLocal(b.pos, _l); for (const k of P.colliders) if ((k.kind === 'slag' || k.kind === 'press') && Math.abs(_l.x - k.center.x) < k.half.x + 0.7 && Math.abs(_l.z - k.center.z) < k.half.z + 0.7) return; // nobody should be brought back into slag or under a hammer
     for (let i = 0; i < 4; i++) { _o.copy(b.pos); _o.x += i === 0 ? 0.75 : i === 1 ? -0.75 : 0; _o.z += i === 2 ? 0.75 : i === 3 ? -0.75 : 0; _o.y += 0.6; const h = this.ctx.physics.raycast(_o, DOWN, 1.15, SOLID); if (!h || h.platform !== P) return; }
     const s = (this.p.lastSafe ??= { platform: P, local: new Vector3(), yaw: 0 }); s.platform = P; P.toLocal(b.pos, s.local); s.yaw = this.p.yaw;
   }

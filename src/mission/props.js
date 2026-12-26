@@ -16,7 +16,7 @@ function buildCase() {
 }
 
 export class Props {
-  constructor(m) { this.m = m; this.ctx = m.ctx; this.cases = new Map(); }
+  constructor(m) { this.m = m; this.ctx = m.ctx; this.cases = new Map(); this.levers = new Map(); }
   /**
    * Put a case with weapon `id` at a platform-local spot, its front towards the local point look [x, z].
    * Returns {take()} which empties it. The case itself stays as scenery until the run ends.
@@ -29,6 +29,13 @@ export class Props {
     }
     this._show(c, true); if (c.gun) c.gun.visible = true; return { take: () => { if (c.gun) c.gun.visible = false; if (c.group?.userData.lamp) c.group.userData.lamp.visible = false; } };
   }
+  /** The Meridian's brake: a lever on a back plate, on a wall that faces +Z. Returns {pull()}. It has no collision. */
+  lever(platform, at) {
+    const P = this.ctx.convoy.get(platform), key = `${platform}:lever`; let c = this.levers.get(key);
+    if (!c) { c = { group: null, arm: null, t: -1 }; this.levers.set(key, c); if (!this.ctx.headless) { const g = (c.group = new Group()), arm = (c.arm = new Group()); g.name = 'brake_lever'; g.position.set(...at); box(g, 'M_paint_dark', 0.62, 0.9, 0.05, 0, 1.15, 0.025); box(g, 'M_steel_dark', 0.16, 0.5, 0.14, 0, 1.12, 0.11); for (const x of [-0.26, 0.26]) for (const y of [0.76, 1.54]) box(g, 'M_steel', 0.05, 0.05, 0.03, x, y, 0.06); box(g, 'M_glow_amber', 0.3, 0.03, 0.02, 0, 1.52, 0.055); arm.position.set(0, 0.98, 0.16); box(arm, 'M_steel', 0.05, 0.46, 0.05, 0, 0.23, 0); box(arm, 'M_paint_orange', 0.2, 0.09, 0.09, 0, 0.48, 0); g.add(arm); mergeStatic(g, { skip: (o) => o.parent === arm }); P.object3D.add(g); } }
+    c.t = -1; if (c.arm) c.arm.rotation.x = 0.12; if (c.group) c.group.visible = true; return { pull: () => { c.t = 0; } };
+  }
+  update(dt) { for (const c of this.levers.values()) if (c.t >= 0 && c.arm) { c.t += dt; const k = Math.min(1, c.t / 0.22); c.arm.rotation.x = 0.12 + 1.25 * k * k; } }
   _show(c, on) { c.col.enabled = on; c.P.refreshBounds(); if (c.group) { c.group.visible = on; c.group.userData.lamp.visible = on; } }
-  reset() { for (const c of this.cases.values()) this._show(c, false); }
+  reset() { for (const c of this.cases.values()) this._show(c, false); for (const c of this.levers.values()) if (c.group) c.group.visible = false; }
 }

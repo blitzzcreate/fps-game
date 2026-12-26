@@ -34,7 +34,7 @@ export class Reticle {
   _listen() {
     const e = this.ctx.events, mine = (p) => p.team === 'player' && p.target?.team !== 'player';
     e.on('hit', (p) => { if (!mine(p) || p.amount <= 0 && !p.blocked) return; this.mark(p.killed ? 'kill' : p.blocked ? 'blocked' : p.zone === 'head' || p.zone === 'core' || p.zone === 'joint' ? 'crit' : 'hit'); });
-    e.on('player:damage', ({ amount, info }) => this.hurt(amount, info)); e.on('enemy:telegraph', ({ enemy, time }) => this.threat(enemy, time ?? 1)); e.on('reset', () => this.clear()); e.on('boss:attack', (p) => { if (p.stage === 'telegraph' && p.pos) this.threat({ point: p.pos.clone() }, p.time ?? 1.2); });
+    e.on('player:damage', ({ amount, info }) => this.hurt(amount, info)); e.on('enemy:telegraph', ({ enemy, time }) => this.threat(enemy, time ?? 1)); e.on('reset', () => this.clear()); e.on('boss:attack', (p) => { if (p.stage === 'telegraph' && p.pos) this.threat({ point: p.pos.clone() }, p.time ?? 1.2); }); e.on('auditor:attack', (p) => { if (p.stage === 'telegraph' && p.pos) this.threat({ point: p.pos.clone() }, p.time ?? 1.2); });
   }
   mark(kind) { const rank = { hit: 0, blocked: 1, crit: 2, kill: 3 }; if (this.hit && this.t - this.hit.t < 0.09 && rank[this.hit.kind] > rank[kind]) return; this.hit = { kind, t: this.t, n: ++this.hits }; }
   hurt(amount, info) { const d = hitFrom(info, this.ctx.player.eyePos, _v); if (!d) return; d.y = 0; if (d.lengthSq() < 1e-4) return; d.normalize(); let a = this.arcs.find((x) => x.t > 0 && x.dir.dot(d) > 0.9) ?? this.arcs.reduce((m, x) => (x.t < m.t ? x : m)); a.dir.copy(d); a.t = 1.5; a.k = clamp(0.55 + amount / 40, 0.6, 1); }

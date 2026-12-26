@@ -68,8 +68,3 @@ export const boss3 = {
     });
   },
 };
-
-export const ending = {
-  id: 'ending', save: false,
-  *play(m) { m.aim('', null); m.say('foreman_die', { priority: 'urgent' }); m.music('victory', 3); m.ctx.ui?.bossBar?.({ show: false }); m.spawns.reset(); m._try(() => m.ctx.enemies.clear?.()); m.ctx.player.dismount?.(); yield* m.cine.ending(); m.progress.finish(m.stats); m.ctx.game.setState('victory'); },
-};

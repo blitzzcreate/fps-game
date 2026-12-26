@@ -5,6 +5,10 @@ const HINTS = {
   carriage: { keys: ['A', 'D'], text: 'Slide the gun along its rail' }, lance: { keys: ['LMB'], text: 'Hold to charge the lance, let go to fire' }, winch: { keys: ['LMB'], text: 'Hold to reel it in' },
   leap: { keys: ['Shift', 'Space'], text: 'Run along the green arrows and jump off the edge' }, // never learned: LeapGuide shows it at every crossing
   under: { keys: ['C'], text: 'Slide under it' }, over: { keys: ['Space'], text: 'Jump over it' },
+  // Part two. No keys, just what to look for. Each is shown a few times at most: there is nothing to press that would prove it was understood.
+  slag: { keys: [], text: 'Molten slag burns. Jump the troughs and leave the marked circles', times: 2 }, press: { keys: [], text: 'The lamps flash just before the hammer drops', times: 3 }, tank: { keys: [], text: 'The fuel tank on its back is the weak spot', times: 2 },
+  flames: { keys: ['Q'], text: 'Dash through the flames, or stand in the gap', times: 2 }, charge_lane: { keys: [], text: 'Stand between the marked lanes', times: 2 },
+  mender: { keys: [], text: 'Green beams mend. Shoot the menders first', times: 2 }, mortar: { keys: [], text: 'Leave the circle before the shell lands, or get in close', times: 2 },
 };
 /** Boss attacks that have one right answer. Each cue is shown twice, then the player knows. */
 const ANSWER = { sweep_high: 'under', beam_high: 'under', sweep_low: 'over', beam_low: 'over' };
@@ -12,16 +16,16 @@ export class Hints {
   constructor(m) {
     this.m = m; this.ctx = m.ctx; this.learned = new Set(); this.current = null; this.moved = 0; const e = this.ctx.events; const on = (name, id, test) => e.on(name, (p) => { if (!test || test(p)) this.learn(id); });
     on('player:slide', 'slide', (p) => p.on); on('player:jump', 'jump'); on('player:dash', 'dash'); on('weapon:reload', 'reload', (p) => p.stage === 'start'); on('grenade:throw', 'grenade'); on('weapon:melee', 'melee'); on('weapon:switch', 'switch', (p) => p.from && p.to); on('weapon:ads', 'ads', (p) => p.on); on('turret:charge', 'lance', (p) => p.charge > 0.5); on('weapon:fire', 'charge', (p) => p.weapon === 'longbow');
-    this.shown = {}; e.on('boss:attack', ({ name, stage, time = 1 }) => { const id = ANSWER[name]; if (!id || stage !== 'telegraph' || this.ctx.player.mounted || (this.shown[id] ?? 0) >= 2) return; this.shown[id] = (this.shown[id] ?? 0) + 1; this.offer(id, { seconds: time + 0.5 }); }); e.on('turret:latch', ({ on: o }) => { if (o) this.offer('winch', { seconds: 4 }); });
+    /** How often a hint has been on the screen. */ this.told = {}; this.shown = {}; e.on('boss:attack', ({ name, stage, time = 1 }) => { const id = ANSWER[name]; if (!id || stage !== 'telegraph' || this.ctx.player.mounted || (this.shown[id] ?? 0) >= 2) return; this.shown[id] = (this.shown[id] ?? 0) + 1; this.offer(id, { seconds: time + 0.5 }); }); e.on('turret:latch', ({ on: o }) => { if (o) this.offer('winch', { seconds: 4 }); });
   }
   learn(id) { if (this.learned.has(id)) return; this.learned.add(id); if (this.current?.id === id) this._hide(0.35); }
   /** Offer a hint for up to `seconds`, optionally only while when() is true. */
-  offer(id, { seconds = 7, when = null, text = null } = {}) { if (this.learned.has(id) || !HINTS[id]) return; if (this.current?.id === id) { this.current.left = seconds; return; } this.current = { id, left: seconds, when, shown: false, text }; }
+  offer(id, { seconds = 7, when = null, text = null } = {}) { if (this.learned.has(id) || !HINTS[id] || (this.told[id] ?? 0) >= (HINTS[id].times ?? Infinity)) return; if (this.current?.id === id) { this.current.left = seconds; return; } this.current = { id, left: seconds, when, shown: false, text }; }
   drop(id) { if (this.current?.id === id) this._hide(0); }
   _hide(delay) { const c = this.current; this.current = null; if (c?.shown) this.ctx.ui?.hint?.(null, { done: this.learned.has(c.id), delay }); }
   update(dt) {
     if (dt <= 0) return; const p = this.ctx.player, v = p?.body?.vel; if (v && this.ctx.input.enabled) { const sp = Math.hypot(v.x, v.z); this.moved += sp * dt; if (this.moved > 4) this.learn('move'); if (sp > 7 && this.ctx.input.down('sprint')) this.learn('sprint'); if (p.mounted && Math.abs(this.ctx.input.move.x) > 0.4) this.learn('carriage'); }
-    const c = this.current; if (!c) return; const show = !this.ctx.game.cinematic && this.ctx.game.state === 'playing' && (!c.when || c.when()); if (show !== c.shown) { c.shown = show; this.ctx.ui?.hint?.(show ? { ...HINTS[c.id], ...(c.text ? { text: c.text } : {}) } : null); } if (show && (c.left -= dt) <= 0) this._hide(0);
+    const c = this.current; if (!c) return; const show = !this.ctx.game.cinematic && this.ctx.game.state === 'playing' && (!c.when || c.when()); if (show !== c.shown) { c.shown = show; if (show) this.told[c.id] = (this.told[c.id] ?? 0) + 1; this.ctx.ui?.hint?.(show ? { ...HINTS[c.id], ...(c.text ? { text: c.text } : {}) } : null); } if (show && (c.left -= dt) <= 0) this._hide(0);
   }
   reset() { this._hide(0); }
 }

@@ -4,10 +4,12 @@ import { clamp } from '../core/math.js';
 import { TUNE as T } from './tuning.js';
 
 const _d = new Vector3();
+/** Fire comes as a little damage every tick. It is announced to everyone else in portions, this many seconds apart. */
+const BURN_EVERY = 0.35;
 
 export class Vitals {
   constructor(ctx, p) { this.ctx = ctx; this.p = p; this.reset(); }
-  reset() { const p = this.p; p.health = p.maxHealth; p.alive = p.target.alive = true; p.invuln = 0; this.calm = 99; this.deadT = 0; this.dodgeT = 0; }
+  reset() { const p = this.p; p.health = p.maxHealth; p.alive = p.target.alive = true; p.invuln = 0; this.calm = 99; this.deadT = 0; this.dodgeT = 0; this.burn = 0; this.burnT = 0; this.burnInfo = null; }
   /** Health the player can regenerate to: the top of the current segment. */
   get cap() { const p = this.p, s = p.maxHealth / T.segments; return Math.min(p.maxHealth, Math.ceil(Math.max(p.health, 0.01) / s - 1e-6) * s); }
 
@@ -17,9 +19,12 @@ export class Vitals {
     let a = amount * (ctx.difficulty?.damage ?? 1); if (info?.unavoidable) a = clamp(a, amount * 0.6, amount * 1.2);
     // A healthy player is never killed by a single hit.
     if (p.health >= 60 && a >= p.health && !info?.lethal) a = p.health - 6;
-    p.health = Math.max(0, p.health - a); this.calm = 0; this._flinch(a, info); ctx.events.emit('player:damage', { amount: a, info, health: p.health });
+    p.health = Math.max(0, p.health - a); this.calm = 0; if (info?.type === 'fire') { this._burn(a, info); return a; } this._flinch(a, info); ctx.events.emit('player:damage', { amount: a, info, health: p.health });
     if (p.health <= 0) this.die(info); return a;
   }
+  /** On fire: no flinch, only a light tremble with each portion. */
+  _burn(a, info) { this.burn += a; this.burnInfo = info; if (this.p.health <= 0) { this._burnOut(); this.die(info); } else if (this.burnT <= 0) this._burnOut(); }
+  _burnOut() { const { ctx, p } = this, a = this.burn; if (!(a > 0)) return; this.burn = 0; this.burnT = BURN_EVERY; ctx.cameraRig.shake(0.05 + Math.min(0.12, a / 220)); ctx.events.emit('player:damage', { amount: a, info: this.burnInfo, health: p.health }); }
   /** Kick the camera away from the direction the hit came from. */
   _flinch(a, info) {
     const { ctx, p } = this, k = clamp(a / 26, 0.25, 1.5) * (ctx.settings.shake ?? 1); let side = 0, front = 0.4;
@@ -31,7 +36,7 @@ export class Vitals {
   heal(amount, source = 'heal') { const { p, ctx } = this; if (!p.alive) return 0; const a = Math.min(p.maxHealth - p.health, amount); if (a <= 0) return 0; p.health += a; ctx.events.emit('player:heal', { amount: a, source }); return a; }
   die(info = {}) { const { p, ctx } = this; if (!p.alive) return; p.health = 0; p.alive = p.target.alive = false; this.deadT = 0; ctx.events.emit('player:death', { info }); ctx.game.slowmo?.(0.35, 0.55, 14); ctx.game.setState('dead'); }
   tick(dt) {
-    const p = this.p; if (p.invuln > 0) p.invuln -= dt; if (this.dodgeT > 0) this.dodgeT -= dt; if (!p.alive) { this.deadT += dt; return; }
+    const p = this.p; if (p.invuln > 0) p.invuln -= dt; if (this.dodgeT > 0) this.dodgeT -= dt; if (this.burnT > 0) this.burnT -= dt; else if (this.burn > 0 && p.alive) this._burnOut(); if (!p.alive) { this.deadT += dt; return; }
     this.calm += dt; p.regenerating = false; if (this.calm > T.regenDelay) { const cap = this.cap; if (p.health < cap - 0.01) { p.health = Math.min(cap, p.health + T.regenRate * dt); p.regenerating = true; } }
   }
 }
