@@ -4,10 +4,12 @@ import { Vector3 } from 'three';
 import { clamp, clamp01, damp, dampAngle, noise1, wrapPi } from '../core/math.js';
 import { Wasp } from './wasp.js'; import { pyr } from './ik.js';
 
+/** The player's doing: a hit of theirs, or something that blew up (barrels and stokers' tanks have no side). Not the mission, a hammer, slag or the Auditor's own flame. */
+const earned = (i) => i?.team === 'player' || i?.type === 'explosive';
 const _v = new Vector3(), _w = new Vector3(), _d = new Vector3();
 
 export class Mender extends Wasp {
-  build() { super.build(); this.tokenKind = null; this.patient = null; /** Something that is not a robot, see attach(). */ this.part = null; this.beam = null; this.lookT = 0; this.legT = 0; this.high = this.rng.range(2.2, 2.9); this.off = 0; this.glowK = 2; this.reachT = 0; this.linked = 0; this.at = new Vector3(); this.armA = 0; this.fright = 0; this.chirpT = this.rng.range(2, 6); this.over = null; }
+  build() { super.build(); this.tokenKind = null; this.patient = null; /** Something that is not a robot, see attach(). */ this.part = null; this.beam = null; this.lookT = 0; this.legT = 0; this.high = this.rng.range(2.2, 2.9); this.off = 0; this.glowK = 2; this.reachT = 0; this.linked = 0; this.at = new Vector3(); this.armA = 0; this.fright = 0; this.chirpT = this.rng.range(2, 6); this.over = null; this.spilt = false; }
   hitboxes() { const n = (x) => this.rig.node(x); return [{ node: n('body'), type: 'sphere', c: [0, 0, 0], r: 0.27, zone: 'body', mult: 1 }, { node: n('body'), type: 'capsule', c: [0, 0.17, 0], r: 0.3, h: 0.6, zone: 'body', mult: 1 }, { node: n('core'), type: 'sphere', c: [0, 0.02, 0], r: 0.14, zone: 'core', mult: 1.6 }, { node: n('head'), type: 'sphere', c: [0, 0, -0.06], r: 0.15, zone: 'head', mult: 1.6 }]; }
 
   /**
@@ -55,6 +57,15 @@ export class Mender extends Wasp {
   // ── getting hurt
   /** Popped in the middle of a repair: the patient takes the surge. */
   die(info) { const p = this.beam && this.alive ? this.patient : null, part = this.beam && this.alive ? this.part : null; super.die(info); if (p?.alive && info?.type !== 'script') { p.stagger(p.def.mass > 1000 ? 1.1 : 1.5); p.eyeBoost = 1; const at = p.centre(new Vector3()); this.sys.fx('electric_arc', { from: this.centre(new Vector3()), to: at.clone(), color: [2, 16, 2], life: 0.25, width: 0.05 }); this.sys.fx('spark_shower', { pos: at, normal: new Vector3(0, 1, 0), scale: 0.8, life: 0.7, platform: this.platform }); } part?.popped?.(this); }
+  /** Brought down by the player: its lamp is worth having. It comes loose where the drone hits the deck, or in the air if it is about to miss the deck. */
+  /** During the Auditor fight she sends menders without end, so there only one in a pair pays out (one charge every 12 s at most): the fight cannot be lived off. */
+  spill() {
+    if (this.spilt || this.alive || !earned(this.info) || !this.platform.enabled) return; this.spilt = true; const sys = this.sys, now = sys.ctx.time.now;
+    if (sys.ctx.auditor?.active) { if (sys.bossCharge !== undefined && now >= sys.bossCharge && now - sys.bossCharge < 12) return; sys.bossCharge = now; }
+    sys.charges.drop(this);
+  }
+  _fall(dt) { super._fall(dt); const p = this.pos, f = this.nav.floor(p.x, p.z, p.y, 0.4, 30); if (f !== f && p.y < this.platform.size[1] + 1.5) this.spill(); }
+  collapse() { this.spill(); super.collapse(); }
   flinch(dir, a) { super.flinch(dir, a); this.fright = Math.max(this.fright, 0.35); }
 
   // ── body

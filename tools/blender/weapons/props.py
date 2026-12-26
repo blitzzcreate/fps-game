@@ -1,4 +1,4 @@
-"""Grenade, pickups and the supply lockers that stand on every vehicle. Lockers: origin on the floor at the back centre, front faces +Z."""
+"""Grenade and pickups. The ammunition box and the med kit stand on the decks of every car and, smaller, are what robots drop. Origin on the floor, front faces +Z."""
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 BONE, POLY, MET, COP, GLOW, ORA, GUARD, AMB, GRN = 'M_vm_bone', 'M_vm_poly', 'M_vm_metal', 'M_vm_copper', 'M_vm_glow', 'M_vm_orange', 'M_vm_guard', 'M_vm_lamp', 'M_vm_lamp_green'
@@ -17,49 +17,45 @@ def grenade(): hp.group('grenade', grenade_parts())
 def pickup_grenade():
     o = grenade_parts(1.5); hp.move(o, rot=(0, 0, 90)); hp.move(o, at=(0, .047, 0)); a = hp.copy(o, at=(.004, 0, .096)); b = [box((.190, .012, .205), at=(.0, .006, .048), mat=POLY, bevel=.004), *[box((.012, .040, .205), at=(x, .024, .048), mat=GUARD, bevel=.003) for x in (-.045, .045)], hp.rod((-.045, .050, -.055), (-.045, .050, .150), .004, MET, 10)[0]]; hp.group('pickup', [*o, *a, *b, box((.030, .010, .160), at=(-.085, .016, .048), mat=GLOW, bevel=.002)])
 
-def case(paint, lamp, w=.300, h=.170, d=.170):
-    o = [box((w, h * .74, d), at=(0, h * .37, 0), mat=paint, bevel=.007, seg=3, grid=.05), box((w * 1.015, h * .24, d * 1.03), at=(0, h * .865, 0), mat=paint, bevel=.008, seg=3), box((w * 1.02, .012, d * 1.035), at=(0, h * .735, 0), mat=POLY, bevel=.002)]
-    for x in (-w * .30, w * .30): o += [box((.028, .052, .010), at=(x, h * .74, d * .52), mat=MET, bevel=.002), box((.016, .020, .014), at=(x, h * .70, d * .53), mat=MET, bevel=.002), *[box((.020, h * .70, .008), at=(x, h * .36, s * d * .505), mat=MET, bevel=.002) for s in (-1, 1)]]
-    for x in (-w / 2, w / 2):
-        for z in (-d / 2, d / 2): o += [box((.022, .030, .022), at=(x * .97, .018, z * .97), mat=POLY, bevel=.004), box((.020, .026, .020), at=(x * .975, h * .93, z * .97), mat=POLY, bevel=.004)]
-    o += [hp.tube([(-.055, h * .98, 0), (-.055, h * 1.16, 0), (.055, h * 1.16, 0), (.055, h * .98, 0)], .006, MET, 10, fillet=.014), box((.080, .016, .018), at=(0, h * 1.16, 0), mat=POLY, bevel=.004), box((w * .42, .011, .006), at=(0, h * .56, d * .505), mat=lamp, bevel=.0015), box((w * .42, .011, .006), at=(0, h * .56, -d * .505), mat=lamp, bevel=.0015), box((w * .46, .019, .004), at=(0, h * .56, d * .500), mat=POLY, bevel=.001), box((w * .46, .019, .004), at=(0, h * .56, -d * .500), mat=POLY, bevel=.001)]; return o
+def tub(w, h, d, paint, t=.012):
+    """Open steel box with rolled rim, ribs and feet. Returns the parts; the floor is at y=0."""
+    o = [box((w, .020, d), at=(0, .022, 0), mat=paint, bevel=.004, seg=1), *[box((w, h - .02, t), at=(0, h / 2 + .01, s * (d - t) / 2), mat=paint, bevel=.003, seg=1) for s in (-1, 1)], *[box((t, h - .02, d - t * 2), at=(s * (w - t) / 2, h / 2 + .01, 0), mat=paint, bevel=0) for s in (-1, 1)]]
+    o += [box((w + .012, .018, .020), at=(0, h, s * (d - .012) / 2), mat=paint, bevel=.004, seg=1) for s in (-1, 1)] + [box((.020, .018, d - .02), at=(s * (w - .012) / 2, h, 0), mat=paint, bevel=.004, seg=1) for s in (-1, 1)]
+    o += [box((.026, h * .72, .008), at=(x, h * .46, s * (d / 2 + .003)), mat=paint, bevel=.002, seg=1) for x in (-w * .36, w * .36) for s in (-1, 1)] + [box((.040, .024, .040), at=(x * (w / 2 - .035), .010, z * (d / 2 - .035)), mat=POLY, bevel=0) for x in (-1, 1) for z in (-1, 1)]; return o
+def rounds(at, n, step, r=.0085, L=.062):
+    """A run of linked cartridges: brass cases, dark links. step is the (y, z) vector from one to the next."""
+    o = []
+    for i in range(n): y, z = at[1] + step[0] * i, at[2] + step[1] * i; o += [hp.cyl(r, L, at=(at[0], y, z), axis='x', mat=COP, verts=6, bevel=0), hp.cyl(r * .62, L * .34, at=(at[0] + L * .64, y, z), axis='x', mat=MET, verts=5, bevel=0, r2=r * .15)]
+    return o
 def pickup_ammo():
-    o = case(ORA, AMB); sec(o[0]); setm = [hp.decal('explosive', (0, .050, .0862), (0, 0, 1), height=.030, offset=.0006), hp.decal('hazard_thin', (0, .160, .0892), (0, 0, 1), height=.013, width=.27, uspan=(0, .8), offset=.0006), hp.decal('serial_1', (0, .050, -.0862), (0, 0, -1), height=.014, offset=.0006)]; hp.group('pickup', o + setm)
+    """An open ammunition box: lid thrown back, magazines standing in rows, two belts hanging over the front. 56 cm wide; drops use it smaller."""
+    w, h, d = .56, .215, .32; o = tub(w, h, d, ORA); o.append(box((w - .03, .010, d - .03), at=(0, h * .52, 0), mat=GUARD, bevel=0))
+    for i in range(6): x = -.232 + i * .046; o += [box((.032, .150, .105), at=(x, h * .52 + .075, -.055), rot=(-7, 0, 0), mat=GUARD, bevel=.004, seg=1), hp.cyl(.0085, .050, at=(x, h * .52 + .154, -.055), axis='z', mat=COP, verts=6, bevel=0)]
+    for x in (.105, .185): o += rounds((x, h + .013, -.095), 10, (0, .0245), r=.0098) + rounds((x, h - .003, d / 2 + .015), 5, (-.0245, 0), r=.0098)
+    for x in (-.17, -.06): o += [box((.095, .085, .105), at=(x, h * .52 + .043, .080), mat=BONE, bevel=.004, seg=1), box((.097, .022, .107), at=(x, h * .52 + .048, .080), mat=GLOW if x > -.1 else ORA, bevel=0)]
+    # lid, hinged at the back and thrown open: its lamp is seen from across the car
+    lid = [box((w + .014, .014, d + .010), at=(0, 0, (d + .010) / 2), mat=ORA, bevel=.004, seg=1), *[box((w + .014, .034, .010), at=(0, -.018, z), mat=ORA, bevel=.003, seg=1) for z in (.004, d + .004)], *[box((.010, .034, d), at=(s * (w + .004) / 2, -.018, d / 2 + .004), mat=ORA, bevel=0) for s in (-1, 1)], box((w * .82, .010, .040), at=(0, -.011, d * .80), mat=POLY, bevel=0), box((w * .74, .012, .022), at=(0, -.014, d * .80), mat=AMB, bevel=0), box((w * .74, .010, .022), at=(0, .010, d * .80), mat=AMB, bevel=0), hp.decal('explosive', (0, -.0072, d * .40), (0, -1, 0), up=(0, 0, 1), height=.085, offset=.001), hp.decal('hazard_thin', (0, .0072, d * .35), (0, 1, 0), up=(0, 0, 1), height=.030, width=.46, uspan=(0, .8), offset=.001)]
+    hp.move(lid, rot=(-104, 0, 0)); hp.move(lid, at=(0, h + .012, -d / 2 - .004)); o += lid; o += [cyl(.009, .070, at=(x, h + .008, -d / 2 - .010), axis='x', mat=MET, verts=8, bevel=0) for x in (-.18, .18)]
+    # front lamp, handles, latch
+    o += [box((.200, .040, .010), at=(-.115, h * .60, d / 2 + .004), mat=POLY, bevel=.002, seg=1), box((.176, .020, .010), at=(-.115, h * .60, d / 2 + .009), mat=AMB, bevel=0), hp.decal('serial_1', (-.115, h * .28, d / 2 + .0006), (0, 0, 1), height=.018, offset=.0008)]
+    for s in (-1, 1): o += [hp.tube([(s * (w / 2), h * .70, -.06), (s * (w / 2 + .030), h * .62, -.06), (s * (w / 2 + .030), h * .62, .06), (s * (w / 2), h * .70, .06)], .007, MET, 6), box((.008, .016, .070), at=(s * (w / 2 + .006), h * .36, 0), mat=AMB, bevel=0)]
+    hp.group('pickup', o)
 def pickup_health():
-    o = case(BONE, GRN, .270, .165, .165); o += cross((0, .165 * .99 + .003, .046), (0, 1, 0), (0, 0, -1), .050, GRN); o += [hp.decal('service', (0, .048, .0838), (0, 0, 1), height=.018, offset=.0006)]; hp.group('pickup', o)
+    """A latched medical case: bone white, rounded, a lit green cross on the lid and on each long side. 50 cm wide."""
+    w, h, d = .50, .225, .34; o = [box((w, h * .60, d), at=(0, h * .30 + .012, 0), mat='M_paint_white', bevel=.022, seg=3, wear=.3), box((w, h * .36, d), at=(0, h * .81 + .012, 0), mat='M_paint_white', bevel=.022, seg=3, wear=.3), box((w - .020, .014, d - .020), at=(0, h * .615 + .012, 0), mat=POLY, bevel=0)]
+    # green band round the body, dark corner bumpers
+    o += [box((w + .003, .026, d + .003), at=(0, h * .49, 0), mat='M_paint_green', bevel=0)]
+    for x in (-1, 1):
+        for z in (-1, 1): o += [box((.052, h * .30, .052), at=(x * (w / 2 - .020), h * .17, z * (d / 2 - .020)), mat=POLY, bevel=.010, seg=1), box((.052, h * .22, .052), at=(x * (w / 2 - .020), h * .90, z * (d / 2 - .020)), mat=POLY, bevel=.010, seg=1)]
+    top = h * .99 + .012; o += [box((.196, .006, .196), at=(0, top + .001, -.030), mat=GUARD, bevel=0), *cross((0, top + .003, -.030), (0, 1, 0), (0, 0, -1), .168, GRN, t=.008)]
+    for s in (-1, 1): z = s * (d / 2 + .001); o += [box((.120, .120, .006), at=(0, h * .52, z), mat=GUARD, bevel=0), *cross((0, h * .52, z + s * .002), (0, 0, s), (0, 1, 0), .098, GRN, t=.006)]
+    for x in (-.155, .155): o += [box((.046, .064, .012), at=(x, h * .64, d / 2 + .004), mat=MET, bevel=.003, seg=1), box((.030, .024, .016), at=(x, h * .55, d / 2 + .007), mat=ORA, bevel=.002, seg=1)]
+    for s in (-1, 1): e = s * w / 2; o += [hp.tube([(e, h * .36, -.075), (e + s * .030, h * .36, -.075), (e + s * .030, h * .36, .075), (e, h * .36, .075)], .008, MET, 6), box((.020, .020, .100), at=(e + s * .030, h * .36, 0), mat=POLY, bevel=.004, seg=1)]
+    # a small lamp on the lid corner, and strips at the ends
+    o += [hp.cyl(.024, .012, at=(.180, top + .004, .105), mat=POLY, verts=12, bevel=0), hp.sphere(.017, at=(.180, top + .010, .105), mat=GRN, seg=10, rings=6)] + [box((.008, .016, .150), at=(s * (w / 2 + .002), h * .80, 0), mat=GRN, bevel=0) for s in (-1, 1)]
+    o += [hp.decal('service', (-.165, top, .110), (0, 1, 0), up=(0, 0, -1), height=.020, offset=.001)]; hp.group('pickup', o)
 def cross(at, n, up, s, mat, t=.004): return [box_on(at, n, up, (s, s * .34, t), mat, bevel=t * .2, seg=1), box_on(at, n, up, (s * .34, s, t), mat, bevel=t * .2, seg=1)]
 
-def locker(kind):
-    ammo = kind == 'ammo'; paint, lamp = ('M_paint_teal', 'M_glow_amber') if ammo else ('M_paint_white', 'M_glow_green'); W, H, D_ = .74, 1.12, .34; S, SD, RB = 'M_steel', 'M_steel_dark', 'M_rubber'; o = []
-    # carcass, open at the front
-    o += [box((W, .040, D_), at=(0, .110, D_ / 2), mat=paint, bevel=.008, grid=.2), hp.prism([(0, 0), (D_, 0), (D_, .060), (D_ - .10, .135), (0, .135)], W, at=(0, H - .135, 0), plane='zy', mat=paint, bevel=.010), box((W, H - .20, .022), at=(0, H / 2, .011), mat=paint, bevel=.004, grid=.2)]
-    o += [box((.026, H - .13, D_), at=(s * (W / 2 - .013), H / 2 - .005, D_ / 2), mat=paint, bevel=.006, grid=.2) for s in (-1, 1)] + [box((W - .05, H - .26, .006), at=(0, H / 2, .026), mat=SD, bevel=0)]
-    # feet bolted to the deck, conduit, handle rails
-    for s in (-1, 1): o += [box((.090, .014, D_ + .06), at=(s * (W / 2 - .07), .007, D_ / 2), mat=SD, bevel=.004), box((.050, .090, D_ - .04), at=(s * (W / 2 - .07), .050, D_ / 2), mat=SD, bevel=.006), hp.bolt((s * (W / 2 - .07), .014, D_ + .012), .012, .010), hp.bolt((s * (W / 2 - .07), .014, -.012), .012, .010), hp.tube([(s * (W / 2 + .004), .25, .06), (s * (W / 2 + .036), .25, .06), (s * (W / 2 + .036), H - .22, .06), (s * (W / 2 + .004), H - .22, .06)], .011, S, 10, fillet=.03)]
-    o += [hp.tube([(-.24, H - .02, .10), (-.24, H + .05, .10), (-.24, H + .05, .02), (-.24, .30, -.03), (-.24, .02, -.03)], .016, RB, 10, fillet=.05), cyl(.026, .030, at=(-.24, H, .10), mat=SD, verts=18, bevel=.004)]
-    # sign box with the lamp
-    o += [box((W * .86, .060, .030), at=(0, H - .098, D_ + .004), mat=SD, bevel=.006), box((W * .78, .030, .012), at=(0, H - .098, D_ + .020), mat=lamp, bevel=.003)]
-    # shelves and stock
-    for y in (.430, .740): o.append(box((W - .06, .012, D_ - .07), at=(0, y, D_ / 2 - .005), mat=SD, bevel=.002))
-    if ammo:
-        for i in range(6): o += [box((.030, .150, .085), at=(-.25 + i * .062, .825, .200), rot=(4, 0, 0), mat=SD, bevel=.004, seg=1), box((.034, .016, .090), at=(-.25 + i * .062, .752, .200), mat='M_paint_orange', bevel=.003, seg=1)]
-        for x, y in ((-.20, .436), (.02, .436), (-.20, .532), (.22, .436)): o += [box((.180, .090, .160), at=(x, y + .045, .190), mat='M_paint_orange', bevel=.006, seg=1)]
-        for i in range(3): o += [box((.200, .110, .200), at=(-.21 + i * .212, .190, .190), mat=SD, bevel=.008, seg=1), box((.060, .020, .010), at=(-.21 + i * .212, .200, .294), mat=S, bevel=.002, seg=1)]
-        for x in (.20, .27): o += [cyl(.030, .100, at=(x, .796, .20), mat='M_paint_green', verts=16, bevel=.006, seg=1)]
-    else:
-        for i in range(4): o += [cyl(.042, .170, at=(-.23 + i * .100, .831, .190), mat='M_paint_white', verts=18, bevel=.012), cyl(.020, .030, at=(-.23 + i * .100, .930, .190), mat=SD, verts=12, bevel=.003, seg=1), cyl(.0428, .020, at=(-.23 + i * .100, .860, .190), mat=lamp, verts=18, bevel=0)]
-        for x, y in ((-.19, .436), (.05, .436), (-.07, .536)): o += [box((.210, .090, .170), at=(x, y + .046, .185), mat='M_paint_red', bevel=.008, seg=1)]
-        o += [box((.520, .150, .200), at=(0, .210, .185), mat='M_paint_white', bevel=.012), box((.060, .020, .010), at=(0, .220, .288), mat=S, bevel=.002, seg=1)]
-    dz = D_ + .001; o += [hp.decal('hazard_short', (0, .117, dz), (0, 0, 1), height=.034, width=.60, offset=.002, uspan=(0, 1)), hp.decal('leak_rust_1', (W / 2 + .0006, .72, .22), (1, 0, 0), height=.42, offset=.001), hp.decal('leak_salt_1', (-W / 2 - .0006, .70, .2), (-1, 0, 0), height=.5, offset=.001)]
-    root = hp.group('locker', o)
-    # door: hinged on the left, louvred, with a lever handle
-    dw, dh, y0 = W - .066, H - .310, .550; d = [box((dw, dh, .026), at=(0, y0, D_ - .014), mat=paint, bevel=.006, grid=.12)]; hp.cut(d[0], [box((dw * .60, .200, .1), at=(-.03, y0 + .190, D_), bevel=.012)], bevel=.004)
-    d += hp.move(hp.grille((dw * .60, .200), n=7, mat=SD, frame=SD, t=.012), at=(-.03, y0 + .190, D_ - .006)); d += [box((dw * .92, .012, .010), at=(0, y0 + y, D_ + .001), mat=paint, bevel=.003) for y in (-.050, -.330)] + [box((.050, .150, .016), at=(dw / 2 - .062, y0 - .020, D_ + .006), mat=SD, bevel=.004), *hp.rod((dw / 2 - .062, y0 - .070, D_ + .040), (dw / 2 - .062, y0 + .040, D_ + .040), .010, S), *[hp.rod((dw / 2 - .062, y0 + y, D_ + .010), (dw / 2 - .062, y0 + y, D_ + .042), .007, S)[0] for y in (-.055, .025)]]
-    for y in (y0 - dh * .36, y0 + dh * .36): d.append(cyl(.012, .080, at=(-dw / 2 - .004, y, D_ + .002), mat=S, verts=14, bevel=.003))
-    if ammo: d += [hp.decal('explosive', (-.03, y0 - .130, D_ - .001), (0, 0, 1), height=.075, offset=.003), hp.decal('serial_2', (-.03, y0 - .205, D_ - .001), (0, 0, 1), height=.022, offset=.003), hp.decal('num_12' if 'num_12' in hp.DECALS['rects'] else 'num_05', (-.10, y0 - .275, D_ - .001), (0, 0, 1), height=.070, offset=.003)]
-    else: d += [*cross((-.03, y0 - .165, D_ - .001), (0, 0, 1), (0, 1, 0), .150, 'M_paint_green', t=.006), hp.decal('service', (-.03, y0 - .285, D_ - .001), (0, 0, 1), height=.034, offset=.003)]
-    hp.group('door', d, pivot=(-dw / 2 - .004, y0, D_), parent=root); hp.empty('use', (0, .75, D_), parent=root); hp.empty('LIGHT_1', (0, H - .098, D_ + .08), parent=root, extras=dict(color='amber' if ammo else 'green', intensity=1.0))
-
 only = [a for a in sys.argv[1:] if not a.startswith('-')]
-for n, f, k in (('grenade', grenade, dict(distance=.05)), ('pickup_ammo', pickup_ammo, dict(distance=.12, ground=0)), ('pickup_health', pickup_health, dict(distance=.12, ground=0)), ('pickup_grenade', pickup_grenade, dict(distance=.12, ground=0)), ('locker_ammo', lambda: locker('ammo'), dict(distance=.5, ground=0)), ('locker_health', lambda: locker('health'), dict(distance=.5, ground=0))):
+for n, f, k in (('grenade', grenade, dict(distance=.05)), ('pickup_ammo', pickup_ammo, dict(distance=.25, ground=0)), ('pickup_health', pickup_health, dict(distance=.25, ground=0)), ('pickup_grenade', pickup_grenade, dict(distance=.12, ground=0))):
     if not only or n in only: build(n, f, **k)

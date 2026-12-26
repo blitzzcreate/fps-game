@@ -24,7 +24,7 @@
 ## Tests and tools
 - `npx vitest run tests/mission.test.js tests/mission.cinematics.test.js tests/mission.runner.test.js tests/ui.test.js` takes under a minute on stubs. **`HP_FULL=1`** in front plays the same campaigns (each difficulty, each checkpoint, a death in every section) with every real module, in about seven minutes. `HP_REAL=a,b` picks modules.
 - `tests/mission.bot.js`: `playBot(g, opts)` teleports through the campaign and kills what spawns. Used for every difficulty, every checkpoint and a death in every section.
-- `tests/mission.pilot.js`: `fly(g, opts)` plays with the real controls and never teleports: walks, slides, leaps between trucks, aims with human error, takes cover, uses lockers and all three guns. It returns time, damage and deaths per beat; use it for balance.
+- `tests/mission.pilot.js`: `fly(g, opts)` plays with the real controls and never teleports: walks, slides, leaps between trucks, aims with human error, takes cover, walks over med kits and ammunition boxes, uses all three guns. It returns time, damage and deaths per beat; use it for balance.
 - Pilot results with the finished boss (steady aim, clumsy tactics, knows the way, skips the 1.5 min of cutscenes): story 10 min, no deaths; normal 11 to 14 min, 1 to 11 deaths in three runs; hard 17 min, 18 deaths in the only full run, 8 of them at the refinery bulwark and 5 at the one on the crane car. The full mercy rule was in place only for the last normal run (1 death) and the hard run; before it, the crane bulwark on hard cost about 18 deaths by itself.
 
 ## Part two

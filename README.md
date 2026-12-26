@@ -44,7 +44,7 @@ A few things worth knowing:
 
 - Slide into a jump and you keep the speed. That is how you clear the wide gaps.
 - A dash makes you untouchable for a moment. Use it on anything that glows before it hits you.
-- Health comes back by itself, but only up to the next quarter. The white lockers with the green light do the rest.
+- Health comes back by itself, but only up to the next quarter. The white med kits with the green cross do the rest: walk over one. The open orange boxes are ammunition.
 - Shields stop everything from the front. Walk around them.
 - On the Vesper the orange parts of the floor burn, and so does the circle under a ladle that is about to pour.
 - Drop hammers flash their lamps just before they fall. Go under while they are on the way up.

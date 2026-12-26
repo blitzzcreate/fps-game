@@ -1,4 +1,4 @@
-// Weapons: the arsenal (rules), the view model (looks), pickups and lockers.
+// Weapons: the arsenal (rules), the view model (looks), pickups.
 import './materials.js';
 import { DEG, clamp, lerp } from '../core/math.js';
 import { Arsenal } from './arsenal.js';
@@ -8,7 +8,7 @@ import { WEAPONS, ORDER, GRENADE } from './defs.js';
 import { Pickups } from './pickups.js';
 
 export function create(ctx) {
-  for (const m of ['kestrel', 'anvil', 'longbow', 'arms', 'legs', 'grenade', 'locker_ammo', 'locker_health', 'pickup_ammo', 'pickup_health', 'pickup_grenade']) ctx.assets.loadModel(`weapons/${m}`);
+  for (const m of ['kestrel', 'anvil', 'longbow', 'arms', 'legs', 'grenade', 'pickup_ammo', 'pickup_health', 'pickup_grenade']) ctx.assets.loadModel(`weapons/${m}`);
   const ar = new Arsenal(ctx), vm = new ViewModel(ctx, ar), pickups = new Pickups(ctx, ar); vm.optics.ar = ar; let ownScale = false;
   /** What the HUD shows. spread is the cone half-angle in radians, ads 0..1. */
   const current = {

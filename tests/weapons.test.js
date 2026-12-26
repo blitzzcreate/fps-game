@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { Vector3 } from 'three';
 import { bootHeadless, errorsDuring } from './helpers.js';
 import { D } from '../src/world/layout.js';
+import { PLACED, clearDeck } from '../src/weapons/pickups.js';
+import { Nav } from '../src/enemies/nav.js';
 
 const DT = 1 / 60;
 const NAMES = ['weapon:fire', 'weapon:dry', 'weapon:reload', 'weapon:switch', 'weapon:ads', 'weapon:melee', 'weapon:charge', 'grenade:throw', 'pickup', 'hit', 'impact', 'tracer', 'explosion'];
@@ -62,12 +64,49 @@ describe('melee and grenades', () => {
 });
 
 describe('supplies', () => {
+  const drop = (g, o) => { const P = g.ctx.convoy.get('gundeck'); return g.W.pickups.spawn({ platform: P, pos: P.toWorld(new Vector3(0.3, D + 0.5, 25.6)), ...o }); };
   it('drops fly to the player and restock', async () => { const g = await boot(), P = g.ctx.convoy.get('gundeck'); g.A.slots.kestrel.reserve = 0; g.W.pickups.spawn({ kind: 'ammo', platform: P, pos: P.toWorld(new Vector3(0.3, D + 0.5, 25.6)) }); drive(g, 2.5, {}); expect(g.saw('pickup').length).toBe(1); expect(g.A.slots.kestrel.reserve).toBeGreaterThan(20); expect(g.W.pickups.list.length).toBe(0); });
   it('a drop that is not needed stays on the deck and rides along', async () => { const g = await boot(), P = g.ctx.convoy.get('gundeck'); const p = g.W.pickups.spawn({ kind: 'health', platform: 'gundeck', pos: P.toWorld(new Vector3(0.3, D + 1.5, 26)) }); drive(g, 2.5, {}); expect(p.rest).toBe(true); expect(p.pos.y).toBeCloseTo(D, 1); g.ctx.player.damage(40, { type: 'bullet' }); drive(g, 1.5, {}); expect(g.saw('pickup')[0].kind).toBe('health'); });
-  it('lockers restock, run out and recharge', async () => {
-    const g = await boot(), l = g.W.pickups.lockers.find((x) => x.marker.name === 'ammo_g1'), empty = () => { for (const s of Object.values(g.A.slots)) s.reserve = 0; }, use = () => { drive(g, 0.3, {}); drive(g, 0.7, { down: { interact: true } }); }; expect(g.W.pickups.lockers.length).toBeGreaterThan(12); empty(); g.W.grenades = 0; g.teleport('gundeck', [l.front.x - 0.9, D + 0.02, l.front.z], -90); use(); expect(g.A.slots.kestrel.reserve).toBe(300); expect(g.W.grenades).toBe(2); expect(l.uses).toBe(1); empty(); use(); expect(l.uses).toBe(0); empty(); use(); expect(g.A.slots.kestrel.reserve).toBe(0); drive(g, 41, {}); expect(l.uses).toBeGreaterThan(0);
+  it('dropped ammunition is left alone while every gun is full', async () => { const g = await boot(); for (const s of Object.values(g.A.slots)) s.reserve = s.def.maxReserve; g.W.grenades = 0; const p = drop(g, { kind: 'ammo' }); drive(g, 2.5, {}); expect(g.W.pickups.list).toEqual([p]); expect(p.rest).toBe(true); });
+  it('amount multiplies what a drop gives', async () => { const g = await boot(); for (const [amount, health] of [[1, 35], [2, 60]]) { g.ctx.player.health = 10; drop(g, { kind: 'health', amount }); drive(g, 2, {}); expect(g.saw('pickup').at(-1)).toMatchObject({ kind: 'health', amount: 25 * amount }); expect(g.ctx.player.health).toBeGreaterThanOrEqual(health); expect(g.ctx.player.health).toBeLessThanOrEqual(health + 25); } });
+  it('a drop hands back an object its owner can follow, and look: charge hides the model', async () => {
+    const g = await boot(); g.ctx.player.health = 40; const pushed = (p) => { const S = g.W.pickups; let n = 0; const set = () => ({ begin() {}, end() {}, push() { n++; } }), was = S.sets, placed = S.placed; S.sets = { ammo: set(), health: set(), grenade: set() }; S.placed = []; g.ctx.headless = false; try { S.draw(); } finally { g.ctx.headless = true; S.sets = was; S.placed = placed; } return n; };
+    const a = drop(g, { kind: 'health' }); expect(pushed()).toBe(1); a.dead = true; g.W.pickups.list.length = 0; const p = drop(g, { kind: 'health', look: 'charge' }); expect(p.look).toBe('charge'); expect(pushed()).toBe(0); expect(p).toMatchObject({ rest: false, dead: false, pull: 0 }); expect(p.pos).toBeInstanceOf(Vector3); drive(g, 2.5, {}); expect(p.dead).toBe(true); expect(g.saw('pickup').length).toBe(1);
   });
-  it('lockers and pickups are a handful of instanced meshes', async () => { const g = await boot(); let n = 0; g.ctx.scene.traverse((o) => { if (o.isInstancedMesh && o.name === 'props') n++; }); expect(n).toBeLessThanOrEqual(10); });
+  it('menders are left out of the loot', async () => { const g = await boot(), P = g.ctx.convoy.get('gundeck'); g.ctx.player.health = 1; g.W.grenades = 0; for (const s of Object.values(g.A.slots)) s.mag = s.reserve = 0; const die = (type) => { for (let i = 0; i < 30; i++) g.ctx.events.emit('enemy:death', { enemy: {}, type, platform: P, pos: P.toWorld(new Vector3(0, D + 1, 0)), info: {} }); return g.W.pickups.list.length; }; expect(die('mender')).toBe(0); expect(die('drudge')).toBeGreaterThan(5); });
+  it('everything is drawn by a handful of instanced meshes', async () => { const g = await boot(); let n = 0; g.ctx.scene.traverse((o) => { if (o.isInstancedMesh && o.name === 'props') n++; }); expect(n).toBeGreaterThan(2); expect(n).toBeLessThanOrEqual(6); });
+});
+
+describe('ammunition boxes and med kits on the deck', () => {
+  const box = (g, name, i = 0) => g.W.pickups.placed.filter((b) => b.marker.name === name)[i], twins = (g, name) => g.W.pickups.placed.filter((b) => b.marker.name === name);
+  /** Stand 3 m further in along the car and walk over the boxes of a marker. */
+  const cross = (g, name) => { const [a, b] = twins(g, name), z = (a.pos.z + b.pos.z) / 2, x = a.pos.x; g.teleport(a.platform.id, [x, a.pos.y + 0.02, z + 3], 0); drive(g, 0.2, {}); drive(g, 1.1, { move: { x: 0, y: 1 } }); };
+  const full = (g) => { for (const s of Object.values(g.A.slots)) s.reserve = s.def.maxReserve; g.W.grenades = 2; };
+  const dry = (g) => { for (const s of Object.values(g.A.slots)) s.reserve = 0; g.W.grenades = 0; };
+  it('stand at every marker of both trains, on solid deck, clear of slag, hammers and each other, where a person can walk', async () => {
+    const g = await boot(), all = g.W.pickups.placed, C = g.ctx.convoy, navs = new Map(); let marks = 0; for (const P of [...C.cars, ...C.outriders]) for (const kind of ['ammo', 'health']) for (const m of P.markersOf(kind)) { marks++; const own = all.filter((b) => b.marker === m); expect(own.length, m.name).toBe(PLACED.each); for (const b of own) { expect(b.kind).toBe(kind); expect(b.platform).toBe(P); } }
+    expect(marks).toBeGreaterThan(30); expect(all.length).toBe(marks * PLACED.each); expect(new Set(all.map((b) => b.platform.def.train))).toEqual(new Set([1, 2]));
+    for (const b of all) {
+      const P = b.platform, { x, y, z } = b.pos, id = `${P.id}:${b.marker.name}`; if (P.def.train !== C.train) C.setTrain(P.def.train); expect(Math.hypot(x - b.marker.pos.x, z - b.marker.pos.z), id).toBeLessThan(2.5); expect(clearDeck(P, x, y, z), id).toBe(true);
+      const h = g.ctx.physics.raycast(P.toWorld(new Vector3(x, y + 0.5, z)), new Vector3(0, -1, 0), 2, { solidOnly: true }); expect(h?.platform, id).toBe(P); expect(h.distance, id).toBeCloseTo(0.5, 1);
+      for (const c of P.colliders) if (c.kind === 'slag' || c.kind === 'press') expect(x > c.aabb.min.x - 0.3 && x < c.aabb.max.x + 0.3 && z > c.aabb.min.z - 0.3 && z < c.aabb.max.z + 0.3, `${id} in ${c.name}`).toBe(false);
+      for (const o of all) if (o !== b && o.platform === P) expect(o.pos.distanceTo(b.pos), `${id} and ${o.marker.name}`).toBeGreaterThan(0.7); if (!navs.has(P)) navs.set(P, new Nav(P).build()); expect(navs.get(P).fits('human', x, y, z), id).toBe(true);
+    }
+  });
+  it('walking over a med kit heals fully and uses it up; the one beside it stays for later', async () => {
+    const g = await boot(), [a, b] = twins(g, 'health_g1'); full(g); g.ctx.player.health = 20; cross(g, 'health_g1'); expect(g.ctx.player.health).toBe(100); expect([a, b].filter((x) => x.taken).length).toBe(1); const got = g.saw('pickup'); expect(got.length).toBe(1); expect(got[0].kind).toBe('health'); expect(got[0].amount).toBeGreaterThan(50); expect(got[0].pos).toBeInstanceOf(Vector3);
+    g.ctx.player.health = 20; cross(g, 'health_g1'); expect(g.ctx.player.health).toBe(100); expect(a.taken && b.taken).toBe(true); g.ctx.player.health = 20; cross(g, 'health_g1'); expect(g.ctx.player.health).toBeLessThan(60); expect(g.saw('pickup').length).toBe(2);
+  });
+  it('walking over an ammunition box fills every gun and the grenades', async () => { const g = await boot(); dry(g); cross(g, 'ammo_g1'); for (const s of Object.values(g.A.slots)) expect(s.reserve).toBe(s.def.maxReserve); expect(g.W.grenades).toBe(2); expect(twins(g, 'ammo_g1').filter((b) => b.taken).length).toBe(1); expect(g.saw('pickup')[0]).toMatchObject({ kind: 'ammo', amount: 386 }); });
+  it('full health leaves the med kit, full reserves leave the ammunition box, and nobody needs a button', async () => { const g = await boot(), items = g.ctx.interact.items.size; full(g); cross(g, 'health_g1'); cross(g, 'ammo_g1'); expect(g.saw('pickup').length).toBe(0); expect(g.W.pickups.placed.some((b) => b.taken)).toBe(false); const none = await bootHeadless('player'); expect(items).toBe(none.ctx.interact.items.size); });
+  it('a scratch or a few spent rounds do not use up a whole box', async () => { const g = await boot(); full(g); g.A.slots.kestrel.reserve -= 12; g.ctx.player.health = 95; cross(g, 'health_g1'); cross(g, 'ammo_g1'); expect(g.saw('pickup').length).toBe(0); g.A.slots.kestrel.reserve = 270; cross(g, 'ammo_g1'); expect(g.saw('pickup')).toMatchObject([{ kind: 'ammo', amount: 30 }]); });
+  it('ride with their car and are not taken from a hidden train', async () => {
+    const g = await boot(), a = box(g, 'health_s1'), P = a.platform, at = a.pos.clone(); full(g); g.ctx.player.health = 20; expect(P.enabled).toBe(false); g.ctx.player.body.pos.copy(P.toWorld(a.pos)); g.W.pickups.update(DT); expect(a.taken).toBe(false); g.ctx.convoy.setTrain(2); g.teleport('slagcar', [0, D + 0.02, a.pos.z + 12], 0); drive(g, 5, {}); expect(a.taken).toBe(false); expect(a.pos).toEqual(at); expect(P.toLocal(P.toWorld(a.pos)).distanceTo(at)).toBeLessThan(1e-4); g.ctx.player.health = 20; cross(g, 'health_s1'); expect(g.saw('pickup').length).toBe(1);
+  });
+  it('a new run and a respawn put them all back', async () => { const g = await boot(), all = g.W.pickups.placed; for (const again of [() => g.start('tail'), () => g.respawn()]) { g.teleport('gundeck', [0.3, D + 0.02, 28], 0); dry(g); cross(g, 'ammo_g1'); expect(all.filter((b) => b.taken).length).toBe(1); again(); expect(all.some((b) => b.taken || b.wait || b.cool)).toBe(false); } });
+  it('the two arenas are restocked, but never within reach or in view; other cars are not', async () => {
+    const g = await boot(), a = box(g, 'ammo_g1'), c = box(g, 'ammo_k1'), S = g.W.pickups; S._use(a); S._use(c); g.teleport('gundeck', [a.pos.x, D + 0.02, a.pos.z + 5], 0); drive(g, PLACED.restock + 3, {}); expect(a.taken).toBe(true); g.teleport('gundeck', [0, D + 0.02, a.pos.z - 25], 180); drive(g, 2, {}); expect(a.taken).toBe(true); g.teleport('gundeck', [0, D + 0.02, a.pos.z - 25], 0); drive(g, 2, {}); expect(a.taken).toBe(false); expect(c.taken).toBe(true);
+  });
 });
 
 describe('handling', () => {

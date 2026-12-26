@@ -137,6 +137,8 @@ Object.assign(LOOP, {
     setup(fx, e) { e.fall = fx.stream(e); },
     tick(fx, e, dt) { const f = e.fall; if (!f) return; f.a.copy(e.pos); f.b.copy(e.to); f.w = e.width ?? 0.34 * e.k; }, end(fx, e) { if (e.fall) e.fall.open = false; e.fall = null; } },
   /** Embers riding the wind. radius: how far around the source they rise from; rate multiplies 14 a second. With `extent` (half sizes) or width and length it becomes slag_surface. */
+  /** A mender's lamp lying on the deck: green motes rising off it and a small light around it. Follows set({pos}). */
+  repair_charge: { tick(fx, e, dt) { for (let n = every(e, dt, 9 * fx.q * e.lod); n > 0; n--) { disc(UP, _v).multiplyScalar(0.16 * Math.sqrt(rnd())); fx.puffs.emit(T.greenMote, e.pos.x + _v.x, e.pos.y + rr(-0.05, 0.2), e.pos.z + _v.z, 0, rr(0.3, 0.8), 0, fx.E, 0.8 * e.k); } keepLight(fx, e, _p.copy(e.pos).setY(e.pos.y + 0.25), GREEN, 7 * e.k, 4, 0.15); }, end(fx, e) { dropLight(fx, e, 0.2); } },
   ember_drift: { tick(fx, e, dt) { if (e.len) { LOOP.slag_surface.tick(fx, e, dt); return; } const R = e.radius ?? 1.4 * e.k; for (let n = every(e, dt, 14 * fx.q * e.lod); n > 0; n--) { disc(UP, _v).multiplyScalar(R * Math.sqrt(rnd())); _w.copy(e.pos).add(_v); _w.y += rr(0, 0.3 * R); _d.set(rr(-0.8, 0.8), rr(0.9, 2.8), rr(-0.5, 1.5)); fx.sparks.emit(K.drift, _w.x, _w.y, _w.z, _d.x, _d.y, _d.z, fx.E, 1); } } },
   /** Grey flakes sinking through a box of `radius` metres around the source. */
   ash_fall: { tick(fx, e, dt) { const R = e.radius ?? 12 * e.k; for (let n = every(e, dt, 26 * fx.q * e.rate); n > 0; n--) { _w.set(e.pos.x + rr(-R, R), e.pos.y + rr(0, 0.6) * R, e.pos.z + rr(-R, R) - fx.wind.z * 0.8); _d.set(rr(-0.5, 0.5), rr(-1.2, -0.5), fx.wind.z * 0.6); puff(fx, T.flake, _w, _d, 1); } } },

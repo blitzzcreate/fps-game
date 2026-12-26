@@ -22,7 +22,7 @@ export function create(ctx) {
     kill(e, info = {}) { e?.die?.(info); sys.relist(); }, killAll(tag) { for (const r of [...sys.alive]) if (!tag || r.tag === tag) r.die({ type: 'script' }); sys.relist(); }, clear() { sys.clear(); },
     /** Tell everyone near a world position (or everyone, without one) where the player is. */
     alert(pos = null, radius = 60) { for (const r of sys.alive) if (!pos || r.centre(_v).distanceTo(pos) < radius) { r.wake(true); r.last.copy(r.T.feet); r.lostT = Math.min(r.lostT, 1); } },
-    update(dt) { if (sys.rigs.hot) sys.rigs.cool(); sys.update(dt); sys.halos?.update(sys.alive, !!sys.rigs.hot); }, reset() { sys.clear(); sys.ease = 0; },
+    update(dt) { if (sys.rigs.hot) sys.rigs.cool(); sys.update(dt); sys.halos?.update(sys.alive, !!sys.rigs.hot, sys.charges); }, reset() { sys.clear(); sys.charges.reset(); sys.ease = 0; },
   }; return api;
 }
 const _v = new Vector3();

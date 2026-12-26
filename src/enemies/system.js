@@ -1,18 +1,18 @@
 // Shared services for all robots: what the player is doing, navigation and cover per vehicle, attack tokens, shooting, wrecks.
 import { Vector3, Matrix4 } from 'three';
 import { clamp, clamp01 } from '../core/math.js';
-import { Nav, Sight } from './nav.js'; import { Covers } from './cover.js'; import { Director } from './director.js'; import { Wrecks, wreckDefs } from './wreck.js'; import { RigFactory, JOINTS } from './rig.js'; import { Climb } from './climb.js'; import { Hazards } from './hazards.js';
+import { Nav, Sight } from './nav.js'; import { Covers } from './cover.js'; import { Director } from './director.js'; import { Wrecks, wreckDefs } from './wreck.js'; import { RigFactory, JOINTS } from './rig.js'; import { Climb } from './climb.js'; import { Hazards } from './hazards.js'; import { Charges } from './charge.js';
 
 const _a = new Vector3(), _b = new Vector3(), _d = new Vector3(), _u = new Vector3(), _r = new Vector3(), UP = new Vector3(0, 1, 0);
 
 export class System {
   constructor(ctx) {
-    this.ctx = ctx; this.rng = ctx.rng; this.rigs = new RigFactory(ctx); this.navs = new Map(); this.sight = new Sight(this.navs); this.director = new Director(this); this.wrecks = new Wrecks(this, wreckDefs(JOINTS)); this.climb = new Climb(this); /** Hammers, falling slag, burning floor, mortar shells. */ this.hazards = new Hazards(this); this._covers = new Map(); this._views = new Map(); this.list = []; this.alive = []; this.frame = 0; /** When this run (or respawn) began. */ this.since = 0; this.nextId = 1; this.turn = 0;
+    this.ctx = ctx; this.rng = ctx.rng; this.rigs = new RigFactory(ctx); this.navs = new Map(); this.sight = new Sight(this.navs); this.director = new Director(this); this.wrecks = new Wrecks(this, wreckDefs(JOINTS)); this.climb = new Climb(this); /** Hammers, falling slag, burning floor, mortar shells. */ this.hazards = new Hazards(this); /** What menders leave behind. */ this.charges = new Charges(this); this._covers = new Map(); this._views = new Map(); this.list = []; this.alive = []; this.frame = 0; /** When this run (or respawn) began. */ this.since = 0; this.nextId = 1; this.turn = 0;
     /** Snapshot of the player, world space. vel is measured, so it includes the vehicle's own motion. */
     this.player = { alive: true, pos: new Vector3(), eye: new Vector3(), chest: new Vector3(), fwd: new Vector3(0, 0, -1), vel: new Vector3(), prev: new Vector3(), speed: 0, sliding: false, dashing: false, grounded: true, platform: null, health: 100, fresh: true };
   }
   /** Grids are made in this order: the first train, the trucks, then the second train. */
-  init() { const C = this.ctx.convoy, first = (P) => (P.vehicle?.def.train ?? 1) === 1; for (const P of [...C.cars.filter(first), ...C.outriders, ...C.cars.filter((P) => !first(P))]) this.navs.set(P, new Nav(P)); this.hazards.init(); }
+  init() { const C = this.ctx.convoy, first = (P) => (P.vehicle?.def.train ?? 1) === 1; for (const P of [...C.cars.filter(first), ...C.outriders, ...C.cars.filter((P) => !first(P))]) this.navs.set(P, new Nav(P)); this.hazards.init(); this.charges.init(); }
   nav(P) { let n = this.navs.get(P); if (!n) this.navs.set(P, (n = new Nav(P))); if (!n.grid) { if (!n.job || n.next._stale()) n.redo(); n.work(); } return n; }
   covers(P) { let c = this._covers.get(P); if (!c) this._covers.set(P, (c = new Covers(this.nav(P)))); return c; }
   /** The player in a vehicle's own space: {feet, eye, chest, fwd, vel}. */
@@ -25,7 +25,7 @@ export class System {
   relist() { this.alive = this.list.filter((r) => r.alive); }
 
   update(dt) {
-    if (dt <= 0) return; this.frame++; this._snapshot(dt); for (const n of this.navs.values()) if (n.P.enabled) n.refresh(dt); this._survey(); this.hazards.update(dt); const L = this.list; if (!L.length && !this.wrecks.list.length) return; this.director.update(dt);
+    if (dt <= 0) return; this.frame++; this._snapshot(dt); for (const n of this.navs.values()) if (n.P.enabled) n.refresh(dt); this._survey(); this.hazards.update(dt); this.charges.update(dt); const L = this.list; if (!L.length && !this.wrecks.list.length) return; this.director.update(dt);
     const used = (this._used ??= new Set()); used.clear(); for (const r of L) used.add(r.platform); for (const W of this.wrecks.list) used.add(W.P); for (const P of used) P.object3D.matrixWorld.copy(P.matrix); if (this.frame % 10 === 0) for (const P of used) this.navs.get(P)?.sync(); for (const P of used) if (this._covers.has(P)) this._covers.get(P).update(this.view(P), 9);
     // Two path searches per tick at most; robots take turns.
     let budget = 2; for (let i = 0; i < this.alive.length && budget; i++) { const r = this.alive[(this.turn + i) % this.alive.length]; if (r.needPath && r.mode === 'live') { this._crowd(r); r.plan(); budget--; this.turn += i + 1; } }

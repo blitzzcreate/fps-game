@@ -13,7 +13,7 @@ Eight robots with models, procedural animation, behaviour, deaths and tests. `sr
 | `lancer` | 110, eye x2, cell x2.5 (explodes) | laser 1.3 s, direction locked for the last 0.32 s, then a hitscan shot (42) | break the line, or move late |
 | `stoker` | 190, body x0.8, head x1.4, drum on the back x3 | flame cone 8 m (0.5 s), 30 a second for 2.2-3 s, follows at 0.8 rad/s; burning floor 10 a second | circle it, keep cover between you, shoot the drum: it goes up after 0.5 s (90 within 5 m, robots too). Shoot the lance arm off and it runs at you and blows up (0.75 s) |
 | `thumper` | 130, magazine x2.5 while the hatch is open | three shells, 1.5-2 s of flight each onto a marked circle, 34 within 3 m | leave the circle; go closer than 7 m and it folds up and flees; shoot the glowing magazine during the 3.6 s reload |
-| `mender` | 45, lamp and head x1.6 | none; mends 22 a second within 14 m | pop it first: the patient staggers 1.5 s (bulwark 1.1 s). Slips aside after 0.7 s of steady aim |
+| `mender` | 45, lamp and head x1.6 | none; mends 22 a second within 14 m | pop it first: it leaves a charge worth 25 health, and the patient staggers 1.5 s (bulwark 1.1 s). Slips aside after 0.7 s of steady aim |
 
 Numbers live in `types.js`. Difficulty scales health, spread, reaction, pauses and the attack budget.
 
@@ -47,6 +47,7 @@ Numbers live in `types.js`. Difficulty scales health, spread, reaction, pauses a
 - **Slag** is blocked ground for all sizes in the grid; skitters leap it. Robots thrown in climb out. Only their own movement avoids it, knocks do not. A marker inside a trough is moved to the nearest free spot.
 - Grids are made for both trains: first train, trucks, second train; all ready after about 320 ticks on the title screen. Hidden vehicles are not ticked and robots on them are removed (`info.type 'script'`).
 - `halo.js`: at night (`environment.dark`) eyes, menders' lamps and pilot flames get a halo with a minimum size on screen, one draw call for all robots, nothing by day.
+- **Repair charge** (`charge.js`, `enemies.system.charges`): a mender that is shot down lets its lamp go where it hits the deck (in the air if it is about to miss the deck). It is a normal health pickup with `amount: 1` (25 health) and `look: 'charge'`, so weapons does not draw a med kit; this module draws the cell, its halo and the `repair_charge` effect, and steers it to the nearest floor that connects to where the player walks, away from slag, hammers, vents and pours. If the player rides another truck close by, it jumps over to that one. Only for kills by the player (`info.team`) or an explosion; nothing for the mission's own kills, hammers, slag, the Auditor's flame, `clear()` or a hidden vehicle. Tests: `tests/enemies.charge.test.js`.
 - Flyers (`types.js` `flies`) rise over whatever is between them and where they want to go.
 - Tokens: `flame` (2 at once, 1.2 each), `lob` (1, 1.1); menders need none. Triangles: stoker 13.7k, thumper 9.3k, mender 4.3k; 2 draws each.
 - **Gaps.** The stoker is as wide as a doorway but uses the grid of the drudge, so its shoulders can brush a post. A mender whose robots are all gone just keeps its distance. Balance is untested by hand.

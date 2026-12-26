@@ -27,11 +27,12 @@ export class Halos {
     this.pos.setXYZ(this.n, _p.x, _p.y, _p.z); this.glow.setXYZW(this.n++, c[0] * k, c[1] * k, c[2] * k, size);
   }
   /** warm: draw nothing, but have the shader compiled. */
-  update(robots, warm = false) {
+  update(robots, warm = false, charges = null) {
     const dark = this.ctx.environment?.dark ?? 0; this.n = 0; if (dark > 0.02) for (const r of robots) {
       const L = r.rig.look; if (!L || !r.root.parent) continue; this._put(r.rig.node('eye'), EYE, dark * Math.min(2, L.eye * 0.12) * (r.type === 'mender' ? 0.6 : 1), (r.def.mass > 500 ? 0.15 : 0.12), true);
       if (r.type === 'mender') this._put(r.rig.node('core'), GREEN, dark * Math.min(2.4, r.glowK * 0.32), 0.34, false); else if (r.type === 'stoker' && !r.lost.r) this._put(r.rig.node('muzzle'), FIRE, dark * Math.min(2.4, r.pilot * 0.12), 0.24, false);
     }
+    if (dark > 0.02 && charges) for (const { p, P } of charges.list) if (this.n < MAX && !charges.blink(p)) { P.toWorld(_p.set(p.pos.x, p.pos.y + 0.17, p.pos.z), _p); const k = dark * (1.5 + 0.4 * Math.sin(charges.t * 3.2)); this.pos.setXYZ(this.n, _p.x, _p.y, _p.z); this.glow.setXYZW(this.n++, GREEN[0] * k, GREEN[1] * k, GREEN[2] * k, 0.42); }
     this.mesh.visible = this.n > 0 || warm; this.geo.setDrawRange(0, this.n); if (!this.n) return; this.pos.needsUpdate = this.glow.needsUpdate = true;
   }
 }

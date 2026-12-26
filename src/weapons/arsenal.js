@@ -28,7 +28,8 @@ export class Arsenal {
   loadout(ids) { for (const id of ORDER) this.slots[id].owned = ids.includes(id); if (!this.slot.owned) { this.id = ids[0]; this.action = { kind: 'draw', t: 0, dur: this.def.draw }; } }
   /** amount: rounds for one weapon; for 'all' the number of magazines for each. Returns rounds actually taken. */
   addAmmo(id = 'all', amount = 1) { let got = 0; for (const w of id === 'all' ? ORDER : [id]) { const s = this.slots[w]; if (!s?.owned) continue; const n = Math.min(s.def.maxReserve - s.reserve, Math.round(id === 'all' ? amount * s.def.magSize : amount)); if (n > 0) { s.reserve += n; got += n; } } return got; }
-  get needsAmmo() { return this.grenades < GRENADE.max || ORDER.some((id) => this.slots[id].owned && this.slots[id].reserve < this.slots[id].def.maxReserve); }
+  /** Room for more rounds. */ get needsRounds() { return ORDER.some((id) => this.slots[id].owned && this.slots[id].reserve < this.slots[id].def.maxReserve); }
+  /** Room for a grenade or a whole magazine. */ get needsMagazine() { return this.grenades < GRENADE.max || ORDER.some((id) => { const s = this.slots[id]; return s.owned && s.def.maxReserve - s.reserve >= s.def.magSize; }); }
 
   // ── switching
   select(id) {
