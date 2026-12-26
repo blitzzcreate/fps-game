@@ -6,6 +6,8 @@ export class Speech {
   duration(id) { return durations[id] ?? 0; }
   file(id) { return this.bank.voices[id]?.files?.[0] ?? null; }
   prefetch(from = 0, n = 7) { for (let i = from; i < Math.min(ORDER.length, from + n); i++) { const f = this.file(ORDER[i]); if (f) this.bank.load(f, 45); } }
+  /** Have the lines of the Night Shift ready. */
+  prefetchRun() { for (const id of ORDER) if (/_shift(_|$)/.test(id)) { const f = this.file(id); if (f) this.bank.load(f, 45); } }
   /** Start a line; returns its length in seconds even when there is no sound yet. */
   say(id) {
     const d = this.duration(id), f = this.file(id); if (!this.eng.live || !f) return d; this.stop(0.05); const c = (this.cur = { id, left: d + 0.05, src: null, g: null, at: 0 });

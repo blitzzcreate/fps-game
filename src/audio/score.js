@@ -1,7 +1,7 @@
 // What plays when. The stems are rendered by tools/audio/music.py (part one, in E) and music_char.py (part two, in D): 96 BPM, 4/4, all on the same grid.
 // level: loudness in dB LUFS at the music bus. In a state, a number is an offset to that level; {db, heat: [from, to]} fades the layer in
 // as the fight heats up (0 calm .. 1 mayhem). cue: a one-shot instead of loops. hit: a one-shot on top at the change.
-// on: where the change lands ('bar' default, 'beat', 'now'). next: states worth decoding in advance.
+// on: where the change lands ('bar' default, 'beat', 'now'). next: states worth decoding in advance; it is no rule, any state may follow any other.
 export const BPM = 96, BEAT = 60 / BPM, BAR = BEAT * 4;
 export const STEMS = {
   drone: { level: -27 }, pulse: { level: -25 }, guitar: { level: -24 }, intro_swell: { level: -21.5 },
@@ -16,6 +16,8 @@ export const STEMS = {
   char_drums: { level: -21 }, char_bass: { level: -24.5 }, char_hi: { level: -26 }, char_brass: { level: -24.5 },
   aud_clock: { level: -24.5 }, aud1_drums: { level: -22 }, aud1_low: { level: -24 }, aud2_drums: { level: -21.5 }, aud2_low: { level: -25 }, aud2_top: { level: -23 }, aud3_drums: { level: -21.5 }, aud3_bass: { level: -24.5 }, aud3_top: { level: -22 },
 };
+/** Between two shifts of a Night Shift the next car may be on either train: these are kept ready then (the _high states use the same stems). */
+export const RUN_NEXT = ['combat', 'char_combat', 'death'];
 export const STATES = {
   menu: { layers: { drone: 0, guitar: 0 }, next: ['intro', 'explore'] },
   intro: { layers: { drone: 0, intro_swell: 0, guitar: -5 }, next: ['explore', 'combat'] },

@@ -1,6 +1,7 @@
 // Events in, sounds out. Everything other modules announce on the bus gets its sound here, so they do not have to ask for it.
 import { Vector3 } from 'three';
 import { clamp, clamp01 } from '../core/math.js';
+import { RUN_NEXT } from './score.js';
 
 const _a = new Vector3(), _b = new Vector3(), _c = new Vector3(), _w = new Vector3();
 const HIT = { metal: 'imp_metal', grate: 'imp_grate', salt: 'imp_salt', robot: 'imp_robot', armor: 'imp_armor', shield: 'imp_shield', glass: 'imp_glass', rubber: 'imp_salt', concrete: 'imp_salt' };
@@ -168,6 +169,16 @@ export function wire(ctx, eng, music, beds) {
   on('objective', ({ text }) => text && play('objective')); on('checkpoint', () => play('checkpoint', { delay: 0.25 }));
   on('settings:change', () => eng.applySettings());
 
+  // ── Night Shift. The upgrade screen plays perk_offer and perk_pick itself as well: equal names within their gap are played once
+  on('run:start', ({ mode } = {}) => { S.over?.stop?.(0.3); S.over = null; S.shift = false; music.expect(mode === 'run' ? RUN_NEXT : []); });
+  on('shift:start', ({ kind } = {}) => { S.shift = true; S.mult = 0; play(kind === 'inspection' ? 'shift_inspection' : 'shift_start'); music.stir(kind === 'inspection' ? 0.35 : 0.15); later(12, () => { if (S.shift) music.expect(['death']); }); });
+  on('shift:clear', () => { S.shift = false; play('shift_clear'); music.expect(RUN_NEXT); });
+  /** A moment after the fall itself, so that the two do not cover each other. */
+  on('run:over', ({ record } = {}) => { S.shift = false; S.over = play(record ? 'run_record' : 'run_over', { delay: 0.6 }); });
+  on('perk:offer', () => play('perk_offer')); on('perk:add', () => play('perk_pick'));
+  /** The kill multiplier has no event. A tick for each whole step up, a relay for the first step down; silent between shifts, where it may be reset. */
+  const multiplier = () => { const R = ctx.mission?.run; if (!S.shift || !R?.active) return; const m = Math.floor((R.multiplier ?? 1) + 1e-6); if (!S.mult) S.mult = m; else if (m > S.mult) { play('multiplier_up', { rate: 1 + 0.05 * Math.min(m - 2, 6) }); S.mult = m; S.falling = false; } else if (m < S.mult) { if (!S.falling) play('multiplier_break'); S.mult = m; S.falling = m > 1; } };
+
   /** Burning floor left behind by stokers: the few nearest patches crackle. */
   S.patches = new Map(); const fires = () => { const L = ctx.enemies?.hazards?.fires ?? ctx.enemies?.system?.hazards?.fires; if (!L?.length && !S.patches.size) return; for (const [f, h] of S.patches) if (!L?.includes(f) || f.t < 0.35) { h.stop?.(0.4); S.patches.delete(f); } for (const f of L ?? []) { if (S.patches.has(f) || S.patches.size >= 5 || f.t < 0.6 || !f.P?.enabled) continue; f.P.toWorld(_w.set(f.x, f.y + 0.3, f.z), _w); if (_w.distanceTo(cam()) > 18) continue; const h = play('fire_loop', { pos: _w, platform: f.P, loop: true, fade: 0.25 }); if (h.set) S.patches.set(f, h); } };
   const V = { hist: new Vector3() };
@@ -180,7 +191,7 @@ export function wire(ctx, eng, music, beds) {
       const br = rig()?.root, up = !!br?.visible && !ctx.boss.dead; if (up && (!S.boss || S.boss.state === 'done')) S.boss = play('boss_loop', { node: br, loop: true, fade: 1.5 }); else if (!up && S.boss) { S.boss.stop?.(1.5); S.boss = null; }
       const cr = crane()?.root, there = !!cr?.visible && cr.parent && !ctx.auditor.dead && !ctx.auditor.dying; if (there && (!S.crane || S.crane.state === 'done')) S.crane = play('auditor_loop', { node: craneNode('center'), loop: true, fade: 1.5 }); else if (!there && S.crane) { S.crane.stop?.(1.5); S.crane = null; }
       if (ctx.game.cinematic && !S.skiff && (S.look = (S.look ?? 0) - realDt) <= 0) { S.look = 0.25; const o = ctx.scene.getObjectByName('skiff'); if (o?.visible) S.skiff = Object.assign(play('skiff_loop', { node: o, loop: true, fade: 0.4 }), { craft: o }); } if (S.skiff && !S.skiff.craft?.visible) { S.skiff.stop?.(0.5); S.skiff = null; }
-      if (dt <= 0) return; handling(); presses(); fires();
+      if (dt <= 0) return; handling(); presses(); fires(); multiplier();
       for (const [e, f] of S.flames) if ((f.t -= dt) <= 0 || e.alive === false) { S.flames.delete(e); drain(e, 0.25); }
       for (const [e, b] of S.bugs) { b.heat -= dt; b.h?.set?.({ volume: b.heat > 0 ? 1 : 0 }, b.heat > 0 ? 0.03 : 0.07); if (b.heat < -1.5 && b.h) { b.h.stop?.(0.05); b.h = null; } }
       for (const [r, h] of S.riders) if (r.alive === false) { h.stop(0.2); S.riders.delete(r); } for (const [e, h] of S.wasps) if (e.alive === false) { h.stop(0.1); S.wasps.delete(e); } if (S.beam && S.beam.state === 'done') S.beam = null;
@@ -188,7 +199,7 @@ export function wire(ctx, eng, music, beds) {
       for (const p of ctx.combat.projectiles) { const m = S.missiles.get(p); if (m) m.set({ pos: p.pos }, 0.02); if (p.team === 'player' || !p.alive) continue; const d2 = p.pos.distanceToSquared(cam()), was = S.near.get(p); S.near.set(p, d2); if (was !== undefined && was < 22 && d2 > was && !(was < 0)) { const sp = p.vel.length(); if (sp > 14 && p.kind !== 'mortar') play('bolt_whizz', { pos: p.pos, volume: clamp(1.2 - Math.sqrt(was) * 0.16, 0.2, 1.1) * (m ? 1.4 : 1), rate: clamp(sp / 90, 0.55, 1.15) }); S.near.set(p, -1); } }
       if (S.near.size > 200) S.near.clear();
     },
-    reset() { for (const k of ['slide', 'heart', 'lance', 'saw', 'beam', 'beamCh', 'boss', 'skiff', 'crane']) { S[k]?.stop?.(0.2); S[k] = null; } for (const m of [S.riders, S.wasps, S.missiles]) { for (const h of m.values()) h.stop?.(0.15); m.clear(); } for (const b of S.bugs.values()) b.h?.stop?.(0.1); S.bugs.clear(); S.lancers?.clear(); for (const k of [...S.own.keys()]) drain(k, 0.15); S.flames.clear(); S.presses.clear(); for (const h of S.patches.values()) h.stop?.(0.15); S.patches.clear(); S.burn = 0; S.near.clear(); S.timers.length = 0; S.tail = 0; S.ch = 0; S.rdy = false; S.hot = false; S.health = 1; },
+    reset() { for (const k of ['slide', 'heart', 'lance', 'saw', 'beam', 'beamCh', 'boss', 'skiff', 'crane']) { S[k]?.stop?.(0.2); S[k] = null; } for (const m of [S.riders, S.wasps, S.missiles]) { for (const h of m.values()) h.stop?.(0.15); m.clear(); } for (const b of S.bugs.values()) b.h?.stop?.(0.1); S.bugs.clear(); S.lancers?.clear(); for (const k of [...S.own.keys()]) drain(k, 0.15); S.flames.clear(); S.presses.clear(); for (const h of S.patches.values()) h.stop?.(0.15); S.patches.clear(); S.burn = 0; S.shift = S.falling = false; S.mult = 0; music.expect([]); S.near.clear(); S.timers.length = 0; S.tail = 0; S.ch = 0; S.rdy = false; S.hot = false; S.health = 1; },
     S,
   };
 }

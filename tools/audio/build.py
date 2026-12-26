@@ -4,7 +4,7 @@ from multiprocessing import Pool
 import dsp, parts
 from voicing import POST
 import importlib
-for m in ('sfx_guns', 'sfx_foley', 'sfx_robots', 'sfx_machines', 'sfx_ui', 'sfx_char', 'sfx_auditor'):
+for m in ('sfx_guns', 'sfx_foley', 'sfx_robots', 'sfx_machines', 'sfx_ui', 'sfx_char', 'sfx_auditor', 'sfx_run'):
     try: importlib.import_module(m)
     except ModuleNotFoundError as e:
         if e.name != m: raise

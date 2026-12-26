@@ -126,7 +126,7 @@ export class Engine {
       if (this.deafHold > 0) this.deafHold -= realDt; else this.deaf = damp(this.deaf, 0, 0.95, realDt); const slow = clamp01((1 - s) * 1.25), dead = st === 'dead' ? 0.85 : 0, m = Math.max(slow * 0.62, this.deaf * 0.95, dead, this.muffle), f = 20000 * (420 / 20000) ** (m ** 0.8);
       if (Math.abs(f - (this._f0 ?? 0)) > f * 0.02) { this._f0 = f; this.world.frequency.setTargetAtTime(f, t, this.deafHold > 0 ? 0.008 : 0.05); } const g = 1 - 0.38 * this.deaf - (dead ? 0.35 : 0); if (Math.abs(g - (this._g0 ?? 0)) > 0.01) { this._g0 = g; this.worldGain.gain.setTargetAtTime(g, t, 0.03); } const rg = 0.012 * this.deaf ** 1.5; if (Math.abs(rg - (this._r0 ?? -1)) > 0.0002) { this._r0 = rg; this.ringG.gain.setTargetAtTime(rg, t, 0.05); }
     }
-    const mf = st === 'paused' ? 620 : 20000 * (900 / 20000) ** Math.max(clamp01((1 - s) * 1.1) * 0.8, this.deaf * 0.7), mg = st === 'paused' ? 0.6 : 1; if (Math.abs(mf - (this._m0 ?? 0)) > mf * 0.03) { this._m0 = mf; this.musicLow.frequency.setTargetAtTime(mf, t, 0.12); } if (mg !== this._mg) { this._mg = mg; }
+    const mf = st === 'paused' ? 620 : st === 'choosing' ? 1100 : 20000 * (900 / 20000) ** Math.max(clamp01((1 - s) * 1.1) * 0.8, this.deaf * 0.7), mg = st === 'paused' ? 0.6 : 1; if (Math.abs(mf - (this._m0 ?? 0)) > mf * 0.03) { this._m0 = mf; this.musicLow.frequency.setTargetAtTime(mf, t, 0.12); } if (mg !== this._mg) { this._mg = mg; }
     // Voices
     let checks = 3; const V = this.voices, n = V.length; let dead = 0; if (this.paused) return;
     for (let i = 0; i < n; i++) {

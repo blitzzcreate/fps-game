@@ -5,7 +5,7 @@ import { STATES, STEMS, BAR, BEAT } from './score.js';
 
 const dB = (x) => 10 ** (x / 20);
 export class Music {
-  constructor(eng, bank) { this.eng = eng; this.bank = bank; this.state = 'none'; this.want = 'none'; this.live = new Map(); this.t0 = 0; this.heat = 0; this.cue = null; this.kept = new Map(); }
+  constructor(eng, bank) { this.eng = eng; this.bank = bank; this.state = 'none'; this.want = 'none'; this.live = new Map(); this.t0 = 0; this.heat = 0; this.cue = null; this.kept = new Map(); /** states to keep ready besides the ones that usually follow */ this.also = []; }
   file(stem) { return this.bank.stems[stem]?.files?.[0] ?? null; }
   /** Bars since the grid started. */
   get bar() { return (this.eng.now - this.t0) / BAR; }
@@ -40,8 +40,10 @@ export class Music {
   _heatGain(L) { const [a, b] = L.heat; return clamp01((this.heat - a) / (b - a)) ** 1.2; }
   /** Things happening raise the heat; it cools by itself. */
   stir(x) { this.heat = Math.min(1, this.heat + x); }
+  /** Name states that may come next although the current one does not lead there. */
+  expect(states = []) { this.also = states; if (this.eng.live) this.preload(); }
   /** Decode what this state may need next, forget what is far behind. */
-  preload() { const s = STATES[this.state] ?? {}; for (const n of [this.state, ...(s.next ?? [])]) { const S = STATES[n]; if (!S) continue; for (const k of [...Object.keys(S.layers), S.cue, S.hit]) { const f = k && this.file(k); if (f) this.bank.load(f, n === this.state ? 93 : 40); } } const near = new Set([this.state, ...(s.next ?? [])].flatMap((n) => { const S = STATES[n]; return S ? [...Object.keys(S.layers), S.cue, S.hit] : []; })); for (const k in this.bank.stems) if (!near.has(k) && !this.live.has(k)) { const f = this.file(k); if (this.kept.get(k)) this.bank.drop(f); this.kept.delete(k); } near.forEach((k) => k && this.kept.set(k, true)); }
+  preload() { const s = STATES[this.state] ?? {}, ahead = [this.state, ...(s.next ?? []), ...this.also]; for (const n of ahead) { const S = STATES[n]; if (!S) continue; for (const k of [...Object.keys(S.layers), S.cue, S.hit]) { const f = k && this.file(k); if (f) this.bank.load(f, n === this.state ? 93 : 40); } } const near = new Set(ahead.flatMap((n) => { const S = STATES[n]; return S ? [...Object.keys(S.layers), S.cue, S.hit] : []; })); for (const k in this.bank.stems) if (!near.has(k) && !this.live.has(k)) { const f = this.file(k); if (this.kept.get(k)) this.bank.drop(f); this.kept.delete(k); } near.forEach((k) => k && this.kept.set(k, true)); }
   update(dt, realDt) { if (!this.eng.live) return; if (this.pending !== undefined) { const p = this.pending; delete this.pending; if (this.want !== 'none') this.set(this.want, p); } this.heat = damp(this.heat, 0, 0.11, dt); const t = this.eng.now; for (const L of this.live.values()) if (L.heat && L.h) { const g = this._heatGain(L); if (Math.abs(g - (L._g ?? -1)) > 0.01) { L._g = g; L.h.gain.setTargetAtTime(g, t, g > (L._was ?? 0) ? 0.35 : 1.6); L._was = g; } } }
   silence() { for (const L of [...this.live.values()]) this._fade(L, 0, this.eng.now, 0.2, true); if (this.cue) { this._fade(this.cue, 0, this.eng.now, 0.2, true); this.cue = null; } this.state = this.want = 'none'; }
 }

@@ -25,7 +25,7 @@ export class Beds {
   }
   update(dt, realDt) {
     this.dt = dt; const { ctx, eng } = this, st = ctx.game.state; if (st === 'loading' || !eng.live) return; const cam = eng.earPos, C = ctx.convoy, body = ctx.player?.body, k = clamp(C.speed / CONFIG.speed, 0, 1.3), cine = ctx.cameraRig.overridden;
-    const P = body?.platform && !cine ? body.platform : null, V = P ? C.vehicle(P.id) : null, onRider = V && !V.isCar; const inPlay = st === 'playing' || st === 'dead' || st === 'paused' || st === 'victory';
+    const P = body?.platform && !cine ? body.platform : null, V = P ? C.vehicle(P.id) : null, onRider = V && !V.isCar; const inPlay = st === 'playing' || st === 'dead' || st === 'paused' || st === 'choosing' || st === 'victory';
     // Distance to the edge of whatever is underfoot
     let edge = 0; if (P) { P.toLocal(cam, _l); edge = smoothstep(2.6, 0.5, Math.min(P.size[0] / 2 - Math.abs(_l.x), P.size[2] / 2 - Math.abs(_l.z))); } else edge = 1; this.edge = damp(this.edge, edge, 4, realDt);
     const flying = body && !body.grounded && !ctx.player.mounted && !cine; this.air = damp(this.air, flying ? clamp01(body.airTime * 1.8) : 0, flying ? 6 : 5, realDt); const sp = body && !cine ? Math.hypot(body.vel.x, body.vel.z) : 0;
@@ -41,7 +41,7 @@ export class Beds {
     const long = flying && (body.airTime > 0.45 || body.vel.y < -11) ? clamp01((body.airTime - 0.35) * 1.2 + Math.max(0, -body.vel.y - 9) * 0.05) : 0; this.fall = damp(this.fall, long, long > this.fall ? 5 : 9, realDt); this._bed('fall_wind', this.fall < 0.02 ? 0 : this.fall, { rate: 0.9 + 0.25 * this.fall, tc: 0.08 });
     this._bed('storm_loop', inPlay ? (ctx.environment?.storm ?? 0) * 1.1 * hush * (1 - 0.9 * ch) : 0, { low: lerp(1200, 15000, ctx.environment?.storm ?? 0), tc: 0.6 });
     const slowing = clamp01((this.v0 ?? C.speed) - C.speed > 0 && dt > 0 ? ((this.v0 - C.speed) / dt) * 0.8 : 0); this.v0 = C.speed; this.brake = damp(this.brake ?? 0, slowing * smoothstep(1, 7, C.speed), 2.5, realDt); this._bed('brake_loop', inPlay && this.brake > 0.02 ? this.brake : 0, { rate: 0.75 + 0.25 * k, tc: 0.3 });
-    this._riders(P); this._spots(inPlay); this._slag(inPlay && two, cam); if (inPlay && st !== 'paused') this._incidents(realDt, cam); this._battery(dt);
+    this._riders(P); this._spots(inPlay); this._slag(inPlay && two, cam); if (inPlay && st !== 'paused' && st !== 'choosing') this._incidents(realDt, cam); this._battery(dt);
   }
   /** 1 above or beside a running car, falling off with distance; severed cars go quiet as they slow down. */
   _carBelow(cam) { let best = 0; for (const v of this.ctx.convoy.vehicles.values()) { if (!v.isCar || v.hidden) continue; const s = v.platform.size, dx = Math.max(0, Math.abs(cam.x - v.platform.position.x) - s[0] / 2), dz = Math.max(0, Math.abs(cam.z - v.platform.position.z) - s[2] / 2), d = Math.hypot(dx, dz), run = v.severed ? clamp01(1 - v.fallV / this.ctx.convoy.speed) : 1; best = Math.max(best, run * 14 / (14 + d)); } return best; }

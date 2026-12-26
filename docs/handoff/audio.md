@@ -1,6 +1,6 @@
 # Audio: handoff
 
-Everything the player hears: 193 effects (542 files), 88 spoken lines, 40 music stems and cues, 3 reverbs, and the runtime that mixes them. 36 MB, all rendered by scripts in `tools/audio`; no samples used. The second train has its own section at the end.
+Everything the player hears: 202 effects (554 files), 100 spoken lines, 40 music stems and cues, 3 reverbs, and the runtime that mixes them. 36.7 MB, all rendered by scripts in `tools/audio`; no samples used. The second train and Night Shift have their own sections at the end.
 
 ## Runtime (`src/audio`)
 - `index.js` API · `engine.js` voices, buses, master · `defs.js` **the mix table** · `reactions.js` events -> sounds · `beds.js` engine, tracks, wind, outriders, storm · `music.js` + `score.js` adaptive score · `dialogue.js` lines · `bank.js` files.
@@ -71,3 +71,26 @@ Some modules start the same sound themselves, at the right joint. Equal one-shot
 **Measured.** `check.py`: 673 files, no remarks. Music states, all layers in: -16.8 to -20.6 LUFS (part one: -17.1 to -22.3). The real modules captured in Chrome (stoker, thumper and mender on the slag car; the Auditor's hook, pour, curtain and charge; 73 s): no page errors, at most 32 voices, peak -1.7 dBFS, no clipping, calm -23 LUFS, fights -13 to -20. Her horn, measured before it went down 2 dB, reached -10. Intelligibility (STOI): Auditor over the speakers 0.87, through the crane 0.75, `auditor_die` 0.66.
 
 **Known gaps.** Nobody has listened to any of it. Start with `auditor_boss_1`, `aud_clock` under a fight, `stoker_flame_loop`, `press_slam` heard again and again, `ash_wind_loop`. The part-two effects take 67 MB decoded, about what Foreman's do.
+
+## Night Shift
+Added: 9 effects (12 files, 0.32 MB) in `sfx_run.py`, voiced in `voicing.py`; 12 lines (0.38 MB) with direction in `voice.py`. Nothing older was rendered again (checked with checksums).
+
+**Loading.** All of it is in the first group (`sfx.bin`, `voice.bin`), because the mode starts from the title on either train. In run mode the part-two sounds load at once and stay (any car may have stokers or menders); the gun deck's still come and go with the car.
+
+| event | sound |
+|---|---|
+| `shift:start` | `shift_start` (time clock, two klaxon blasts); kind `inspection`: `shift_inspection` instead |
+| `shift:clear` | `shift_clear` (pressure off, E F# B from the theme) |
+| `run:over` | `run_over`, or `run_record` instead when `record`; 0.6 s late, clear of `player_death` |
+| `perk:offer`, `perk:add` | `perk_offer`, `perk_pick` |
+| `mission.run.multiplier`, polled during a shift | `multiplier_up` at each whole step, `multiplier_break` at the first step down |
+
+All play flat on the ui bus, so slow motion and the frozen world do not touch them. The screen plays `perk_offer` and `perk_pick` too; their gap is 1.5 s because `perk:add` follows the click by more than half a second. There is no `score_tick`: every kill already has `killconfirm`.
+
+**State `choosing`.** The world freezes and falls silent like in a pause. The music keeps running behind a low-pass at 1.1 kHz (pause: 620 Hz), and Lark talks on, where a pause would hold the line.
+
+**Music.** `next` in `score.js` only says what to decode ahead; any state may follow any other. `music.expect(states)` keeps more ready: from `run:start` and `shift:clear` until 12 s into the shift that is `RUN_NEXT` (combat on both trains, death).
+
+**Measured.** `check.py`: 697 files, no remarks. Captured in Chrome with hand-fired events (36 s): peak -2.6 dBFS, no clipping. Intelligibility (STOI): Lark 0.79 to 0.90, PA 0.78.
+
+**Known gaps.** Nobody has listened to it. Start with `shift_start`, heard every round, then `shift_inspection` and `run_record`. The capture did not use the real run script.
