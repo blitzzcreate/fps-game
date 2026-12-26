@@ -1,8 +1,12 @@
-"""Running gear and hull of the hauler cars.  run.sh tools/blender/convoy/chassis.py [tail refinery crane gundeck engine]"""
+"""Running gear and hull of the hauler cars.  run.sh tools/blender/convoy/chassis.py [tail refinery crane gundeck engine]
+The Vesper's cars are built in a run of their own (their kit swaps the materials):  ... chassis.py slagcar foundry casthouse vesper"""
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kit, hp_lib as hp, math
 from kit import *
+VES = dict(vesper=1, casthouse=2, foundry=3, slagcar=4); TWO = any(a in VES for a in sys.argv[1:])
+if TWO: import vkit; from vkit import *
 NUM = dict(engine=1, gundeck=2, crane=3, refinery=4, tail=5); BODY = dict(tail='M_box_oxide', refinery='M_paint_white', crane='M_paint_white', gundeck='M_paint_grey', engine='M_paint_white')
+if TWO: NUM = VES; BODY = dict(vesper='M_paint_white', casthouse='M_paint_dark', foundry='M_paint_white', slagcar='M_paint_dark')
 Y0, Y1 = 2.4, 6.36
 
 def side_girder(s, side, hw, z0, z1, body, seed):
@@ -15,7 +19,9 @@ def side_girder(s, side, hw, z0, z1, body, seed):
     for i in range(n):
         z = z0 + st * (i + .5); k = R.random(); lo = (y0 + mid + .3) / 2 + .06
         if k < .3: s.add(rbox(*sorted((X + side * .035, X)), lo - .52, lo + .52, z - st * .32, z + st * .32, 'M_paint_grey', .012)); s.small(bolts([(X + side * .035, lo + a * .44, z + b * st * .26) for a in (-1, 1) for b in (-1, 0, 1)], nx, .026, .022))
-        elif k < .45: s.add(louvre((X + side * .004, lo, z), st * .6, .8, nx, 8))
+        elif k < (.52 if TWO else .45):
+            s.add(louvre((X + side * .004, lo, z), st * .6, .8, nx, 8))
+            if TWO: s.add(rbox(*sorted((X + side * .007, X + side * .012)), lo - .39, lo + .39, z - st * .29, z + st * .29, 'M_glow_hot', 0)); s.light((X + side * .1, lo, z), 'orange', dir=nx, size=2.6, intensity=.7, kind='flicker', watt=70, cone=165)   # fire behind the louvres
         elif k < .58: s.add(hp.cyl(.36, .06, at=(X + side * .02, lo, z), axis='x', mat='M_paint_grey', verts=20, bevel=.012, seg=1)); s.small(bolt_ring((X + side * .05, lo, z), .3, 12, .022, .02, nx))
         if R.random() < .6: s.small(stain(R.choice(['leak_rust_1', 'leak_rust_2', 'leak_salt_1', 'leak_oil_1', 'leak_salt_2']), (X, lo + .1, z + R.uniform(-.5, .5)), nx, (R.uniform(.5, 1.1), 1.5)))
         if R.random() < .5: s.small(stain(R.choice(['leak_rust_1', 'leak_salt_2']), (X, mid + 1.0, z + R.uniform(-.6, .6)), nx, (R.uniform(.5, 1), .8)))
@@ -58,7 +64,7 @@ def walkway(s, sx, hw, W, a, b, num):
 
 def ends(s, car, hw, zf, zr, W, num):
     """Front and rear bulkheads with the coupling gear. Front: drawbar and hose plugs. Rear: hitch and sockets."""
-    first, last = car == 'tail', car == 'engine'
+    first, last = car in ('tail', 'slagcar'), car in ('engine', 'vesper')
     for front in (True, False):
         z = zf if front else zr; f = -1 if front else 1; n = (0, 0, f); q = lambda d: z + f * d
         s.add(rbox(-hw, hw, Y0 + .1, Y1, *sorted((q(-.06), q(0))), 'M_paint_grey', 0, grid=1.2), *[hp.box((.12, Y1 - Y0 - .2, .16), at=(x, (Y0 + Y1) / 2, q(.08)), mat='M_paint_dark', bevel=.012, seg=1) for x in (-hw + .1, -hw * .62, -1.5, 1.5, hw * .62, hw - .1)], rbox(-hw, hw, 5.0, 5.2, *sorted((q(.0), q(.2))), 'M_paint_dark', .015), rbox(-W / 2 + .1, W / 2 - .1, 6.12, 6.38, *sorted((q(-.1), q(.32))), 'M_paint_yellow', .025)); s.small(stripes((-f * (W / 2 - .15), 6.25, q(.32)), (f * (W / 2 - .15), 6.25, q(.32)), .24, n, 'hazard'))
@@ -76,7 +82,7 @@ def ends(s, car, hw, zf, zr, W, num):
     if not first: z = zr + .55; s.add(hp.box((1.3, .22, 1.1), at=(0, 3.98, z), mat='M_paint_dark', bevel=.05, seg=2), hp.box((1.3, .22, 1.1), at=(0, 3.26, z), mat='M_paint_dark', bevel=.05, seg=2)); s.tag('HITCH_r', (0, 3.62, zr + .95))
 
 def build(car):
-    hp.reset(); s = Set(); W, _, L = CAR[car]['size']; hulls = cols(car, 'hull'); hw = max(ext(h)[1] for h in hulls); zf, zr = min(ext(h)[4] for h in hulls), max(ext(h)[5] for h in hulls); num = f'num_0{NUM[car]}'
+    hp.reset(); s = VSet() if TWO else Set(); W, _, L = CAR[car]['size']; hulls = cols(car, 'hull'); hw = max(ext(h)[1] for h in hulls); zf, zr = min(ext(h)[4] for h in hulls), max(ext(h)[5] for h in hulls); num = f'num_0{NUM[car]}'
     pit = (ext(col(car, 'hull_f'))[5], ext(col(car, 'hull_r'))[4]) if car == 'tail' else None; spans = [(zf, pit[0]), (pit[1], zr)] if pit else [(zf, zr)]; tz = L / 2 - 6.4; tx = hw + 1.25
     for i, (sx, z, n) in enumerate(((-1, -tz, 'fl'), (1, -tz, 'fr'), (-1, tz, 'rl'), (1, tz, 'rr'))): track_unit(s, n, sx * tx, z, sx, hull=hw, make_link=i == 0)
     for sx in (-1, 1):

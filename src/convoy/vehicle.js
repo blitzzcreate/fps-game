@@ -13,11 +13,14 @@ const isNode = (o) => !o.isMesh && !/__mesh/.test(o.name) && !/__mesh/.test(o.pa
 const animAncestor = (o, root) => { for (let p = o.parent; p && p !== root; p = p.parent) if (isNode(p) && (ANIM.test(p.name) || p.name.startsWith('DYN_'))) return p; return null; };
 const inDyn = (o) => { for (let p = o.parent; p; p = p.parent) if (p.name?.startsWith('DYN_')) return p; return null; };
 
+/** Bullet mesh that knows molten slag from steel: slag goes last, so its triangles are one range. */
+function bulletMesh(solid, root) { const hot = solid.filter((m) => m.material.userData.slag); if (!hot.length) return buildBulletMesh(solid, root); const cold = solid.filter((m) => !m.material.userData.slag), mesh = buildBulletMesh([...cold, ...hot], root), first = cold.reduce((n, m) => n + m.geometry.index.count / 3, 0), at = mesh.userData.surfaceAt; mesh.userData.surfaceAt = (hit) => (hit.faceIndex >= first ? 'slag' : at(hit)); return mesh; }
+
 export class VehicleArt {
   constructor(ctx, vehicle, lamps) {
     this.ctx = ctx; this.vehicle = vehicle; this.platform = vehicle.platform; this.id = vehicle.id; this.lamps = lamps; this.seed = vehicle.idx * 17 + 3;
     this.models = vehicle.isCar ? [`convoy/chassis_${this.id}`, `convoy/${this.id}`] : [`convoy/${this.id}`]; for (const m of this.models) ctx.assets.loadModel(m); ctx.assets.loadModel('props/clutter'); addClutterColliders(this.platform);
-    this.dyn = []; this.spins = []; this.swings = []; this.shakes = []; this.emitters = []; this.locators = new Map(); this.tracks = null; this.cables = null; this.dist = 0; this.t = this.seed; this.sx = new Spring(26, 1.6); this.sz = new Spring(26, 1.6); this.lastRoll = this.lastPitch = this.lastHeave = 0; this.detail = null; /** Speed of wheels that belong to a moving part (gantry) instead of the ground. */ this.localSpeed = 0; this.parts = []; this.statics = []; this.cloths = []; this.moving = null; this.lods = false;
+    this.dyn = []; this.spins = []; this.swings = []; this.shakes = []; this.emitters = []; this.locators = new Map(); this.tracks = null; this.cables = null; this.dist = 0; this.t = this.seed; this.sx = new Spring(26, 1.6); this.sz = new Spring(26, 1.6); this.lastRoll = this.lastPitch = this.lastHeave = 0; this.detail = null; /** Speed of wheels that belong to a moving part (gantry) instead of the ground. */ this.localSpeed = 0; this.parts = []; this.statics = []; this.cloths = []; this.emitting = false; this.moving = null; this.lods = false;
   }
   build() {
     const { ctx, platform: P } = this, root = (this.root = new Group()); root.name = `art:${this.id}`; const scenes = this.models.map((n) => { const s = ctx.assets.scene(n); if (s) root.add(s); return s; }), top = !!scenes[scenes.length - 1], chassis = !!scenes[0]; this.complete = scenes.every(Boolean);
@@ -29,7 +32,7 @@ export class VehicleArt {
       else if (n.startsWith('TRACK_')) { if (x.loop && x.links) trackDefs.push({ matrix: new Matrix4().copy(o.matrixWorld), loop: [...x.loop], links: x.links, link: x.link ?? 'LINK' }); }
       else if (/^LINK/.test(n)) links.set(n, o); else if (n.startsWith('CLOTH_')) cloths.push([o, x]);
       else if (n.startsWith('EMIT_')) this.emitters.push({ node: o, kind: n.split('_')[1], x, handle: null, timer: 1 + Math.random() * 4 });
-      else if (n.startsWith('LIGHT_')) this.lamps.add({ platform: P, node: o, moving: !!animAncestor(o, root), name: n.slice(6), ...x });
+      else if (n.startsWith('LIGHT_')) this.lamps.add({ platform: P, node: o, moving: !!animAncestor(o, root), ...x, name: n.slice(6) }); /* last: the glTF loader leaves the raw node name in the extras */
       else if (n.startsWith('CABLE_') && x.to) { const a = new Vector3().setFromMatrixPosition(o.matrixWorld), b = new Vector3(...x.to).applyMatrix4(o.parent.matrixWorld); cables.push({ a, b, r: x.r ?? 0.02, sag: x.sag ?? 0.3, sway: x.sway, mat: x.mat }); }
     }
     palettize(root); const part = (meshes, under = false) => { const p = { meshes, under, level: 0, levels: meshes.map((m) => [m.geometry]) }; this.parts.push(p); return p; };
@@ -42,13 +45,13 @@ export class VehicleArt {
     for (const [name, o] of dynNodes) { const c = P.collider(name); let moving = false; o.traverse((k) => { if (k !== o && isNode(k) && ANIM.test(k.name)) moving = true; }); root.attach(o); if (moving) for (const m of toSkinned(o, { radius: 9 }).skinned) m.boundingSphere.center.set(0, 0, 0); else mergeStatic(o); if (c) this.dyn.push({ c, o }); }
     // Everything else, per model file. NS_ nodes are small detail: no shadows, hidden from afar.
     const small = nodes.filter((o) => o.name.startsWith('NS_') && o.parent); if (small.length) { this.detail = new Group(); this.detail.name = 'detail'; for (const o of small) this.detail.attach(o); mergeStatic(this.detail); for (const m of this.detail.children) if (m.isMesh) m.castShadow = false; }
-    const extra = clutterMeshes(ctx.assets, this.id); if (extra) scenes[scenes.length - 1]?.add(extra); const keep = new Set(dynNodes.values()), statics = []; scenes.forEach((sc, i) => { if (!sc) return; const { meshes } = mergeStatic(sc, { skip: (o) => keep.has(o) }); part(meshes, i === 0 && scenes.length > 1); statics.push(...meshes); }); this.statics = statics; if (this.detail) root.add(this.detail); if (this.tracks) root.add(this.tracks.mesh);
+    const extra = clutterMeshes(ctx.assets, this.id, this.vehicle.def.train === 2 ? scenes[scenes.length - 1] : null); if (extra) scenes[scenes.length - 1]?.add(extra); const keep = new Set(dynNodes.values()), statics = []; scenes.forEach((sc, i) => { if (!sc) return; const { meshes } = mergeStatic(sc, { skip: (o) => keep.has(o) }); part(meshes, i === 0 && scenes.length > 1); statics.push(...meshes); }); this.statics = statics; if (this.detail) root.add(this.detail); if (this.tracks) root.add(this.tracks.mesh);
     if (cables.length) this.cables = new CableSet(root, cables);
     for (const c of cloths) root.add(c.mesh);
     // Fallbacks.
     const using = ctx.game?.using ?? {}, blocks = []; if (!top) { const b = blockout(P, (c) => !(chassis && c.kind === 'hull') && c.kind !== 'barrel' && c.kind !== 'clutter'); root.add(b); blocks.push(...b.children); } if (!chassis && this.vehicle.isCar && top) { const b = blockout(P, (c) => c.kind === 'hull'); root.add(b); blocks.push(...b.children); }
     for (const c of P.colliders) if (c.tags.includes('dynamic') && !dynNodes.has(c.name) && !(c.kind === 'carriage' && (top || using.turrets === 'real'))) { const o = new Object3D(); o.name = `DYN_${c.name}`; const m = blockoutMesh(c, true); m.quaternion.identity(); o.add(m); root.add(o); this.dyn.push({ c, o }); }
-    P.object3D.add(root); P.object3D.updateMatrixWorld(true); const solid = [...statics, ...blocks].filter((m) => !m.material.transparent); if (solid.length && (top || chassis)) P.setVisualMesh(buildBulletMesh(solid, P.object3D));
+    P.object3D.add(root); P.object3D.updateMatrixWorld(true); const solid = [...statics, ...blocks].filter((m) => !m.material.transparent); if (solid.length && (top || chassis)) P.setVisualMesh(bulletMesh(solid, P.object3D));
   }
   /** Coarser index buffers for distance, and a single shadow caster. Runs in the background; until it is done the full meshes are used. */
   async buildLods(background = true) {
@@ -59,7 +62,7 @@ export class VehicleArt {
   }
   /** Pick detail levels from the camera position. Under-deck parts stay coarse while the camera is on the deck above them. */
   _lod(cam) {
-    if (!this.lods) return; const P = this.platform, [W, , L] = P.size, l = P.toLocal(cam, _v), dx = Math.max(Math.abs(l.x) - W / 2, 0), dz = Math.max(Math.abs(l.z) - L / 2, 0), d = Math.hypot(dx, dz, Math.max(l.y - 14, 0)), on = l.y > 6.9 && dx + dz < 0.01, past = (lim, was) => d > lim * (was ? 0.9 : 1); // 0.9: do not flicker at a threshold
+    if (!this.lods || !this.platform.object3D.visible) return; const P = this.platform, [W, , L] = P.size, l = P.toLocal(cam, _v), dx = Math.max(Math.abs(l.x) - W / 2, 0), dz = Math.max(Math.abs(l.z) - L / 2, 0), d = Math.hypot(dx, dz, Math.max(l.y - 14, 0)), on = l.y > 6.9 && dx + dz < 0.01, past = (lim, was) => d > lim * (was ? 0.9 : 1); // 0.9: do not flicker at a threshold
     const low = this.ctx.render?.quality === 'low'; if (this.detail) this.detail.visible = !past(low ? 16 : 38, !this.detail.visible);
     for (const p of this.parts) { const k = past(low ? 45 : 85, p.level > 1) ? 2 : past(low ? 8 : 14, p.level > 0) || (p.under && on) ? 1 : 0; if (k === p.level || !p.levels[0]?.[k]) continue; p.level = k; p.meshes.forEach((m, i) => { m.geometry = p.levels[i][k]; }); if (p.meshes === this.moving) for (const m of p.meshes) m.castShadow = k < 1; }
     this.tracks?.setFar((this._tf = past(26, this._tf) || on));
@@ -89,12 +92,12 @@ export class VehicleArt {
   }
   // ── effects attached to locators
   startEmitters() {
-    this.stopEmitters(); const fx = this.ctx.fx; if (!fx?.spawn) return;
+    this.stopEmitters(); this.emitting = true; const fx = this.ctx.fx; if (!fx?.spawn) return;
     for (const e of this.emitters) { const { x } = e, base = { node: e.node, scale: x.scale ?? 1, dir: x.dir ? new Vector3(...x.dir) : undefined }; if (e.kind === 'dust') e.handle = fx.spawn('dust_plume', { ...base, dir: base.dir ?? new Vector3(0, 0.25, 1), vehicle: this.id }); else if (e.kind === 'smoke') e.handle = fx.spawn('smoke_column', { ...base, dir: base.dir ?? new Vector3(0, 1, 0) }); else if (e.kind === 'steam' && x.steady) e.handle = fx.spawn('steam_jet', { ...base, dir: base.dir ?? new Vector3(0, 1, 0) }); }
   }
-  stopEmitters() { for (const e of this.emitters) { e.handle?.stop?.(); e.handle = null; } }
+  stopEmitters() { this.emitting = false; for (const e of this.emitters) { e.handle?.stop?.(); e.handle = null; } }
   updateEmitters(dt, camPos) {
-    if (dt <= 0 || !this.platform.object3D.visible) return; const k = clamp(this.speed / 26, 0, 1.3); if (Math.abs(k - (this._ek ?? 1)) > 0.04) { this._ek = k; for (const e of this.emitters) if (e.kind === 'dust') e.handle?.set?.({ intensity: k, rate: k }); }
+    const seen = this.platform.object3D.visible; if (seen !== this.emitting) { if (seen) { if (dt > 0) this.startEmitters(); } else this.stopEmitters(); } if (dt <= 0 || !seen) return; const k = clamp(this.speed / 26, 0, 1.3); if (Math.abs(k - (this._ek ?? 1)) > 0.04) { this._ek = k; for (const e of this.emitters) if (e.kind === 'dust') e.handle?.set?.({ intensity: k, rate: k }); }
     for (const e of this.emitters) { if (e.handle || (e.kind !== 'spark' && e.kind !== 'steam')) continue; e.timer -= dt; if (e.timer > 0) continue; const every = e.x.every ?? (e.kind === 'spark' ? 5 : 4); e.timer = every * (0.5 + Math.random()); _v.setFromMatrixPosition(e.node.matrixWorld); if (_v.distanceToSquared(camPos) > 55 * 55) continue; const dir = e.x.dir ? new Vector3(...e.x.dir) : undefined; this.ctx.fx?.spawn?.(e.kind === 'spark' ? 'sparks' : 'steam_burst', { node: e.node, pos: _v.clone(), scale: e.x.scale ?? 0.6, dir, normal: dir }); if (e.kind === 'spark') this.ctx.audio?.play?.('ricochet', { pos: _v.clone(), volume: 0.12, rate: 0.7 }); }
   }
   reset() { this.dist = 0; this.sx.reset(); this.sz.reset(); this.lastRoll = this.lastPitch = this.lastHeave = 0; for (const s of this.swings) { s.x.reset(); s.z.reset(); } }

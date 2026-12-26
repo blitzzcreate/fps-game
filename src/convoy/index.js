@@ -1,10 +1,10 @@
 // The convoy you walk on: vehicle models, everything on them that moves, and the hazards built into them.
 import './materials.js';
-import { VehicleArt } from './vehicle.js'; import { Lamps } from './lamps.js'; import { Door } from './doors.js'; import { Gantry } from './gantry.js'; import { Vents } from './vents.js'; import { Barrels } from './barrels.js'; import { Couplings } from './couplings.js'; import { endWorker } from './lod.js'; import { Ridges } from './ridges.js';
+import { VehicleArt } from './vehicle.js'; import { Lamps } from './lamps.js'; import { Door } from './doors.js'; import { Gantry } from './gantry.js'; import { Vents } from './vents.js'; import { Barrels } from './barrels.js'; import { Couplings } from './couplings.js'; import { endWorker } from './lod.js'; import { Ridges } from './ridges.js'; import { Slag } from './slag.js'; import { Ladles } from './ladles.js'; import { Presses } from './presses.js'; import { Brake } from './brake.js';
 
 export function create(ctx) {
   const lamps = new Lamps(ctx), arts = [...ctx.convoy.vehicles.values()].map((v) => new VehicleArt(ctx, v, lamps)), byId = new Map(arts.map((a) => [a.id, a])); const cars = arts.filter((a) => a.vehicle.isCar);
-  const barrels = new Barrels(ctx, arts), vents = new Vents(ctx, arts), couplings = new Couplings(ctx, cars), ridges = new Ridges(ctx, cars), doors = new Map(); let gantry = null, needEmitters = true;
+  const barrels = new Barrels(ctx, arts), vents = new Vents(ctx, arts), couplings = new Couplings(ctx, cars), ridges = new Ridges(ctx, cars), doors = new Map(), slag = new Slag(ctx, arts), ladles = new Ladles(ctx, arts), presses = new Presses(ctx, arts), brake = new Brake(ctx, byId.get('vesper')); let gantry = null, needEmitters = true;
   for (const a of arts) for (const c of a.platform.colliders) if (c.kind === 'door' && c.tags.includes('dynamic')) doors.set(`${a.id}/${c.name}`, new Door(ctx, a.platform, c));
   const door = (id, name, target, seconds) => { const d = doors.get(`${id}/${name}`); if (!d) { console.warn(`[convoy] no door ${id}/${name}`); return 0; } return d.move(target, seconds); };
   const api = {
@@ -18,18 +18,23 @@ export function create(ctx) {
     gantry: { setActive: (on = true) => gantry?.setActive(on), get active() { return !!gantry?.active; }, /** Platform-local z of the gantry and its state. */ get z() { return gantry?.z ?? 0; }, get state() { return gantry?.state ?? 'none'; }, get speed() { return gantry?.v ?? 0; } },
     vents: { setActive: (id, on = true) => vents.setActive(id, on), list: vents.list },
     barrels: barrels.list, explodeBarrel: (b) => barrels.explode(b),
+    /** Part two (the Vesper). They run only while train 2 is on stage and are switched on again by a reset. */
+    slag: { /** Troughs: [{name, platform, collider, center, half}] in platform space. */ zones: (id) => slag.zones(id), /** The trough that holds a point (feet, platform space), or null. */ at: (platform, local) => slag.at(platform, local) },
+    ladles: { setActive: (id, on = true) => ladles.setActive(id, on), pour: (id, marker) => ladles.pour(id, marker), markers: (id) => ladles.markers(id), list: ladles.list, patches: ladles.patches },
+    presses: { setActive: (id, on = true) => presses.setActive(id, on), state: (id, name) => presses.state(id, name), list: presses.list },
+    brake: { pull: () => brake.pull(), get pulled() { return brake.pulled; } },
     /** Named node of a vehicle's models (locators included), or null. */
     node: (id, name) => byId.get(id)?.node(name) ?? null,
     async init() {
       const breathe = () => (ctx.headless ? null : new Promise((r) => setTimeout(r))); // let the loading bar move between cars
-      for (const a of arts) { a.build(); await breathe(); } const crane = byId.get('crane'); if (crane?.platform.collider('gantry_load')) { gantry = new Gantry(ctx, crane); gantry.build(); } barrels.build(); vents.build(); couplings.build(); lamps.build();
-      if (!ctx.headless) { const jobs = Promise.all(arts.map((a) => a.buildLods().catch((e) => console.warn('[convoy] no LODs for', a.id, e)))).then(endWorker); if (ctx.params.has('shot')) await jobs; } ctx.events.on('reset', () => { needEmitters = true; }); api.update(0);
+      for (const a of arts) { a.build(); await breathe(); } const crane = byId.get('crane'); if (crane?.platform.collider('gantry_load')) { gantry = new Gantry(ctx, crane); gantry.build(); } barrels.build(); vents.build(); couplings.build(); presses.build(); ladles.build(); brake.build(); lamps.build();
+      if (!ctx.headless) { const jobs = Promise.all(arts.map((a) => a.buildLods().catch((e) => console.warn('[convoy] no LODs for', a.id, e)))).then(endWorker); if (ctx.params.has('shot')) await jobs; } ctx.events.on('reset', () => { needEmitters = true; }); ctx.events.on('convoy:train', () => gantry?.reset()); api.update(0);
     },
     update(dt) {
-      if (needEmitters && dt > 0) { needEmitters = false; for (const a of arts) a.startEmitters(); }
-      for (const d of doors.values()) d.update(dt); gantry?.update(dt); if (gantry) byId.get('crane').localSpeed = -gantry.v; vents.update(dt); barrels.update(dt); for (const a of arts) { a.update(dt); a.updateEmitters(dt, ctx.camera.position); } couplings.update(dt); ridges.update(dt); lamps.update(dt);
+      if (needEmitters && dt > 0) { needEmitters = false; for (const a of arts) a.stopEmitters(); /* updateEmitters starts them again on whatever is on stage */ }
+      for (const d of doors.values()) d.update(dt); if (gantry?.platform.enabled) gantry.update(dt); if (gantry) byId.get('crane').localSpeed = -gantry.v; vents.update(dt); slag.update(dt); ladles.update(dt); presses.update(dt); brake.update(dt); barrels.update(dt); for (const a of arts) { a.update(dt); a.updateEmitters(dt, ctx.camera.position); } couplings.update(dt); ridges.update(dt); lamps.update(dt);
     },
-    reset() { lamps.reset(); for (const d of doors.values()) d.reset(); gantry?.reset(); vents.reset(); barrels.reset(); couplings.reset(); ridges.reset(); for (const a of arts) a.reset(); },
+    reset() { lamps.reset(); for (const d of doors.values()) d.reset(); gantry?.reset(); vents.reset(); slag.reset(); ladles.reset(); presses.reset(); brake.reset(); barrels.reset(); couplings.reset(); ridges.reset(); for (const a of arts) a.reset(); },
   };
   return api;
 }

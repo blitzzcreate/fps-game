@@ -5,7 +5,7 @@ export class Couplings {
   constructor(ctx, arts) { this.ctx = ctx; this.arts = arts; this.links = []; this.timers = []; }
   build() {
     const rows = []; for (let i = 0; i + 1 < this.arts.length; i++) {
-      const back = this.arts[i], ahead = this.arts[i + 1], L = { back, ahead, hoses: [], cut: false, drop: 0, dv: 0, bar: back.node('DRAWBAR'), hitch: this._local(ahead, 'HITCH_r') }; if (L.bar) L.pivot = L.bar.position.clone();
+      const back = this.arts[i], ahead = this.arts[i + 1]; if (back.vehicle.def.train !== ahead.vehicle.def.train) continue; /* two trains, no coupling between them */ const L = { back, ahead, hoses: [], cut: false, drop: 0, dv: 0, bar: back.node('DRAWBAR'), hitch: this._local(ahead, 'HITCH_r') }; if (L.bar) L.pivot = L.bar.position.clone();
       for (let k = 0; k < 12; k++) { const f = back.node(`HOSE_f${k}`), a = this._local(back, `HOSE_f${k}`), b = this._local(ahead, `HOSE_r${k}`); if (!a || !b) continue; const x = f.userData; L.hoses.push({ a, b, r: x.r ?? 0.05, sag: x.sag ?? 0.5, mat: x.mat ?? 'M_rubber', i: rows.length, pa: new Vector3(), va: new Vector3(), pb: new Vector3(), vb: new Vector3() }); const row = { a: new Vector3(), b: new Vector3(), r: x.r ?? 0.05, sag: x.sag ?? 0.5, sway: 0.4, mat: x.mat ?? 'M_rubber' }; rows.push(row, { ...row, a: new Vector3(), b: new Vector3() }); }
       this.links.push(L);
     }

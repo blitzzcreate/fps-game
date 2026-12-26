@@ -1,5 +1,5 @@
 // Paint and surfaces used only by the vehicles. Imported by index.js and, by itself, by the model viewer.
-import { MeshStandardMaterial } from 'three'; import { defineMaterial, sharedTexture, wearGlobals } from '../render/materials.js';
+import { Color, MeshStandardMaterial } from 'three'; import { defineMaterial, sharedTexture, wearGlobals } from '../render/materials.js'; import { BrickMaterial, LitWearMaterial, SlagMaterial, litDecal, litStandard } from './lamplight.js';
 
 // Freight container liveries: sun-bleached, scraped, streaked.
 defineMaterial('M_box_oxide', { paint: 0x7c3a22, rough: 0.58, wear: 0.62, rust: 0.62, grime: 0.7, dust: 0.36 });
@@ -28,7 +28,22 @@ class PropMaterial extends MeshStandardMaterial {
   }
   customProgramCacheKey() { return 'convoyProp'; }
 }
-defineMaterial('M_props', () => new PropMaterial());
+defineMaterial('M_props', () => new PropMaterial()); defineMaterial('M_props_v', () => litStandard(new PropMaterial(), 'convoyPropLit'));
 // Tarpaulins: sun-bleached canvas, stiff with salt.
 defineMaterial('M_canvas', { paint: 0x857b5f, rough: 0.94, wear: 0.02, rust: 0.12, grime: 0.85, dust: 0.5, normal: 0.9, scale: 1.6 });
 defineMaterial('M_canvas_orange', { paint: 0xb0531f, rough: 0.92, wear: 0.02, rust: 0.1, grime: 0.8, dust: 0.5, normal: 0.9, scale: 1.6 });
+
+// ── The Vesper: soot, oxide and heat. `lit` marks materials whose grime mask holds baked lamp light (lamplight.js). Ash settles on them instead of salt.
+const V = (name, p) => defineMaterial(`M_v_${name}`, { lit: 1, wear: 0.5, rust: 0.5, grime: 0.55, dust: 0.22, ...p });
+V('dial', { paint: 0xcfc4a4, rough: 0.5, wear: 0.05, rust: 0.05, grime: 0.6, dust: 0.05 }); V('lever', { paint: 0xc01808, rough: 0.36, wear: 0.35, rust: 0.05, grime: 0.3, dust: 0.05 }); V('soot', { paint: 0x35302d, rough: 0.66 }); V('dark', { paint: 0x26231f, rough: 0.58, wear: 0.62 }); V('grey', { paint: 0x4d4843, rough: 0.6 }); V('slate', { paint: 0x38403f, rough: 0.55 }); V('olive', { paint: 0x4a4636, rough: 0.6 });
+V('oxide', { paint: 0x4f271c, rough: 0.62, rust: 0.62, bare: 0x6f6862 }); V('oxide2', { paint: 0x6b3018, rough: 0.55, rust: 0.6 }); V('red', { paint: 0x5e1a12, rough: 0.52 }); V('ochre', { paint: 0xa87418, rough: 0.52, wear: 0.78, rust: 0.66 }); V('armor', { paint: 0x3f3f40, rough: 0.44, metal: 0.55, wear: 0.7, rust: 0.2, bare: 0xb0aca4 });
+V('steel', { paint: 0x827d76, rough: 0.42, metal: 0.92, wear: 0.35, rust: 0.42 }); V('bright', { paint: 0xbab7b0, rough: 0.2, metal: 1, wear: 0.1, rust: 0.04, grime: 0.3, dust: 0.05, normal: 0.14 }); V('scale', { paint: 0x3a3430, rough: 0.62, metal: 0.6, wear: 0.42, rust: 0.5, bare: 0x8a7f76, normal: 0.7 });
+V('ingot', { paint: 0x5d5853, rough: 0.55, metal: 0.8, wear: 0.4, rust: 0.45, normal: 0.6 }); V('plate', { paint: 0x5a544d, rough: 0.55, metal: 0.55, wear: 0.4, rust: 0.6, grime: 0.8 });
+V('blued', { paint: 0x33373f, rough: 0.34, metal: 0.92, wear: 0.72, rust: 0.24, bare: 0xb08a52, grime: 0.4 }); V('rust', { paint: 0x5c3726, rough: 0.82, metal: 0.3, wear: 0.25, rust: 1.3 }); V('pipe', { paint: 0x6b6a66, rough: 0.52, metal: 0.7, wear: 0.35, rust: 0.55 }); V('lagging', { paint: 0x80735e, rough: 0.8, metal: 0.1, rust: 0.4, grime: 0.9 });
+V('brass', { paint: 0x9a7436, rough: 0.36, metal: 1, wear: 0.25, rust: 0.1 }); V('rubber', { paint: 0x17171a, rough: 0.88, wear: 0, rust: 0, dust: 0.4 }); V('canvas', { paint: 0x4f4636, rough: 0.95, wear: 0.02, rust: 0.12, grime: 0.9, normal: 0.9, scale: 1.6 }); V('track', { paint: 0x3b3836, rough: 0.46, metal: 0.9, wear: 0.75, rust: 0.35, dust: 0.4, bare: 0x8c867e }); V('ash', { paint: 0x3b3734, rough: 0.96, wear: 0, rust: 0.1, grime: 0.4, dust: 0.5, normal: 1.2 });
+defineMaterial('M_v_tread', () => new LitWearMaterial({ paint: 0x655f59, rough: 0.55, metal: 0.8, wear: 0.34, rust: 0.42, grime: 0.6, dust: 0.3, pattern: 'tread', patternScale: 0.55, patternNormal: 1.0 }));
+defineMaterial('M_v_walkway', () => new LitWearMaterial({ paint: 0x6d665d, rough: 0.6, metal: 0.7, wear: 0.34, rust: 0.55, grime: 0.6, dust: 0.3, pattern: 'walkway', patternScale: 0.9, patternNormal: 1.0 }));
+defineMaterial('M_v_brick', () => new BrickMaterial({ paint: 0xa0603a, rough: 0.92, metal: 0, wear: 0.05, rust: 0.12, grime: 0.7, dust: 0.1, normal: 0.8 }));
+defineMaterial('M_decal_v', litDecal); defineMaterial('M_slag', () => new SlagMaterial()); defineMaterial('M_fire', () => new SlagMaterial(true));
+const hot = (color, k) => () => { const m = new MeshStandardMaterial({ color: 0x050505, roughness: 0.6, emissive: new Color(color), emissiveIntensity: k }); m.userData.glow = k; return m; };
+defineMaterial('M_glow_sodium', hot(0xffa040, 8)); defineMaterial('M_glow_hot', hot(0xff3405, 1.1));

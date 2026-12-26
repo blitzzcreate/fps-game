@@ -10,13 +10,14 @@ import hp_lib as hp
 from mathutils import Vector, Matrix
 D = 7.0
 LAYOUT = hp.layout()
-CAR = {c['id']: c for c in LAYOUT['cars'] + LAYOUT['outriders']}
+CAR = {c['id']: c for c in LAYOUT['cars'] + LAYOUT.get('cars2', []) + LAYOUT['outriders']}
 R = random.Random(11)
 # Distinct preview colours for our own materials. They matter: the GLB optimiser merges materials whose properties are identical.
 MY = dict(M_box_oxide=(.2, .045, .02), M_box_blue=(.03, .08, .14), M_box_sand=(.39, .28, .14), M_box_green=(.07, .11, .068), M_box_white=(.48, .46, .41), M_box_orange=(.4, .067, .01), M_track=(.07, .064, .054), M_galv=(.32, .35, .345), M_lagging=(.46, .41, .31), M_canvas=(.23, .2, .115), M_canvas_orange=(.43, .087, .014))
 _mat = hp.mat
+ALIAS = {}   # material names swapped while building; vkit.py fills it to turn everything here into the Vesper's soot and oxide
 def _mine(name):
-    m = bpy.data.materials.get(name)
+    name = ALIAS.get(name, name); m = bpy.data.materials.get(name)
     if m: return m
     m = _mat(name)
     if name in MY: m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (*MY[name], 1)
@@ -200,6 +201,8 @@ class Set:
     def emit(s, kind, at, parent=None, **x): s.tag(f"EMIT_{kind}_{s.count('emit')}", at, (0, 0, 0), parent, **x)
     def cable(s, a, b, r=.02, sag=.3, mat='M_rubber', **x): s.tag(f"CABLE_{s.count('cable')}", a, (0, 0, 0), None, to=[float(v) for v in b], r=r, sag=sag, mat=mat, **x)
     def occlude(s, x0, x1, y0, y1, z0, z1): s.occluders.append((x0, x1, y0, y1, z0, z1))
+    def baked(s):
+        """Hook: everything is in place and shaded, nothing exported yet."""
     def report(s, top=14):
         by = {}
         for k, objs in (('big', s.big), ('small', s.little)):
@@ -216,7 +219,7 @@ class Set:
         for o in occ: bpy.data.objects.remove(o)
         for i, o in enumerate(shift): o.location.x -= 300 + 60 * i
         for o, at, rot in s.later: o.matrix_world = hp.xf(at, rot)
-        bpy.context.view_layer.update()
+        bpy.context.view_layer.update(); s.baked()
         for name, at, rot, parent, extras in s.empties: hp.empty(name, at, rot, parent, extras or None)
         by = {}
         for o in bpy.context.scene.objects:

@@ -3,7 +3,7 @@ import { InstancedMesh, Matrix4, Object3D, Quaternion, Vector3, Group, CylinderG
 const R = 0.3, H = 0.9, HP = 40, FUSE = 1.25, _m = new Matrix4(), _q = new Quaternion(), _v = new Vector3(), ZERO = new Vector3(0, 0, 0), UP = new Vector3(0, 1, 0);
 export class Barrels {
   constructor(ctx, arts) {
-    this.ctx = ctx; this.list = []; this.sets = []; ctx.assets.loadModel('props/drum');
+    this.ctx = ctx; this.list = []; ctx.events.on('convoy:train', () => this._stage()); this.sets = []; ctx.assets.loadModel('props/drum');
     for (const art of arts) { const P = art.platform; P.markersOf('barrel').forEach((m) => {
       const root = new Object3D(); root.position.copy(m.pos); root.rotation.y = (m.pos.x * 7.3 + m.pos.z * 3.1) % 6.28; P.object3D.add(root); const collider = P.addCollider({ name: m.name, type: 'cyl', kind: 'barrel', surface: 'metal', c: [m.pos.x, m.pos.y + H / 2, m.pos.z], r: R, h: H, tags: ['barrel'] });
       const b = { id: m.name, platform: P, root, collider, health: HP, state: 'ok', fuse: 0, fx: [], snd: null, i: 0, set: null };
@@ -23,10 +23,11 @@ export class Barrels {
     else if (b.state === 'burn') b.fuse = Math.min(b.fuse, boom ? this.ctx.rng.range(0.05, 0.2) : b.fuse - info.amount / 60); return { dealt: info.amount, killed: false };
   }
   _top(b) { return _v.setFromMatrixPosition(b.root.matrixWorld).addScaledVector(UP, H).clone(); }
-  update(dt) { if (dt <= 0) return; for (const b of this.list) if (b.state === 'burn' && (b.fuse -= dt) <= 0) this.explode(b); }
+  /** Drums on a car that is off stage cannot be hit. */ _stage() { for (const b of this.list) b.target.alive = b.state !== 'gone' && b.platform.enabled; }
+  update(dt) { this._stage(); if (dt <= 0) return; for (const b of this.list) if (b.state === 'burn' && b.platform.enabled && (b.fuse -= dt) <= 0) this.explode(b); }
   explode(b) {
     if (b.state === 'gone') return; b.state = 'gone'; b.target.alive = false; b.collider.enabled = false; for (const f of b.fx) f?.stop?.(); b.fx.length = 0; b.snd?.stop?.(0.05); b.snd = null; this._show(b, false); const { ctx } = this, pos = new Vector3().setFromMatrixPosition(b.root.matrixWorld).addScaledVector(UP, 0.45);
     ctx.combat.explode({ pos, radius: 5, damage: 85, team: TEAM.NEUTRAL, source: 'barrel', kind: 'barrel', platform: b.platform, impulse: 13 }); ctx.convoy.jolt(b.platform.id, { roll: -Math.sign(b.root.position.x || 1) * 0.02, heave: -0.08 });
   }
-  reset() { for (const b of this.list) { for (const f of b.fx) f?.stop?.(); b.fx.length = 0; b.snd?.stop?.(0); b.snd = null; b.health = HP; b.state = 'ok'; b.fuse = 0; b.target.alive = true; b.collider.enabled = true; if (b.set) this._show(b, true); this.ctx.combat.register(b.target); } }
+  reset() { for (const b of this.list) { for (const f of b.fx) f?.stop?.(); b.fx.length = 0; b.snd?.stop?.(0); b.snd = null; b.health = HP; b.state = 'ok'; b.fuse = 0; b.target.alive = b.platform.enabled; b.collider.enabled = true; if (b.set) this._show(b, true); this.ctx.combat.register(b.target); } }
 }
