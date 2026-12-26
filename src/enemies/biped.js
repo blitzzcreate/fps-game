@@ -35,13 +35,15 @@ export class Biped {
     /** Additive pose written by the robot each tick, in radians and metres. */ this.pose = { x: 0, y: 0, z: 0, pitch: 0, yaw: 0, roll: 0, sPitch: 0, cPitch: 0, cYaw: 0, cRoll: 0, hPitch: 0, hYaw: 0, hRoll: 0 }; this.seed = Math.random() * 1000; this.reset(0, 0, 0, 0);
   }
   reset(x, y, z, yaw) {
-    this.y = y; this.phase = Math.random(); this.moving = false; this.pvx = this.pvz = 0; this.af = this.ar = 0; this.t = 0; this.drop = 0; this.crouch = 0; this.speed = 0; this.air = 0; this.px = x; this.pz = z; for (const s of [this.hs, this.leanP, this.leanR, this.fl, this.hf, this.shove]) s.reset(0);
+    this.y = y; this.phase = Math.random(); this.moving = false; this.pvx = this.pvz = 0; this.af = this.ar = 0; this.t = 0; this.drag = { l: 0, r: 0 }; this.hobble = 0; this.drop = 0; this.crouch = 0; this.speed = 0; this.air = 0; this.px = x; this.pz = z; for (const s of [this.hs, this.leanP, this.leanR, this.fl, this.hf, this.shove]) s.reset(0);
     const cy = Math.cos(yaw), sy = Math.sin(yaw); for (const l of this.legs) { l.reset(); l.pos.set(x + l.home.x * cy + l.home.z * sy, y, z - l.home.x * sy + l.home.z * cy); l.yaw = l.fromYaw = l.toYaw = yaw; } for (const s of 'lr') this.arms[s].gone = false; this.clearPose();
   }
   clearPose() { const p = this.pose; for (const k in p) p[k] = 0; }
   /** A blow: dir in root space, strength about 1 for a rifle hit. at: 'head' snaps the head more. side: how far right of the middle it struck, metres; off-centre hits twist the torso. */
   hit(dir, k, at, side = 0) { const z = dir.z, x = dir.x, r = Math.random() - 0.5; this.fl.kick(z * 5 * k, (-side * z * 34 + r * 2) * k, -x * 4.6 * k); this.hf.kick(z * (at === 'head' ? 15 : 5) * k, (r * 5 - side * z * 10) * k, -x * (at === 'head' ? 12 : 5) * k); this.shove.kick(x * 0.9 * k, -0.4 * k, z * 0.9 * k); }
 
+  /** Leg s ('l' or 'r') is damaged: the body dips over it from now on. k adds up to 1. */
+  limp(s, k) { if (s in this.drag) this.drag[s] = Math.min(1, this.drag[s] + k); }
   _plan(l, b, tr, S) { // where this foot should come down
     const c = this.c, run = this.run, duty = lerp(c.duty[0], c.duty[1], run), T = S / Math.max(this.speed, 0.2), lead = this.moving ? duty * T * 0.5 : 0; const yaw = b.yaw + (b.yawRate ?? 0) * tr * 0.7, cy = Math.cos(yaw), sy = Math.sin(yaw), hx = l.home.x * (c.stepWidth ?? 1) * (1 - 0.45 * run), hz = l.home.z; let x = b.x + b.vx * (tr + lead) + hx * cy + hz * sy, z = b.z + b.vz * (tr + lead) - hx * sy + hz * cy; const ox = b.x + hx * cy, oz = b.z - hx * sy; let y = NaN;
     for (let i = 0; i < 4; i++) { y = b.nav ? b.nav.floor(x, z, b.y, 0.5, 0.75) : b.y; if (y === y) break; x = lerp(x, ox, 0.45); z = lerp(z, oz, 0.45); } l.to.set(x, y === y ? y : b.y, z); l.toYaw = yaw - l.side * (c.toeOut ?? 0.1);
@@ -65,6 +67,7 @@ export class Biped {
     // Pelvis: height, bob (low at mid-stance when running, high when walking), sway onto the standing foot.
     const mv = b.air ? 0 : smoothstep(0.15, 1.1, sp), ph = this.phase - duty / 2, bob = Math.cos(2 * TAU * ph) * lerp(c.bob, -c.bob * 1.7, run) * mv, sway = -Math.cos(TAU * ph) * c.sway * mv * (1 - 0.5 * run), idle = 1 - mv, br = this.t * 0.9 + this.seed; const tw = -Math.cos(TAU * this.phase) * c.twist * mv * (0.6 + 0.6 * run);
     this.hs.update(dt); this.leanP.target = clamp(-(vf * 0.022 + this.af * 0.016) * (c.lean ?? 1), -0.42, 0.34); this.leanR.target = clamp(-(vr * 0.026 + this.ar * 0.013) * (c.lean ?? 1), -0.3, 0.3); const lp = this.leanP.update(dt), lr = this.leanR.update(dt), fl = this.fl.update(dt), hf = this.hf.update(dt), sh = this.shove.update(dt);
+    if (this.drag.l + this.drag.r > 0.05) { const L = this.legs[0], R = this.legs[1], on = this.moving ? (L.planted && !R.planted ? this.drag.l : 0) - (R.planted && !L.planted ? this.drag.r : 0) : (this.drag.l - this.drag.r) * 0.35; this.hobble = damp(this.hobble, on, 13, dt); const q = Math.abs(this.hobble); p.y -= 0.075 * q * c.hip; p.roll += this.hobble * 0.13; p.cRoll -= this.hobble * 0.05; p.sPitch -= 0.1 * q; }
     let H = c.hip - cr * c.crouchDrop - run * (c.runDrop ?? 0.04) + bob + this.hs.x + p.y + sh.y * 0.1; this.P.set(sway + p.x + sh.x * 0.1 + noise1(br * 0.4, 3) * 0.012 * idle, 0, p.z + sh.z * 0.1 + cr * 0.05 - lp * 0.12);
     pyr(lp * 0.35 + p.pitch - cr * 0.12 - 0.04 * run, tw + p.yaw, lr * 0.4 + p.roll + Math.cos(TAU * ph) * 0.035 * mv, this.Q);
     // Never sit higher than the standing legs can reach.

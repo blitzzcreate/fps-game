@@ -66,7 +66,7 @@ export class Mender extends Wasp {
   }
   _fall(dt) { super._fall(dt); const p = this.pos, f = this.nav.floor(p.x, p.z, p.y, 0.4, 30); if (f !== f && p.y < this.platform.size[1] + 1.5) this.spill(); }
   collapse() { this.spill(); super.collapse(); }
-  flinch(dir, a) { super.flinch(dir, a); this.fright = Math.max(this.fright, 0.35); }
+  flinch(dir, a, info) { super.flinch(dir, a, info); this.fright = Math.max(this.fright, 0.35); }
 
   // ── body
   animate(dt) {

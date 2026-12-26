@@ -2,7 +2,7 @@
 // to kneel and open its back to reload, and bends double when it slams, so the power cell between its shoulders is the way in.
 import { Vector3, Quaternion } from 'three';
 import { Spring, SpringV, clamp, clamp01, damp, ease, noise1, smoothstep, wrapPi } from '../core/math.js';
-import { Biped } from './biped.js'; import { Robot } from './robot.js'; import { pyr, keys } from './ik.js';
+import { Biped } from './biped.js'; import { Robot } from './robot.js'; import { pyr, keys } from './ik.js'; import { force } from './parts.js';
 
 const _p = new Vector3(), _h = new Vector3(), _v = new Vector3(), _w = new Vector3(), _pole = new Vector3(), _q = new Quaternion(), _qa = new Quaternion(), _qb = new Quaternion();
 const GAIT = { hip: 1.1, crouchDrop: 0.44, stride: (v) => clamp(0.85 + 0.42 * v, 0.95, 3.1), duty: [0.68, 0.5], lift: 0.15, bob: 0.028, sway: 0.1, twist: 0.1, walk: 1.35, run: 7.6, kick: 0.95, hunch: 0.1, crouchHunch: 0.35, toeOut: 0.17, stepTime: 0.5, springK: 150, springC: 12, lean: 0.75, headMax: 0.6, crouchRate: 5 };
@@ -54,7 +54,7 @@ export class Bulwark extends Robot {
   }
   /** Heavy impacts add up; past a limit it loses its footing. */
   crack(k) { this.poise += k; if (this.poise >= 0.95) { this.poise = 0; this.jolt.kick(6, 0, 2); this.stagger(1.35); } }
-  flinch(dir, a, info) { this.body.hit(dir, clamp(a / 90, 0.1, 0.8), info.zone, this.sideOf(info.point)); if (info.weapon === 'longbow') this.crack(1); else if (info.type === 'explosive') this.crack(a / 90); else if (info.zone === 'core') { this.crack(a / 240); this.eyeBoost = 1; } else if (info.weapon === 'anvil') this.crack(a / 260); }
+  flinch(dir, a, info) { this.body.hit(dir, clamp(a / 90, 0.1, 0.8) * force(info), info.zone, this.sideOf(info.point)); if (info.weapon === 'longbow') this.crack(1); else if (info.type === 'explosive') this.crack(a / 90); else if (info.zone === 'core') { this.crack(a / 240); this.eyeBoost = 1; } else if (info.weapon === 'anvil') this.crack(a / 260); }
   deathDelay(i) { this.critical = i.zone === 'core' || this.rng.chance(0.4); this.trail = this.sys.fx('spark_shower', { node: this.rig.node('core'), pos: new Vector3().setFromMatrixPosition(this.rig.node('core').matrixWorld), normal: new Vector3(0, 1, 0), life: 1.2, platform: this.platform }); return this.critical ? 1.25 : 0.95; }
   collapse() { this.trail?.stop?.(); if (this.critical) { const p = new Vector3().setFromMatrixPosition(this.rig.node('core').matrixWorld); this.ctx.combat.explode({ pos: p, radius: 4.6, damage: 70, team: 'neutral', source: 'core', kind: 'medium', platform: this.platform, impulse: 10 }); this.ctx.convoy.jolt(this.platform.id, { heave: -0.1 }); } super.collapse(); }
   wreckage() { const r = this.rng; if (this.critical) return { breaks: ['shield', 'upperarm_l', 'upperarm_r', r.chance(0.5) ? 'thigh_l' : 'thigh_r', 'forearm_l'], burst: { at: this.pos.clone().setY(this.pos.y + 1.5), k: 5, up: 2 }, limp: false, stiff: 0.3 }; const a = this.yaw + r.pick([0, 0, 0.5, -0.5, Math.PI]); return { breaks: r.chance(0.6) ? ['shield'] : ['shield', 'forearm_r'], stiff: 0.8, topple: { x: -Math.sin(a), z: -Math.cos(a), k: 1.15 } }; }

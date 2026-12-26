@@ -7,7 +7,7 @@ import { Movement } from './movement.js';
 import { Vitals } from './vitals.js';
 import { CameraFeel } from './cameraFeel.js';
 import { TUNE } from './tuning.js';
-import { attachRumble, friction } from './pad.js';
+import { attachRumble, friction } from './pad.js'; import { NearMiss } from './nearMiss.js';
 import { mod } from '../perks/mod.js';
 
 const PITCH = 1.5, _e = new Euler(0, 0, 0, 'YXZ'), _v = new Vector3(), _w = new Vector3();
@@ -50,18 +50,18 @@ export function create(ctx) {
     /** Turn the view to a world point (Vector3 or () => Vector3) over some seconds. The mouse is ignored meanwhile. */
     lookAt(point, seconds = 0.7) { look = point ? { point, t: 0, dur: Math.max(0.01, seconds), yaw: p.yaw, pitch: p.pitch } : null; },
     /** View recoil in radians, called by weapons. */
-    addRecoil(up, side) { rec.tx += up; rec.ty += side; rec.since = 0; },
+    addRecoil(up, side) { feel.shot(up); rec.tx += up; rec.ty += side; rec.since = 0; },
     /** Stick slowdown over targets, 1 for the mouse. */ friction: () => friction(ctx), recoil: rec, move: null, vitals: null, feel: null,
     /** World point the player's hand holds during a mantle, or null. */
     mantlePoint(out) { const m = move.mantle; return m ? m.platform.toWorld(m.hand, out) : null; }, mantleT: () => (move.mantle ? move.mantle.t : 0),
 
     update(dt) {
       const I = ctx.input; if (p.mounted) mounted(dt, I); else if (dt > 0) { if (p.alive && !p.tumbling) turn(I); aim(dt); move.tick(dt); aim(0); } else { if (p.alive && !p.tumbling) turn(I); aim(0); }
-      vitals.tick(dt); view(dt);
+      vitals.tick(dt); near.update(dt); view(dt);
     },
-    reset() { p.mounted = null; p.maxHealth = MAX_HEALTH; look = null; p.god = false; rec.x = rec.y = rec.tx = rec.ty = 0; body.vel.set(0, 0, 0); body.platform = null; body.grounded = false; p.lastSafe = null; p.pitch = 0; vitals.reset(); move.reset(); feel.reset(); },
+    reset() { p.mounted = null; p.maxHealth = MAX_HEALTH; look = null; p.god = false; rec.x = rec.y = rec.tx = rec.ty = 0; body.vel.set(0, 0, 0); body.platform = null; body.grounded = false; p.lastSafe = null; p.pitch = 0; vitals.reset(); move.reset(); feel.reset(); near.reset(); },
   };
-  const move = (p.move = new Movement(ctx, p)), vitals = (p.vitals = new Vitals(ctx, p)), feel = (p.feel = new CameraFeel(ctx, p, move));
+  const move = (p.move = new Movement(ctx, p)), vitals = (p.vitals = new Vitals(ctx, p)), feel = (p.feel = new CameraFeel(ctx, p, move)), near = (p.near = new NearMiss(ctx, p));
   p.onLand = (v) => feel.onLand(v);
 
   /** Mouse look. Pulling against the recoil eats the recoil first, so controlling a burst does not leave you aiming at your feet. */
@@ -85,5 +85,6 @@ export function create(ctx) {
     else { feel.eyes(dt); feel.update(dt); }
     p.target.platform = body.platform; hb.h = body.height; hb.c[1] = body.height / 2; p.target.center.y = body.height / 2; root.position.copy(body.pos); root.updateMatrixWorld();
   }
+  ctx.events.on('hit', (e) => { if (e.killed && e.team === 'player' && e.target?.enemy && !p.mounted) feel.kill(); });
   attachRumble(ctx); ctx.combat.register(p.target); return p;
 }

@@ -116,3 +116,13 @@ describe('without upgrades', () => {
     g.log.length = 0; drive(g, 0.5, (t) => ({ down: { jump: t < 0.25 || t > 0.32 } })); expect(g.saw('player:jump').length).toBe(1);
   });
 });
+
+describe('feel', () => {
+  it('a shot pushes the head and opens the view, and leaves the aim alone', async () => {
+    const h = await bootHeadless('player'); h.start(); h.step(60); const c = h.ctx, p = c.player, B = c.cameraRig.base, f0 = B.fov, z0 = B.pos.distanceTo(p.eyePos); p.addRecoil(0.054, 0); let far = 0, wide = 0; for (let i = 0; i < 12; i++) { h.step(1); far = Math.max(far, B.pos.distanceTo(p.eyePos)); wide = Math.max(wide, B.fov - f0); } expect(far - z0).toBeGreaterThan(0.015); expect(far - z0).toBeLessThan(0.09); expect(wide).toBeGreaterThan(0.6); expect(wide).toBeLessThan(3.5); const look = new Vector3(0, 0, -1).applyQuaternion(B.quat); expect(look.angleTo(p.forward)).toBeLessThan(0.02); expect(Math.abs(c.cameraRig.kickRot.x.x)).toBeLessThan(1e-6); h.step(120); expect(Math.abs(B.fov - f0)).toBeLessThan(0.05);
+    const push = (up) => { h.step(120); p.addRecoil(up, 0); let m = 0; for (let i = 0; i < 12; i++) { h.step(1); m = Math.max(m, p.feel.push.x); } return m; }; expect(push(0.054)).toBeGreaterThan(push(0.027) * 1.3); c.settings.shake = 0; expect(push(0.054)).toBe(0); c.settings.shake = 1;
+  });
+  it('a round that just misses is heard once and does no harm', async () => {
+    const h = await bootHeadless('player'); h.start(); h.step(60); const c = h.ctx, p = c.player, heard = []; c.audio.play = (n) => { heard.push(n); return { stop() {}, set() {} }; }; const shoot = (off) => { c.combat.spawnProjectile({ kind: 'bolt', pos: p.eyePos.clone().add(new Vector3(off, 0.1, -8)), vel: new Vector3(0, 0, 45), team: 'enemy', damage: 8, life: 1 }); h.step(40); }; const hp = p.health; shoot(0.75); expect(heard.filter((n) => n === 'near_miss').length).toBe(1); shoot(3); expect(heard.filter((n) => n === 'near_miss').length).toBe(1); expect(p.health).toBe(hp); expect(Math.abs(c.cameraRig.kickRot.x.x)).toBeLessThan(1e-6);
+  });
+});

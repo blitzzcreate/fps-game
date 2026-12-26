@@ -117,10 +117,10 @@ void main() {
     vec3 q = abs(dir.y) < 0.9 ? normalize(cross(dir, vec3(0.0, 1.0, 0.0))) : vec3(1.0, 0.0, 0.0), r = cross(dir, q); float e = sin(s * 3.14159), k = iC.w + floor(iD.y * 26.0) * 7.13;
     p += (q * (vn(s * 9.0 + k) * 0.7 + vn(s * 27.0 + k * 1.7) * 0.4) + r * (vn(s * 9.0 + k + 50.0) * 0.7 + vn(s * 27.0 + k * 1.3 + 90.0) * 0.4)) * e * iD.z;
   }
-  if (iD.x > 6.5) { // healing tether: a coil winding along the line
+  if (iD.x > 6.5 && iD.x < 7.5) { // healing tether: a coil winding along the line
     vec3 q = abs(dir.y) < 0.9 ? normalize(cross(dir, vec3(0.0, 1.0, 0.0))) : vec3(1.0, 0.0, 0.0), r = cross(dir, q); float ph = s * L * 1.5 - uTime * 6.0 + iC.w, e = min(1.0, sin(s * 3.14159) * 2.2);
     p += (q * cos(ph) + r * sin(ph)) * iD.z * e + r * vn(s * L * 0.8 - uTime * 3.0 + iC.w) * 0.06 * e;
-  } else if (iD.x > 5.5) { vec3 q = abs(dir.y) < 0.95 ? normalize(cross(dir, vec3(0.0, 1.0, 0.0))) : vec3(1.0, 0.0, 0.0); p += (q * vn(s * L * 0.55 - uTime * 4.0 + iC.w) + cross(dir, q) * vn(s * L * 0.5 - uTime * 4.0 + iC.w + 40.0)) * 0.10 * iB.w * s * 2.0; } // molten: sways a little as it falls
+  } else if (iD.x > 5.5 && iD.x < 6.5) { vec3 q = abs(dir.y) < 0.95 ? normalize(cross(dir, vec3(0.0, 1.0, 0.0))) : vec3(1.0, 0.0, 0.0); p += (q * vn(s * L * 0.55 - uTime * 4.0 + iC.w) + cross(dir, q) * vn(s * L * 0.5 - uTime * 4.0 + iC.w + 40.0)) * 0.10 * iB.w * s * 2.0; } // molten: sways a little as it falls
   vec3 toCam = cameraPosition - p; float dist = length(toCam); vec3 side = cross(dir, toCam); float sl = length(side); side = sl > 1e-4 ? side / sl : vec3(0.0, 1.0, 0.0);
   float w = mix(iA.w, iB.w, s), mn = dist * uPx * 0.7, ww = max(w, mn); p += side * position.y * ww; vec4 mv = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; vZ = -mv.z; vUv = vec2(s, position.y); vCol = iC.rgb * uHot * min(1.0, 0.25 + 0.75 * w / mn); vD = iD; vLen = L; vSeed = iC.w; vHaze = fxHaze(p, cameraPosition);
 }`;
@@ -134,6 +134,13 @@ void main() {
     float ends = min(vD.y - vUv.x, vUv.x - vD.z) * vLen + (n1.g - 0.5) * 1.6 - y * y * 0.9; if (vD.y >= 1.0) ends = max(ends, 0.0) + (vUv.x > 0.5 ? 1.0 : 0.0); if (vD.z <= 0.0) ends += vUv.x < 0.5 ? 1.0 : 0.0;
     float body = smoothstep(0.0, 0.10, e) * smoothstep(0.0, 0.25, ends); float heat = 0.88 + 0.30 * (n1.g - 0.35) - 0.30 * smoothstep(0.35, 1.0, abs(y) / w) - 0.42 * smoothstep(0.58, 0.9, n2.a) * smoothstep(0.1, 0.5, abs(y));
     float vis = softFade(vZ, vD.w) * smoothstep(0.1, 0.5, vZ); a = body * vis; if (a < 0.004) discard; c = slagRamp(heat) * vCol; c = mix(c, vHaze.rgb, vHaze.a * 0.6) * a; gl_FragColor = vec4(c, a);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    return;
+  }
+  if (t > 7.5) { // slag thrown through the air: lumpy, white-orange inside, skinning over as it flies
+    float y = vUv.y, l = vD.y + (1.0 - vUv.x) * vLen; vec4 n1 = texture2D(tNoise, vec2(y * 0.12 + vSeed, l * 0.16)), n2 = texture2D(tNoise, vec2(y * 0.3 - vSeed, l * 0.55 + uTime * 0.4)); float e = 0.86 - abs(y) + (n1.r - 0.5) * 0.7 + (n2.g - 0.5) * 0.45 - vD.z * 0.35;
+    a = smoothstep(0.0, 0.14, e) * softFade(vZ, vD.w) * smoothstep(0.15, 0.6, vZ); if (a < 0.01) discard; float heat = 0.93 - 0.34 * vD.z - 0.30 * abs(y) - 0.45 * smoothstep(0.55, 0.9, n2.a) * (0.3 + vD.z); c = slagRamp(max(heat, 0.42)) * vCol; c = mix(c, vHaze.rgb, vHaze.a * 0.6) * a; gl_FragColor = vec4(c, a);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     return;

@@ -7,11 +7,15 @@ const _e = new Euler(0, 0, 0, 'YXZ'), _u = new Vector3(), _q = new Quaternion();
 
 export class CameraFeel {
   constructor(ctx, p, move) {
-    this.ctx = ctx; this.p = p; this.move = move; this.land = new Spring(190, 17); this.landPitch = new Spring(150, 15); this.from = { pos: new Vector3(), quat: new Quaternion(), fov: 70 }; this.mounted = { pos: new Vector3(), quat: new Quaternion(), fov: 70 }; this.blend = 1; this.blendT = 0.3; this.reset();
+    this.ctx = ctx; this.p = p; this.move = move; this.land = new Spring(190, 17); this.landPitch = new Spring(150, 15); this.from = { pos: new Vector3(), quat: new Quaternion(), fov: 70 }; this.mounted = { pos: new Vector3(), quat: new Quaternion(), fov: 70 }; this.blend = 1; this.blendT = 0.3; /** Shots: how far the head is pushed back (metres), and the field of view that opens with it (degrees). Neither moves the middle of the view, so shots still go where the screen points. */ this.push = new Spring(230, 17); this.wide = new Spring(260, 21); this.nod = new Spring(210, 15); this.reset();
   }
-  reset() { this.eye = CONFIG.eyeStand; this.step = 0; this.bob = 0; this.roll = 0; this.lean = 0; this.fov = 0; this.sway = 0; this.t = 0; this.slideSide = 1; this.climb = 0; this.land.reset(); this.landPitch.reset(); this.blend = 1; this.bobX = this.bobY = 0; }
+  reset() { this.eye = CONFIG.eyeStand; this.step = 0; this.bob = 0; this.roll = 0; this.lean = 0; this.fov = 0; this.sway = 0; this.t = 0; this.slideSide = 1; this.climb = 0; this.land.reset(); this.landPitch.reset(); this.push.reset(); this.wide.reset(); this.nod.reset(); this.blend = 1; this.bobX = this.bobY = 0; }
   /** Start a short blend from wherever the camera is now (entering or leaving a turret). */
   startBlend(seconds = 0.3) { const b = this.ctx.cameraRig.base; this.from.pos.copy(b.pos); this.from.quat.copy(b.quat); this.from.fov = b.fov; this.blend = 0; this.blendT = seconds; }
+  /** A shot, by the climb the gun asked for (radians): a carbine taps the head back, a shotgun or a coil rifle shoves it and it settles again. */
+  shot(up) { const s = this.ctx.settings.shake ?? 1, k = Math.min(1.4, up / 0.055) * s; if (!(k > 0) || this.p.mounted) return; this.push.kick(0.16 * Math.sqrt(k) + 0.9 * k); this.nod.kick(0.35 * k); if (k > 0.3) this.wide.kick(58 * k); }
+  /** A kill: the view breathes out for a moment. Barely there on purpose. */
+  kill() { this.wide.kick(-11 * (this.ctx.settings.shake ?? 1)); }
   onLand(v) { const k = Math.min(v, 15); this.land.kick(-k * 0.27); this.landPitch.kick(-k * 0.03); if (v > 9) this.ctx.cameraRig.shake(clamp((v - 9) * 0.05, 0.05, 0.3)); }
 
   /** Eye position; runs before anything reads player.eyePos this tick. */
@@ -36,9 +40,10 @@ export class CameraFeel {
     _e.set(p.viewPitch + pitchAdd, p.viewYaw, roll);
     if (p.tumbling || (!p.alive && move.tumble)) { const m = move.tumble, t = m.t; _e.z += Math.sin(t * 6.1 + m.seed) * 0.5 + t * 2.4; _e.x += Math.sin(t * 7.7) * 0.45 - 0.2; _e.y += noise1(t * 3, 3) * 0.7; }
     else if (!p.alive) { const t = p.vitals.deadT, f = ease.outCubic(clamp01(t / 0.9)), hit = Math.max(0, 1 - Math.abs(t - 0.62) * 9) * 0.05; _e.z += (this.deathSide ??= Math.random() < 0.5 ? -1 : 1) * 1.18 * f + hit; _e.x = lerp(_e.x, 0.12, f) + noise1(t * 0.6, 2) * 0.03; _e.y += 0.25 * f * this.deathSide; } else this.deathSide = undefined;
-    const mag = ctx.weapons?.magnification ?? 1, fov = S.fov + this.fov; const out = p.mounted ? this.mounted : base;
+    const back = clamp(this.push.update(dt), -0.03, 0.075), nod = clamp(this.nod.update(dt), -0.02, 0.03), wide = clamp(this.wide.update(dt), -1.2, 3.2);
+    const mag = ctx.weapons?.magnification ?? 1, fov = S.fov + this.fov + wide; const out = p.mounted ? this.mounted : base;
     if (p.mounted) { out.fov = S.fov; p.mounted.camera?.(out); }
-    else { base.quat.setFromEuler(_e); base.pos.copy(p.eyePos); base.pos.x += this.bobX * cy; base.pos.z += -this.bobX * sy; base.pos.y += this.bobY; base.fov = mag > 1.001 ? (2 * Math.atan(Math.tan((fov * Math.PI) / 360) / mag) * 180) / Math.PI : fov; }
+    else { base.quat.setFromEuler(_e); base.pos.copy(p.eyePos); base.pos.x += this.bobX * cy; base.pos.z += -this.bobX * sy; base.pos.y += this.bobY + nod; { const c = Math.cos(p.viewPitch) * back; base.pos.x += Math.sin(p.viewYaw) * c; base.pos.z += Math.cos(p.viewYaw) * c; base.pos.y -= Math.sin(p.viewPitch) * back; } base.fov = mag > 1.001 ? (2 * Math.atan(Math.tan((fov * Math.PI) / 360) / mag) * 180) / Math.PI : fov; }
     if (this.blend < 1) { this.blend = Math.min(1, this.blend + dt / this.blendT); const k = ease.inOutCubic(this.blend), f = this.from; _q.copy(f.quat).slerp(out.quat, k); base.pos.set(lerp(f.pos.x, out.pos.x, k), lerp(f.pos.y, out.pos.y, k), lerp(f.pos.z, out.pos.z, k)); base.quat.copy(_q); base.fov = lerp(f.fov, out.fov, k); }
     else if (p.mounted) { base.pos.copy(out.pos); base.quat.copy(out.quat); base.fov = out.fov; }
   }

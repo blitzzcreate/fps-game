@@ -2,9 +2,9 @@
 // and dying. Subclasses add a brain (think), a body (animate) and weapons (late). Positions are platform-local throughout.
 import { Vector3, Matrix4 } from 'three';
 import { clamp, damp, smoothstep, wrapPi, noise1 } from '../core/math.js';
-import { TYPES } from './types.js'; import { Path } from './nav.js';
+import { TYPES } from './types.js'; import { Plates } from './parts.js'; import { Path } from './nav.js';
 
-const _v = new Vector3(), _w = new Vector3(), _d = new Vector3(), _m = new Matrix4();
+const _v = new Vector3(), _w = new Vector3(), _d = new Vector3(), _m = new Matrix4(), _k = new Vector3();
 
 export class Robot {
   constructor(sys, type, o) {
@@ -16,7 +16,7 @@ export class Robot {
     // Movement.
     this.path = new Path(); this.dest = new Vector3(); this.going = false; this.needPath = false; this.pathWait = 0; this.speed = 0; this.push = new Vector3(); this.knock = new Vector3(); this.real = new Vector3(); this.stuckT = 0; this.stuckN = 0; this.stuckAt = this.pos.clone(); this.hop = null; this.face = null; this.moveT = 0;
     this.stun = 0; this.tokenKind = 'rifle'; this.hurtT = 9; this.recent = 0; this.fxT = 0; this.flick = 1; this.eyeBoost = 0; this.dieT = 0;
-    this.rig = sys.rigs.get(o.rig ?? type); this.root = this.rig.root; this.build(); this.target = { team: 'enemy', alive: false, root: this.root, platform: o.P, radius: this.def.bounds.r, center: new Vector3(0, this.def.bounds.y, 0), blastRadius: this.def.bounds.r * 0.45, hitboxes: this.hitboxes(), enemy: this, aimPoint: (out) => this.centre(out), velocity: (out) => o.P.dirToWorld(this.real, out).multiplyScalar(this.real.length()), onDamage: (i) => this.damage(i) };
+    this.rig = sys.rigs.get(o.rig ?? type); this.root = this.rig.root; /** Pieces that can be shot off for show. */ this.plates = new Plates(this); this.build(); this.target = { team: 'enemy', alive: false, root: this.root, platform: o.P, radius: this.def.bounds.r, center: new Vector3(0, this.def.bounds.y, 0), blastRadius: this.def.bounds.r * 0.45, hitboxes: this.hitboxes(), enemy: this, aimPoint: (out) => this.centre(out), velocity: (out) => o.P.dirToWorld(this.real, out).multiplyScalar(this.real.length()), onDamage: (i) => this.damage(i) };
     if (this.pos.y > -90) { if (!this.def.flies && this.introKind !== 'climb' && this.nav.slagAt(this.pos.x, this.pos.y, this.pos.z)) { const n = this.nav.nearest(this.cls, this.pos.x, this.pos.y, this.pos.z, 3); if (n >= 0) this.nav.nodePos(n, this.pos); this.home.copy(this.pos); this.stuckAt.copy(this.pos); } const f = this.nav.floor(this.pos.x, this.pos.z, this.pos.y, 0.5, 1.2); if (f === f && this.introKind !== 'fly' && this.introKind !== 'climb') this.pos.y = f; } this.root.matrixWorld.makeTranslation(this.pos.x, this.pos.y, this.pos.z).premultiply(o.P.matrix);
   }
   // ── to be filled in by each type
@@ -103,10 +103,12 @@ export class Robot {
   // ── damage
   damage(info) {
     if (!this.alive || this.mode === 'wait') return { dealt: 0 }; const pass = this.armour(info); if (pass === null) { this.ctx.events.emit('enemy:shield', { enemy: this, point: info.point }); this.wake(); return { dealt: 0, killed: false, blocked: true }; }
-    const a = info.amount * pass; this.health -= a; this.recent += a; this.hurtT = 0; const node = info.hitbox?.node; if (info.point && this.rig.look) { const n = node ?? this.root; _v.copy(info.point).applyMatrix4(_m.copy(n.matrixWorld).invert()); if (node?.name && this.rig.rest(node.name)) _v.add(this.rig.rest(node.name)); if (info.type !== 'explosive') this.rig.look.mark(_v, clamp(0.03 + a * 0.0012, 0.035, 0.11), clamp(a / 25, 0.4, 2)); }
+    const a = info.amount * pass; this.health -= a; this.recent += a; this.hurtT = 0; const node = info.hitbox?.node; if (info.point && this.rig.look) { const n = node ?? this.root; _v.copy(info.point).applyMatrix4(_m.copy(n.matrixWorld).invert()); if (node?.name && this.rig.rest(node.name)) _v.add(this.rig.rest(node.name)); if (info.type !== 'explosive' && info.type !== 'fire') { this.rig.look.mark(_v, clamp(0.03 + a * 0.0012, 0.035, 0.11), clamp(a / 25, 0.4, 2)); if (info.weapon === 'longbow' && info.dir) this.rig.look.bore(_v, _k.copy(info.dir).transformDirection(_m), 0.048); } this.plates.hit(_v, a, info); if (a > 0 && node) this.lame(node.name, a / this.maxHealth); }
     if (!this.aware) { this.last.copy(this.T.feet); this.wake(); } this.scare = Math.max(this.scare, clamp(a / 30, 0.3, 1.5));
     const dead = this.health <= 0; if (!dead) { this.ctx.events.emit('enemy:hurt', { enemy: this, zone: info.zone, point: info.point ?? this.centre(new Vector3()) }); if (info.dir) { this.platform.dirToLocal(info.dir, _d); const c = Math.cos(this.yaw), s = Math.sin(this.yaw); _w.set(_d.x * c - _d.z * s, _d.y, _d.x * s + _d.z * c); this.flinch(_w, a, info); } } else this.die(info); return { dealt: a, killed: dead, blocked: false };
   }
+  /** Hits on a leg make it drag that leg. The body leans and dips; it walks as fast as before. */
+  lame(name, share) { const m = /^(?:thigh|shin|foot|toe|femur|tibia)_(\w+)$/.exec(name); if (m) this.body?.limp?.(m[1], share * 2.2); }
   /** How far to the robot's right a world point lies, metres. */
   sideOf(point) { if (!point) return 0; this.platform.toLocal(point, _v); return clamp((_v.x - this.pos.x) * Math.cos(this.yaw) - (_v.z - this.pos.z) * Math.sin(this.yaw), -0.4, 0.4); }
   /** Freeze the brain for a moment; the body reacts in animate(). */
@@ -115,13 +117,15 @@ export class Robot {
   // ── the end
   die(info = {}) {
     if (!this.alive) return; this.alive = false; this.target.alive = false; this.ctx.combat.unregister(this.target); this.sys.director.forget(this); this.sys.relist(); if (this.spot) { this.spot.claim = null; this.spot = null; } this.cleanup(); const pos = this.centre(new Vector3()), waiting = this.mode === 'wait'; this.info = info; if (waiting) { this.mode = 'dead'; this.sys.retire(this); }
-    else { this.mode = 'dying'; this.dieT = this.deathDelay(info); if (this.dieT <= 0 || this.airborne) this.collapse(); } this.ctx.events.emit('enemy:death', { enemy: this, type: this.type, pos, platform: this.platform, info }); if (!waiting) this.sys.mourn(this);
+    else { this.mode = 'dying'; this.dieT = this.deathDelay(info); if (this.thrown(info)) this.dieT = 0; if (this.dieT <= 0 || this.airborne) this.collapse(); } this.ctx.events.emit('enemy:death', { enemy: this, type: this.type, pos, platform: this.platform, info }); if (!waiting) this.sys.mourn(this);
   }
   /** Seconds the body keeps standing after the lights go out. */
   deathDelay() { return 0; }
+  /** A shotgun close by: it goes over backwards at once. Not for the heavy ones, and not for those about to blow up. */
+  thrown(i) { return i?.weapon === 'anvil' && (i.distance ?? 99) < 9 && this.def.mass < 500 && !/tank|cook|burst|spin|pop/.test(this.final ?? '') && !!i.dir; }
   /** Hand the body to the wreck simulation. */
   collapse() {
-    this.mode = 'dead'; const G = this.rig.look; if (G) G.eye = G.lamp = G.core = 0; const i = this.info ?? {}, o = this.wreckage(i); if (i.dir && i.point && !o.burst) o.impulse ??= { at: this.platform.toLocal(i.point), dir: this.platform.dirToLocal(i.dir), k: clamp((i.amount ?? 20) * (i.impulse ?? 1) * 1.6, 20, 320) }; if (this.real.lengthSq() > this.vel.lengthSq()) this.vel.copy(this.real); if (!this.sys.wrecks.add(this, o)) this.sys.retire(this);
+    this.mode = 'dead'; const G = this.rig.look; if (G) G.eye = G.lamp = G.core = 0; const i = this.info ?? {}, o = this.wreckage(i); if (i.dir && i.point && !o.burst) o.impulse ??= { at: this.platform.toLocal(i.point), dir: this.platform.dirToLocal(i.dir), k: clamp((i.amount ?? 20) * (i.impulse ?? 1) * 1.6, 20, 320) }; if (!o.burst && this.thrown(i)) { const k = (1 - 0.05 * i.distance) * Math.cbrt(240 / this.def.mass); o.fling = this.platform.dirToLocal(i.dir, new Vector3()).setY(0).normalize().multiplyScalar(6 * k).setY(2.6 * k); } if (this.real.lengthSq() > this.vel.lengthSq()) this.vel.copy(this.real); if (!this.sys.wrecks.add(this, o)) this.sys.retire(this);
   }
   /** Options for Wrecks.add: which joints break and how hard it is thrown. */
   wreckage(i) { const blast = i.type === 'explosive', over = -this.health / this.maxHealth; if (blast || over > 0.7) return { breaks: 'all', burst: { at: i.origin ? this.platform.toLocal(i.origin) : this.platform.toLocal(this.centre(_w)).add(_d.set(0, -0.3, 0)), k: blast ? 9 : 5 }, limp: true };
@@ -132,7 +136,7 @@ export class Robot {
   /** Lamps and eyes of a robot far away in the dark cover a pixel or two: they have to be brighter to be seen at all. */
   get farGlow() { return 1 + 3 * (this.ctx.environment?.dark ?? 0) * smoothstep(5, 24, this.dist); }
   glow(dt) {
-    const L = this.rig.look; if (!L) return; L.cool(dt); const f = clamp(this.health / this.maxHealth, 0, 1), hurt = this.alive ? smoothstep(0.75, 0.1, f) : 1; L.soot = damp(L.soot, hurt * 0.85, 4, dt); let e = (this.aware ? 6.5 : 3) * (1 + 1.2 * smoothstep(12, 40, this.dist)) * this.farGlow; if (this.alive && f < 0.4) e *= 0.35 + 0.65 * (noise1(this.t * 14, this.id) > -0.25 ? 1 : 0.1); if (this.mode === 'dying') e *= Math.max(0, noise1(this.t * 26, this.id) + 0.4) * clamp(this.dieT * 2.5, 0, 1); else if (!this.alive) e = 0;
+    if (this.alive) this.plates.tick(dt); const L = this.rig.look; if (!L) return; L.cool(dt); const f = clamp(this.health / this.maxHealth, 0, 1), hurt = this.alive ? smoothstep(0.75, 0.1, f) : 1; L.soot = damp(L.soot, hurt * 0.85, 4, dt); let e = (this.aware ? 6.5 : 3) * (1 + 1.2 * smoothstep(12, 40, this.dist)) * this.farGlow; if (this.alive && f < 0.4) e *= 0.35 + 0.65 * (noise1(this.t * 14, this.id) > -0.25 ? 1 : 0.1); if (this.mode === 'dying') e *= Math.max(0, noise1(this.t * 26, this.id) + 0.4) * clamp(this.dieT * 2.5, 0, 1); else if (!this.alive) e = 0;
     L.eye = damp(L.eye, e + this.eyeBoost * 9, this.eyeBoost > 0 ? 30 : 22, dt); L.lamp = this.alive ? (f < 0.4 ? (noise1(this.t * 9, this.id + 3) > 0 ? 0.55 : 0.08) : 0.55) : damp(L.lamp, 0, 6, dt);
     if (this.alive && f < 0.42 && (this.fxT -= dt) <= 0) { this.fxT = this.rng.range(0.35, 1.3) * (0.4 + f * 1.6); this.centre(_v); _v.x += (Math.random() - 0.5) * 0.3; _v.y += (Math.random() - 0.2) * 0.4; this.sys.fx(Math.random() < 0.6 ? 'sparks' : 'smoke_puff', { pos: _v.clone(), normal: new Vector3(Math.random() - 0.5, 0.8, Math.random() - 0.5).normalize(), scale: 0.5, platform: this.platform }); }
   }

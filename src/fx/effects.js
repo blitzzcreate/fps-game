@@ -42,18 +42,26 @@ export const T = {
   flame: { sheet: S.fire, size: [0.36, 0.46], grow: [0.92, 1.1], life: [0.8, 1.3], alpha: 0.9, in: 0.22, out: 0.7, tint: [0.1, 0.09, 0.08], emit: 6.5, heat: [0.9, 1.1], drag: 0, wind: 0, frame0: [0, 63], frames: 46, mode: 1, aspect: 2, soft: 0.35, floor: false, ride: 1 },
   salt: { sheet: S.solid, cell: C.splash, cells: 4, size: [0.16, 0.26], grow: [2, 2.8], ease: 3, life: [0.28, 0.5], alpha: 0.95, out: 0.35, tint: SPRAY, drag: 3, rise: -6, wind: 0.4, mode: 1, aspect: 1.5, floor: false, soft: 0.3 },
   grit: { sheet: S.solid, cell: C.chunks, cells: 4, size: [0.1, 0.18], grow: [1.8, 2.6], life: [0.3, 0.6], alpha: 1, out: 0.5, tint: GRIT, drag: 1.6, rise: -9, wind: 0.4, floor: false, soft: 0.2 },
+  /** What is left of the flash: a point that cools for a tenth of a second. */
+  fleck: { sheet: S.glow, cell: C.core, size: 0.07, grow: 0.4, life: [0.12, 0.2], alpha: 0, emit: 34, drag: 9, wind: 0, floor: false, soft: 0.05, out: 0, outPow: 1.6, pop: 0.2 },
+  brickDust: { sheet: S.dust, size: [0.13, 0.2], grow: [2.6, 3.6], ease: 2.6, life: [0.7, 1.3], alpha: 0.6, in: 0.03, out: 0.25, outPow: 1.5, tint: [0.36, 0.13, 0.07], vary: 0.12, drag: 3.4, rise: 0.1, wind: 0.6, turb: 0.8, erode: 0.7, spin: 0.5, soft: 0.8, framePow: 0.8 },
+  brickJet: { sheet: S.solid, cell: C.splash, cells: 4, size: [0.12, 0.2], grow: [1.9, 2.6], ease: 3, life: [0.2, 0.36], alpha: 0.95, out: 0.35, tint: [0.55, 0.23, 0.14], drag: 3, rise: -6, wind: 0.3, mode: 1, aspect: 1.5, floor: false, soft: 0.2 },
+  brickBits: { sheet: S.solid, cell: C.chunks, cells: 4, size: [0.07, 0.13], grow: [1.8, 2.6], life: [0.3, 0.6], alpha: 1, out: 0.5, tint: [0.4, 0.14, 0.075], drag: 1.4, rise: -10, wind: 0.3, floor: false, soft: 0.15 },
   oil: { sheet: S.solid, cell: C.drops, cells: 4, size: [0.1, 0.18], grow: [1.8, 2.6], life: [0.25, 0.45], alpha: 0.9, out: 0.5, tint: [0.03, 0.025, 0.02], drag: 2, rise: -8, wind: 0.2, floor: false, soft: 0.2 },
 };
 /** Spark templates: HDR colour, width in metres. */
 export const K = {
   metal: { life: [0.18, 0.55], color: [16, 9, 3.6], power: [0.5, 1.5], width: 0.0075, drag: 1.6, gravity: 15, bounce: 0.42 },
   fine: { life: [0.35, 0.9], color: [12, 5.6, 1.7], power: [0.4, 1.2], width: 0.0055, drag: 1.0, gravity: 15, bounce: 0.38 },
+  /** The few that are pieces of metal rather than light: fat, slow, they bounce along the deck. */
+  chip: { life: [0.5, 1.1], color: [15, 6.2, 1.6], power: [0.7, 1.3], width: 0.0125, drag: 0.7, gravity: 15, bounce: 0.5 },
   armor: { life: [0.16, 0.5], color: [22, 15, 8], power: [0.5, 1.6], width: 0.009, drag: 1.2, gravity: 14, bounce: 0.45 },
   blast: { life: [0.35, 1.3], color: [20, 9, 2.6], power: [0.4, 1.5], width: 0.016, drag: 1.3, gravity: 13, bounce: 0.35 },
   ember: { life: [0.9, 2.6], color: [10, 3.2, 0.7], power: [0.4, 1.4], width: 0.011, drag: 1.1, gravity: 0, bounce: 0 },
   enemy: { life: [0.12, 0.35], color: [18, 5, 1.2], power: [0.5, 1.4], width: 0.008, drag: 1.8, gravity: 12, bounce: 0.4 },
   cyan: { life: [0.12, 0.4], color: [5, 14, 20], power: [0.5, 1.5], width: 0.008, drag: 2, gravity: 8, bounce: 0.4 },
 };
+const CHAR = [0.1, 0.1, 0.11], BRICK = [0.95, 0.42, 0.26], DOWN = new Vector3(0, -1, 0);
 const _v = new Vector3(), _w = new Vector3(), _d = new Vector3(), _r = new Vector3(), _u = new Vector3(), _q = new Vector3(), _z = new Vector3(), UP = new Vector3(0, 1, 0);
 
 // ── building blocks
@@ -89,7 +97,7 @@ export function explode(fx, s, { R, balls, smoke, spark, ember = 0, chunks = 0, 
   for (let i = 0, m = fx.count(chunks); i < m; i++) { cone(n, 0.95, _v); _d.copy(_v).multiplyScalar(R * rr(2.2, 4.6)); _d.y += 2.5; const it = fx.debris.spawn(CHUNKS[ri(0, 3)], c, _d, { platform: s.platform, size: rr(0.35, 1) * (0.5 + R * 0.12), spin: 14, color: s.o?.debris ?? PAINT[ri(0, PAINT.length - 1)] }); if (i % 3 === 0) fx.smokeBehind(it, R); }
   if (light) fx.light(_w.copy(c).addScaledVector(n, R * 0.55), { color: [1, 0.6, 0.28], peak: light, radius: R * 7 + 6, life: 0.32 + R * 0.05, pow: 2.4 });
   if (shake) { fx.ctx.cameraRig.shake(shake, { pos: p, radius: shakeR }); const cam = fx.ctx.camera.position.distanceTo(p); if (cam < R * 3.2) fx.ctx.render.pulse?.({ flash: 0.5 * (1 - cam / (R * 3.2)), chroma: 0.6 * (1 - cam / (R * 3.2)), blur: 0.4 * (1 - cam / (R * 3.2)), time: 0.3 }); }
-  if (ground && fx.E.near) fx.decals.add(DECAL.scorch, 2, _z.set(p.x, fx.E.floor, p.z), UP, Math.min(R * rr(1.5, 1.9), Math.max(0.6, fx.E.edge * 2)), fx.E.ground, { alpha: 0.92, life: 60, distance: fx.ctx.convoy.distance });
+  if (ground && fx.E.near) fx.decals.add(DECAL.scorch, 2, _z.set(p.x, fx.E.floor, p.z), UP, Math.min(R * rr(1.5, 1.9), Math.max(0.6, fx.E.edge * 2)), fx.E.ground, { alpha: 0.92, life: 60 });
   if (burnFor && ground && fx.E.ground) { fx.start('fire', { pos: _z.set(p.x, fx.E.floor + 0.05, p.z).clone(), platform: fx.E.ground, scale: 0.7 + R * 0.14, life: burnFor }); } if (linger) fx.start('smoke_column', { pos: c, platform: s.platform, scale: R * 0.32, life: linger });
 }
 /** Secondary detonations around a big one: n blasts between t0 and t1 seconds, each k0..k1 of its radius. */
@@ -99,12 +107,19 @@ function follow(fx, s, R, n, t0, t1, k0, k1) {
 }
 const PAINT = [[0.4, 0.38, 0.34], [0.12, 0.13, 0.14], [0.55, 0.1, 0.012], [0.2, 0.2, 0.2], [0.6, 0.33, 0.02], [0.08, 0.085, 0.09]], ROBOT = [[0.16, 0.17, 0.18], [0.5, 0.09, 0.012], [0.09, 0.1, 0.11], [0.36, 0.34, 0.31]];
 
-/** Bullet and hit impacts. */
-function hitMetal(fx, s, { t = K.metal, n = 9, fine = 5, decal = DECAL.metal, cells = 4, dust = 1, size = 1, glowC = WHITE_HOT, light = 0 }) {
-  const k = s.k; reflect(s.d, s.n, _r); _u.copy(_r).lerp(s.n, 0.35).normalize(); const a = _u.clone();
-  glow(fx, T.core, s.pos, 0.13 * k * size, 26, 0.045, glowC); glow(fx, T.rays, s.pos, 0.3 * k * size, 12, 0, glowC); glow(fx, T.glow, s.pos, 0.6 * k * size, 1.4, 0.07, HOT); sparks(fx, t, n, s.pos, a, 0.42, 5, 19 * size, k); if (fine) sparks(fx, K.fine, fine, s.pos, s.n, 0.9, 1.5, 7, k);
-  if (dust) burst(fx, T.smokePuff, dust, s.pos, s.n, 0.35, 0.8, 2.6, 0.75 * k * size); if (decal !== null && s.stamp) fx.decals.add(decal, cells, s.pos, s.n, rr(0.11, 0.16) * k * size, s.platform, {}); if (light) fx.light(s.pos, { color: HOT, peak: light, radius: 5, life: 0.05 });
+/** Bullet and hit impacts on something hard: a fleck that stays bright a moment longer than the flash, a fan of sparks thrown off along the ricochet, a mark that glows. */
+function hitMetal(fx, s, { t = K.metal, n = 12, fine = 5, hot = 2, decal = DECAL.metal, cells = 4, dust = 0.7, size = 1, mark = 1.35, glowC = WHITE_HOT, light = 9, heat = 0.9 }) {
+  const k = s.k, dim = s.o?.dim ?? 1; /* nine pellets at once must not add up to a white screen */ reflect(s.d, s.n, _r); _u.copy(_r).lerp(s.n, 0.35).normalize(); const a = _sa.copy(_u);
+  glow(fx, T.core, s.pos, 0.15 * k * size * Math.sqrt(dim), 30 * dim, 0.05, glowC); glow(fx, T.fleck, s.pos, 0.07 * k * size, 0, 0, glowC); glow(fx, T.rays, s.pos, 0.4 * k * size, 13 * dim, 0.042, glowC === WHITE_HOT ? HOT : glowC); glow(fx, T.glow, s.pos, 0.6 * k * size, 1.4 * dim, 0.07, HOT); sparks(fx, t, n, s.pos, a, 0.32, 6, 22 * size, k); if (hot) sparks(fx, K.chip, hot, s.pos, a, 0.7, 2.5, 7, k); if (fine) sparks(fx, K.fine, fine, s.pos, s.n, 0.9, 1.5, 7, k);
+  if (dust && rnd() < dust) burst(fx, T.smokePuff, 1, s.pos, s.n, 0.35, 0.8, 2.6, 0.62 * k * size); if (decal !== null && s.stamp) fx.decals.add(decal, cells, s.pos, s.n, rr(0.17, 0.23) * k * size * mark, s.platform, { heat }); if (light) fx.light(s.pos, { color: HOT, peak: light * k * dim, radius: 4.5, life: 0.06 });
 }
+/** The round glances off: a streak that leaves along the ricochet. */
+function glance(fx, s, len) { reflect(s.d, s.n, _r); _w.copy(s.pos).addScaledVector(cone(_r, 0.03, _v), len * rr(0.7, 1.2)); fx.lines.tracer(s.pos, _w, GLANCE); }
+const GLANCE = { speed: 90, tail: 2.6, width: 0.012, color: [22, 13, 5] }, _sa = new Vector3();
+const PLATE = { size: 0.09, life: 7 }; /** Colour of each robot's plating, for what is knocked off it. */
+export const PAINTS = { drudge: [0.56, 0.1, 0.006], skitter: [0.65, 0.32, 0.01], bulwark: [0.17, 0.02, 0.01], wasp: [0.6, 0.55, 0.47], lancer: [0.5, 0.47, 0.4], stoker: [0.2, 0.05, 0.02], thumper: [0.16, 0.24, 0.35], mender: [0.62, 0.59, 0.5] };
+/** A flake of plating in the robot's own colour. */
+function flake(fx, s, k = 1) { cone(s.n, 0.8, _v); _d.copy(_v).multiplyScalar(rr(2, 5.5)); _d.y += 1.2; const it = fx.debris.spawn(rnd() < 0.5 ? 'plate' : 'plate2', s.pos, _d, { platform: s.platform, size: PLATE.size * k * rr(0.7, 1.5), spin: 22, color: PAINTS[s.o?.robot] ?? ROBOT[ri(0, 3)], life: PLATE.life }); return it; }
 
 /** One-shot effects. */
 export const FX = {
@@ -117,12 +132,15 @@ export const FX = {
   muzzle_boss: (fx, s) => { flash(fx, s.pos, dirOf(s), { size: 1.5 * s.k, len: 4.2 * s.k, color: s.color ?? [1, 0.36, 0.1], emit: 30, jets: 4, stars: 2, smoke: 0, spark: 26, spk: K.blast, light: 800, lightR: 38 }); burst(fx, T.smokePuff, 12, s.pos, s.d, 0.4, 4, 16, 5 * s.k); },
 
   impact_metal: (fx, s) => hitMetal(fx, s, {}),
-  impact_grate: (fx, s) => hitMetal(fx, s, { n: 8, fine: 7, dust: 1 }),
-  impact_armor: (fx, s) => hitMetal(fx, s, { t: K.armor, n: 13, fine: 6, decal: DECAL.armor, size: 1.25, light: 14 }),
-  impact_robot: (fx, s) => { hitMetal(fx, s, { n: 11, fine: 6, decal: null, dust: 0, size: 1.1 }); burst(fx, T.oil, 2, s.pos, s.n, 0.5, 1.5, 4, s.k); burst(fx, T.smokePuff, 1, s.pos, s.n, 0.3, 0.6, 1.8, 0.8 * s.k); if (rnd() < 0.35) glow(fx, T.burst, s.pos, 0.28 * s.k, 9, 0.07, CYAN); },
-  impact_shield: (fx, s) => { hitMetal(fx, s, { t: K.armor, n: 8, fine: 3, decal: null, dust: 0, size: 0.9, glowC: AMBER }); const o = glow(fx, T.ring, s.pos, 0.09 * s.k, 7, 0.2, AMBER); if (o >= 0) { fx.puffs.d[o + O.MODE] = 2; fx.puffs.axis(o, s.n.x, s.n.y, s.n.z); } },
-  impact_glass: (fx, s) => { hitMetal(fx, s, { n: 2, fine: 0, dust: 0, decal: DECAL.glass, cells: 2, size: 0.8 }); burst(fx, T.grit, 3, s.pos, s.n, 0.6, 1.5, 4, 0.7 * s.k); burst(fx, T.dustThin, 1, s.pos, s.n, 0.3, 0.5, 1.5, 0.7 * s.k); if (s.stamp) fx.decals.add(DECAL.glass, 2, s.pos, s.n, rr(0.22, 0.34) * s.k, s.platform, {}); },
-  impact_salt: (fx, s) => { for (let i = 0; i < 2; i++) { cone(UP, 0.12, _v); _d.copy(_v).multiplyScalar(rr(2, 4)); const o = puff(fx, T.salt, _w.copy(s.pos).addScaledVector(UP, 0.12 * s.k), _d, s.k * rr(0.9, 1.6)); fx.puffs.axis(o, _v.x, _v.y, _v.z); } burst(fx, T.grit, 2, s.pos, UP, 0.3, 2, 5, s.k); burst(fx, T.dust, 3, s.pos, UP, 0.4, 1, 3.5, 0.9 * s.k); if (s.stamp && s.o?.stampSalt) fx.decals.add(DECAL.salt, 2, s.pos, s.n, rr(0.16, 0.24) * s.k, null, { life: 8, distance: fx.ctx.convoy.distance }); },
+  // Most of it goes through: sparks fall out below, the ones that come back are few.
+  impact_grate: (fx, s) => { hitMetal(fx, s, { n: 6, fine: 4, hot: 1, dust: 0.3, mark: 1.1 }); const f = fx.E.floor; fx.E.floor = -1e4; _w.copy(s.pos).addScaledVector(s.n, -0.12); sparks(fx, K.metal, 9, _w, s.d, 0.22, 4, 14, s.k); sparks(fx, K.fine, 5, _w, DOWN, 0.5, 1, 4, s.k); fx.E.floor = f; },
+  impact_armor: (fx, s) => { hitMetal(fx, s, { t: K.armor, n: 16, fine: 4, hot: 3, decal: DECAL.armor, size: 1.25, light: 20, dust: 0.35 }); glow(fx, T.star, s.pos, 0.3 * s.k, 30, 0.07, WHITE_HOT); glance(fx, s, 9); },
+  impact_robot: (fx, s) => { hitMetal(fx, s, { n: 12, fine: 5, decal: null, dust: 0, size: 1.1 }); burst(fx, T.oil, 2, s.pos, s.n, 0.5, 1.5, 4, 1.1 * s.k); burst(fx, T.smokePuff, 1, s.pos, s.n, 0.3, 0.6, 1.8, 0.6 * s.k); if (rnd() < 0.55 * s.k) flake(fx, s, s.k); if (rnd() < 0.35) glow(fx, T.burst, s.pos, 0.28 * s.k, 9, 0.07, CYAN); },
+  impact_shield: (fx, s) => { hitMetal(fx, s, { t: K.armor, n: 9, fine: 3, decal: null, dust: 0, size: 0.9, glowC: AMBER }); glance(fx, s, 7); const o = glow(fx, T.ring, s.pos, 0.09 * s.k, 7, 0.2, AMBER); if (o >= 0) { fx.puffs.d[o + O.MODE] = 2; fx.puffs.axis(o, s.n.x, s.n.y, s.n.z); } },
+  impact_glass: (fx, s) => { hitMetal(fx, s, { n: 2, fine: 0, hot: 0, dust: 0, decal: DECAL.glass, cells: 2, size: 0.8, heat: 0, light: 0 }); burst(fx, T.grit, 3, s.pos, s.n, 0.6, 1.5, 4, 0.7 * s.k); burst(fx, T.dustThin, 1, s.pos, s.n, 0.3, 0.5, 1.5, 0.7 * s.k); if (s.stamp) fx.decals.add(DECAL.glass, 2, s.pos, s.n, rr(0.22, 0.34) * s.k, s.platform, {}); },
+  impact_salt: (fx, s) => { for (let i = 0; i < 2; i++) { cone(s.n, 0.12, _v); _d.copy(_v).multiplyScalar(rr(2.5, 5)); const o = puff(fx, T.salt, _w.copy(s.pos).addScaledVector(s.n, 0.14 * s.k), _d, s.k * rr(1.1, 1.9)); fx.puffs.axis(o, _v.x, _v.y, _v.z); } burst(fx, T.grit, 4, s.pos, s.n, 0.35, 2.5, 6, 1.2 * s.k); burst(fx, T.dust, 3, s.pos, s.n, 0.4, 1, 3.5, 0.9 * s.k); if (s.stamp) fx.decals.add(DECAL.salt, 2, s.pos, s.n, rr(0.3, 0.42) * s.k, s.platform, { tint: s.platform ? undefined : fx.char > 0.5 ? CHAR : undefined }); },
+  // Firebrick does not spark: it bursts into red dust and crumbs and keeps a pale crater.
+  impact_brick: (fx, s) => { glow(fx, T.core, s.pos, 0.09 * s.k, 14, 0.04, WHITE_HOT); burst(fx, T.brickDust, 3, s.pos, s.n, 0.35, 1.2, 4, s.k); for (let i = 0; i < 2; i++) { cone(s.n, 0.2, _v); _d.copy(_v).multiplyScalar(rr(2, 4)); const o = puff(fx, T.brickJet, _w.copy(s.pos).addScaledVector(_v, 0.1 * s.k), _d, s.k * rr(0.8, 1.3)); fx.puffs.axis(o, _v.x, _v.y, _v.z); } burst(fx, T.brickBits, 4, s.pos, s.n, 0.6, 2, 5.5, s.k); sparks(fx, K.fine, 2, s.pos, s.n, 0.8, 2, 6, 0.8 * s.k); if (rnd() < 0.5) { cone(s.n, 0.7, _v); _d.copy(_v).multiplyScalar(rr(2, 4)); fx.debris.spawn('lump', s.pos, _d, { platform: s.platform, size: rr(0.06, 0.12) * s.k, spin: 16, color: [0.42, 0.13, 0.06], life: 8 }); } if (s.stamp) fx.decals.add(DECAL.salt, 2, s.pos, s.n, rr(0.24, 0.34) * s.k, s.platform, { tint: BRICK }); },
   sparks: (fx, s) => { sparks(fx, K.metal, 14 * Math.min(4, s.k), s.pos, s.n, 0.7, 3, 14, 0.8 + 0.2 * s.k); sparks(fx, K.fine, 8 * Math.min(4, s.k), s.pos, s.n, 1, 1, 6); glow(fx, T.rays, s.pos, 0.35 * s.k, 10, 0, WHITE_HOT); glow(fx, T.glow, s.pos, 0.9 * s.k, 1.2, 0.09, HOT); fx.light(s.pos, { color: HOT, peak: 12 * s.k, radius: 6, life: 0.08 }); },
 
   explosion_small: (fx, s) => explode(fx, s, { R: 1.25 * s.k, balls: 5, smoke: 3, spark: 26, ember: 5, chunks: 3, dust: 7, light: 260, shake: 0.28, shakeR: 16 }),
@@ -137,7 +155,7 @@ export const FX = {
   dust_puff: (fx, s) => burst(fx, T.dust, 3, s.pos, s.n, 0.7, 0.4, 1.8, 0.8 * s.k, 0.12 * s.k),
   dust_land: (fx, s) => { const m = fx.count(9); for (let i = 0; i < m; i++) { const a = ((i + rnd()) / m) * 6.283; _d.set(Math.cos(a), rr(0.03, 0.2), Math.sin(a)).multiplyScalar(rr(1.6, 3.4) * Math.sqrt(s.k)); _w.copy(s.pos).addScaledVector(_d, 0.05); _w.y += 0.06; puff(fx, T.dust, _w, _d, 0.75 * s.k); } },
   salt_spray: (fx, s) => { for (let i = 0; i < fx.count(5); i++) { cone(s.n, 0.35, _v); _d.copy(_v).multiplyScalar(rr(3, 7)); const o = puff(fx, T.salt, _w.copy(s.pos).addScaledVector(_v, 0.3 * s.k), _d, 2.4 * s.k * rr(0.7, 1.3)); fx.puffs.axis(o, _v.x, _v.y, _v.z); } burst(fx, T.grit, 6, s.pos, s.n, 0.5, 3, 8, 1.6 * s.k); burst(fx, T.dust, 8, s.pos, s.n, 0.6, 1.5, 6, 2.2 * s.k, 0.3 * s.k); },
-  casing_kestrel: (fx, s) => fx.eject('brass', s, 1), casing_anvil: (fx, s) => fx.eject('hull', s, 0.85), casing_battery: (fx, s) => fx.eject('case40', s, 1.25),
+  casing_kestrel: (fx, s) => fx.eject('brass', s, 1), casing_anvil: (fx, s) => fx.eject('hull', s, 0.85), /** Six at once when the cylinder is emptied: {count}. */ casing_notice: (fx, s) => { for (let i = 0, n = s.o?.count ?? 1; i < n; i++) fx.eject('slug', s, 0.35); }, casing_battery: (fx, s) => fx.eject('case40', s, 1.25),
   debris_metal: (fx, s) => { for (let i = 0, m = fx.count(7); i < m; i++) { cone(s.n, 0.8, _v); _d.copy(_v).multiplyScalar(rr(3, 9)); fx.debris.spawn(CHUNKS[ri(0, 3)], s.pos, _d, { platform: s.platform, size: rr(0.2, 0.55) * s.k, color: s.color ?? PAINT[ri(0, PAINT.length - 1)] }); } sparks(fx, K.fine, 12, s.pos, s.n, 1, 2, 9); burst(fx, T.smokePuff, 3, s.pos, s.n, 0.8, 0.5, 2.5, 1.6 * s.k); },
   debris_robot: (fx, s) => { for (let i = 0, m = fx.count(8); i < m; i++) { cone(s.n, 1, _v); _d.copy(_v).multiplyScalar(rr(2.5, 7.5)); _d.y += 1.5; const it = fx.debris.spawn(CHUNKS[ri(0, 3)], s.pos, _d, { platform: s.platform, size: rr(0.14, 0.4) * s.k, color: s.color ?? ROBOT[ri(0, 3)] }); if (i === 0) fx.smokeBehind(it, 0.7); } burst(fx, T.oil, 4, s.pos, s.n, 1, 2, 5, 1.8 * s.k); },
   shockwave: (fx, s) => { const R = s.o?.radius ?? 6 * s.k; const o = glow(fx, T.ring, _w.copy(s.pos).addScaledVector(s.n, 0.15), R / 6, 3, 0.42, s.color ?? [1, 0.85, 0.65]); if (o >= 0) { fx.puffs.d[o + O.MODE] = 2; fx.puffs.axis(o, s.n.x, s.n.y, s.n.z); } const m = Math.abs(s.n.y) > 0.6 ? fx.count(18) : 0; for (let i = 0; i < m; i++) { const a = ((i + rnd()) / m) * 6.283; perp(s.n, _r); _u.crossVectors(s.n, _r); _d.copy(_r).multiplyScalar(Math.cos(a)).addScaledVector(_u, Math.sin(a)).addScaledVector(s.n, rr(0.04, 0.16)).multiplyScalar(R * rr(1.8, 3)); _w.copy(s.pos).addScaledVector(_d, 0.04); puff(fx, T.dust, _w, _d, 0.8 + R * 0.16); } },

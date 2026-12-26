@@ -2,7 +2,7 @@
 // their time: the ring on the floor is where they land. It cannot hit anything close, so the answer is to go there.
 import { Vector3, Quaternion } from 'three';
 import { Spring, clamp, clamp01, damp, dampAngle, noise1, smoothstep, wrapPi } from '../core/math.js';
-import { Crawler } from './crawler.js'; import { Robot } from './robot.js'; import { pyr } from './ik.js';
+import { Crawler } from './crawler.js'; import { Robot } from './robot.js'; import { pyr } from './ik.js'; import { force } from './parts.js';
 
 const _v = new Vector3(), _w = new Vector3(), _a = new Vector3(), _b = new Vector3(), _u = new Vector3(), _q = new Quaternion();
 const GAIT = { ids: ['a', 'b', 'c'], phase: [0, 1 / 3, 2 / 3], body: 'body', hip: 0.62, stride: (v) => clamp(0.55 + 0.3 * v, 0.55, 1.3), duty: 0.68, lift: 0.15, kick: 0.4, stepTime: 0.26, slack: 0.16, together: 1, bob: 0.02, lean: 0.9, lowDrop: 0.2, wag: 0.05, rock: 0.05, springK: 170, springC: 12 };
@@ -74,7 +74,7 @@ export class Thumper extends Robot {
   }
 
   // ── getting hurt
-  flinch(dir, a, info) { this.body.hit(dir, clamp(a / 28, 0.3, 2)); this.recoil.kick(a * 0.02); if (info.zone === 'core') this.eyeBoost = 1; if (a > 50 || info.type === 'explosive' || info.weapon === 'longbow' || (info.zone === 'core' && a > 30)) this.stagger(0.7); }
+  flinch(dir, a, info) { this.body.hit(dir, clamp(a / 28, 0.3, 2) * force(info)); this.recoil.kick(a * 0.02); if (info.zone === 'core') this.eyeBoost = 1; if (a > 50 || info.type === 'explosive' || info.weapon === 'longbow' || (info.zone === 'core' && a > 30)) this.stagger(0.7); }
   deathDelay(i) { this.final = i.zone === 'core' ? 'cook' : 'sag'; if (i.type === 'explosive') return 0; if (this.final === 'cook') { const n = this.rig.node('core'); this.jet = this.sys.fx('spark_shower', { node: n, pos: new Vector3().setFromMatrixPosition(n.matrixWorld), normal: new Vector3(0, 1, 0), life: 0.7, platform: this.platform }); return 0.55; } return this.rng.range(0.3, 0.6); }
   collapse() { this.jet?.stop?.(); this.jet = null; if (this.final === 'cook') { const p = new Vector3().setFromMatrixPosition(this.rig.node('core').matrixWorld); this.ctx.combat.explode({ pos: p, radius: 4, damage: 60, team: 'neutral', source: this, kind: 'medium', weapon: 'magazine', platform: this.platform }); this.info = { ...this.info, type: 'explosive', origin: p.clone().setY(p.y - 0.3) }; } super.collapse(); }
   wreckage(i) { const o = super.wreckage(i); if (o.breaks !== 'all') { const L = this.rng.shuffle(['femur_a', 'femur_b', 'femur_c', 'tibia_a', 'tibia_b', 'tibia_c', 'tube']); o.breaks = L.slice(0, this.rng.int(1, 3)); o.stiff = 0.35; } return o; }

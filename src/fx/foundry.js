@@ -91,7 +91,7 @@ Object.assign(FX, {
     fx.light(_w.copy(s.pos).addScaledVector(s.n, 0.6), { color: FIRE, peak: 75 * k, radius: 11, life: 0.4 }); if (fx.E.floor > -1e3 && fx.E.near && !fx.inSlag(fx.E.ground, s.pos)) fx.pool(_w.set(s.pos.x, fx.E.floor, s.pos.z), fx.E.ground, 0, Math.min(0.75 * k, Math.max(0.3, fx.E.edge)), s.o?.life ?? 5, 0.12);
   },
   /** A round going into a trough of slag. */
-  impact_slag: (fx, s) => { crown(fx, s.pos, UP, 0.75 * s.k, 1.5, 3.5); burst(fx, T.gobs, 1, s.pos, UP, 0.5, 2, 4, 0.8 * s.k); sparks(fx, K.molten, 12 * s.k, s.pos, UP, 0.55, 2.5, 8, 0.8); glow(fx, T.glow, _w.copy(s.pos).setY(s.pos.y + 0.1), 0.8 * s.k, 1.1, 0.12, SLAG); burst(fx, T.steam, 2, s.pos, UP, 0.4, 0.8, 2.2, 1.1 * s.k); fx.light(_w, { color: FIRE, peak: 16 * s.k, radius: 5, life: 0.12 }); },
+  impact_slag: (fx, s) => { crown(fx, s.pos, UP, 0.8 * s.k, 1.5, 3.5); crown(fx, s.pos, UP, 0.5 * s.k, 3, 5); burst(fx, T.gobs, 3, s.pos, UP, 0.6, 2, 5, 0.9 * s.k); sparks(fx, K.molten, 18 * s.k, s.pos, UP, 0.55, 2.5, 8, 0.8); glow(fx, T.glow, _w.copy(s.pos).setY(s.pos.y + 0.1), 0.8 * s.k, 1.1, 0.12, SLAG); burst(fx, T.steam, 2, s.pos, UP, 0.4, 0.8, 2.2, 1.1 * s.k); fx.light(_w, { color: FIRE, peak: 16 * s.k, radius: 5, life: 0.12 }); },
   /** Ingots dropped by the magnet: the deck jumps, dust shoots out flat, hot corners spit. */
   magnet_drop_dust: (fx, s) => {
     const k = s.k; for (let i = 0, m = fx.count(24); i < m; i++) { const a = ((i + rnd()) / m) * 6.283; _d.set(Math.cos(a), rr(0.02, 0.16), Math.sin(a)); _w.copy(s.pos).addScaledVector(_d, 0.8 * k); _w.y = s.pos.y + 0.1; _d.multiplyScalar(rr(5, 11) * Math.sqrt(k)); puff(fx, T.dust, _w, _d, rr(1.1, 1.7) * k); }
@@ -124,7 +124,7 @@ Object.assign(LOOP, {
     }, end(fx, e) { dropLight(fx, e, 0.35); } },
   /** Burning fuel on a deck. radius in metres; with length (and dir) a strip that long. Lights quickly, dies slowly over the last third. */
   fire_patch: {
-    setup(fx, e) { e.R = e.radius ?? 1.2 * e.k; e.H = (e.len ?? 0) / 2; e.floorId = fx.floor(3, e.pos, e.platform, e.R * 1.15, e.H ? e.H + e.R * 1.15 : e.R * 1.15, e.H ? e.dir : null, isFinite(e.life) ? e.life : 1e9); if (fx.E.edge > e.R * 0.6 && !e.H) fx.decals.add(DECAL.soot, 2, e.pos, UP, e.R * 1.7, e.platform, { alpha: 0.75, life: 40, distance: fx.ctx.convoy.distance }); },
+    setup(fx, e) { e.R = e.radius ?? 1.2 * e.k; e.H = (e.len ?? 0) / 2; e.floorId = fx.floor(3, e.pos, e.platform, e.R * 1.15, e.H ? e.H + e.R * 1.15 : e.R * 1.15, e.H ? e.dir : null, isFinite(e.life) ? e.life : 1e9); if (fx.E.edge > e.R * 0.6 && !e.H) fx.decals.add(DECAL.soot, 2, e.pos, UP, e.R * 1.7, e.platform, { alpha: 0.75, life: 40 }); },
     tick(fx, e, dt) {
       const R = e.R, left = e.life - e.t, die = isFinite(e.life) ? Math.min(1, left / Math.max(0.4, e.life * 0.34)) : 1, k = Math.min(1, 0.25 + e.t / 0.3) * (0.25 + 0.75 * die), area = Math.min(9, R * R * (1 + (e.H * 1.3) / R)); _u.set(rr(-0.1, 0.1), 1, fx.wind.z * 0.022).normalize();
       for (let n = every(e, dt, (6 + 9 * area) * (0.35 + 0.65 * fx.q) * e.lod * (0.4 + 0.6 * k)); n > 0; n--) { const c = onPatch(e, R), h = k * (0.5 + 0.75 * c * Math.min(1.3, 0.6 + R * 0.35)) * rr(0.75, 1.25); _w.addScaledVector(_u, h * 0.42 - 0.05); const o = puff(fx, T.groundFlame, _w, ZERO, h); fx.puffs.axis(o, _u.x, _u.y, _u.z); }
@@ -181,13 +181,13 @@ export class Streams {
 
 /** Glowing things on floors: puddles of slag (2) and burning ground (3). Drawn together with the telegraphs, underneath them. */
 export class Floors {
-  constructor(fx, n = 40) { this.fx = fx; this.uid = 0; this.slots = Array.from({ length: n }, () => ({ id: 0, type: 2, c: new Vector3(), x: new Vector3(), y: new Vector3(), lc: new Vector3(), lx: new Vector3(), ly: new Vector3(), platform: null, r0: 1, r1: 1, hl: 1, t: 0, life: 1, grow: 0.3, seed: 0, fed: false })); this.col = [0, 0, 0]; }
+  constructor(fx, n = 40) { this.fx = fx; this.uid = 0; this.slots = Array.from({ length: n }, () => ({ id: 0, type: 2, c: new Vector3(), x: new Vector3(), y: new Vector3(), lc: new Vector3(), lx: new Vector3(), ly: new Vector3(), platform: null, r0: 1, r1: 1, hl: 1, t: 0, life: 1, grow: 0.3, seed: 0, fed: false, /** whoever owns it writes t and r itself */ held: false })); this.col = [0, 0, 0]; }
   add(type, pos, platform, r0, r1, hl, dir, life, grow) {
-    let s = this.slots[0]; for (const q of this.slots) { if (!q.id) { s = q; break; } if (q.t / q.life > s.t / s.life) s = q; } s.id = ++this.uid; s.type = type; s.platform = platform; s.r0 = r0; s.r1 = r1; s.hl = hl; s.t = 0; s.life = life; s.grow = grow; s.seed = rnd(); s.fed = false; s.heat = 1; s.c.copy(pos); s.c.y += 0.02 + (s.id % 8) * 0.0015;
+    let s = this.slots[0]; for (const q of this.slots) { if (!q.id) { s = q; break; } if (q.t / q.life > s.t / s.life) s = q; } s.id = ++this.uid; s.type = type; s.platform = platform; s.r0 = r0; s.r1 = r1; s.hl = hl; s.t = 0; s.life = life; s.grow = grow; s.seed = rnd(); s.fed = s.held = false; s.heat = 1; s.c.copy(pos); s.c.y += 0.02 + (s.id % 8) * 0.0015;
     if (dir) { s.y.copy(dir).setY(0); if (s.y.lengthSq() < 0.01) s.y.set(0, 0, -1); s.y.normalize(); } else s.y.set(0, 0, -1); s.x.crossVectors(s.y, UP).normalize(); if (platform) { platform.toLocal(s.c, s.lc); platform.dirToLocal(s.x, s.lx); platform.dirToLocal(s.y, s.ly); } return s.id;
   }
   get(id) { for (const s of this.slots) if (s.id === id && id) return s; return null; }
-  update(dt, speed) { for (const s of this.slots) { if (!s.id) continue; if (!s.fed) s.t += dt; else s.t = Math.min(s.t + dt, s.grow); s.fed = false; if (s.t >= s.life || (s.platform && !s.platform.enabled)) { s.id = 0; continue; } if (!s.platform) { s.c.z += speed * dt; if (s.c.z > 260) s.id = 0; } } }
+  update(dt, speed) { for (const s of this.slots) { if (!s.id) continue; if (s.held) ; else if (!s.fed) s.t += dt; else s.t = Math.min(s.t + dt, s.grow); s.fed = false; if (s.t >= s.life || (s.platform && !s.platform.enabled)) { s.id = 0; continue; } if (!s.platform) { s.c.z += speed * dt; if (s.c.z > 260) s.id = 0; } } }
   draw(tele) {
     for (const s of this.slots) {
       if (!s.id) continue; const P = s.platform; if (P) { P.toWorld(s.lc, s.c); P.dirToWorld(s.lx, s.x); P.dirToWorld(s.ly, s.y); } const u = s.t / s.life, g = Math.min(1, s.t / Math.max(0.01, s.grow)), r = s.r0 + (s.r1 - s.r0) * (1 - (1 - g) * (1 - g)), c = this.col; c[1] = s.seed;

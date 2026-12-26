@@ -2,7 +2,7 @@
 // a screech, then leaps where you were. Sliding, dashing or a well-placed shot beats the leap.
 import { Vector3, Quaternion } from 'three';
 import { Spring, clamp, clamp01, damp, dampAngle, noise1, smoothstep, wrapPi } from '../core/math.js';
-import { Crawler } from './crawler.js'; import { Robot } from './robot.js'; import { pyr, keys, look } from './ik.js';
+import { Crawler } from './crawler.js'; import { Robot } from './robot.js'; import { pyr, keys, look } from './ik.js'; import { force } from './parts.js';
 
 const _v = new Vector3(), _w = new Vector3(), _q = new Quaternion();
 const GAIT = { ids: ['fl', 'fr', 'bl', 'br'], phase: [0, 0.5, 0.5, 0], body: 'body', hip: 0.34, stride: (v) => clamp(0.42 + 0.1 * v, 0.45, 1.05), duty: 0.52, lift: 0.09, kick: 0.28, stepTime: 0.12, slack: 0.1, together: 2, bob: 0.016, lean: 1.2, lowDrop: 0.15, wag: 0.09, rock: 0.07 };
@@ -45,7 +45,7 @@ export class Skitter extends Robot {
   landed() { this.body.land(this._sync(), 0.6); }
   blocked() { this.repath = 0.2; } cancel() { if (this.st !== 'idle' && !this.leap) this.set('chase'); this.jaw.target = 0.2; }
   onAware() { this.eyeBoost = 1.2; this.jaw.kick(9); }
-  flinch(dir, a) { this.body.hit(dir, clamp(a / 14, 0.5, 2)); if (this.leap && !this.leap.broken) { this.leap.broken = true; this.leap.spin = this.rng.sign() * 2.6; this.leap.h *= 0.8; } else if (a > 10) { const c = Math.cos(this.yaw), s = Math.sin(this.yaw); this.shove(dir.x * c + dir.z * s, -dir.x * s + dir.z * c, clamp(a / 7, 1.2, 4)); if (this.st === 'crouch') { this.sys.director.release(this); this.cool = 0.6; this.set('chase'); } } this.tail.kick(5); }
+  flinch(dir, a, info) { this.body.hit(dir, clamp(a / 14, 0.5, 2) * force(info)); if (this.leap && !this.leap.broken) { this.leap.broken = true; this.leap.spin = this.rng.sign() * 2.6; this.leap.h *= 0.8; } else if (a > 10) { const c = Math.cos(this.yaw), s = Math.sin(this.yaw); this.shove(dir.x * c + dir.z * s, -dir.x * s + dir.z * c, clamp(a / 7, 1.2, 4)); if (this.st === 'crouch') { this.sys.director.release(this); this.cool = 0.6; this.set('chase'); } } this.tail.kick(5); }
   deathDelay() { return 0; }
   wreckage(i) { const o = super.wreckage(i); if (o.breaks !== 'all') { const L = ['femur_fl', 'femur_fr', 'femur_bl', 'femur_br', 'tibia_fl', 'tibia_fr', 'tibia_bl', 'tibia_br', 'head']; o.breaks = this.rng.shuffle(L).slice(0, this.rng.int(0, 3)); if (i.weapon === 'anvil' || i.weapon === 'longbow') o.breaks = L.slice(0, 6); o.stiff = this.rng.range(0.1, 0.5); o.impulse = i.point && i.dir ? { at: this.platform.toLocal(i.point), dir: this.platform.dirToLocal(i.dir).add(_v.set(0, 0.35, 0)).normalize(), k: clamp((i.amount ?? 20) * 3, 50, 150) } : null; } return o; }
 

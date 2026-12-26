@@ -1,4 +1,4 @@
-// Solid bits: brass, wreckage and the bodies of projectiles. One InstancedMesh per shape, drawn only while in use, simulated on the CPU.
+// Solid bits: wreckage and the bodies of projectiles. One InstancedMesh per shape, drawn only while in use, simulated on the CPU.
 import { BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DynamicDrawUsage, InstancedMesh, LatheGeometry, Matrix4, MeshStandardMaterial, Quaternion, TorusGeometry, Vector2, Vector3 } from 'three';
 import { WearMaterial, ensureWearAttributes } from '../render/materials.js';
 import { floorUnder, rnd, rr } from './util.js';
@@ -34,13 +34,20 @@ function lump() {
 }
 /** Names of the wreckage shapes. */
 export const CHUNKS = ['plate', 'strut', 'lump', 'plate2'];
-const SHAPES = {
+/** Brass that lies around: drawn and moved by casings.js. */
+export const CASE_SHAPES = {
   // Casings lie along +Y (mouth up); a little larger than life so they read.
   brass: () => build([[lathe([[0, 0], [0.0062, 0], [0.0062, 0.0014], [0.005, 0.002], [0.0062, 0.0034], [0.006, 0.036], [0.0042, 0.041], [0.0041, 0.049], [0.0034, 0.049], [0.0034, 0.03]]), { c: 0xa87d42, m: 1, r: 0.3 }]]),
   hull: () => build([[lathe([[0.0125, 0.016], [0.0125, 0.068], [0.0115, 0.071], [0.0095, 0.071], [0.0095, 0.03]]), { c: 0x9c1710, m: 0, r: 0.4 }], [lathe([[0, 0], [0.0145, 0], [0.0145, 0.002], [0.0129, 0.003], [0.0129, 0.018], [0.0125, 0.0185]]), { c: 0xa87d42, m: 1, r: 0.3 }]]),
   case40: () => build([[lathe([[0, 0], [0.036, 0], [0.036, 0.008], [0.03, 0.011], [0.0345, 0.018], [0.032, 0.2], [0.0245, 0.225], [0.0245, 0.27], [0.021, 0.27], [0.021, 0.2]], 14), { c: 0xa07638, m: 1, r: 0.34 }]]),
+  /** Revolver: short, fat, rimmed. */
+  slug: () => build([[lathe([[0, 0], [0.0098, 0], [0.0098, 0.0018], [0.0084, 0.0026], [0.0088, 0.0036], [0.0085, 0.036], [0.0072, 0.036], [0.0072, 0.006]]), { c: 0xb08a4c, m: 1, r: 0.26 }]]),
+};
+const SHAPES = {
   plate: () => shard(3, 0.42), plate2: () => shard(29, -0.62, 9), strut: () => strut(2.2), lump,
   grenade: () => build([[lathe([[0, -0.062], [0.026, -0.058], [0.036, -0.04], [0.037, 0.03], [0.03, 0.044], [0.016, 0.05], [0.016, 0.07], [0, 0.07]], 12), { c: 0x3c4038, m: 0.4, r: 0.5 }], [new CylinderGeometry(0.0385, 0.0385, 0.012, 12), { c: 0xff7a18, m: 0, r: 0.5, g: 5, at: [0, 0.006, 0] }], [new BoxGeometry(0.012, 0.075, 0.018), { c: 0xb0aba0, m: 1, r: 0.3, at: [0.028, 0.044, 0], rot: [0, 0, -0.35] }]]),
+  /** A rivet as long as a finger: hot collar, blue steel shank, points along -Z. */
+  rivet: () => build([[lathe([[0, 0.1], [0.012, 0.075], [0.0135, 0.05], [0.0135, -0.03], [0, -0.03]], 8), { c: 0x5a5f66, m: 1, r: 0.3, rot: [-Math.PI / 2, 0, 0] }], [lathe([[0, 0], [0.027, 0], [0.027, -0.012], [0.018, -0.026], [0, -0.03]], 10), { c: 0xb8b2a6, m: 1, r: 0.35, at: [0, 0, 0.02], rot: [-Math.PI / 2, 0, 0] }], [new CylinderGeometry(0.0185, 0.0185, 0.011, 10), { c: 0xff7a20, m: 0, r: 0.6, g: 7, at: [0, 0, 0.004], rot: X90 }]]),
   // Missiles, rockets, shells and harpoons point along -Z.
   missile: () => build([[lathe([[0, 0.62], [0.045, 0.55], [0.085, 0.42], [0.095, 0.3], [0.095, -0.5], [0.07, -0.56], [0.05, -0.62], [0, -0.62]], 12), { c: 0xb8b0a0, m: 0.3, r: 0.45, rot: [-Math.PI / 2, 0, 0] }], [new CylinderGeometry(0.098, 0.098, 0.09, 12), { c: 0xc4350c, m: 0.2, r: 0.5, at: [0, 0, -0.24], rot: X90 }], ...[0, 1, 2, 3].map((i) => [new BoxGeometry(0.012, 0.17, 0.26), { c: 0x2b2a28, m: 0.6, r: 0.5, at: [Math.cos(i * 1.5708 + 0.785) * 0.15, Math.sin(i * 1.5708 + 0.785) * 0.15, 0.42], rot: [0, 0, i * 1.5708 - 0.785] }]), [new CylinderGeometry(0.05, 0.062, 0.05, 10), { c: 0xffa040, m: 0, r: 1, g: 14, at: [0, 0, 0.625], rot: X90 }]]),
   shell: () => build([[lathe([[0, 0.2], [0.03, 0.14], [0.05, 0.04], [0.05, -0.16], [0, -0.16]], 10), { c: 0xffb060, m: 0.3, r: 0.4, g: 9, rot: [-Math.PI / 2, 0, 0] }]]),
@@ -49,7 +56,7 @@ const SHAPES = {
   harpoon: () => build([[new CylinderGeometry(0.055, 0.055, 2.0, 10), { c: 0x8b8880, m: 1, r: 0.32, rot: X90 }], [new ConeGeometry(0.13, 0.5, 4), { c: 0xb9b6ae, m: 1, r: 0.22, at: [0, 0, -1.2], rot: [-Math.PI / 2, 0, 0], flat: true }], ...[0, 1, 2].map((i) => [new BoxGeometry(0.03, 0.1, 0.42), { c: 0x9c988f, m: 1, r: 0.3, at: [Math.cos(i * 2.094) * 0.13, Math.sin(i * 2.094) * 0.13, -0.82], rot: [0, 0, i * 2.094 + 1.57] }]), [new TorusGeometry(0.09, 0.022, 6, 12), { c: 0xd09a12, m: 0.3, r: 0.5, at: [0, 0, 1.0] }], [new CylinderGeometry(0.075, 0.075, 0.24, 10), { c: 0xc4500f, m: 0.2, r: 0.5, at: [0, 0, 0.6], rot: X90 }]]),
 };
 /** cap, mass-like settle behaviour, whether it casts shadows. */
-const KIND = { brass: { cap: 96, r: 0.006, life: 9 }, hull: { cap: 24, r: 0.013, life: 12 }, case40: { cap: 28, r: 0.035, life: 14, sh: true }, plate: { cap: 64, r: 0.03, life: 14, sh: true }, plate2: { cap: 48, r: 0.2, life: 14, sh: true }, strut: { cap: 40, r: 0.04, life: 14, sh: true }, lump: { cap: 48, r: 0.08, life: 14, sh: true }, grenade: { cap: 8 }, missile: { cap: 24, sh: true }, shell: { cap: 8 }, mortar: { cap: 16, sh: true }, harpoon: { cap: 2, sh: true } };
+const KIND = { plate: { cap: 64, r: 0.03, life: 14, sh: true }, plate2: { cap: 48, r: 0.2, life: 14, sh: true }, strut: { cap: 40, r: 0.04, life: 14, sh: true }, lump: { cap: 48, r: 0.08, life: 14, sh: true }, grenade: { cap: 8 }, rivet: { cap: 80 }, missile: { cap: 24, sh: true }, shell: { cap: 8 }, mortar: { cap: 16, sh: true }, harpoon: { cap: 2, sh: true } };
 
 const _q = new Quaternion(), _q2 = new Quaternion(), _s = new Vector3(), _p = new Vector3(), _ax = new Vector3(), _m = new Matrix4();
 export class Debris {
@@ -75,7 +82,7 @@ export class Debris {
       it.v.y -= 16 * dt; if (wind) { const k = 0.25 * dt / Math.max(0.3, it.s); it.v.x += (wind.x - it.v.x) * k; it.v.z += (wind.z - it.v.z) * k; } it.p.addScaledVector(it.v, dt); const wl = it.w.length(); if (wl > 0.01) { _q2.setFromAxisAngle(_ax.copy(it.w).multiplyScalar(1 / wl), wl * dt); it.q.premultiply(_q2); }
       if ((it.chk -= dt) <= 0) { it.chk = 0.12; const f = floorUnder(phys, _p.copy(it.p).setY(it.p.y + 0.2)); it.floor = f.y; it.plat = f.platform; }
       if (it.p.y - rad < it.floor && it.v.y < 0) {
-        const vy = -it.v.y; it.p.y = it.floor + rad; const e = it.kind === 'brass' || it.kind === 'hull' ? 0.42 : 0.3; it.v.y = vy * e; it.v.x *= 0.62; it.v.z *= 0.62; it.w.multiplyScalar(0.6); it.w.x += (rnd() - 0.5) * vy * 3; it.w.z += (rnd() - 0.5) * vy * 3; if (!it.plat) { it.v.z += (sp - it.v.z) * 0.7; } if (vy > 1 && this.onBounce) this.onBounce(it, vy);
+        const vy = -it.v.y; it.p.y = it.floor + rad; const e = 0.3; it.v.y = vy * e; it.v.x *= 0.62; it.v.z *= 0.62; it.w.multiplyScalar(0.6); it.w.x += (rnd() - 0.5) * vy * 3; it.w.z += (rnd() - 0.5) * vy * 3; if (!it.plat) { it.v.z += (sp - it.v.z) * 0.7; } if (vy > 1 && this.onBounce) this.onBounce(it, vy);
         if (vy < 1.1) { it.rest = true; it.v.set(0, 0, 0); this._settle(it); }
       }
     }

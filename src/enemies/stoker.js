@@ -2,7 +2,7 @@
 // The lance is slow to follow and reaches eight metres. The fuel drum on its back is the way in, and takes its neighbours along.
 import { Vector3, Quaternion } from 'three';
 import { Spring, SpringV, clamp, clamp01, damp, noise1, wrapPi } from '../core/math.js';
-import { Biped } from './biped.js'; import { Robot } from './robot.js'; import { pyr } from './ik.js';
+import { Biped } from './biped.js'; import { Robot } from './robot.js'; import { pyr } from './ik.js'; import { force } from './parts.js';
 
 const _p = new Vector3(), _h = new Vector3(), _v = new Vector3(), _w = new Vector3(), _m = new Vector3(), _d = new Vector3(), _c = new Vector3(), _pole = new Vector3(), _q = new Quaternion(), _qa = new Quaternion(), _qb = new Quaternion();
 const GAIT = { hip: 1.0, crouchDrop: 0.42, stride: (v) => clamp(0.7 + 0.4 * v, 0.8, 2.3), duty: [0.67, 0.5], lift: 0.12, bob: 0.03, sway: 0.085, twist: 0.12, walk: 1.55, run: 3.6, kick: 0.9, hunch: 0.2, crouchHunch: 0.45, toeOut: 0.16, stepTime: 0.44, springK: 165, springC: 12, lean: 0.8, headMax: 0.9, crouchRate: 6 };
@@ -67,7 +67,7 @@ export class Stoker extends Robot {
   /** The drum has its own, smaller health; when that is gone so is everything else. */
   armour(info) { if (info.zone !== 'core') return 1; this.tankHp -= info.amount; return this.tankHp > 0 ? 1 : Math.max(1, (this.health + 1) / Math.max(1e-3, info.amount)); }
   flinch(dir, a, info) {
-    const big = a > 60 || info.type === 'explosive' || info.weapon === 'longbow'; this.body.hit(dir, clamp(a / 45, 0.15, 1.5), info.zone, this.sideOf(info.point)); this.kick.kick(a * 0.02, 0, 0);
+    const big = a > 60 || info.type === 'explosive' || info.weapon === 'longbow'; this.body.hit(dir, clamp(a / 45, 0.15, 1.5) * force(info), info.zone, this.sideOf(info.point)); this.kick.kick(a * 0.02, 0, 0);
     if (info.zone === 'core') { this.eyeBoost = Math.max(this.eyeBoost, 0.5); this.leaking(clamp(1 - this.tankHp / this.def.tank.health, 0.2, 1)); }
     if (info.hitbox?.side === 'r' && !this.lost.r) { this.armHp -= a; if (this.armHp <= 0) return this.tear(info); } if (big && this.st !== 'fuse') this.stagger(clamp(0.3 + a / 200, 0.35, 0.9));
   }
@@ -75,7 +75,7 @@ export class Stoker extends Robot {
   /** The lance arm comes off. The hose burns; now it runs. */
   tear(info) {
     this.lost.r = true; this.tornBy = { type: info.type, weapon: info.weapon, team: info.team, dir: info.dir, point: info.point, amount: 40 }; this.douse(); this.sys.director.release(this); this.body.arms.r.gone = true; for (const h of this.target.hitboxes) if (h.side === 'r') h.enabled = false;
-    this.sys.wrecks.add(this, { only: ['upperarm_r', 'forearm_r'], breaks: ['upperarm_r'], impulse: info.dir ? { at: this.platform.toLocal(info.point), dir: this.platform.dirToLocal(info.dir), k: 90 } : null, limp: true }); const p = this.rig.node('pauldron_r'); this.sys.fx('spark_shower', { pos: new Vector3().setFromMatrixPosition(p.matrixWorld), normal: new Vector3(1, 0.4, 0), node: p, scale: 0.8, life: 1.2, platform: this.platform }); this.leaking(1); this.body.hit(new Vector3(-0.7, 0, 0.6), 2); this.stagger(0.8);
+    this.sys.wrecks.add(this, { only: ['upperarm_r', 'forearm_r'], breaks: ['upperarm_r'], impulse: info.dir ? { at: this.platform.toLocal(info.point), dir: this.platform.dirToLocal(info.dir), k: 90 } : null, limp: true }); const p = this.rig.node('pauldron_r'); this.sys.fx('spark_shower', { pos: new Vector3().setFromMatrixPosition(p.matrixWorld), normal: new Vector3(1, 0.4, 0), node: p, scale: 0.8, life: 1.2, platform: this.platform }); this.plates.say(new Vector3().setFromMatrixPosition(p.matrixWorld), new Vector3(0.8, 0.5, 0).normalize(), 1.4); this.plates.stumps.push(this.rig.node('chest')); this.leaking(1); this.body.hit(new Vector3(-0.7, 0, 0.6), 2); this.stagger(0.8);
   }
   /** The drum takes a moment to go: long enough to see it, and to be somewhere else. */
   deathDelay(i) {

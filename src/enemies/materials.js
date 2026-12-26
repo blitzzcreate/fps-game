@@ -34,12 +34,13 @@ varying vec4 vMasks; varying vec2 vWearUv; varying vec3 vWearWorld; varying vec3
 uniform sampler2D tDetail, tMicro, tRustA, tRustNR; uniform vec3 uSaltColor; uniform float uDustBoost, uWet;
 uniform vec3 uPalC[16]; uniform vec4 uPalP[16]; uniform vec4 uAge; // wear, grime, dust, texture offset
 uniform vec4 uState; uniform float uFade; // soot, eye, lamp, core
-uniform vec3 uEyeC, uLampC, uCoreC; uniform vec4 uMark[${MARKS}]; uniform float uHeat[${MARKS}];
+uniform vec3 uEyeC, uLampC, uCoreC; uniform vec4 uBoreP, uBoreD; uniform vec4 uMark[${MARKS}]; uniform float uHeat[${MARKS}];
 float wRough, wMetal, wAO; vec2 wN; vec3 wEmit;
 `;
 const MAP = /* glsl */`
 {
   if (uFade > 0.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < uFade) discard;
+  float bore = 9.0; if (uBoreP.w > 0.0) { vec3 bd = vRest - uBoreP.xyz; float al = dot(bd, uBoreD.xyz); if (abs(al) < 0.5) { bore = length(bd - al * uBoreD.xyz) / uBoreP.w; if (bore < 1.0) discard; } } // the coil rifle goes right through
   vec2 uv = vWearUv + uAge.w; vec4 d1 = texture2D(tDetail, uv * 0.9), d2 = texture2D(tDetail, uv * 0.23 + vec2(0.37, 0.61)); vec3 mic = texture2D(tMicro, uv * 1.6).xyz; vec4 M = vMasks; int pi = int(M.a * 15.0 + 0.5);
   vec3 paint = uPalC[pi]; vec4 P = uPalP[pi]; float cav = 1.0 - M.r, painted = step(P.y, 0.5) * step(0.2, P.x); wEmit = vec3(0.0);
   float n = clamp(mix(d1.g, d2.g, 0.35) + (d1.r - 0.5) * 0.25, 0.0, 1.0);
@@ -61,6 +62,7 @@ const MAP = /* glsl */`
   // Damage: soot creeping over the body, and scorched bullet marks.
   float so = uState.x * (0.35 + 0.9 * d2.g + 0.35 * cav), sk = smoothstep(0.55, 0.95, so) * matte; col = mix(col, vec3(0.018, 0.016, 0.015), sk * 0.88); wRough = mix(wRough, 0.92, sk * 0.8); wMetal *= 1.0 - 0.7 * sk;
   for (int i = 0; i < ${MARKS}; i++) { vec4 q = uMark[i]; if (q.w <= 0.0) continue; float r = distance(vRest, q.xyz) / q.w * (0.82 + 0.5 * d1.g); if (r > 1.6) continue; float burn = smoothstep(1.5, 0.35, r), pit = smoothstep(0.42, 0.24, r); col = mix(col, vec3(0.014, 0.012, 0.011), burn * 0.9); wRough = mix(wRough, 0.9, burn); wMetal *= 1.0 - burn; col = mix(col, vec3(0.3, 0.28, 0.26), pit * 0.75); wMetal = mix(wMetal, 0.9, pit); wRough = mix(wRough, 0.35, pit); wEmit += vec3(1.0, 0.24, 0.03) * (uHeat[i] * (exp(-r * r * 7.0) * 9.0)); }
+  if (bore < 4.0) { float b = smoothstep(4.0, 1.2, bore); col = mix(col, vec3(0.02, 0.017, 0.015), b); wRough = mix(wRough, 0.7, b); wEmit += vec3(1.0, 0.34, 0.07) * (uBoreD.w * 5.0 * smoothstep(1.9, 1.0, bore)); }
   wRough = mix(wRough, wRough * 0.35, uWet * up);
   if (pi == 9) wEmit += uEyeC * mix(min(uState.y * 0.4, 1.0), uState.y * 1.7, M.b); /* red ring, hot middle: the middle alone feeds the bloom, or the whole lens would bleach to white */ else if (pi == 10) wEmit += uLampC * uState.z; else if (pi == 11) wEmit += uCoreC * uState.w * (0.65 + 0.7 * d1.g);
   diffuseColor.rgb = col;
@@ -75,19 +77,21 @@ const NORMAL = /* glsl */`
 
 /** Live state of one robot's paint. */
 class Look {
-  constructor() { this.state = new Vector4(0, 5, 0.55, 2); this.marks = Array.from({ length: MARKS }, () => new Vector4(0, 0, 0, 0)); this.heat = new Float32Array(MARKS); this.next = 0; }
-  reset() { this.state.set(0, 5, 0.55, 2); for (const m of this.marks) m.set(0, 0, 0, 0); this.heat.fill(0); this.next = 0; }
+  constructor() { this.state = new Vector4(0, 5, 0.55, 2); this.marks = Array.from({ length: MARKS }, () => new Vector4(0, 0, 0, 0)); this.heat = new Float32Array(MARKS); this.next = 0; /** Hole through the body: point and radius, direction and heat. */ this.boreP = new Vector4(); this.boreD = new Vector4(0, 0, 1, 0); }
+  reset() { this.state.set(0, 5, 0.55, 2); for (const m of this.marks) m.set(0, 0, 0, 0); this.heat.fill(0); this.next = 0; this.boreP.set(0, 0, 0, 0); this.boreD.set(0, 0, 1, 0); }
   get soot() { return this.state.x; } set soot(v) { this.state.x = v; } get eye() { return this.state.y; } set eye(v) { this.state.y = v; } get lamp() { return this.state.z; } set lamp(v) { this.state.z = v; } get core() { return this.state.w; } set core(v) { this.state.w = v; }
   /** Burn a mark at a point of the undeformed model. */
   mark(p, radius = 0.05, heat = 1) { const i = this.next; this.next = (i + 1) % MARKS; this.marks[i].set(p.x, p.y, p.z, radius); this.heat[i] = heat; }
-  cool(dt) { const k = Math.exp(-2.4 * dt); for (let i = 0; i < MARKS; i++) this.heat[i] = this.heat[i] > 0.004 ? this.heat[i] * k : 0; }
+  /** A clean hole along d through p, radius in metres. */
+  bore(p, d, radius) { this.boreP.set(p.x, p.y, p.z, radius); this.boreD.set(d.x, d.y, d.z, 1); }
+  cool(dt) { const k = Math.exp(-2.4 * dt); this.boreD.w *= Math.exp(-2 * dt); for (let i = 0; i < MARKS; i++) this.heat[i] = this.heat[i] > 0.004 ? this.heat[i] * k : 0; }
 }
 
 export class RobotMaterial extends MeshStandardMaterial {
   constructor(type, scheme = SCHEMES[type]) {
     super({ color: 0xffffff, roughness: 1, metalness: 1 }); this.isWearMaterial = true; this.isRobotMaterial = true; this.robot = type; this.scheme = scheme; this.look = new Look();
     const own = { dark: scheme.dark, paint: scheme.paint, accent: scheme.accent }, c = [], p = []; for (const s of PAL.surfaces) { const d = SURF[s]; c.push(new Color(own[s] ?? d[0])); p.push(new Vector4(d[1], d[2], d[3], d[4])); }
-    this.uniforms_ = { tDetail: { value: sharedTexture('wear_detail') }, tMicro: { value: sharedTexture('micro_nr') }, tRustA: { value: sharedTexture('rust_a', true) }, tRustNR: { value: sharedTexture('rust_nr') }, uPalC: { value: c.map((x) => new Vector3(x.r, x.g, x.b)) }, uPalP: { value: p }, uAge: { value: new Vector4(scheme.wear, scheme.grime, scheme.dust, 0) }, uState: { value: this.look.state }, uFade: { value: 0 }, uMark: { value: this.look.marks }, uHeat: { value: this.look.heat }, uEyeC: { value: EYE }, uLampC: { value: LAMP }, uCoreC: { value: scheme.core ?? CORE }, ...wearGlobals };
+    this.uniforms_ = { tDetail: { value: sharedTexture('wear_detail') }, tMicro: { value: sharedTexture('micro_nr') }, tRustA: { value: sharedTexture('rust_a', true) }, tRustNR: { value: sharedTexture('rust_nr') }, uPalC: { value: c.map((x) => new Vector3(x.r, x.g, x.b)) }, uPalP: { value: p }, uAge: { value: new Vector4(scheme.wear, scheme.grime, scheme.dust, 0) }, uState: { value: this.look.state }, uFade: { value: 0 }, uMark: { value: this.look.marks }, uBoreP: { value: this.look.boreP }, uBoreD: { value: this.look.boreD }, uHeat: { value: this.look.heat }, uEyeC: { value: EYE }, uLampC: { value: LAMP }, uCoreC: { value: scheme.core ?? CORE }, ...wearGlobals };
   }
   /** Own copy for one robot: no two have aged in quite the same way. */
   instance() { const m = new RobotMaterial(this.robot, this.scheme); m.name = this.name; m.vary(); return m; }

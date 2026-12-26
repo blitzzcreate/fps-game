@@ -3,7 +3,7 @@
 // navigation shapes. The same skinned mesh keeps drawing it, so a robot in twelve pieces still costs what a whole one does.
 // Simulated in platform space; light parts are caught by the wind, slide off towards +Z and are gone.
 import { Vector3, Quaternion, Matrix4 } from 'three';
-import { clamp, smoothstep } from '../core/math.js';
+import { clamp, smoothstep } from '../core/math.js'; import { PLATES } from './parts.js';
 
 // Part: [name, joints that move with it (first one carries the frame), box centre, box size, mass]. Joint: [part, part, pivot joint, limit in radians].
 const limb = (s, k, z) => z.map(([n, js, c, d, m]) => [`${n}_${s}`, js.map((j) => (j.endsWith('!') ? j.slice(0, -1) : `${j}_${s}`)), [c[0] * k, c[1], c[2]], d, m]);
@@ -40,7 +40,7 @@ export function wreckDefs(J) {
   const th = crawler(J.thumper, [['body', ['body'], [0, 0.62, 0.02], [0.44, 0.24, 0.5], 90], ['turret', ['turret', 'hatch', 'core', 'eye'], [0, 1.0, 0.14], [0.56, 0.52, 0.8], 130], ['tube', ['tube', 'muzzle'], [0, 1.0, -0.45], [0.24, 0.24, 1.2], 70]], ['a', 'b', 'c'], 12, 20, [0.9, 1.2]); th.joints.unshift(['body', 'turret', 'turret', 0.35], ['turret', 'tube', 'tube', 0.9]);
   const arm = (i) => [[`upperarm_${i}`, [`upperarm_${i}`], mid(J.mender, `upperarm_${i}`, `forearm_${i}`), [0.07, 0.2, 0.07], 2], [`forearm_${i}`, [`forearm_${i}`, `claw_${i}`], mid(J.mender, `forearm_${i}`, `claw_${i}`), [0.07, 0.22, 0.08], 2]];
   const me = { parts: [['body', ['body', 'fan', 'core'], [0, 0.08, 0], [0.5, 0.34, 0.5], 24], ['head', ['head', 'eye', 'muzzle'], [0, -0.09, -0.22], [0.2, 0.2, 0.22], 5], ...['l', 'r', 'c'].flatMap(arm)], joints: [['body', 'head', 'head', 0.5], ...['l', 'r', 'c'].flatMap((i) => [['body', `upperarm_${i}`, `upperarm_${i}`, 1.2], [`upperarm_${i}`, `forearm_${i}`, `forearm_${i}`, 1.2]])] };
-  return { ...BIPED, skitter: sk, lancer: la, wasp: wa, thumper: th, mender: me };
+  const all = { ...BIPED, skitter: sk, lancer: la, wasp: wa, thumper: th, mender: me }; for (const t in PLATES) all[t] = { ...all[t], plates: PLATES[t].map((q) => q.def) }; return all;
 }
 
 const G = -17, MU = 0.75, SUB = 3, WIND = 26, ONE = new Vector3(1, 1, 1);
@@ -63,16 +63,18 @@ export class Wrecks {
    * breaks: 'all' or the names of parts that come off. impulse: {at, dir, k} in platform space, k in kg m/s. burst: {at, k, up}.
    * topple: {x, z, k} makes the whole body fall over in that direction, turning about its feet at k rad/s.
    */
-  add(robot, { only = null, breaks = [], impulse = null, burst = null, topple = null, stiff = 0.4, limp = false } = {}) {
+  add(robot, { only = null, breaks = [], impulse = null, burst = null, topple = null, fling = null, stiff = 0.4, limp = false } = {}) {
     const rig = robot.rig, def = this.defs[rig.type], P = robot.platform, parts = [], by = {}, owner = new Map();
-    for (const d of def.parts) { if (only && !only.includes(d[0])) continue; const base = rig.node(d[1][0]); if (!base || base.userData.loose) continue; const p = new Part(d, rig); parts.push(p); by[p.name] = p; for (const j of d[1]) if (rig.node(j)) owner.set(rig.node(j), p); }
+    if (only) this._room(); for (const d of only && def.plates ? [...def.plates, ...def.parts] : def.parts) { if (only && !only.includes(d[0])) continue; const base = rig.node(d[1][0]); if (!base || base.userData.loose) continue; const p = new Part(d, rig); parts.push(p); by[p.name] = p; for (const j of d[1]) if (rig.node(j)) owner.set(rig.node(j), p); }
     if (!parts.length) return null; const W = { robot, rig, P, nav: this.sys.nav(P), parts, joints: [], t: 0, still: 0, asleep: false, stiff, limp, fade: 0, whole: !only, done: false };
     for (const o of rig.list) { if (o.userData.loose) continue; let a = o; while (a !== rig.root && !owner.has(a)) a = a.parent; const p = owner.get(a); if (p) p.nodes.push({ o, rel: new Matrix4() }); }
     for (const p of parts) { _m.multiplyMatrices(P.inv, p.base.matrixWorld).decompose(p.p, p.q, _v); p.p.add(_v.copy(p.off).applyQuaternion(p.q)); _m2.compose(p.p, p.q, ONE).invert(); for (const n of p.nodes) { n.rel.multiplyMatrices(P.inv, n.o.matrixWorld).premultiply(_m2); n.o.userData.loose = true; } p.v.set(robot.vel.x, robot.vy ?? 0, robot.vel.z); }
     for (const [a, b, piv, max] of def.joints) { const A = by[a], B = by[b], N = rig.node(piv); if (!A || !B || !N || breaks === 'all' || breaks.includes(b)) continue; _x.setFromMatrixPosition(N.matrixWorld).applyMatrix4(P.inv); const j = { a: A, b: B, ra: _x.clone().sub(A.p).applyQuaternion(_q.copy(A.q).conjugate()), rb: _x.clone().sub(B.p).applyQuaternion(_q2.copy(B.q).conjugate()), max }; _q.copy(A.q).conjugate().multiply(B.q); j.max = Math.max(max, 2 * Math.acos(Math.min(1, Math.abs(_q.w))) + 0.05); W.joints.push(j); }
     for (const p of parts) p.alone = !W.joints.some((j) => j.a === p || j.b === p); W.apart = (def.apart ?? []).filter(([a, b]) => by[a] && by[b]).map(([a, b, d]) => ({ a: by[a], b: by[b], d }));
-    if (topple) { const l = Math.hypot(topple.x, topple.z) || 1, x = topple.x / l, z = topple.z / l; _n.set(z, 0, -x).multiplyScalar(topple.k); for (const p of parts) { _r.set(p.p.x - robot.pos.x, p.p.y - robot.pos.y, p.p.z - robot.pos.z); p.v.add(_c.crossVectors(_n, _r)); p.w.add(_n); } } if (burst) this._burst(W, burst); if (impulse) this._push(W, impulse); rig.cull(false); this.list.push(W); this._place(W); return W;
+    if (topple) { const l = Math.hypot(topple.x, topple.z) || 1, x = topple.x / l, z = topple.z / l; _n.set(z, 0, -x).multiplyScalar(topple.k); for (const p of parts) { _r.set(p.p.x - robot.pos.x, p.p.y - robot.pos.y, p.p.z - robot.pos.z); p.v.add(_c.crossVectors(_n, _r)); p.w.add(_n); } } if (fling) for (const p of parts) { p.v.add(fling); p.w.x += fling.z * 0.35; p.w.z -= fling.x * 0.35; } if (burst) this._burst(W, burst); if (impulse) this._push(W, impulse); rig.cull(false); this.list.push(W); this._place(W); return W;
   }
+  /** At most this many loose pieces of standing robots; the oldest go. */
+  _room(max = 12) { let n = 0; for (const W of this.list) if (!W.whole && !W.done) n++; for (const W of this.list) { if (n < max) return; if (!W.whole && !W.done) { W.done = true; n--; } } }
   _push(W, { at, dir, k }) { let best = null, bd = 9; for (const p of W.parts) { const d = p.p.distanceTo(at) - p.R * 0.6; if (d < bd) { bd = d; best = p; } } if (!best) return; const dv = Math.min(k * best.im, 9); best.v.addScaledVector(dir, dv); best.w.add(_r.subVectors(at, best.p).cross(_v.copy(dir).multiplyScalar(dv * 2.2 / (best.R * best.R + 0.05)))).clampLength(0, 18); for (const p of W.parts) if (p !== best) p.v.addScaledVector(dir, Math.min(2.2, k * 0.012)); }
   _burst(W, { at, k, up = 2.5 }) { const R = Math.random; for (const p of W.parts) { _d.subVectors(p.p, at); const d = Math.max(0.35, _d.length()); _d.multiplyScalar(1 / d); p.v.addScaledVector(_d, (k * (0.7 + R() * 0.6)) / (1 + d * 0.8) / Math.cbrt(p.m / 20)); p.v.y += up * (0.5 + R()) / Math.cbrt(p.m / 20); const s = 14 / Math.cbrt(p.m / 12); p.w.set((R() - 0.5) * s, (R() - 0.5) * s, (R() - 0.5) * s); } }
   /** Forget everything that uses this robot's joints. */

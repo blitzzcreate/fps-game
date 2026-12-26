@@ -4,7 +4,7 @@ import { LINE } from './lines.js'; import { O } from './puffs.js'; import { T, K
 import { MORTAR_TRAIL } from './foundry.js';
 import { rnd, rr } from './util.js';
 
-const RED = [1, 0.2, 0.045], ORANGE = [1, 0.42, 0.1], GOLD = [1, 0.62, 0.26], CYAN = [0.3, 0.8, 1];
+const RED = [1, 0.2, 0.045], ORANGE = [1, 0.42, 0.1], GOLD = [1, 0.62, 0.26], CYAN = [0.3, 0.8, 1], MOLTEN = [1, 0.4, 0.07];
 const STYLE = {
   bolt: { color: RED, width: 0.05, tail: 2.3, core: 11, halo: 0.42, glow: 2.4 }, heavybolt: { color: ORANGE, width: 0.11, tail: 3.6, core: 12, halo: 0.95, glow: 2.6, trail: { life: 0.35, step: 0.7, w0: 0.05, w1: 0.2, alpha: 0.3, hot: 0.12, color: [0.4, 0.36, 0.32] } },
   grenade: { body: 'grenade', spin: 9, size: 1.35, blink: ORANGE, trail: { life: 0.5, step: 0.28, w0: 0.02, w1: 0.12, alpha: 0.35, color: [0.6, 0.58, 0.55] } },
@@ -13,6 +13,8 @@ const STYLE = {
   harpoon: { body: 'harpoon', size: 1, trail: { life: 0.55, step: 0.8, w0: 0.03, w1: 0.22, alpha: 0.35, color: [0.8, 0.78, 0.74] } },
   lance: { color: CYAN, width: 0.26, tail: 22, core: 26, halo: 1.9, glow: 2.6, trail: { life: 0.9, step: 1.6, w0: 0.1, w1: 0.6, alpha: 0.3, hot: 0, color: [0.6, 0.8, 0.95] } }, plasma: { color: ORANGE, width: 0.2, tail: 1.6, core: 11, halo: 1.2, glow: 3.4, arcs: true, trail: { life: 0.4, step: 0.6, w0: 0.1, w1: 0.3, alpha: 0.35, hot: 0.16, color: [0.3, 0.26, 0.24] } },
   mortar: { body: 'mortar', spin: 0, size: 2.1, color: ORANGE, core: 11, halo: 2.1, glow: 3.4, width: 0.2, tail: 2, ember: 30, trail: MORTAR_TRAIL },
+  rivet: { body: 'rivet', size: 1.3, color: GOLD, width: 0.028, tail: 5, core: 13, halo: 0.35, glow: 1.6 },
+  /** One gob in the ladle's stream. */ slag: { color: MOLTEN, width: 0.07, tail: 0.5, core: 7, halo: 0.42, glow: 1.5 },
   debris: { body: 'lump', spin: 7, size: 1, trail: { life: 1.2, step: 0.5, w0: 0.08, w1: 0.4, alpha: 0.8, hot: 0.2, color: [0.13, 0.12, 0.11] } },
 };
 const _d = new Vector3(), _a = new Vector3(), _b = new Vector3();
@@ -39,5 +41,5 @@ export class Projectiles {
     }
   }
   /** Solid bodies; called between debris.begin() and debris.end(). */
-  bodies() { for (const p of this.ctx.combat.projectiles) { const s = p._fx?.st; if (!p.alive || !s?.body) continue; _d.copy(p.vel); if (_d.lengthSq() < 1e-6) _d.set(0, 0, -1); else _d.normalize(); if (s.spin && s.body !== 'missile') { const a = p._fx.roll * 1.7; _d.set(Math.sin(a) * Math.cos(a * 0.6), Math.cos(a), Math.sin(a * 0.6) + 0.01).normalize(); } this.fx.debris.put(s.body, p.pos, _d, s.size * (p.scale ?? 1), p._fx.roll); } }
+  bodies() { for (const p of this.ctx.combat.projectiles) { const s = p._fx?.st; if (!p.alive || !s?.body) continue; _d.copy(p.vel); if (_d.lengthSq() < 1e-6) _d.set(0, 0, -1); else _d.normalize(); if (s.spin && s.body !== 'missile' && s.body !== 'rivet') { const a = p._fx.roll * 1.7; _d.set(Math.sin(a) * Math.cos(a * 0.6), Math.cos(a), Math.sin(a * 0.6) + 0.01).normalize(); } this.fx.debris.put(s.body, p.pos, _d, s.size * (p.scale ?? 1), p._fx.roll); } }
 }

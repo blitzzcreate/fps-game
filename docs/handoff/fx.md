@@ -15,8 +15,8 @@ Everything in section 8 of the contract works through `ctx.fx.spawn(name, opts)`
 - `fx.stats`: `puffs, lines, emitters, fill` (estimated overdraw in screens), `nearK`.
 
 ## Reactions to events
-`tracer, impact, explosion, projectile:*, weapon:fire` (flash on `viewMuzzle`, view light, barrel smoke, brass from the model's `eject` node, world light at `muzzle`), `enemy:fire, raider:fire, turret:fire, enemy:death, enemy:step` (weight > 0.35), `player:step/land/slide/dash/leap/salt, convoy:bump`.
-Explosions shake the camera and pulse the screen when close. A blocked shot shows through its `impact` with surface `shield`. Decals are skipped on targets, on the salt and on `dynamic` colliders. `raider:death`, `boss:*` do nothing here: call `combat.explode` or `spawn`.
+`tracer, impact, explosion, projectile:*, weapon:fire` (flash on `viewMuzzle`, view light, barrel smoke, brass on `weapon:casing`, world light at `muzzle`), `enemy:fire, raider:fire, turret:fire, enemy:death, enemy:step` (weight > 0.35), `player:step/land/slide/dash/leap/salt, convoy:bump`.
+Explosions shake the camera and pulse the screen when close. A blocked shot shows through its `impact` with surface `shield`. Decals are skipped on targets and on `dynamic` colliders. `raider:death`, `boss:*` do nothing here: call `combat.explode` or `spawn`.
 Projectiles: `bolt, heavybolt, grenade, rocket, missile, shell, harpoon, lance, plasma, debris`; optional `p.scale`, `p.color`. The harpoon's cable is not drawn.
 
 ## How it works
@@ -25,7 +25,8 @@ Projectiles: `bolt, heavybolt, grenade, rocket, missile, shell, harpoon, lance, 
 | `effects.js` | templates `T` (sprites), `K` (sparks) and all recipes: tune looks here |
 | `puffs.js` | lit sprites, glows and flashes in one sorted draw call, simulated on the CPU |
 | `sparks.js`, `lines.js`, `trails.js` | sparks with deck bounces in the vertex shader; streaks and beams; smoke ribbons |
-| `marks.js`, `debris.js`, `lights.js` | decals and telegraphs; brass, wreckage, projectile bodies; light pool |
+| `marks.js`, `debris.js`, `lights.js` | decals and telegraphs; wreckage, projectile bodies; light pool |
+| `casings.js`, `riders.js`, `feel.js` | brass; things that lie on a car without a cost per frame; store guns, rivets, parts |
 | `foundry.js`, `reactions.js` | part two: recipes, slag streams, floors, ground colours; its events |
 | `view.js`, `projectiles.js`, `index.js`, `shaders.js`, `textures.js` | first-person side; projectile looks; API and events; GLSL; sheets |
 
@@ -56,9 +57,50 @@ Recipes and templates in `foundry.js`, automatic reactions in `reactions.js`. Ev
 - Fires share the five pooled lights: one lamp per 3 m, weakest gives way.
 - Look at it: `/dev/fx.html?night&train=2&place=casthouse:0,7,4` (add `shot`, `fx`, `t` as above).
 
+## Feel pass
+No number that decides a fight is read or written here. Tests: `tests/fx.feel.test.js`, `tests/enemies.parts.test.js`, `feel` in `tests/player.test.js`.
+
+**Effects of the store guns** (all world space, vectors copied; handles have `stop()`, `set()`, `alive`):
+
+| name | options |
+|---|---|
+| `slag_stream` | `from, dir, speed 22, gravity 9, life` (longest flight, s), `width`. Call `set({from, dir})` every tick; it ends by itself 0.3 s after the last call. What is in the air still lands after `stop()` |
+| `slag_pool` | `pos, platform, radius, seconds`; `set({radius, seconds})` feeds it and starts the time again |
+| `arc_beam` | `from, to, power 0..1, link` (0 main arc, 1.. jumps, which carry no light); `set()` every tick |
+| `rivet` | `pos, dir, platform, node`; stays until `stop()` (also `remove()`, `detonate()`), or its joint or car goes. At most 64 |
+| `muzzle_riveter, muzzle_ladle, muzzle_notice, muzzle_splicer` | from `weapon:fire`; with `stream: true` there is a glow at the muzzle but no flash and no light |
+| `casing_notice {count}` | every `casing_*` also takes `view` (an object of the view layer) |
+| `impact_brick`, `impact_slag`, `slag_splat`, `splice` | by surface `brick`, `slag`, and by weapon `slag`/`ladle`, `splicer` |
+| `part_off {pos, dir, scale, robot}`, `punch {pos, dir}` | a part leaves a robot; the coil rifle comes out at the back |
+
+Projectile kinds `rivet`, `slag`.
+
+- **Brass** (`casings.js`): thrown on `weapon:casing` (on `weapon:fire` until that event has been seen once). Bounces, rings (`casing_deck`, `casing_grate`), rolls with the lean of the car, then sleeps until its slot is needed: 150 carbine, 48 shotgun, 48 revolver, 36 battery. Explosions, bumps and heavy steps wake at most 40.
+- **`riders.js`**: matrices are stored in the car's space, the vertex shader multiplies by the car (slot 0 is the ground). `riders.patch(shader)` does it for any instanced material with an `aSlot` attribute. Brass at rest and marks are uploaded once.
+- **Marks**: 320, 90 s (14 s on the ground), written once; fade and glow run in the shader. `decals.add(..., {heat 0..1, tint, life, alpha})`.
+- **Impacts**: `hitMetal` in `effects.js` is plate; grating lets sparks through, armour glances a streak off, brick bursts red. `dim` keeps nine pellets from adding up to a white screen.
+- **Flash during hitstop**: the view layer runs on at 60% of real time, so a frozen hit is not hidden behind the flash.
+
+**Robots** (`src/enemies/parts.js`): `PLATES` lists what comes off a standing robot; no entry carries a hitbox or a weapon. Damage near a plate adds up by distance and impulse; `plates.off(i, info)` takes one off.
+
+| robot | standing | dying |
+|---|---|---|
+| drudge | both shoulder plates; arms (as before) | head, limbs |
+| stoker | both shoulder plates; lance arm (as before) | drum, arms, head |
+| bulwark | both shoulder plates, both lids of the cell | shield, arms |
+| skitter | jaws, tail | legs, head |
+| wasp | side fans; it then hangs to that side | all |
+| mender | three arms | all |
+| lancer, thumper | nothing: every joint carries a hitbox or the gun | legs, gun or tube |
+
+Leg hits add a limp (`body.limp`, pose only). `force(info)` scales the flinch by the gun's `impulse`. `wrecks.add({fling})`: a shotgun within 9 m throws the lighter ones. `look.bore()` cuts the coil rifle's hole.
+
+**Player**: `feel.shot(up)` is fed by `addRecoil` only: the head goes back, the view opens (up to about 2 degrees), both settle. It never turns the view, because shots follow the view and `kickRot` pitch and yaw. `nearMiss.js`: rounds within 1.15 m play `near_miss` and nudge the head; event `player:nearmiss {pos, distance}`. All of it scales with the `shake` setting.
+
 ## Known gaps
 - Never seen on a real GPU: cost is estimated from `fx.stats.fill` (2 to 5 screens in normal play) and about 1 to 3 ms of CPU per frame in a heavy fight on this loaded machine.
 - Sprites are lit by the sun with one shadow test per burst, refreshed for ten sprites a frame; they do not receive shadow maps. Hot air shows the scene without ambient occlusion and without other sprites behind it.
+- Parts of standing robots fall with the wreck code and are gone after 14 s. Brass goes through walls when thrown right beside one, and rolls on collider floors, not on the modelled ones. Lancer and thumper would need separate plates in their models.
 - Decals are flat quads: scorch marks shrink near edges but do not wrap around corners.
 - In `?shot` captures `render.pulse` only decays per drawn frame, so blur after a close blast lasts longer there than in the game.
 

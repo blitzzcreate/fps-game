@@ -1,38 +1,44 @@
 // Things painted on surfaces: bullet holes and scorch marks (lit, in the world layer) and attack telegraphs (glowing, in the FX layer).
-import { AddEquation, BufferAttribute, CustomBlending, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, InstancedInterleavedBuffer, InstancedMesh, InterleavedBufferAttribute, Matrix4, Mesh, MeshStandardMaterial, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, ShaderMaterial, Vector3 } from 'three';
+import { AddEquation, BufferAttribute, Color, CustomBlending, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, InstancedInterleavedBuffer, InstancedMesh, InterleavedBufferAttribute, Matrix4, Mesh, MeshStandardMaterial, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, ShaderMaterial, Vector3 } from 'three';
 import { DEPTH, SLAG_RAMP } from './shaders.js';
 import { perp, rnd } from './util.js';
 
-const _m = new Matrix4(), _w = new Matrix4(), _x = new Vector3(), _y = new Vector3(), _z = new Vector3(), _p = new Vector3(), _s = new Vector3();
+const _m = new Matrix4(), _x = new Vector3(), _y = new Vector3(), _z = new Vector3(), _p = new Vector3(), _s = new Vector3();
 /** Atlas cells, 4 x 4. */
 export const DECAL = { metal: 0, armor: 4, salt: 8, glass: 10, scorch: 12, soot: 14 };
+const WHITE = [1, 1, 1];
+/**
+ * Bullet marks and burns. A mark is written once, in the space of what it is on (riders.js), and never touched again: the shader fades it
+ * out over its last three seconds and lets a fresh one glow. The oldest make room for new ones.
+ */
 export class Decals {
-  constructor({ cap = 192, map = null, nrm = null }) {
-    this.cap = cap; this.head = 0; this.used = 0; const g = new PlaneGeometry(1, 1); this.uv = new InstancedBufferAttribute(new Float32Array(cap * 4), 4); this.uv.setUsage(DynamicDrawUsage); g.setAttribute('iCell', this.uv);
+  constructor({ cap = 320, map = null, nrm = null, riders, time }) {
+    this.cap = cap; this.head = 0; this.used = 0; this.riders = riders; this.time = time; const g = new PlaneGeometry(1, 1), attr = (n, k) => { const a = new InstancedBufferAttribute(new Float32Array(cap * k), k); a.setUsage(DynamicDrawUsage); g.setAttribute(n, a); return a; }; /** atlas cell, opacity, heat */ this.uv = attr('iCell', 4); /** born, dies, glow colour is in the shader */ this.born = attr('iLife', 2); this.slotA = attr('aSlot', 1);
     const mat = (this.material = new MeshStandardMaterial({ name: 'fx_decals', color: 0xffffff, map, normalMap: nrm, roughness: 1, metalness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); mat.userData.noAO = true;
     mat.onBeforeCompile = (s) => {
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iCell; varying float vFade;').replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv = uv * 0.25 + iCell.xy;\n#endif\n#ifdef USE_NORMALMAP\nvNormalMapUv = uv * 0.25 + iCell.xy;\n#endif\nvFade = iCell.z;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFade; vec4 dNR;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a *= vFade; if (diffuseColor.a < 0.01) discard;\n#ifdef USE_NORMALMAP\ndNR = texture2D(normalMap, vNormalMapUv);\n#else\ndNR = vec4(0.5, 0.5, 0.6, 0.0);\n#endif')
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = dNR.b;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = dNR.a;').replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', 'vec3 mapN = vec3(dNR.xy * 2.0 - 1.0, 0.0); mapN.z = sqrt(max(0.05, 1.0 - dot(mapN.xy, mapN.xy)));');
+      riders.patch(s); s.uniforms.uTime = time.uTime; s.uniforms.uHot = time.uHot;
+      s.vertexShader = s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv = uv * 0.25 + iCell.xy;\n#endif\n#ifdef USE_NORMALMAP\nvNormalMapUv = uv * 0.25 + iCell.xy;\n#endif\nvFade = iCell.z * clamp((iLife.y - uTime) / 3.0, 0.0, 1.0); vHeat = iCell.w * exp(-3.4 * max(0.0, uTime - iLife.x)); vSpot = uv * 2.0 - 1.0;').replace('#include <project_vertex>', 'if (iLife.y <= uTime) transformed *= 0.0;\n#include <project_vertex>').replace('attribute float aSlot;', 'attribute float aSlot; attribute vec4 iCell; attribute vec2 iLife; uniform float uTime; varying float vFade, vHeat; varying vec2 vSpot;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uHot; varying float vFade, vHeat; varying vec2 vSpot; vec4 dNR;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a *= vFade; if (diffuseColor.a < 0.01) discard;\n#ifdef USE_NORMALMAP\ndNR = texture2D(normalMap, vNormalMapUv);\n#else\ndNR = vec4(0.5, 0.5, 0.6, 0.0);\n#endif')
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = dNR.b;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = dNR.a;')
+        .replace('#include <emissivemap_fragment>', '{ float r2 = dot(vSpot, vSpot); totalEmissiveRadiance += vec3(1.0, 0.27 + 0.3 * vHeat, 0.03 + 0.14 * vHeat * vHeat) * (vHeat * 9.0 * uHot * exp(-r2 * 13.0)); }');
       s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', '#ifdef USE_NORMALMAP\n{ vec3 mapN = vec3(dNR.xy * 2.0 - 1.0, 0.0); mapN.z = sqrt(max(0.05, 1.0 - dot(mapN.xy, mapN.xy))); normal = normalize(tbn * mapN); }\n#endif');
     };
-    this.mesh = new InstancedMesh(g, mat, cap); this.mesh.name = 'fx_decals'; this.mesh.frustumCulled = false; this.mesh.instanceMatrix.setUsage(DynamicDrawUsage); this.mesh.castShadow = false; this.mesh.receiveShadow = true; this.mesh.count = 0; this.mesh.visible = false;
-    this.local = Array.from({ length: cap }, () => new Matrix4()); this.plat = new Array(cap).fill(null); this.ground = new Float32Array(cap); this.t = new Float32Array(cap); this.life = new Float32Array(cap); this.a = new Float32Array(cap);
+    this.mesh = new InstancedMesh(g, mat, cap); this.mesh.name = 'fx_decals'; this.mesh.frustumCulled = false; this.mesh.instanceMatrix.setUsage(DynamicDrawUsage); this.mesh.castShadow = false; this.mesh.receiveShadow = true; this.mesh.count = 0; this.mesh.visible = false; this.mesh.setColorAt(0, new Color(1, 1, 1)); this.mesh.instanceColor.setUsage(DynamicDrawUsage); this.mesh.instanceColor.array.fill(1);
+    this.dies = new Float64Array(cap); this.from = 1e9; this.to = -1; this.last = 0; /** when the last mark is gone */ this.saltAt = 0;
   }
-  clear() { this.used = this.head = 0; this.mesh.count = 0; this.mesh.visible = false; this.life.fill(0); }
-  /** Stamp a decal. platform null means the salt, which scrolls away. */
-  add(cell, cells, pos, normal, size, platform, { alpha = 1, life = 40, distance = 0, rot = rnd() * 6.2832, aspect = 1 } = {}) {
+  clear() { this.used = this.head = 0; this.mesh.count = 0; this.mesh.visible = false; this.dies.fill(0); this.last = this.saltAt = 0; this.from = 1e9; this.to = -1; }
+  /** Marks that can be seen now. */ get live() { const t = this.time.uTime.value; let n = 0; for (let i = 0; i < this.used; i++) if (this.dies[i] > t) n++; return n; }
+  /** Stamp a mark. platform null means the ground, which scrolls away. heat 0..1: glows and cools within a second. */
+  add(cell, cells, pos, normal, size, platform, { alpha = 1, life = 90, rot = rnd() * 6.2832, aspect = 1, heat = 0, tint = WHITE } = {}) {
+    const R = this.riders, now = this.time.uTime.value, sl = R.slot(platform); if (sl < 0) return; if (!platform) { if (now > this.saltAt) R.rebase(); life = Math.min(life, 14); this.saltAt = Math.max(this.saltAt, now + life); }
     const i = this.head; this.head = (this.head + 1) % this.cap; this.used = Math.max(this.used, i + 1); _z.copy(normal); perp(_z, _x); _y.crossVectors(_z, _x); const c = Math.cos(rot), s = Math.sin(rot); _p.copy(_x); _x.multiplyScalar(c).addScaledVector(_y, s); _y.multiplyScalar(c).addScaledVector(_p, -s);
-    _m.makeBasis(_x, _y, _z).scale(_s.set(size * aspect, size, 1)).setPosition(pos.x + normal.x * 0.006, pos.y + normal.y * 0.006, pos.z + normal.z * 0.006); if (platform) this.local[i].multiplyMatrices(platform.inv, _m); else this.local[i].copy(_m); this.plat[i] = platform; this.ground[i] = distance; this.t[i] = 0; this.life[i] = life; this.a[i] = alpha;
-    const k = cell + ((rnd() * cells) | 0); this.uv.array[i * 4] = (k % 4) * 0.25; this.uv.array[i * 4 + 1] = (3 - Math.floor(k / 4)) * 0.25; this.uv.array[i * 4 + 2] = alpha; this.uv.needsUpdate = true;
+    _m.makeBasis(_x, _y, _z).scale(_s.set(size * aspect, size, 1)).setPosition(pos.x + normal.x * 0.006, pos.y + normal.y * 0.006, pos.z + normal.z * 0.006); R.toSlot(_m, platform).toArray(this.mesh.instanceMatrix.array, i * 16);
+    const k = cell + ((rnd() * cells) | 0), u = this.uv.array, col = this.mesh.instanceColor.array; u[i * 4] = (k % 4) * 0.25; u[i * 4 + 1] = (3 - Math.floor(k / 4)) * 0.25; u[i * 4 + 2] = alpha; u[i * 4 + 3] = heat; this.born.array[i * 2] = now; this.born.array[i * 2 + 1] = now + life; this.slotA.array[i] = sl; col[i * 3] = tint[0]; col[i * 3 + 1] = tint[1]; col[i * 3 + 2] = tint[2]; this.dies[i] = now + life; if (now + life > this.last) this.last = now + life; if (i < this.from) this.from = i; if (i > this.to) this.to = i;
   }
-  update(dt, distance) {
-    if (!this.used) return; const M = this.mesh.instanceMatrix, arr = M.array; let any = false;
-    for (let i = 0; i < this.used; i++) {
-      if (this.life[i] <= 0) { arr.fill(0, i * 16, i * 16 + 16); continue; } this.t[i] += dt; const left = this.life[i] - this.t[i]; const P = this.plat[i]; if (left <= 0 || (P && !P.enabled)) { this.life[i] = 0; arr.fill(0, i * 16, i * 16 + 16); continue; } any = true;
-      if (P) _w.multiplyMatrices(P.matrix, this.local[i]); else { _w.copy(this.local[i]); _w.elements[14] += distance - this.ground[i]; if (_w.elements[14] > 260) this.life[i] = 0; } _w.toArray(arr, i * 16); this.uv.array[i * 4 + 2] = this.a[i] * Math.min(1, left / 3);
-    }
-    if (!any) { this.clear(); return; } M.clearUpdateRanges(); M.addUpdateRange(0, this.used * 16); M.needsUpdate = true; this.uv.needsUpdate = true; this.mesh.count = this.used; this.mesh.visible = true;
+  /** Costs nothing unless marks were added. */
+  update() {
+    const m = this.mesh; if (this.to >= 0) { const f = this.from, n = this.to - f + 1; for (const [a, k] of (this.attrs ??= [[m.instanceMatrix, 16], [this.uv, 4], [this.born, 2], [this.slotA, 1], [m.instanceColor, 3]])) { a.clearUpdateRanges(); a.addUpdateRange(f * k, n * k); a.needsUpdate = true; } this.from = 1e9; this.to = -1; }
+    m.count = this.used; m.visible = this.used > 0 && this.last > this.time.uTime.value;
   }
 }
 
