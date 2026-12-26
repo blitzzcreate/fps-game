@@ -51,7 +51,7 @@ export function create(ctx) {            // may be async; start asset loads here
 }
 ```
 
-Tick order: input, mission, convoy motion, player, interactions, turrets, weapons, enemies, boss, auditor, combat (projectiles), fx, convoyArt, environment, camera, lateUpdates, audio, ui, render.
+Tick order: input, mission, convoy motion, player, interactions, turrets, weapons, enemies, boss, auditor, perks, combat (projectiles), fx, convoyArt, environment, camera, lateUpdates, audio, ui, render.
 Never crash if a model is missing (`ctx.assets.instance()` returns null): show a simple placeholder.
 
 `ctx`: `game, events, settings, input, rng, params, time{now,real,dt,realDt,scale,frame}, scene, camera, viewScene, viewCamera, assets, physics, combat, convoy, cameraRig, interact, difficulty`, plus one key per module: `render, environment, convoyArt, player, weapons, enemies, turrets, boss, fx, audio, mission, ui`.
@@ -216,6 +216,22 @@ New collider kinds: `slag` (non-solid trough flush with the deck, 0.3 m: burns w
 **mission**: new beats after `boss_3`, replacing the jump straight to `ending`: `brakes` (engine balcony, the brakes are dead, cutscene of the Vesper pulling alongside as the salt ends; not a save point), `crossing` (outrider ride with wasps and the first menders; `setBiome('char')` happens here; ends with the leap onto the slag car and `convoy.setTrain(2)` behind a cut or with the Meridian sliding away), `slagcar`, `slagcar_mid`, `foundry`, `foundry_mid`, `foundry_rush`, `foundry_big`, `casthouse`, `auditor`, `auditor_2`, `auditor_3`, `brake`, `ending`. Menu chapters 7 "The Crossing", 8 "Slag Car", 9 "Foundry", 10 "The Auditor". If `ctx.auditor` is the stub, a stand-in plays its events so the game can still be finished.
 **ui**: boss bar and schematic for train 2, `player:damage` with `info.type === 'fire'` gets its own screen edge.
 **player**: `damage()` already takes `info`; `info.type: 'fire'` is new and must not flinch the camera as hard as a bullet.
+
+## 13. Night Shift: the run mode
+
+An endless mode beside the campaign, started from the title screen (`game.startRun()`, `game.mode === 'run'`). The campaign is untouched: with `game.mode === 'campaign'` nothing in this section is active and every value is what it was.
+
+**The loop.** A run is a row of **shifts**. Each shift is one fight on one car, drawn from a shuffled bag of the seven combat cars of both trains (`tail, refinery, crane, gundeck, slagcar, foundry, casthouse`; never the same twice running; the train, biome, weather and the car's hazards follow the car). Waves get bigger and nastier with the round. When the car is clear the world freezes and the player **picks one of three upgrades**, then is moved to the next car behind a quick fade. Every fifth shift is an **inspection**: a set-piece group of heavies. One life: death ends the run and shows the report (round reached, score, kills, time, upgrades, best). All three guns from the start.
+
+**Game (core, the lead's):** `game.mode` (`'campaign' | 'run'`), `game.startRun()`, `game.respawn()` starts a new run in run mode, `game.choose()` / `game.chosen()` enter and leave the state `'choosing'` (time stands still like `'paused'`, input off, but it is not the pause menu). `run:start` carries `mode`.
+
+**perks** (`ctx.perks`, new module `src/perks`, ticks after `auditor`; `src/stubs/perks.js` is the do-nothing stand-in): the upgrades.
+  - `defs` (all upgrades: `{id, name, text, tier: 'common'|'rare'|'prototype', max, icon}`), `list` (`[{def, stacks}]` held now), `stacks(id)`, `has(id)`, `add(id)` (emits `perk:add {id, stacks, def}`), `offer(n = 3, round)` (n different upgrades the player can still take, by `ctx.rng`, rarer tiers more likely in later rounds; emits `perk:offer {offers}`), `reset()` (drops everything; `game.reset()` calls it, so a campaign never has any).
+  - `mod(key, base) -> number`: what a number is with the upgrades held. Modules that own a number ask for it where they use it; with no upgrades it returns `base` exactly. Keys: `player.maxHealth, player.regenCap, player.speed, player.dashCooldown, player.damageTaken, player.fireTaken, weapon.damage, weapon.<gun>.damage, weapon.<gun>.magSize, weapon.reload, weapon.spread, weapon.reserve, grenade.max, grenade.radius, longbow.charge, anvil.pellets, melee.damage, pickup.heal, pickup.ammo, loot.chance` (the perks agent may add keys; it owns the reads in `src/player` and `src/weapons`).
+  - Upgrades that *do* something (set fire, chain, refund a dash, explode) are implemented inside `src/perks` on events (`hit`, `enemy:death`, `player:dash`, `weapon:fire`, `explosion`, `pickup`...) through the other modules' public APIs. About twenty upgrades, each a visible change in how the game plays, none a bare +5%.
+**mission**: `mission.startRun()`, `mission.run = {active, round, car, kind: 'shift'|'inspection', score, kills, time, multiplier, best: {round, score} | null}`. Events: `shift:start {round, car, kind}`, `shift:wave {round, wave, of}`, `shift:clear {round, score, bonus}`, `run:over {round, score, kills, time, perks, best, record}`. Best round and score are saved beside the campaign's progress and erased by `game.wipe()`.
+**ui**: `ui.choosePerk(offers) -> Promise<id>` shows the three cards (mouse, keyboard 1-2-3, gamepad), calling `game.choose()` before and `game.chosen()` after; headless it resolves with the first offer at once. Title entry "Night Shift" with the best run, run HUD (round, score, multiplier, the upgrades held), the report on death with "Another shift" and "Title".
+**audio**: effects `perk_offer, perk_pick, shift_start, shift_clear, shift_inspection, run_over, run_record`; the twelve `lark_shift_*` / `pa_shift` lines; music uses the existing states (`combat`, `combat_high`, `char_combat`, `char_combat_high`, `explore`, `char_explore`, `death`).
 
 ## 11. Rules for agents
 
