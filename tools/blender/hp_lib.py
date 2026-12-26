@@ -14,7 +14,7 @@ Typical script:
     hp.finish(); hp.export('props/crate.glb'); hp.preview('/path/preview.png')
 Meshes carry a vertex colour "masks": R baked AO, G edge wear (bevel faces), B grime, A paint select (1 primary, 0 secondary).
 """
-import bpy, bmesh, json, math, os, random, sys, time
+import bpy, bmesh, json, math, os, random, sys, time, zlib
 from mathutils import Matrix, Vector, Euler, Quaternion
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
@@ -50,7 +50,7 @@ def mat(name):
     m = bpy.data.materials.get(name)
     if m: return m
     m = bpy.data.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes.get('Principled BSDF'); c, r, me, e = (.3, .3, .3), .5, 0, None
-    k = name.replace('M_', '')
+    k = name.replace('M_', ''); u = zlib.crc32(name.encode()); c = tuple(.12 + .5 * ((u >> s) & 255) / 255 for s in (0, 8, 16))   # unknown names: a distinct colour each, or glTF deduplication would merge them
     if k.startswith('paint_'): c = _PV.get(k[6:], c)
     elif k == 'armor': c, me, r = (.042, .05, .054), .5, .42
     elif k in ('steel', 'steel_dark', 'steel_clean', 'gun_metal', 'tread', 'walkway'): c, me, r = dict(steel=(.27, .25, .23), steel_dark=(.045, .043, .04), steel_clean=(.55, .54, .51), gun_metal=(.025, .027, .03), tread=(.2, .19, .17), walkway=(.24, .22, .2))[k], .95, .2 if k == 'steel_clean' else .42

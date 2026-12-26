@@ -46,6 +46,14 @@ describe('the furnace', () => {
   }, 60000);
 });
 
+describe('the rail lance', () => {
+  it('trips when the rage starts, throws its gunner onto the deck, and is back when the doors open', async () => {
+    const g = await boot(), { ctx } = g, B = ctx.boss, L = ctx.turrets.get('lance'); g.start(); g.teleport('gundeck', [0.6, 7.45, -20.2]); ctx.player.damage = () => 0; B.start(3); const wait = (f, s = 40) => { for (let i = 0; i < s * 60; i++) { if (f()) return true; g.step(1, 1 / 60); } return false; };
+    expect(wait(() => B.rig.doors.x > 0.8)).toBe(true); expect(L.active).toBe(true); L.use(); g.step(50); expect(L.mounted).toBe(true); B.lanced = { left: 2 }; B.coreLeft = 2;
+    expect(wait(() => !L.active)).toBe(true); expect(ctx.player.mounted).toBeFalsy(); g.step(90); expect(ctx.player.body.platform?.id).toBe('gundeck'); expect(ctx.player.alive).toBe(true); expect(L.use()).toBeFalsy(); expect(wait(() => L.active, 60)).toBe(true); expect(B.targets.furnace.alive).toBe(true);
+  }, 60000);
+});
+
 describe('no way to get stuck', () => {
   it('dying in any phase and starting over works', async () => { const g = await boot(), B = g.ctx.boss; for (const phase of [1, 2, 3]) { g.start(); g.teleport('gundeck', [0, 7, 3]); B.start(phase); g.step(200); g.ctx.player.die({ type: 'test' }); g.step(90); expect(g.state).toBe('dead'); g.respawn(); g.teleport('gundeck', [0, 7, 3]); B.start(phase); g.step(120); expect(B.phase).toBe(phase); expect(g.state).toBe('playing'); } });
   it('the tender waits for a player who dawdles, or gets off and on again', async () => {

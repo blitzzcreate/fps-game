@@ -12,7 +12,7 @@ export class System {
     this.player = { alive: true, pos: new Vector3(), eye: new Vector3(), chest: new Vector3(), fwd: new Vector3(0, 0, -1), vel: new Vector3(), prev: new Vector3(), speed: 0, sliding: false, dashing: false, grounded: true, platform: null, health: 100, fresh: true };
   }
   init() { for (const P of [...this.ctx.convoy.cars, ...this.ctx.convoy.outriders]) this.navs.set(P, new Nav(P)); }
-  nav(P) { let n = this.navs.get(P); if (!n) this.navs.set(P, (n = new Nav(P))); if (!n.grid) n.build(); return n; }
+  nav(P) { let n = this.navs.get(P); if (!n) this.navs.set(P, (n = new Nav(P))); if (!n.grid) { if (!n.job || n.next._stale()) n.redo(); n.work(); } return n; }
   covers(P) { let c = this._covers.get(P); if (!c) this._covers.set(P, (c = new Covers(this.nav(P)))); return c; }
   /** The player in a vehicle's own space: {feet, eye, chest, fwd, vel}. */
   view(P) { let v = this._views.get(P); if (!v) { this._views.set(P, (v = { P, feet: new Vector3(), eye: new Vector3(), chest: new Vector3(), fwd: new Vector3(), vel: new Vector3() })); this._see(v); } return v; }
@@ -24,13 +24,15 @@ export class System {
   relist() { this.alive = this.list.filter((r) => r.alive); }
 
   update(dt) {
-    if (dt <= 0) return; this.frame++; this._snapshot(dt); for (const n of this.navs.values()) n.refresh(dt); const L = this.list; if (!L.length && !this.wrecks.list.length) return; this.director.update(dt);
+    if (dt <= 0) return; this.frame++; this._snapshot(dt); for (const n of this.navs.values()) n.refresh(dt); this._survey(); const L = this.list; if (!L.length && !this.wrecks.list.length) return; this.director.update(dt);
     const used = (this._used ??= new Set()); used.clear(); for (const r of L) used.add(r.platform); for (const W of this.wrecks.list) used.add(W.P); for (const P of used) P.object3D.matrixWorld.copy(P.matrix); if (this.frame % 10 === 0) for (const P of used) this.navs.get(P)?.sync(); for (const P of used) if (this._covers.has(P)) this._covers.get(P).update(this.view(P), 9);
     // Two path searches per tick at most; robots take turns.
     let budget = 2; for (let i = 0; i < this.alive.length && budget; i++) { const r = this.alive[(this.turn + i) % this.alive.length]; if (r.needPath && r.mode === 'live') { this._crowd(r); r.plan(); budget--; this.turn += i + 1; } }
     this._separate(dt); for (let i = 0; i < L.length; i++) { const r = L[i]; if (r.mode === 'dead') continue; if (!r.platform.enabled) { if (r.alive) r.die({ type: 'script' }); continue; } r.update(dt); }
     this.wrecks.update(dt); for (let i = L.length - 1; i >= 0; i--) if (L[i].gone) L.splice(i, 1);
   }
+  /** Grids are made and redone a few portions per tick so that it never costs a frame: the player's vehicle first, then down the line. */
+  _survey() { let n = this.navs.get(this.player.platform); if (!n || (n.grid && !n.job)) { n = null; for (const q of this.navs.values()) if (!q.grid || q.job) { n = q; break; } } if (n) { if (!n.job) n.redo(); n.work(5); return; } for (const q of this.navs.values()) { const c = this.covers(q.P); if (c.version !== q.built) return c._build(); } /* then the hiding places, one vehicle per tick */ }
   _crowd(me) { const n = me.nav; n.crowdClear(); for (const r of this.alive) if (r !== me && r.platform === me.platform && r.mode === 'live' && r.real.lengthSq() < 0.5) n.crowdAdd(r.pos.x, r.pos.y, r.pos.z, 0.55 + r.def.gap * 0.5); }
   /** Keep robots out of each other. The one that is on its way gives way less than the one standing around. */
   _separate(dt) {

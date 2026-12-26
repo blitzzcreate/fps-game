@@ -8,9 +8,10 @@ const podsLeft = (b) => (b.pods.l.alive ? 1 : 0) + (b.pods.r.alive ? 1 : 0);
 const alive = (b) => (b.pods.l.alive ? (b.pods.r.alive ? (b.ctx.rng.chance(0.5) ? 'l' : 'r') : 'l') : 'r');
 
 export function* phase1(b) {
-  const { ctx, rig } = b; b.setPhase(1); b.targetParts = ['pod_l', 'pod_r']; b.glow.weakT = 0.9; rig.head.target = () => ctx.player.eyePos; if (rig.armR.fn !== rig.armR.carry) rig.armR.to(rig.armR.carry, 2); const pace = b.script.run(drift(b)); yield b.gap(1.4);
-  const loop = b.script.run(pattern(b)), cover = b.script.run(guard(b)), help = b.script.run(outriders(b)); try { yield () => podsLeft(b) === 0; } finally { loop.stop(); cover.stop(); help.stop(); pace.stop(); } b.targetParts = []; b.glow.weakT = 0.15; for (const k of ['l', 'r']) rig.hatch[k].target = 0; yield 1.9;
+  const { ctx, rig } = b; b.setPhase(1); b.targetParts = ['pod_l', 'pod_r']; b.glow.weakT = 0.9; rig.head.target = () => ctx.player.eyePos; if (rig.armR.fn !== rig.armR.carry) rig.armR.to(rig.armR.carry, 2); yield* broadside(b, 1); if (podsLeft(b)) { yield* intoTheStorm(b); yield* broadside(b, 0); } b.targetParts = []; b.glow.weakT = 0.15; for (const k of ['l', 'r']) rig.hatch[k].target = 0; yield 1.9;
 }
+/** Shell the deck until only `left` pods are standing. */
+function* broadside(b, left) { const pace = b.script.run(drift(b)); yield b.gap(1.4); const loop = b.script.run(pattern(b)), cover = b.script.run(guard(b)); try { yield () => podsLeft(b) <= left; } finally { loop.stop(); cover.stop(); pace.stop(); } }
 /** Drift forward and back beside the train, roughly level with the player, facing them. */
 function* drift(b) {
   const { rig, arena: A } = b; let t = b.ctx.rng.range(0, 20); for (;;) { const dt = yield; t += dt; const pz = A.player().z, near = podsLeft(b) === 1; rig.drive((near ? -45 : -50) + Math.sin(t * 0.19) * 4, clamp(-86.5 + pz * 0.55 + Math.sin(t * 0.27) * 13, -112, -62), { maxSpeed: 6.5, smooth: 3 }); rig.waist.target = FACE + Math.atan2(rig.pos.z - (pz - 86.5), -rig.pos.x) * 0.8 - rig.yaw; rig.lean.target = 0.02; }
@@ -23,8 +24,12 @@ function* guard(b) {
     try { const end = b.script.now + (two ? 5.5 : 3.6); yield () => b.script.now > end || !b.pods[k].alive; } finally { b.guarding = null; rig.wheelSpin.target = 2; arm.to(arm.carry, 1.5); b.tell('guard', 'end'); } yield b.gap(two ? 4.5 : 6.5);
   }
 }
-/** When the first pod is gone, two interceptors join in between it and the train. */
-function* outriders(b) { yield () => podsLeft(b) < 2; yield 3.5; b.ctx.turrets?.raiders?.spawnWave?.({ count: 2, side: -1, kind: 'light' }); }
+/** One pod gone: it falls back into the storm until only its lamps show, and the interceptors take over, with one volley out of the haze. Then it charges back in, horn first and closer than before. */
+function* intoTheStorm(b) {
+  const { ctx, rig } = b, R = ctx.turrets?.raiders, two = b.targetParts; b.targetParts = []; rig.armR.to(rig.armR.carry, 1.6); rig.lean.target = -0.08; yield 1.4; b.sound('metal_groan', { node: rig.loc.center }); rig.waist.target = FACE; rig.drive(-122, clamp(rig.pos.z + 16, -100, -60), { maxSpeed: 17, smooth: 2.2 }); b.glow.eyeT = 0.55; yield 2.6;
+  R?.spawnWave?.({ count: 3, side: -1, kind: 'mixed' }); const t0 = b.script.now; yield 6.5; if (podsLeft(b)) yield* volley(b, { count: 5 }); yield () => !(R?.alive > 0) || b.script.now - t0 > 24;
+  b.sound('boss_horn', { node: rig.loc.horn }); b.lamps(1.9); rig.lean.target = 0.14; rig.drive(-46, -86.5, { maxSpeed: 19, smooth: 1.5 }); const t1 = b.script.now; yield () => rig.pos.x > -60 || b.script.now - t1 > 8; b.targetParts = two.filter((n) => b.pods[n.slice(4)]?.alive);
+}
 function* pattern(b) {
   const { rng } = b.ctx; let n = 0;
   for (;;) {

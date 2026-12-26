@@ -98,7 +98,8 @@ export async function create(ctx) {
     // First-person weapon, lit by the same sun and sky, darkened in shade.
     last.view = 0; if (viewScene.children.length > 2) {
       q.copy(camera.quaternion).invert(); if (sun) { viewSun.position.copy(sunDir).applyQuaternion(q); viewSun.color.copy(sun.color); viewSun.intensity = sun.intensity * api.sunVisibility * (api.viewSunScale ?? 0.85); }
-      viewScene.environment = scene.environment; viewScene.environmentIntensity = scene.environmentIntensity * (api.viewAmbient ?? 0.6 + 0.4 * api.sunVisibility); viewScene.environmentRotation.setFromQuaternion(q); viewScene.traverse(patchView); forceBounce(bounceAt(camera.position) * 0.9 + 0.1);
+      viewScene.environment = scene.environment; viewScene.environmentIntensity = scene.environmentIntensity * (api.viewAmbient ?? 0.6 + 0.4 * api.sunVisibility); viewScene.environmentRotation.setFromQuaternion(q); viewScene.traverse(patchView); forceBounce(Math.min(1, bounceAt(camera.position) * 0.72 + (api.viewFill ?? 0.36))); // a little generous: the hands and gun must stay readable in shade
+     
       r.shadowMap.needsUpdate = viewSun.castShadow && viewSun.intensity > 0.02; keepShadow(); viewSun.target.updateMatrixWorld(); fxUniforms.tDepth.value = noDepth; r.setRenderTarget(rtMain); r.setClearColor(0x000000, 0); r.clear(true, true, false); n = I.calls; r.render(viewScene, viewCamera); last.view = I.calls - n; r.setClearColor(0x000000, 1); fxUniforms.tDepth.value = rtMain.depthTexture; restoreShadow(); forceBounce(-1); if (last.view) { over.u.tMap.value = rtMain.texture; over.render(r, out); }
     }
     eye.render(r, hdr, realDt); bloom.render(r, hdr, W, H);

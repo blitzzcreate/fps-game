@@ -42,24 +42,37 @@ export class Path { constructor(cap = 96) { this.p = new Float32Array(cap * 3); 
 export class Nav {
   constructor(P) {
     this.P = P; const [W, , L] = P.size; this.W = W; this.L = L; this.nx = Math.ceil(W / CELL - 1e-6); this.nz = Math.ceil(L / CELL - 1e-6); this.x0 = (-this.nx * CELL) / 2; this.z0 = (-this.nz * CELL) / 2;
-    this.version = 0; this.shapes = []; this.dyn = []; this.grid = false; this._shapes();
+    this.version = 0; /** Changes only when solid scenery does, not for doors or barrels. */ this.built = 0; this.shapes = []; this.dyn = []; this.grid = false; /** A grid in the making: the copy and its unfinished work. */ this.next = null; this.job = null; this._shapes();
   }
   _shapes() { this.shapes = this.P.colliders.map((c) => new Shape(c)); this.dyn = this.shapes.filter((s) => s.dyn); this.stat = this.shapes.filter((s) => !s.dyn); this.count = this.P.colliders.length; }
 
   // ── building
-  build() {
+  build() { for (const _ of this._steps()); return this; }
+  /** Redo the grid a little at a time, on a copy; this one stays in use until work() has finished the new one. */
+  redo() { this.next = new Nav(this.P); this.job = this.next._steps(); }
+  /** Do n portions of the grid that is being made (all of them by default). True if it has just been put in place. */
+  work(n = Infinity) {
+    while (this.job && n-- > 0) if (this.job.next().done) {
+      const { next, dyn, version, built } = this; next.refresh(); for (const s of next.dyn) { const o = dyn.find((q) => q.c === s.c); s.vx = o?.vx ?? 0; s.vz = o?.vz ?? 0; }
+      Object.assign(this, next); this.version = version + 1; this.built = built + 1; return true;
+    } return false;
+  }
+  /** The whole grid in about two hundred portions, each a small part of a millisecond. A full one is far too long for one frame. */
+  *_steps() {
     const { nx, nz } = this, N = nx * nz * LV; this.N = N; this.y = new Float32Array(N).fill(NaN); this.head = new Float32Array(N); this.link = new Int32Array(N * 8).fill(-1); this.cost = new Float32Array(N).fill(1); this.pass = {}; this.tight = {}; this.comp = {};
     for (const k of CK) { this.pass[k] = new Uint8Array(N); this.tight[k] = new Uint8Array(N); this.comp[k] = new Int16Array(N); }
-    this._g = new Float32Array(N); this._f = new Float32Array(N); this._from = new Int32Array(N); this._seen = new Int32Array(N); this._shut = new Int32Array(N); this._run = 0; this._heap = new Int32Array(N); this._hn = 0; this._crowd = new Float32Array(N); this._crowdAt = new Int32Array(N); this._crowdRun = 1; this._q = new Int32Array(N);
-    this.near = Array.from({ length: nx * nz }, () => []); for (const s of this.stat) this._raster(s);
+    this._g = new Float32Array(N); this._f = new Float32Array(N); this._from = new Int32Array(N); this._seen = new Int32Array(N); this._shut = new Int32Array(N); this._run = 0; this._heap = new Int32Array(N); this._hn = 0; this._crowd = new Float32Array(N); this._crowdAt = new Int32Array(N); this._crowdRun = 1; this._q = new Int32Array(N); yield;
+    this.near = Array.from({ length: nx * nz }, () => []); for (const s of this.stat) this._raster(s); yield;
     // Parts that travel back and forth claim the whole strip they sweep.
     const mk = (n) => this.P.markers.get(n)?.pos; this.sweeps = []; for (const s of this.dyn) { const [a, b] = s.kind === 'gantry' || s.kind === 'load' ? [mk('gantry_min'), mk('gantry_max')] : s.kind === 'carriage' ? [mk('battery_min'), mk('battery_max')] : []; if (a && b) { const hz = (s.z1 - s.z0) / 2; this.sweeps.push({ shape: s, kind: s.kind, x0: s.x0, x1: s.x1, z0: Math.min(a.z, b.z) - hz, z1: Math.max(a.z, b.z) + hz, y0: s.y0, y1: s.y1 }); } }
-    this._floors(); this._fences(); this._links(); this._costs(); this.hops = {}; for (const k of CK) { this._classify(k, 0, nx - 1, 0, nz - 1); this._hops(k); } this._components(); this._sig(); this.grid = true; this.version++; /** Changes only when solid scenery does, not for doors or barrels. */ this.built = (this.built ?? 0) + 1; return this;
+    for (let z = 0; z < nz; z += 6) { this._floors(z, Math.min(z + 6, nz)); yield; } yield* this._fences(); for (let z = 0; z < nz; z += 24) { this._links(z, Math.min(z + 24, nz)); yield; } for (let n = 0; n < N; n += 2048) { this._costs(n, Math.min(n + 2048, N)); yield; }
+    this.hops = {}; for (const k of CK) { for (let z = 0; z < nz; z += 4) { this._classify(k, 0, nx - 1, z, Math.min(z + 4, nz) - 1); yield; } this.hops[k] = new Map(); if (CLASSES[k].reach) for (let n = 0; n < N; n += 1024) { this._hops(k, n, Math.min(n + 1024, N)); yield; } }
+    for (const k of CK) { this._component(k); yield; } this._sig(); this.grid = true; this.version++; this.built++;
   }
   _raster(s) { const a = Math.max(0, Math.floor((s.x0 - NEAR - this.x0) / CELL)), b = Math.min(this.nx - 1, Math.floor((s.x1 + NEAR - this.x0) / CELL)), c = Math.max(0, Math.floor((s.z0 - NEAR - this.z0) / CELL)), d = Math.min(this.nz - 1, Math.floor((s.z1 + NEAR - this.z0) / CELL)); for (let iz = c; iz <= d; iz++) for (let ix = a; ix <= b; ix++) this.near[ix + iz * this.nx].push(s); }
   cx(ix) { return this.x0 + (ix + 0.5) * CELL; } cz(iz) { return this.z0 + (iz + 0.5) * CELL; }
-  _floors() {
-    const tops = []; for (let iz = 0; iz < this.nz; iz++) for (let ix = 0; ix < this.nx; ix++) {
+  _floors(z0, z1) {
+    const tops = []; for (let iz = z0; iz < z1; iz++) for (let ix = 0; ix < this.nx; ix++) {
       const x = this.cx(ix), z = this.cz(iz), cell = ix + iz * this.nx, list = this.near[cell]; tops.length = 0;
       for (const s of list) if (s.on && s.solid && !NO_FLOOR.has(s.kind) && s.over(x, z)) tops.push(s.top(z)); tops.sort((a, b) => a - b); let k = 0, last = -99;
       for (const t of tops) { if (t - last < 0.06) continue; let buried = false, head = 50; for (const s of list) { if (!s.on || !s.solid || !s.over(x, z)) continue; const b = s.bottom(z), u = s.top(z); if (b < t + 0.05 && u > t + 0.02) { buried = true; break; } if (b >= t + 0.05) head = Math.min(head, b - t); } if (buried || head < HEAD || k >= LV) continue; const n = cell * LV + k++; this.y[n] = t; this.head[n] = head; last = t; }
@@ -67,14 +80,14 @@ export class Nav {
   }
   /** Floor of a column within a step of height y, or -1. */
   _floorNear(ix, iz, y, lim) { if (ix < 0 || iz < 0 || ix >= this.nx || iz >= this.nz) return -1; const b = (ix + iz * this.nx) * LV; let best = -1, bd = lim; for (let k = 0; k < LV; k++) { const f = this.y[b + k]; if (f !== f) break; const d = Math.abs(f - y); if (d <= bd) { bd = d; best = b + k; } } return best; }
-  _fences() {
+  *_fences() {
     // A drop: the neighbouring column has nothing at this height or above. Neighbouring pieces are merged into long ones.
     const drop = (ix, iz, y) => { if (ix < 0 || iz < 0 || ix >= this.nx || iz >= this.nz) return true; const b = (ix + iz * this.nx) * LV; for (let k = 0; k < LV; k++) { const f = this.y[b + k]; if (f !== f) break; if (f >= y - STEP - 0.04) return false; } return true; }; const out = [];
-    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const along = dx ? this.nz : this.nx, across = dx ? this.nx : this.nz; for (let j = 0; j < across; j++) { const open = []; for (let i = 0; i <= along; i++) { const here = []; if (i < along) { const ix = dx ? j : i, iz = dx ? i : j, b = (ix + iz * this.nx) * LV; for (let k = 0; k < LV; k++) { const f = this.y[b + k]; if (f !== f) break; if (drop(ix + dx, iz + dz, f)) here.push(f); } } for (const y of here) { const o = open.find((o) => o.live && Math.abs(o.y - y) < 0.12 && o.i1 === i - 1); if (o) o.i1 = i; else open.push({ y, i0: i, i1: i, live: true }); } for (const o of open) if (o.live && o.i1 < i) { o.live = false; const at = (dx || dz) > 0 ? j + 1 : j; if (dx) { const x = this.x0 + at * CELL; out.push(new Fence(x - 0.01, x + 0.01, this.z0 + o.i0 * CELL, this.z0 + (o.i1 + 1) * CELL, o.y)); } else { const z = this.z0 + at * CELL; out.push(new Fence(this.x0 + o.i0 * CELL, this.x0 + (o.i1 + 1) * CELL, z - 0.01, z + 0.01, o.y)); } } } } }
-    this.fences = out; for (const f of out) this._raster(f);
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const along = dx ? this.nz : this.nx, across = dx ? this.nx : this.nz; for (let j = 0; j < across; j++) { const open = []; for (let i = 0; i <= along; i++) { const here = []; if (i < along) { const ix = dx ? j : i, iz = dx ? i : j, b = (ix + iz * this.nx) * LV; for (let k = 0; k < LV; k++) { const f = this.y[b + k]; if (f !== f) break; if (drop(ix + dx, iz + dz, f)) here.push(f); } } for (const y of here) { const o = open.find((o) => o.live && Math.abs(o.y - y) < 0.12 && o.i1 === i - 1); if (o) o.i1 = i; else open.push({ y, i0: i, i1: i, live: true }); } for (const o of open) if (o.live && o.i1 < i) { o.live = false; const at = (dx || dz) > 0 ? j + 1 : j; if (dx) { const x = this.x0 + at * CELL; out.push(new Fence(x - 0.01, x + 0.01, this.z0 + o.i0 * CELL, this.z0 + (o.i1 + 1) * CELL, o.y)); } else { const z = this.z0 + at * CELL; out.push(new Fence(this.x0 + o.i0 * CELL, this.x0 + (o.i1 + 1) * CELL, z - 0.01, z + 0.01, o.y)); } } } if (j % 16 === 15) yield; } }
+    this.fences = out; for (const f of out) this._raster(f); yield;
   }
-  _links() { for (let iz = 0; iz < this.nz; iz++) for (let ix = 0; ix < this.nx; ix++) for (let k = 0; k < LV; k++) { const n = (ix + iz * this.nx) * LV + k, y = this.y[n]; if (y !== y) break; for (let d = 0; d < 8; d++) this.link[n * 8 + d] = this._floorNear(ix + DX[d], iz + DZ[d], y, STEP); } }
-  _costs() { const P = this.P; for (let n = 0; n < this.N; n++) { if (this.y[n] !== this.y[n]) continue; const c = (n / LV) | 0, x = this.cx(c % this.nx), z = this.cz((c / this.nx) | 0); let k = 1; for (const s of this.sweeps) if (x > s.x0 - 0.5 && x < s.x1 + 0.5 && z > s.z0 && z < s.z1) k += s.kind === 'carriage' ? 5 : s.kind === 'load' ? 1.2 : 0; for (const m of P.markers.values()) if (m.type === 'vent' && Math.abs(m.pos.y - this.y[n]) < 1 && Math.hypot(m.pos.x - x, m.pos.z - z) < 1.3) k += 2.5; this.cost[n] = k; } }
+  _links(z0, z1) { for (let iz = z0; iz < z1; iz++) for (let ix = 0; ix < this.nx; ix++) for (let k = 0; k < LV; k++) { const n = (ix + iz * this.nx) * LV + k, y = this.y[n]; if (y !== y) break; for (let d = 0; d < 8; d++) this.link[n * 8 + d] = this._floorNear(ix + DX[d], iz + DZ[d], y, STEP); } }
+  _costs(n0, n1) { const P = this.P; for (let n = n0; n < n1; n++) { if (this.y[n] !== this.y[n]) continue; const c = (n / LV) | 0, x = this.cx(c % this.nx), z = this.cz((c / this.nx) | 0); let k = 1; for (const s of this.sweeps) if (x > s.x0 - 0.5 && x < s.x1 + 0.5 && z > s.z0 && z < s.z1) k += s.kind === 'carriage' ? 5 : s.kind === 'load' ? 1.2 : 0; for (const m of P.markers.values()) if (m.type === 'vent' && Math.abs(m.pos.y - this.y[n]) < 1 && Math.hypot(m.pos.x - x, m.pos.z - z) < 1.3) k += 2.5; this.cost[n] = k; } }
   /** Which nodes a body class fits on. */
   _classify(key, ax, bx, az, bz) {
     const cl = CLASSES[key], { h } = cl, pass = this.pass[key], tight = this.tight[key]; for (let iz = az; iz <= bz; iz++) for (let ix = ax; ix <= bx; ix++) { const cell = ix + iz * this.nx, x = this.cx(ix), z = this.cz(iz), list = this.near[cell]; for (let k = 0; k < LV; k++) {
@@ -82,23 +95,32 @@ export class Nav {
       pass[n] = d >= 0 ? 1 : 0; tight[n] = d < 0.25 ? 1 : 0; } }
   }
   /** Leaps over covers, onto crates, across gaps, in and out of the trench. hops[key]: node -> flat list of [target, apex height, ...]. */
-  _hops(key) {
-    const { hop, reach, h } = CLASSES[key], pass = this.pass[key], out = (this.hops[key] = new Map()); if (!reach) return; const K = Math.floor(reach / CELL);
-    for (let a = 0; a < this.N; a++) { if (!pass[a]) continue; const c = (a / LV) | 0, ix = c % this.nx, iz = (c / this.nx) | 0, ya = this.y[a], x = this.cx(ix), z = this.cz(iz); let list = null; for (let d = 0; d < 4; d++) {
+  _hops(key, n0, n1) {
+    const { hop, reach, h } = CLASSES[key], pass = this.pass[key], out = this.hops[key], K = Math.floor(reach / CELL);
+    for (let a = n0; a < n1; a++) { if (!pass[a]) continue; const c = (a / LV) | 0, ix = c % this.nx, iz = (c / this.nx) | 0, ya = this.y[a], x = this.cx(ix), z = this.cz(iz); let list = null; for (let d = 0; d < 4; d++) {
       const m = this.link[a * 8 + d]; if (m >= 0 && pass[m]) continue; let top = ya; for (let k = 1; k <= K; k++) {
         const jx = ix + DX[d] * k, jz = iz + DZ[d] * k; if (jx < 0 || jz < 0 || jx >= this.nx || jz >= this.nz) break; const b = (jx + jz * this.nx) * LV; let hit = -1; for (let q = 0; q < LV; q++) { const f = this.y[b + q]; if (f !== f) break; if (Math.abs(f - ya) <= hop && pass[b + q]) hit = b + q; } if (hit >= 0 && k > 1) { const yb = this.y[hit], apex = Math.max(top, ya, yb), far = k * CELL; if (apex - ya <= hop && (far <= 2.3 || top <= ya + 0.1) && this._airfree(x, ya, z, this.cx(jx), yb, this.cz(jz), apex, h)) (list ??= []).push(hit, apex); break; }
         for (const s of this.near[jx + jz * this.nx]) if (s.on && s.solid && !s.fence && s.kind !== 'load' && s.over(this.cx(jx), this.cz(jz)) && s.bottom(this.cz(jz)) < ya + h) top = Math.max(top, s.top(this.cz(jz))); if (top - ya > hop) break; } } if (list) out.set(a, list); }
   }
   /** Is there head room along the arc, and nothing (rails, posts, walls) sticking up into it? */
   _airfree(ax, ay, az, bx, by, bz, apex, h) { const n = Math.max(3, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.12)); for (let i = 0; i <= n; i++) { const x = ax + ((bx - ax) * i) / n, z = az + ((bz - az) * i) / n, l = this._near(x, z); if (l) for (const s of l) if (s.on && s.solid && !s.fence && s.dist(x, z) < 0.18 && s.top(z) > apex + 0.03 && s.bottom(z) < apex + h) return false; } return true; }
-  _components() { for (const key of CK) { const pass = this.pass[key], comp = this.comp[key], q = this._q, hops = this.hops[key]; comp.fill(0); let id = 0; for (let s = 0; s < this.N; s++) { if (!pass[s] || comp[s]) continue; id++; let a = 0, b = 0; q[b++] = s; comp[s] = id; while (a < b) { const n = q[a++]; for (let d = 0; d < 4; d++) { const m = this.link[n * 8 + d]; if (m >= 0 && pass[m] && !comp[m]) { comp[m] = id; q[b++] = m; } } const hl = hops.get(n); if (hl) for (let i = 0; i < hl.length; i += 2) { const m = hl[i]; if (pass[m] && !comp[m]) { comp[m] = id; q[b++] = m; } } } } } }
+  _component(key) { const pass = this.pass[key], comp = this.comp[key], q = this._q, hops = this.hops[key]; comp.fill(0); let id = 0; for (let s = 0; s < this.N; s++) { if (!pass[s] || comp[s]) continue; id++; let a = 0, b = 0; q[b++] = s; comp[s] = id; while (a < b) { const n = q[a++]; for (let d = 0; d < 4; d++) { const m = this.link[n * 8 + d]; if (m >= 0 && pass[m] && !comp[m]) { comp[m] = id; q[b++] = m; } } const hl = hops.get(n); if (hl) for (let i = 0; i < hl.length; i += 2) { const m = hl[i]; if (pass[m] && !comp[m]) { comp[m] = id; q[b++] = m; } } } } }
   _sig() { for (const s of this.shapes) { s.sOn = s.on; s.sx = s.x0; s.sy = s.y0; s.sz = s.z0; } }
   /** Copy moving colliders; cheap, call every tick. */
   refresh(dt = 0) { for (const s of this.dyn) { const x = s.cx, z = s.cz; s.sync(); if (dt > 1e-5) { s.vx = (s.cx - x) / dt; s.vz = (s.cz - z) / dt; } } }
-  /** Notice opened doors, removed or added colliders. Call a few times per second. Returns true if the grid changed. */
+  /** Has solid scenery come, gone or been switched since the shapes were read? */
+  _stale() { if (this.P.colliders.length !== this.count) return true; for (const s of this.stat) if (s.on !== (s.c.enabled && s.c.solid)) return true; return false; }
+  /**
+   * Notice moved doors and barrels, and new or switched scenery. Call a few times per second. Moved parts change the grid on the spot.
+   * New scenery is solid for collisions and sight at once, and the grid follows as soon as work() has redone it. True if the grid changed.
+   */
   sync() {
-    if (this.P.colliders.length !== this.count) { this._shapes(); if (this.grid) this.build(); return true; } for (const s of this.stat) if (s.on !== (s.c.enabled && s.c.solid)) { for (const q of this.stat) q.sync(); if (this.grid) this.build(); return true; } if (!this.grid) return false;
-    let hit = false; for (const s of this.dyn) { if (this.sweeps.some((w) => w.shape === s)) continue; if (s.on === s.sOn && Math.abs(s.x0 - s.sx) + Math.abs(s.y0 - s.sy) + Math.abs(s.z0 - s.sz) < 0.3) continue; hit = true; const m = 1.3, ax = clamp(Math.floor((Math.min(s.x0, s.sx) - m - this.x0) / CELL), 0, this.nx - 1), bx = clamp(Math.floor((Math.max(s.x1, s.sx + s.x1 - s.x0) + m - this.x0) / CELL), 0, this.nx - 1), az = clamp(Math.floor((Math.min(s.z0, s.sz) - m - this.z0) / CELL), 0, this.nz - 1), bz = clamp(Math.floor((Math.max(s.z1, s.sz + s.z1 - s.z0) + m - this.z0) / CELL), 0, this.nz - 1); for (const k of CK) this._classify(k, ax, bx, az, bz); s.sOn = s.on; s.sx = s.x0; s.sy = s.y0; s.sz = s.z0; } if (hit) { this._components(); this.version++; } return hit;
+    if (this.next?._stale()) this.redo(); if (!this.grid) return false;
+    if (this._stale()) {
+      const C = this.P.colliders; let solid = C.length < this.count; if (solid) this._shapes(); else for (const s of this.stat) { const was = s.on; s.sync(); if (s.on !== was) solid = true; }
+      for (let i = this.count; i < C.length; i++) { const s = new Shape(C[i]); this.shapes.push(s); if (s.dyn) { this.dyn.push(s); s.sOn = !s.on; s.sx = s.x0; s.sy = s.y0; s.sz = s.z0; } else { this.stat.push(s); this._raster(s); solid = true; } } this.count = C.length; if (solid) this.redo();
+    }
+    let hit = false; for (const s of this.dyn) { if (this.sweeps.some((w) => w.shape === s)) continue; if (s.on === s.sOn && Math.abs(s.x0 - s.sx) + Math.abs(s.y0 - s.sy) + Math.abs(s.z0 - s.sz) < 0.3) continue; hit = true; const m = 1.3, ax = clamp(Math.floor((Math.min(s.x0, s.sx) - m - this.x0) / CELL), 0, this.nx - 1), bx = clamp(Math.floor((Math.max(s.x1, s.sx + s.x1 - s.x0) + m - this.x0) / CELL), 0, this.nx - 1), az = clamp(Math.floor((Math.min(s.z0, s.sz) - m - this.z0) / CELL), 0, this.nz - 1), bz = clamp(Math.floor((Math.max(s.z1, s.sz + s.z1 - s.z0) + m - this.z0) / CELL), 0, this.nz - 1); for (const k of CK) this._classify(k, ax, bx, az, bz); s.sOn = s.on; s.sx = s.x0; s.sy = s.y0; s.sz = s.z0; } if (hit) { for (const k of CK) this._component(k); this.version++; } return hit;
   }
 
   // ── queries

@@ -1,6 +1,6 @@
 // Robots: spawning, navigation, fairness, damage and book-keeping, all in Node with the real models.
 import { describe, it, expect, beforeAll } from 'vitest'; import { Vector3 } from 'three';
-import { bootHeadless, errorsDuring } from './helpers.js'; import { CLASSES } from '../src/enemies/nav.js'; import { TOKENS } from '../src/enemies/types.js';
+import { bootHeadless, errorsDuring } from './helpers.js'; import { CLASSES, Nav } from '../src/enemies/nav.js'; import { TOKENS } from '../src/enemies/types.js';
 
 const kindOf = (m) => (m.type === 'climb' ? 'skitter' : m.type === 'air' ? 'wasp' : /heavy/.test(m.name) ? 'bulwark' : /sniper/.test(m.name) ? 'lancer' : 'drudge');
 /** Where the player waits on each vehicle. */
@@ -76,6 +76,12 @@ describe('fair warnings', () => {
   it('a skitter leap hits someone who stands still and misses someone who steps aside', () => {
     const run = (dodge) => { const P = fresh('gundeck', [-4, 7, -22]); immortal(); const r = E.spawn('skitter', { platform: P, pos: new Vector3(-4, 7, -27), ry: Math.PI }); r.wake(); r.react = 0; r.cool = 0; let hit = 0; const off = g.ctx.events.on('player:damage', () => hit++); for (let i = 0; i < 400 && !r.leap; i++) { immortal(); g.step(1); } expect(r.leap).toBeTruthy(); if (dodge) g.teleport('gundeck', [-1.6, 7, -22]); while (r.leap) { immortal(); g.step(1); } off(); return hit; }; expect(run(false)).toBeGreaterThan(0); expect(run(true)).toBe(0);
   });
+  it('grids are made ahead of time, and redone in the background when scenery appears', async () => {
+    const h = await bootHeadless('enemies'); h.start(); const N = h.ctx.enemies.system.navs, P = h.ctx.convoy.get('gundeck'), nav = N.get(P); h.step(420); for (const n of N.values()) expect(n.grid && !n.job, `${n.P.id} is ready before any robot is there`).toBe(true);
+    const X = h.ctx.enemies, at = new Vector3(-3, 7, -8), r = X.spawn('drudge', { platform: P, pos: new Vector3(-6, 7, -20), ry: Math.PI }); h.step(5); expect(nav.fits('human', at.x, at.y, at.z)).toBe(true); const { built } = nav, spot = nav.node(at.x, at.y, at.z); expect(nav.pass.human[spot]).toBe(1);
+    P.addCollider({ name: 'late_crate', kind: 'crate', c: [at.x, 7.6, at.z], s: [1.2, 1.2, 1.2] }); h.step(12); expect(nav.fits('human', at.x, at.y, at.z), 'solid for bodies at once').toBe(false); expect(nav.built, 'but no tick pays for a whole grid').toBe(built); expect(nav.job).toBeTruthy(); h.step(60); expect(nav.built).toBe(built + 1); expect(nav.job).toBe(null); expect(nav.pass.human[nav.node(at.x, at.y, at.z, 0.3)] ?? 0).toBe(0);
+    const f = new Nav(P).build(); for (const k in CLASSES) { expect(nav.pass[k], k).toEqual(f.pass[k]); expect(nav.comp[k], k).toEqual(f.comp[k]); expect([...nav.hops[k]], k).toEqual([...f.hops[k]]); } expect(r.alive).toBe(true);
+  }, 60000);
   it('the crane load passes over robots that duck and flattens one that is staggered', async () => {
     const h = await bootHeadless('enemies,convoy'); h.start(); const X = h.ctx.enemies, P = h.ctx.convoy.get('crane'), load = P.collider('gantry_load'); X.clear(); h.ctx.rng.s = 7; h.teleport('crane', [4.6, 7, 14.5]); h.ctx.convoyArt.gantry.setActive(true);
     const hits = {}; h.ctx.events.on('hit', (e) => { if (e.weapon === 'gantry' && e.target.enemy) hits[e.target.enemy.tag] = (hits[e.target.enemy.tag] ?? 0) + 1; });
@@ -85,4 +91,3 @@ describe('fair warnings', () => {
   }, 60000);
   it('works without any model files', async () => { const h = await bootHeadless('enemies', { models: false }); h.start(); const X = h.ctx.enemies; X.clear(); h.teleport('gundeck', 'cp_boss'); for (const [i, t] of ['drudge', 'skitter', 'bulwark', 'lancer', 'wasp'].entries()) X.spawn(t, { platform: 'gundeck', pos: new Vector3(-4 + i * 1.2, t === 'wasp' ? 10 : 7, 2) }); const errs = await errorsDuring(() => h.step(200)); expect(errs).toEqual([]); expect(X.count()).toBe(5); X.killAll(); h.step(120); });
 });
-void CLASSES;

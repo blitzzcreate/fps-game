@@ -60,8 +60,8 @@ export class VehicleArt {
   /** Pick detail levels from the camera position. Under-deck parts stay coarse while the camera is on the deck above them. */
   _lod(cam) {
     if (!this.lods) return; const P = this.platform, [W, , L] = P.size, l = P.toLocal(cam, _v), dx = Math.max(Math.abs(l.x) - W / 2, 0), dz = Math.max(Math.abs(l.z) - L / 2, 0), d = Math.hypot(dx, dz, Math.max(l.y - 14, 0)), on = l.y > 6.9 && dx + dz < 0.01, past = (lim, was) => d > lim * (was ? 0.9 : 1); // 0.9: do not flicker at a threshold
-    if (this.detail) this.detail.visible = !past(38, !this.detail.visible);
-    for (const p of this.parts) { const k = past(85, p.level > 1) ? 2 : past(14, p.level > 0) || (p.under && on) ? 1 : 0; if (k === p.level || !p.levels[0]?.[k]) continue; p.level = k; p.meshes.forEach((m, i) => { m.geometry = p.levels[i][k]; }); if (p.meshes === this.moving) for (const m of p.meshes) m.castShadow = k < 1; }
+    const low = this.ctx.render?.quality === 'low'; if (this.detail) this.detail.visible = !past(low ? 16 : 38, !this.detail.visible);
+    for (const p of this.parts) { const k = past(low ? 45 : 85, p.level > 1) ? 2 : past(low ? 8 : 14, p.level > 0) || (p.under && on) ? 1 : 0; if (k === p.level || !p.levels[0]?.[k]) continue; p.level = k; p.meshes.forEach((m, i) => { m.geometry = p.levels[i][k]; }); if (p.meshes === this.moving) for (const m of p.meshes) m.castShadow = k < 1; }
     this.tracks?.setFar((this._tf = past(26, this._tf) || on));
   }
   _register(o, n, x) {

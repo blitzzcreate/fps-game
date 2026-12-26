@@ -15,8 +15,8 @@ Everything in section 8 of the contract works through `ctx.fx.spawn(name, opts)`
 - `fx.stats`: `puffs, lines, emitters, fill` (estimated overdraw in screens), `nearK`.
 
 ## Reactions to events
-`tracer, impact, explosion, projectile:*, weapon:fire` (flash on `viewMuzzle`, view light, barrel smoke, brass from the model's `eject` node, world light at `muzzle`), `enemy:fire, raider:fire, turret:fire, enemy:death, enemy:shield, enemy:step` (weight > 0.35), `player:step/land/slide/dash/leap/salt, convoy:bump`.
-Explosions shake the camera and pulse the screen when close. Decals are skipped on targets and on the salt. `raider:death`, `boss:*` do nothing here: call `combat.explode` or `spawn`.
+`tracer, impact, explosion, projectile:*, weapon:fire` (flash on `viewMuzzle`, view light, barrel smoke, brass from the model's `eject` node, world light at `muzzle`), `enemy:fire, raider:fire, turret:fire, enemy:death, enemy:step` (weight > 0.35), `player:step/land/slide/dash/leap/salt, convoy:bump`.
+Explosions shake the camera and pulse the screen when close. A blocked shot shows through its `impact` with surface `shield`. Decals are skipped on targets, on the salt and on `dynamic` colliders. `raider:death`, `boss:*` do nothing here: call `combat.explode` or `spawn`.
 Projectiles: `bolt, heavybolt, grenade, rocket, missile, shell, harpoon, lance, plasma, debris`; optional `p.scale`, `p.color`. The harpoon's cable is not drawn.
 
 ## How it works

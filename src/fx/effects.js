@@ -101,7 +101,7 @@ const PAINT = [[0.4, 0.38, 0.34], [0.12, 0.13, 0.14], [0.55, 0.1, 0.012], [0.2, 
 function hitMetal(fx, s, { t = K.metal, n = 9, fine = 5, decal = DECAL.metal, cells = 4, dust = 1, size = 1, glowC = WHITE_HOT, light = 0 }) {
   const k = s.k; reflect(s.d, s.n, _r); _u.copy(_r).lerp(s.n, 0.35).normalize(); const a = _u.clone();
   glow(fx, T.core, s.pos, 0.13 * k * size, 26, 0.045, glowC); glow(fx, T.rays, s.pos, 0.3 * k * size, 12, 0, glowC); glow(fx, T.glow, s.pos, 0.6 * k * size, 1.4, 0.07, HOT); sparks(fx, t, n, s.pos, a, 0.42, 5, 19 * size, k); if (fine) sparks(fx, K.fine, fine, s.pos, s.n, 0.9, 1.5, 7, k);
-  if (dust) burst(fx, T.smokePuff, dust, s.pos, s.n, 0.35, 0.8, 2.6, 0.75 * k * size); if (decal !== null && s.stamp) fx.decals.add(decal, cells, s.pos, s.n, rr(0.09, 0.13) * k * size, s.platform, {}); if (light) fx.light(s.pos, { color: HOT, peak: light, radius: 5, life: 0.05 });
+  if (dust) burst(fx, T.smokePuff, dust, s.pos, s.n, 0.35, 0.8, 2.6, 0.75 * k * size); if (decal !== null && s.stamp) fx.decals.add(decal, cells, s.pos, s.n, rr(0.11, 0.16) * k * size, s.platform, {}); if (light) fx.light(s.pos, { color: HOT, peak: light, radius: 5, life: 0.05 });
 }
 
 /** One-shot effects. */

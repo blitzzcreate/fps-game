@@ -34,7 +34,7 @@ Extras are Blender custom properties. Vehicle space: origin at the vehicle centr
 ## How it stays cheap
 - `palette.js` folds all plain paints, metals, rubber and glow of a vehicle into one draw per surface class (paint index in `masks.w`). Any number of colours is fine. Patterns, glass, decals and props stay separate.
 - `lod.js` makes two coarser index buffers per mesh (used from 14 m and 85 m; under-deck parts also while you stand on the deck) and one position-only shadow caster per vehicle. The work runs in a web worker after loading (`lod.worker.js`); until it is done the full meshes are drawn. Captures (`?shot`) wait for it.
-- A car at full detail is 200-260k triangles, above the 150k of the contract, but only the one you are on is ever full. Measured with every module on high quality: 1.0-1.5M triangles and 220-340 draw calls per frame, shadows included.
+- A car at full detail is 200-260k triangles, above the 150k of the contract, but only the one you are on is ever full. Measured with every module on high quality: 1.2-1.7M triangles and 240-370 draw calls per frame, shadows included; the convoy is 500-790k and 80-190 of those.
 - Track links and wheels show at most a third of a pitch per frame, otherwise they seem to run backwards at 26 m/s.
 - Clutter: 16 Poly Haven scans in one 2048 atlas (`M_props`, 45 MB with mips), placed in `clutter.js`. Rows marked `solid`, pump motors and gantry buffers get colliders of kind `clutter`.
 - `ridges.js`: every 14-30 s a salt ridge passes under the convoy and jolts the cars one after the other. Lamps, cables, cloth and the crane load react to any `convoy.jolt()`.

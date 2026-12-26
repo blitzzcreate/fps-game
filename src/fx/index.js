@@ -143,7 +143,6 @@ export function create(ctx) {
     fx.light(pos, { color: HOT, peak: 80 * k, radius: 8 + 3 * k, life: 0.14 }); const arc = pos.clone(); for (let i = 1; i < 4; i++) fx.later(i * rr(0.09, 0.16), () => spawn('electric_arc', { pos: arc, scale: 0.42 * k, life: 0.07, width: 0.016 }));
     if (e.type === 'wasp') spawn('explosion_small', { ...o, scale: 0.6 }); if (k > 1.5) spawn('explosion_small', { ...o, scale: 1.1 });
   });
-  on('enemy:shield', (e) => { if (e.point) spawn('impact_shield', { pos: e.point, normal: UP }); });
   on('enemy:step', (e) => { if (e.weight > 0.35 && e.surface !== 'robot' && ctx.camera.position.distanceTo(e.pos) < 45) { spawn('dust_puff', { pos: e.pos, scale: 0.6 + e.weight * 1.4, platform: e.enemy?.platform }); } });
   on('player:step', (e) => { if (!e.pos || (e.speed ?? 5) < 4) return; setup({ pos: e.pos, platform: e.platform }); fx.env(S.pos, S.platform); burst(fx, T.dustThin, 1, S.pos, UP, 0.8, 0.3, 0.9, e.surface === 'salt' ? 1.6 : 0.75); });
   on('player:land', (e) => { if (!e.pos) return; const k = clamp((e.speed ?? 5) / 9, 0.3, 1.7); spawn('dust_land', { pos: e.pos, scale: k * 0.65 }); if (k > 1 && e.surface !== 'salt') spawn('sparks', { pos: e.pos, scale: 0.4 }); });
@@ -153,10 +152,14 @@ export function create(ctx) {
   on('player:slide', (e) => { slide.on = !!e.on; if (e.on) { slide.surface = e.surface; slide.t = 0; if (e.dir) slide.dir.copy(e.dir); } });
   const slide = { on: false, surface: 'metal', t: 0, dir: new Vector3(0, 0, -1), acc: 0 };
   function slideTick(dt) {
-    const b = ctx.player?.body; if (!slide.on || !b || !ctx.player.alive || !b.grounded) return; slide.t += dt; slide.acc += dt * 40 * fx.q; if (slide.acc < 1) return; const v = Math.hypot(b.vel.x, b.vel.z), power = clamp(v / 7, 0.2, 1.3); if (v > 1) slide.dir.set(b.vel.x / v, 0, b.vel.z / v);
-    // thrown up by the leading boot, about a metre in front of the eyes, so it shows at the bottom of the view
-    _c.copy(b.pos).addScaledVector(slide.dir, 1.0); _c.y += 0.04; fx.env(_c, b.platform); fx.E.vel.addScaledVector(b.vel, 0.55); const hard = slide.surface !== 'salt' && slide.surface !== 'rubber';
-    while (slide.acc > 1) { slide.acc -= 1; _b.copy(_c).addScaledVector(slide.dir, rr(-0.35, 0.35)); _b.x += rr(-0.3, 0.3); _f.copy(slide.dir).multiplyScalar(rr(-0.5, 0.35)).addScaledVector(UP, rr(0.5, 1.1)); _f.x += rr(-0.5, 0.5); _f.normalize(); if (hard && rnd() < power) sparks(fx, rnd() < 0.3 ? K.metal : K.fine, 2, _b, _f, 0.25, 2.5, 7.5); if (rnd() < 0.4) burst(fx, T.dustThin, 1, _b, _f, 0.5, 0.5, 2, 1.5); }
+    const b = ctx.player?.body; if (!slide.on || !b || !ctx.player.alive || !b.grounded) return; slide.t += dt; slide.acc += dt * 60 * fx.q; if (slide.acc < 1) return; const v = Math.hypot(b.vel.x, b.vel.z), power = clamp(v / 7, 0.2, 1.3); if (v > 1) slide.dir.set(b.vel.x / v, 0, b.vel.z / v);
+    // thrown up by the leading boot, a metre in front of the eyes and to the left, so it shows at the bottom of the view
+    _c.copy(b.pos).addScaledVector(slide.dir, 1.05); _c.x += slide.dir.z * 0.2; _c.z -= slide.dir.x * 0.2; _c.y += 0.03; fx.env(_c, b.platform); fx.E.vel.addScaledVector(b.vel, 0.85); const hard = slide.surface !== 'salt' && slide.surface !== 'rubber'; let first = true;
+    while (slide.acc > 1) {
+      slide.acc -= 1; _b.copy(_c).addScaledVector(slide.dir, rr(-0.2, 0.2)); _b.x += rr(-0.09, 0.09);
+      if (hard && rnd() < power) { const sd = rnd() < 0.5 ? -1 : 1; _f.copy(slide.dir).multiplyScalar(rr(-0.7, 0.1)).addScaledVector(UP, rr(0.35, 1)); _f.x += sd * slide.dir.z * rr(0.3, 1); _f.z -= sd * slide.dir.x * rr(0.3, 1); _f.normalize(); sparks(fx, rnd() < 0.4 ? K.metal : K.fine, 3, _b, _f, 0.12, 2.5, 7, 1.1); if (first) { first = false; glow(fx, T.rays, _b, 0.16 * rr(0.6, 1.2), 8, 0.03, HOT); glow(fx, T.glow, _b, 0.35, 0.9, 0.04, HOT); if (rnd() < 0.4) fx.light(_f.copy(_b).setY(_b.y + 0.15), { color: HOT, peak: 5, radius: 3.5, life: 0.07 }); } }
+      if (rnd() < 0.35) { _f.copy(slide.dir).multiplyScalar(-0.4).addScaledVector(UP, 0.6).normalize(); burst(fx, T.dustThin, 1, _b, _f, 0.6, 0.6, 2.2, 1.9); }
+    }
   }
   on('projectile:bounce', (e) => { fx.env(e.point, null); if (e.surface === 'salt') burst(fx, T.dust, 2, e.point, UP, 0.5, 0.5, 2, 0.5); else { sparks(fx, K.fine, 4, e.point, e.normal, 0.8, 1, 4); burst(fx, T.dustThin, 1, e.point, UP, 0.6, 0.3, 1, 0.7); } });
   on('convoy:bump', (e) => { if (!e.pos) return; const k = 0.6 + (e.strength ?? 0.5); spawn('sparks', { pos: e.pos, scale: 1.5 * k }); spawn('dust_puff', { pos: e.pos, scale: 1.4 * k }); });

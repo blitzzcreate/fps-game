@@ -24,6 +24,7 @@ export class Covers {
         for (const t of ts) { const x = nx ? fx + nx * OFF : mid + t, z = nz ? fz + nz * OFF : mid + t, pk = []; for (const e of [-1, 1]) { const d = e < 0 ? t + len / 2 : len / 2 - t; if (d > 1.1) continue; const q = t + e * (d + 0.62); pk.push(nx ? [fx + nx * OFF, mid + q] : [mid + q, fz + nz * OFF]); } add(s, x, z, nx, nz, pk); }
       }
     }
+    for (const o of this.spots) if (o.claim) { const r = o.claim, s = out.find((q) => !q.claim && Math.hypot(q.x - o.x, q.z - o.z) < 0.4 && Math.abs(q.y - o.y) < 0.5); if (s && r.spot === o) { s.claim = r; s.hid = o.hid; s.view = o.view; r.spot = s; } } // whoever hides somewhere keeps the place
     this.spots = out; this.at = 0;
   }
   /** Re-test n spots. T: the player as seen from this vehicle ({eye, chest}). */
