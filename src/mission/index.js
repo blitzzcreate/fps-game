@@ -60,8 +60,8 @@ export class Mission {
     e.on('state', ({ state, from }) => { if (state === 'menu' && from !== 'loading') this._menu(); });
     e.on('weapon:fire', (p) => { if (p.team === 'player' && game.state === 'playing') { this.stats.shots++; counted = false; } });
     e.on('hit', (p) => { if (p.team !== 'player' || p.target?.team === 'player') return; this.spawns.touched(); if (GUNS.has(p.weapon) && p.type === 'bullet' && !counted) { counted = true; this.stats.hits++; } if (p.killed && p.type === 'bullet' && (p.zone === 'head' || p.zone === 'core')) this.stats.headshots++; });
-    // Quiet mercy: whoever keeps dying at the same checkpoint meets robots that have already taken some damage.
-    e.on('enemy:spawn', ({ enemy }) => { const k = this.tries >= 6 ? 0.55 : this.tries >= 3 ? 0.75 : 1; if (k < 1 && enemy.health > 0) enemy.health *= k; });
+    // Quiet mercy: whoever keeps dying at the same checkpoint meets robots that have already taken some damage. Not on hard.
+    e.on('enemy:spawn', ({ enemy }) => { const k = this.mercy >= 6 ? 0.55 : this.mercy >= 3 ? 0.75 : 1; if (k < 1 && enemy.health > 0) enemy.health *= k; });
     e.on('enemy:death', ({ info }) => { if (info?.type !== 'script') this.stats.kills++; this.spawns.touched(); }); e.on('raider:death', () => this.stats.kills++);
     e.on('player:death', () => { this.stats.deaths++; this.runner.clear(); this.stage.reset(); this.hints.reset(); this.goal = null; this.dialogue.clear(); this.say('lark_death_1', { delay: 0.7 }); this.music('death', 0.6); });
     e.on('player:damage', ({ health }) => { const p = this.ctx.player; if (health > 0 && health < p.maxHealth * 0.32 && this.now - this._hurtAt > 45) { this._hurtAt = this.now; this.say('lark_hurt', { priority: 'bark' }); } });
@@ -75,6 +75,8 @@ export class Mission {
   detach(script, name) { return this.runner.go(script, name, { detached: true }); }
   until(pred, seconds) { return this.runner.until(pred, seconds); }
   race(entries) { return this.runner.race(entries); }
+  /** Deaths in a row that count towards going easier on the player. Whoever picks hard gets hard. */
+  get mercy() { return this.ctx.settings.difficulty === 'hard' ? 0 : this.tries; }
   say(id, o) { return this.dialogue.say(id, { beat: this.beat, ...o }); }
   /** Say lines one after the other. */
   *talk(...ids) { for (const id of ids) yield this.say(id); }

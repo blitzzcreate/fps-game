@@ -5,8 +5,9 @@ import { TOKENS } from './types.js';
 export class Director {
   constructor(sys) { this.sys = sys; this.held = new Map(); this.asked = new Map(); this.reset(); }
   reset() { this.held.clear(); this.asked.clear(); this.last = -9; this.t = 0; this.mercy = 0; this.pain = 0; this.peak = 0; }
-  get budget() { return 1.5 + 2 * this.sys.ctx.difficulty.tempo; }
-  limit(kind) { const t = this.sys.ctx.difficulty.tempo; return TOKENS[kind].max + (t > 1.1 && kind !== 'heavy' && kind !== 'snipe' ? 1 : 0); }
+  /** sys.ease (0..1, set by the mission) takes pressure off: at 1 a single rifle fires at a time on normal, two on hard. */
+  get budget() { return Math.max(1.5, 1.5 + 2 * this.sys.ctx.difficulty.tempo - 2 * (this.sys.ease ?? 0)); }
+  limit(kind) { const t = this.sys.ctx.difficulty.tempo; return Math.max(1, TOKENS[kind].max + (t > 1.1 && kind !== 'heavy' && kind !== 'snipe' ? 1 : 0) - ((this.sys.ease ?? 0) > 0.5 ? 1 : 0)); }
   used() { let s = 0; for (const k of this.held.values()) s += TOKENS[k].w; return s; }
   count(kind) { let n = 0; for (const k of this.held.values()) if (k === kind) n++; return n; }
   /** Player got hurt: a burst of pain buys a short pause so hits do not stack up unfairly. */

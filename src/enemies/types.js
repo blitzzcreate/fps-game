@@ -2,7 +2,7 @@
 export const TYPES = {
   drudge: { health: 90, cls: 'human', gap: 0.5, mass: 240, height: 1.9, eye: 1.68, walk: 1.7, run: 4.4, accel: 13, turn: 6.2, sight: 60, bounds: { r: 1.45, y: 0.95 }, bolt: { speed: 45, damage: 8, spread: 1.5 }, melee: { damage: 16, range: 1.9 } },
   skitter: { health: 35, cls: 'small', gap: 0.55, mass: 45, height: 0.6, eye: 0.42, walk: 2.4, run: 6.6, accel: 26, turn: 11, sight: 40, bounds: { r: 1.05, y: 0.35 }, leap: { damage: 14, speed: 9.5, min: 2.4, max: 6.2 }, bite: { damage: 8, range: 1.35 } },
-  bulwark: { health: 420, cls: 'heavy', gap: 1.0, mass: 1900, height: 2.5, eye: 2.05, walk: 1.35, run: 7.6, accel: 6.5, turn: 1.25, sight: 60, bounds: { r: 2.1, y: 1.25 }, shell: { speed: 32, damage: 13, splash: 2.6, splashDamage: 15, spread: 1.3 }, slam: { damage: 26, radius: 6.5, range: 4.6 }, charge: { damage: 30, speed: 7.6, min: 5.5, max: 15 } },
+  bulwark: { health: 420, cls: 'heavy', gap: 1.0, mass: 1900, height: 2.5, eye: 2.05, walk: 1.35, run: 7.6, accel: 6.5, turn: 1.25, sight: 60, bounds: { r: 2.1, y: 1.25 }, shell: { speed: 32, damage: 0, splash: 2.6, splashDamage: 21, spread: 1.3 } /* blast only: a direct hit must not count twice */, slam: { damage: 26, radius: 6.5, range: 4.6 }, charge: { damage: 30, speed: 7.6, min: 5.5, max: 15 } },
   wasp: { health: 45, cls: 'small', gap: 1.0, mass: 60, height: 0.5, eye: 0, walk: 5, run: 9.5, accel: 15, turn: 4.5, sight: 70, bounds: { r: 0.95, y: 0 }, bolt: { speed: 48, damage: 5, spread: 1.7 } },
   lancer: { health: 110, cls: 'human', gap: 0.7, mass: 160, height: 2.1, eye: 1.86, walk: 1.5, run: 2.6, accel: 8, turn: 2.6, sight: 90, bounds: { r: 1.75, y: 1.05 }, lance: { speed: 260, damage: 42, aim: 1.3, lock: 0.32 } },
 };

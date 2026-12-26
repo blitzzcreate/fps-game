@@ -50,6 +50,8 @@ export const boss3 = {
   setup(m) { base(m); m.put('gundeck', [1, D, 4], 60); },
   *play(m, how) {
     const sig = signals(), { stage, ctx } = m; sig.phase = 3;
+    // The storm tears open while the furnace burns: the last fight is under a red sky, not in the dust.
+    m.weather('sunset', how.fresh ? 9 : 26);
     yield* listen(m, sig, function* () {
       if (how.fresh) begin(m, 3); else {
         // The torn-off arm is about to come down on the tender. The boss module drops it; whoever is still aboard dies there.

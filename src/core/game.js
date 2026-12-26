@@ -4,7 +4,7 @@ import { Events } from './events.js'; import { Settings } from './settings.js'; 
 import { ConvoySim } from '../world/convoySim.js'; import { Interact } from './interact.js';
 
 /** Multipliers by difficulty. damage: taken by the player; health: robots; accuracy: robots' aim; tempo: how often they attack. */
-export const DIFFICULTY = { story: { damage: 0.45, health: 0.8, accuracy: 0.65, tempo: 0.8 }, normal: { damage: 1, health: 1, accuracy: 1, tempo: 1 }, hard: { damage: 1.45, health: 1.2, accuracy: 1.3, tempo: 1.25 } };
+export const DIFFICULTY = { story: { damage: 0.45, health: 0.8, accuracy: 0.65, tempo: 0.8 }, normal: { damage: 1, health: 1, accuracy: 1, tempo: 1 }, hard: { damage: 1.3, health: 1.15, accuracy: 1.2, tempo: 1.2 } };
 
 /** Creation and tick order. ctx.<key> holds what the module's create() returned. */
 export const MODULES = [['render', 'render'], ['environment', 'environment'], ['convoy', 'convoyArt'], ['player', 'player'], ['weapons', 'weapons'], ['enemies', 'enemies'], ['turrets', 'turrets'], ['boss', 'boss'], ['fx', 'fx'], ['audio', 'audio'], ['mission', 'mission'], ['ui', 'ui']];

@@ -1,1 +1,85 @@
-# fps-game
+# HARDPAN
+
+A first-person shooter on a runaway land-train crossing a salt desert. It runs in the browser.
+
+The Meridian is hauling eleven thousand tonnes of salt towards a town and nobody is at the wheel. You get dropped on the last car. The brakes are at the front. In between are a few hundred metres of moving deck, a crew of machines that would rather you left, and Foreman, who runs the place and has very firm views about schedules.
+
+![The engine of the Meridian pushing through the salt](docs/images/engine.jpg)
+
+| | |
+|---|---|
+| ![Crew units on the cargo car](docs/images/deck.jpg) | ![Foreman holding on to the gun deck](docs/images/boss.jpg) |
+
+## Playing it
+
+You need [Node.js](https://nodejs.org) 20.19 or newer and a desktop browser with a real graphics card. Chrome or Edge is the safest choice.
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Then open http://127.0.0.1:5173. A first run takes about fifteen to twenty minutes, and progress is saved at every checkpoint.
+
+| | Keyboard and mouse | Gamepad |
+|---|---|---|
+| Move, look | W A S D, mouse | sticks |
+| Sprint | Shift | left stick click |
+| Jump, climb | Space | A |
+| Slide while running, crouch otherwise | C | B |
+| Dash | Q | right bumper |
+| Fire, aim | left, right mouse button | triggers |
+| Reload (hold to look the gun over) | R | X |
+| Weapons | 1 2 3, wheel, F | Y, d-pad |
+| Grenade, melee | G, V | left bumper, right stick click |
+| Use | E | d-pad up |
+| Pause | Esc or P | Start |
+
+A few things worth knowing:
+
+- Slide into a jump and you keep the speed. That is how you clear the wide gaps.
+- A dash makes you untouchable for a moment. Use it on anything that glows before it hits you.
+- Health comes back by itself, but only up to the next quarter. The white lockers with the green light do the rest.
+- Shields stop everything from the front. Walk around them.
+- If it runs badly, lower the quality in the settings. On automatic it adjusts the resolution by itself.
+
+## What's in here
+
+Everything is made for this project: the vehicles, robots and guns are modelled by scripts in Blender, the smoke and fire are simulated, and the sound, music and voices are rendered from code. The metal, rust and salt start from CC0 scans by [Poly Haven](https://polyhaven.com). The full list is in [docs/CREDITS.md](docs/CREDITS.md).
+
+```
+src/core       physics on moving vehicles, combat, camera, input, game loop
+src/world      the layout of the train and how it moves
+src/render     lighting, post-processing, worn-metal materials
+src/environment  salt flats, sky, dust storm
+src/convoy     the train itself: tracks, doors, gantry, steam, barrels
+src/player, src/weapons, src/enemies, src/turrets, src/boss
+src/fx, src/audio, src/ui, src/mission
+tools          Blender, texture and sound scripts, screenshot and test tools
+docs           architecture, notes per module, credits
+```
+
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the parts fit together.
+
+## Working on it
+
+```bash
+npm test
+```
+
+The tests boot the real game without a screen. One of them walks every route through the level, one mashes random buttons to look for places to get stuck, and one plays the campaign. For a full campaign with every module on every difficulty (a few minutes):
+
+```bash
+HP_FULL=1 npx vitest run tests/mission.test.js
+```
+
+Useful while developing: `dev/play.html` takes `?cp=boss` to start at a checkpoint and `?q=low` to force a quality level.
+
+```bash
+npm run build
+```
+
+writes a static site to `dist/` that works from any folder on any web server.

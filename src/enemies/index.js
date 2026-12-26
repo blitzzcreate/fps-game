@@ -9,6 +9,7 @@ export function create(ctx) {
   const sys = new System(ctx), models = Object.keys(CLASS); sys.rigs.load(models);
   const api = {
     system: sys,
+    /** 0..1: how gently robots attack. 1 in the opening car, 0 everywhere else. */ get ease() { return sys.ease ?? 0; }, set ease(v) { sys.ease = v; },
     async init() { sys.init(); if (!ctx.headless) { sys.rigs.warm(WARM); sys.rigs.preheat(ctx.scene); } ctx.events.on('player:damage', (e) => sys.director.hurt(e.amount)); ctx.events.on('weapon:fire', (e) => { if (e.team !== 'enemy') sys.noise(e.origin ?? ctx.player.eyePos, 46); }); ctx.events.on('explosion', (e) => sys.noise(e.pos, 40)); ctx.events.on('impact', (e) => { if (e.team === 'player' && !e.target) sys.nearMiss(e.point); }); },
     /** Every robot of this run whose wreck has not been cleared yet. */ get list() { return sys.list; },
     /** Living robots, including ones that are still on their way in. */ get alive() { return sys.alive; },
@@ -21,7 +22,7 @@ export function create(ctx) {
     kill(e, info = {}) { e?.die?.(info); sys.relist(); }, killAll(tag) { for (const r of [...sys.alive]) if (!tag || r.tag === tag) r.die({ type: 'script' }); sys.relist(); }, clear() { sys.clear(); },
     /** Tell everyone near a world position (or everyone, without one) where the player is. */
     alert(pos = null, radius = 60) { for (const r of sys.alive) if (!pos || r.centre(_v).distanceTo(pos) < radius) { r.wake(true); r.last.copy(r.T.feet); r.lostT = Math.min(r.lostT, 1); } },
-    update(dt) { if (sys.rigs.hot) sys.rigs.cool(); sys.update(dt); }, reset() { sys.clear(); },
+    update(dt) { if (sys.rigs.hot) sys.rigs.cool(); sys.update(dt); }, reset() { sys.clear(); sys.ease = 0; },
   }; return api;
 }
 const _v = new Vector3();
