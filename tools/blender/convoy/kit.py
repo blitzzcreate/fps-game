@@ -111,6 +111,44 @@ def piston(a, b, r=.08, body=.55, mat='M_paint_dark', rodmat='M_steel_clean', ve
     """Hydraulic cylinder from a (body end) to b (rod end), cheaper than hp.piston."""
     a, b = Vector(a), Vector(b); m = a.lerp(b, body); return [*rod(a, m, r, mat, verts, .012), *rod(a.lerp(m, .93), m.lerp(b, .04), r * 1.16, 'M_steel_dark', verts), *rod(m, b, r * .56, rodmat, 10), *[hp.cyl(r * .95, r * 1.5, at=tuple(p), axis='x', mat='M_steel_dark', verts=12, bevel=0) for p in (a, b)]]
 
+# ── occlusion-aware tessellation
+def _hemi(n=28):
+    out = []
+    for i in range(n): u, v = (i + .5) / n, (i * .618034) % 1; r = math.sqrt(u); out.append((r * math.cos(2 * math.pi * v), r * math.sin(2 * math.pi * v), math.sqrt(1 - u)))
+    return out
+_DIRS = _hemi()
+def _open(tree, p, n, dist):
+    """Share of the hemisphere over p that is free of geometry within dist: what the AO bake will store there."""
+    t = n.orthogonal().normalized(); b = n.cross(t); q = p + n * .003; return sum(tree.ray_cast(q, t * x + b * y + n * z, dist)[0] is None for x, y, z in _DIRS) / len(_DIRS)
+def refine(objs, dist, passes=2, limit=.16, min_area=.012, min_edge=.09):
+    """AO is stored per vertex, so a plate whose corners hide under ribs or trim bakes black although its middle is open.
+    Find such faces and give them inner loops, which keeps the dark to a narrow band along the edges. Run before hp.finish()."""
+    from mathutils.bvhtree import BVHTree
+    skip = lambda m: m is None or m.name.startswith(('M_decal', 'M_glow', 'M_dark', 'M_glass')); vs, fs = [], []
+    for o in objs: mw = o.matrix_world; k = len(vs); vs += [mw @ v.co for v in o.data.vertices]; fs += [[k + i for i in p.vertices] for p in o.data.polygons if not o.data.materials[p.material_index].name.startswith('M_decal')]
+    tree = BVHTree.FromPolygons(vs, fs); before = after = 0.0; count = 0
+    for o in objs:
+        bm = bmesh.new(); bm.from_mesh(o.data); bm.normal_update(); mw = o.matrix_world.copy(); r3 = mw.to_3x3(); bad = {i for i, m in enumerate(o.data.materials) if skip(m)}; todo = list(bm.faces); touched = False
+        for step in range(passes + 1):
+            sel = {}
+            for f in todo:
+                if not f.is_valid or f.material_index in bad: continue
+                a = f.calc_area(); e = min(x.calc_length() for x in f.edges)
+                if a < min_area or e < min_edge: continue
+                c = f.calc_center_median(); n = (r3 @ f.normal).normalized(); mid = _open(tree, mw @ c, n, dist)
+                if mid < .25: continue
+                edge = sum(_open(tree, mw @ v.co.lerp(c, min(.2, .006 / max((v.co - c).length, .01))), n, dist) for v in f.verts) / len(f.verts); gap = mid - edge
+                if gap < limit: continue
+                if step == 0: before += a * gap
+                if step == passes: after += a * gap; continue
+                sel.setdefault(round(min(e * .22, (.035, .1)[min(step, 1)]), 3), []).append(f)
+            if step == passes: break
+            todo = []
+            for t, faces in sel.items(): count += len(faces); bmesh.ops.inset_individual(bm, faces=faces, thickness=t, depth=0, use_even_offset=True, use_interpolate=True); todo += faces; touched = True
+        if touched: bm.to_mesh(o.data); o.data.update()
+        bm.free()
+    print(f'[kit] refine: {count} insets, falsely dark {before:.1f} -> {after:.1f} m2 (area x error)')
+
 # ── collecting and exporting
 class Set:
     def __init__(s): s.big, s.little, s.nodes, s.empties, s.occluders, s.later = [], [], [], [], [], []; s.n = {}
@@ -141,7 +179,7 @@ class Set:
         if s.little: s.nodes.append((hp.group('NS_detail', s.little), False, None))
         shift = [o for o, moved, parent in s.nodes if moved and not parent]
         for i, o in enumerate(shift): o.location.x += 300 + 60 * i
-        occ = [hp.group(f'occ{i}', [rbox(*b, bevel=0)]) for i, b in enumerate(s.occluders)]; bpy.context.view_layer.update(); hp.finish(samples=samples, distance=distance)
+        occ = [hp.group(f'occ{i}', [rbox(*b, bevel=0)]) for i, b in enumerate(s.occluders)]; bpy.context.view_layer.update(); refine([o for o in bpy.context.scene.objects if o.type == 'MESH'], distance); hp.finish(samples=samples, distance=distance)
         for o in occ: bpy.data.objects.remove(o)
         for i, o in enumerate(shift): o.location.x -= 300 + 60 * i
         for o, at, rot in s.later: o.matrix_world = hp.xf(at, rot)

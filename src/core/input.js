@@ -14,7 +14,7 @@ const PAD = { jump: 0, slide: 1, reload: 2, swap: 3, grenade: 4, melee: 11, ads:
 export class Input {
   constructor(settings) {
     this.settings = settings;
-    this.keys = new Set(); this._down = {}; this._prev = {}; this.virtual = {};
+    this.keys = new Set(); /** Keys pressed since the last poll: a tap shorter than one frame must still count. */ this._taps = new Set(); this._down = {}; this._prev = {}; this.virtual = {};
     /** Movement axes, x right and y forward, length <= 1. */
     this.move = { x: 0, y: 0 };
     /** Look delta for this tick in radians (already scaled by sensitivity). */
@@ -28,9 +28,9 @@ export class Input {
   attach(el) {
     if (this.el) return; this.el = el;
     const doc = el.ownerDocument;
-    doc.addEventListener('keydown', (e) => { if (e.repeat) return; this.keys.add(e.code); this.usingPad = false; if (this.locked && ['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'KeyF', 'Slash', 'Quote'].includes(e.code)) e.preventDefault(); });
+    doc.addEventListener('keydown', (e) => { if (e.repeat) return; this.keys.add(e.code); this._taps.add(e.code); this.usingPad = false; if (this.locked && ['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'KeyF', 'Slash', 'Quote'].includes(e.code)) e.preventDefault(); });
     doc.addEventListener('keyup', (e) => this.keys.delete(e.code));
-    doc.addEventListener('mousedown', (e) => { if (this.locked) this.keys.add('Mouse' + e.button); });
+    doc.addEventListener('mousedown', (e) => { if (this.locked) { this.keys.add('Mouse' + e.button); this._taps.add('Mouse' + e.button); } });
     doc.addEventListener('mouseup', (e) => this.keys.delete('Mouse' + e.button));
     doc.addEventListener('contextmenu', (e) => { if (this.locked || e.target === el) e.preventDefault(); });
     doc.addEventListener('mousemove', (e) => {
@@ -40,8 +40,8 @@ export class Input {
       this._mx += e.movementX; this._my += e.movementY; this.usingPad = false;
     });
     el.addEventListener('wheel', (e) => { this._wheel += Math.sign(e.deltaY); e.preventDefault(); }, { passive: false });
-    doc.addEventListener('pointerlockchange', () => { this.locked = doc.pointerLockElement === el; if (!this.locked) this.keys.clear(); this.onLockChange?.(this.locked); });
-    doc.defaultView.addEventListener('blur', () => this.keys.clear());
+    doc.addEventListener('pointerlockchange', () => { this.locked = doc.pointerLockElement === el; if (!this.locked) { this.keys.clear(); this._taps.clear(); } this.onLockChange?.(this.locked); });
+    doc.defaultView.addEventListener('blur', () => { this.keys.clear(); this._taps.clear(); });
   }
   requestLock() {
     if (!this.el || this.locked) return Promise.resolve(this.locked);
@@ -54,7 +54,8 @@ export class Input {
     const d = this._down, p = this._prev;
     for (const a in d) p[a] = d[a];
     let mx = 0, my = 0;
-    for (const a in BINDINGS) d[a] = this.enabled && (BINDINGS[a].some((c) => this.keys.has(c)) || !!this.virtual[a]);
+    for (const a in BINDINGS) d[a] = this.enabled && (BINDINGS[a].some((c) => this.keys.has(c) || this._taps.has(c)) || !!this.virtual[a]);
+    this._taps.clear();
     if (this.enabled) { mx = (d.right ? 1 : 0) - (d.left ? 1 : 0); my = (d.forward ? 1 : 0) - (d.back ? 1 : 0); }
     const s = 0.0021 * this.settings.sensitivity * this.lookScale, inv = this.settings.invertY ? -1 : 1;
     let lx = -this._mx * s, ly = -this._my * s * inv; this._mx = this._my = 0;

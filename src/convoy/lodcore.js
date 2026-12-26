@@ -6,10 +6,11 @@ export const ready = S.ready;
 /**
  * Fewer triangles over the same vertices. m: {pos, uv, masks (0..255 bytes), joints?, index}. error in metres. Texture coordinates (metres),
  * baked masks, paint index and joint weigh in, so plates keep their mapping and colours do not bleed: uv 0.1 lets the texture slide by at most error / 0.1.
+ * ao keeps the inner loops that hold baked shade to the edges of a plate; without it whole plates go dark at a distance.
  */
-export function coarse(m, error, { uv = 0.1, masks = 0.03, index = m.index } = {}) {
+export function coarse(m, error, { uv = 0.1, ao = 0.1, masks = 0.03, index = m.index } = {}) {
   const n = m.pos.length / 3, U = m.uv, M = m.masks, J = m.joints; if (!m.at) { const at = (m.at = new Float32Array(n * 7)); for (let i = 0; i < n; i++) { const o = i * 7; at[o] = U[i * 2]; at[o + 1] = U[i * 2 + 1]; at[o + 2] = M[i * 4] / 255; at[o + 3] = M[i * 4 + 1] / 255; at[o + 4] = M[i * 4 + 2] / 255; at[o + 5] = M[i * 4 + 3]; at[o + 6] = J ? J[i * 4] : 0; } }
-  return pack(S.simplifyWithAttributes(u32(index), m.pos, 3, m.at, 7, [uv, uv, masks, masks, masks, 2, 2], null, 0, error, FLAGS)[0], n);
+  return pack(S.simplifyWithAttributes(u32(index), m.pos, 3, m.at, 7, [uv, uv, ao, masks, masks, 2, 2], null, 0, error, FLAGS)[0], n);
 }
 /** Weld the positions of many meshes (all in one space) into one simplified, position-only mesh. */
 export function fuse(list, error) {
@@ -17,4 +18,4 @@ export function fuse(list, error) {
   const map = S.generatePositionRemap(pos, 3); for (let k = 0; k < ni; k++) idx[k] = map[idx[k]]; const [low] = S.simplify(idx, pos, 3, 0, error, FLAGS), [remap, unique] = S.compactMesh(low), p = new Float32Array(unique * 3); for (let k = 0; k < nv; k++) if (remap[k] !== 0xffffffff) p.set(pos.subarray(k * 3, k * 3 + 3), remap[k] * 3); return { pos: p, index: pack(low, unique) };
 }
 /** Everything one vehicle needs: mid and far index buffers per mesh, the fused shadow mesh, a bare track link. */
-export function process({ meshes, link }) { const levels = meshes.map((m) => { if (m.skip || m.index.length < 900) return null; const mid = coarse(m, 0.02); return [mid, coarse(m, 0.07, { uv: 0.2, masks: 0.05, index: mid })]; }), cast = meshes.filter((m) => m.cast); return { levels, shadow: cast.length ? fuse(cast, 0.03) : null, link: link ? coarse(link, 0.07) : null }; }
+export function process({ meshes, link }) { const levels = meshes.map((m) => { if (m.skip || m.index.length < 900) return null; const mid = coarse(m, 0.02); return [mid, coarse(m, 0.07, { uv: 0.2, ao: 0.16, masks: 0.05, index: mid })]; }), cast = meshes.filter((m) => m.cast); return { levels, shadow: cast.length ? fuse(cast, 0.03) : null, link: link ? coarse(link, 0.07) : null }; }
