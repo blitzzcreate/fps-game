@@ -86,5 +86,7 @@ c = [box((.0310, .1000, .0770), at=(0, -.0800, -.0980), mat=POLY, bevel=.0036, s
 for s in (-1, 1): c += [box((.0018, .0520, .0120), at=(s * .0158, -.0880, -.0980 + (i - 1) * .0210), mat=CG, bevel=.0006) for i in range(3)] + [box((.0026, .0600, .0050), at=(s * .0158, -.0880, -.0980 + (i - 1.5) * .0210), mat=MET, bevel=.0008) for i in range(4)]
 c += [box((.0330, .0050, .0790), at=(0, -.0560, -.0980), mat=MET, bevel=.0012), side([(-.0560, -.1360), (-.0560, -.1420), (-.1400, -.1420), (-.1400, -.1360), (-.1330, -.1360), (-.1330, -.1385), (-.0630, -.1385), (-.0630, -.1360)], .0120, MET, bevel=.0010)]; c.append(hp.decal('hazard_short', (-.0177, -.1280, -.0980), (-1, 0, 0), height=.0100, width=.050, offset=.0003, uspan=(0, .9)))
 hp.group('cell', c, pivot=(0, -.0450, -.0980), parent=root)
+# ── the armourer's finish: hidden until it is earned
+finish_parts([lettering('long division', (-.0274, -.0020, -.1500), (-1, 0, 0), .0125, 'M_vm_ivory', stencil=False, slant=.3, tilt=2, offset=.0008), *[box((.0014, .0560, .0050), at=(s * .0296, .0010, -.262 - i * .24 + d), mat='M_vm_brass', bevel=.0005) for i in range(3) for s in (-1, 1) for d in (-.0170, .0170)]], root)
 for n, a, r_ in (('muzzle', (0, 0, -.965), (0, 0, 0)), ('eject', (.028, .010, -.004), (24, -80, 0)), ('sight', (0, SY, .0735), (0, 0, 0)), ('grip_r', (0, -.0800, .0620), (0, 0, 0)), ('grip_l', (0, -.0720, -.330), (0, 0, 0)), ('screen', (-.0300 + .0008, .0560 + .0012, .0050 + .0040), (-14, 10, 0))): hp.empty(n, a, r_, parent=root)
 done('longbow.glb')

@@ -8,7 +8,7 @@ import hp_lib as hp
 
 OUT = 'weapons/'
 # Preview colours. They also keep the materials apart: the GLB optimiser merges materials that look identical.
-VM = {'M_vm_bone': ((.42, .38, .31), 0, .5), 'M_vm_orange': ((.45, .07, .005), 0, .5), 'M_vm_metal': ((.018, .02, .022), .9, .4), 'M_vm_poly': ((.008, .009, .01), 0, .65), 'M_vm_copper': ((.4, .13, .05), 1, .3), 'M_vm_glow': ((.1, .7, 1), 0, .3), 'M_vm_lamp': ((1, .4, .02), 0, .3), 'M_vm_lamp_green': ((.1, 1, .2), 0, .3), 'M_vm_glass': ((.3, .6, .6), 0, .02), 'M_vm_lens': ((.03, .02, .08), .4, .03), 'M_vm_sleeve': ((.105, .083, .052), 0, .95), 'M_vm_glove': ((.02, .018, .014), 0, .75), 'M_vm_strap': ((.011, .011, .01), 0, .8), 'M_vm_guard': ((.025, .029, .031), .2, .5), 'M_vm_red': ((.15, .012, .008), 0, .45), 'M_vm_trouser': ((.04, .042, .044), 0, .94), 'M_vm_coilglow': ((.12, .75, 1), 0, .31)}
+VM = {'M_vm_bone': ((.42, .38, .31), 0, .5), 'M_vm_orange': ((.45, .07, .005), 0, .5), 'M_vm_metal': ((.018, .02, .022), .9, .4), 'M_vm_poly': ((.008, .009, .01), 0, .65), 'M_vm_copper': ((.4, .13, .05), 1, .3), 'M_vm_glow': ((.1, .7, 1), 0, .3), 'M_vm_lamp': ((1, .4, .02), 0, .3), 'M_vm_lamp_green': ((.1, 1, .2), 0, .3), 'M_vm_glass': ((.3, .6, .6), 0, .02), 'M_vm_lens': ((.03, .02, .08), .4, .03), 'M_vm_sleeve': ((.105, .083, .052), 0, .95), 'M_vm_glove': ((.02, .018, .014), 0, .75), 'M_vm_strap': ((.011, .011, .01), 0, .8), 'M_vm_guard': ((.025, .029, .031), .2, .5), 'M_vm_red': ((.15, .012, .008), 0, .45), 'M_vm_trouser': ((.04, .042, .044), 0, .94), 'M_vm_coilglow': ((.12, .75, 1), 0, .31), 'M_vm_yellow': ((.6, .3, .008), 0, .5), 'M_vm_brass': ((.5, .28, .07), 1, .28), 'M_vm_blued': ((.05, .07, .14), 1, .3), 'M_vm_bakelite': ((.09, .02, .012), 0, .35), 'M_vm_soot': ((.03, .026, .023), .3, .7), 'M_vm_slag': ((1, .3, .03), 0, .32), 'M_vm_brick': ((.55, .4, .27), 0, .9), 'M_vm_ivory': ((.7, .63, .48), 0, .3)}
 def start(seed=1):
     hp.reset(seed)
     for n, (c, me, r) in VM.items():
@@ -161,3 +161,40 @@ def report(objs, n=14):
     print('[tris]', sum(k[2] * c for k, c in d.items()), ' '.join(f'{k[0]}/{k[1][5:]}:{k[2]}x{c}' for k, c in sorted(d.items(), key=lambda i: -i[0][2] * i[1])[:n]))
 def done(path, root=None, distance=.14, samples=40):
     t = hp.finish(samples=samples, distance=distance); hp.export(OUT + path); return t
+
+# ── pieces shared by the store guns
+def pistol(mat='M_vm_poly', groove=.0011, tris=1800):
+    """The carbine's pistol grip, in the place where the right hand expects it (grip_r at 0, -.070, .052). Returns [grip, floor plate, side ribs]."""
+    def f(p):
+        q = p.copy(); y = q[:, 1]; q[:, 2] -= .0480 + (-.034 - y) * .30; t = np.clip((-.034 - y) / .092, 0, 1); hz = .0225 - .0030 * np.sin(t * math.pi) + .0025 * t; hx = .0142 + .0012 * np.sin(t * math.pi)
+        d = (np.sqrt((q[:, 0] / hx) ** 2 + (np.abs(q[:, 2]) / hz) ** 2.6 + 1e-9) - 1) * .0125; d += groove * np.cos(np.clip((y + .056) / .0195, -1.4, 2.2) * 2 * math.pi) * (q[:, 2] < 0) * np.clip(-q[:, 2] / .02, 0, 1)
+        return smax(smax(d, y + .030, .004), -(y + .128) + (p[:, 2] - .075) * -.28, .004)
+    o = [mesh_sdf(f, (-.022, -.136, .010), (.022, -.026, .116), .0026, mat, tris=tris, name='grip'), hp.secondary(box((.0265, .005, .044), at=(0, -.1275, .0795), rot=(-15.5, 0, 0), mat=mat, bevel=.0018))]
+    for s in (-1, 1): o += [box((.0014, .0016, .026), at=(s * .0150, -.060 - i * .0052, .0555 + i * .0016), rot=(-16, 0, 0), mat=mat, bevel=.0004, seg=1) for i in range(9)]
+    return o
+def trigger_guard(mat='M_vm_metal', w=.0125): return ribbon([(-.0420, -.034), (-.0440, -.0600), (-.0350, -.0705), (.0140, -.0705), (.0250, -.0620), (.0310, -.0400)], .0036, w, mat, bevel=.0010)
+def trigger(root, mat='M_vm_metal'):
+    t = [ribbon([(-.0035, -.0325), (-.0060, -.0430), (-.0040, -.0530), (.0025, -.0610)], .0036, .0080, mat, bevel=.0010, seg=3)]; hp.secondary(t); return hp.group('trigger', t, pivot=(0, -.0320, -.002), parent=root)
+
+_font = {}
+def lettering(text, at, normal, height, mat, up=(0, 1, 0), stencil=True, slant=0.0, offset=.0002, tilt=0.0, spacing=1.05):
+    """Words as thin geometry. stencil: the company's stencil face; otherwise the plain face, slanted: somebody's brush."""
+    key = 'stencil' if stencil else 'plain'
+    if key not in _font:
+        _font[key] = None
+        if stencil:
+            try: _font[key] = bpy.data.fonts.load(os.path.join(hp.ROOT, 'public/assets/fonts/saira-stencil-one-400.woff2'))
+            except Exception as e: print('[font]', e)
+    cu = bpy.data.curves.new('txt', 'FONT'); cu.body = text; cu.size = 1; cu.resolution_u = 2; cu.space_character = spacing; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.shear = slant
+    if _font[key]: cu.font = _font[key]
+    if not stencil: cu.offset = .012
+    o = bpy.data.objects.new('txt', cu); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o)
+    ys = [v.co.y for v in me.vertices]; k = height / (max(ys) - min(ys)); n = Vector(normal).normalized(); u = Vector(up); u = (u - n * u.dot(n)).normalized(); r = u.cross(n); c = Vector(at) + n * offset
+    m = hp.C @ Matrix.Translation(c) @ Matrix((r, u, n)).transposed().to_4x4() @ Matrix.Rotation(math.radians(tilt), 4, 'Z') @ Matrix.Scale(k, 4); me.transform(m); me.materials.clear(); me.materials.append(hp.mat(mat)); me.update()
+    o = bpy.data.objects.new('txt', me); bpy.context.scene.collection.objects.link(o); return o
+def stripes(x, z0, z1, y0, y1, n, mat, s=-1, lean=1.0, t=.0004):
+    """Slanted bars on a side face at x (hazard stripes painted by hand). s: which side it faces."""
+    o = []; w = (z1 - z0) / (n * 2); h = (y1 - y0) * lean
+    for i in range(n): a = z0 + w * (2 * i + .5); o.append(side([(a, y0), (a + w, y0), (min(z1, a + w + h * .5), y1), (min(z1, a + h * .5), y1)], t, mat, bevel=0, x=x + s * t / 2))
+    return o
+def finish_parts(objs, root): return hp.group('skin_on', objs, parent=root)

@@ -1,4 +1,4 @@
-// How each weapon is held and animated. Pure data; viewmodel.js plays it.
+// How each weapon is held and animated. Data only; viewmodel.js plays it.
 // Positions in metres, rotations in degrees (x up, y left, z roll to the left; applied YXZ like the camera).
 //   gun keys   [time, [x,y,z], [rx,ry,rz], ease?]            offset added to the current pose
 //   part keys  [time, [x,y,z], [rx,ry,rz]?, ease?]           offset of a moving part from where it rests
@@ -16,6 +16,7 @@ export const RIGS = {
     },
     /** per shot: back (m), climb, roll and yaw jitter (deg) */ kick: { back: 0.021, up: 1.5, roll: 1.6, yaw: 0.55, rise: 0.0024, k: [330, 24], kr: [260, 19] },
     bolt: { node: 'bolt', travel: [0, 0, 0.046], time: 0.06 }, trigger: { node: 'trigger', r: [14, 0, 0] },
+    /** Barrel glow after long fire: z from, z to, radius, per shot. */ hot: [-0.36, -0.55, 0.0168, 0.036], skin: { M_vm_bone: 'M_vm_yellow', M_vm_copper: 'M_vm_brass' },
     clips: {
       tac: {
         gun: [[0, [0, 0, 0], [0, 0, 0]], [0.2, [-0.05, 0.07, -0.02], [11, 9, -20]], [0.34, [-0.056, 0.078, -0.024], [13, 10, -25]], [0.46, [-0.056, 0.058, -0.018], [9, 10, -28], 'o'], [0.72, [-0.058, 0.074, -0.022], [14, 11, -29]], [1.12, [-0.06, 0.08, -0.022], [15, 11, -30]], [1.24, [-0.054, 0.1, -0.026], [18.5, 10, -26], 'i'], [1.36, [-0.05, 0.074, -0.02], [10, 9, -21]], [1.62, [-0.012, 0.012, -0.004], [2, 2, -6]], [1.86, [0, 0, 0], [0, 0, 0]]],
@@ -45,7 +46,7 @@ export const RIGS = {
       l: { a: 'grip_l', p: [-0.066, -0.03, 0.05], r: [4, -46, 172], pose: 'wrap' },
     },
     kick: { back: 0.062, up: 5.2, roll: 3.2, yaw: 1.2, rise: 0.01, k: [210, 19], kr: [150, 15] },
-    trigger: { node: 'trigger', r: [16, 0, 0] },
+    trigger: { node: 'trigger', r: [16, 0, 0] }, hot: [-0.42, -0.61, 0.0212, 0.15], skin: { M_vm_orange: 'M_vm_lacquer', M_vm_bone: 'M_vm_brass', M_vm_red: 'M_vm_ivory' }, /** where parts stay when the last round is gone */ empty: { bolt: 0.07 },
     clips: {
       cycle: {
         gun: [[0, [0, 0, 0], [0, 0, 0]], [0.09, [0, 0, 0], [0, 0, 0]], [0.2, [0.004, -0.012, 0.022], [5.5, -1, -9], 'i'], [0.27, [0.004, -0.01, 0.02], [5, -1, -9]], [0.4, [-0.002, 0.004, -0.014], [-2, 0, 2], 'i'], [0.62, [0, 0, 0], [0, 0, 0]]],
@@ -61,7 +62,7 @@ export const RIGS = {
       pump: {
         gun: [[0, [-0.085, 0.085, -0.03], [17, 16, -46]], [0.17, [-0.012, 0.01, 0.01], [6, 3, -14]], [0.27, [0.002, -0.006, 0.024], [7, 0, -12], 'i'], [0.32, [0.002, -0.006, 0.022], [6, 0, -11]], [0.43, [-0.002, 0.005, -0.012], [-2, 0, 2], 'i'], [0.62, [0, 0, 0], [0, 0, 0]]],
         lh: [[0, 'view', [-0.2, -0.36, -0.2], [-10, -20, 150], 'relaxed'], [0.17, 'hold', null, null, null, 'o', [-0.03, 0, 0]]],
-        parts: { pump: [[0.17, [0, 0, 0]], [0.27, [0, 0, 0.092], null, 'i'], [0.32, [0, 0, 0.092]], [0.43, [0, 0, 0], null, 'i']], bolt: [[0.17, [0, 0, 0]], [0.27, [0, 0, 0.07], null, 'i'], [0.32, [0, 0, 0.07]], [0.43, [0, 0, 0], null, 'i']] },
+        parts: { pump: [[0.17, [0, 0, 0]], [0.27, [0, 0, 0.092], null, 'i'], [0.32, [0, 0, 0.092]], [0.43, [0, 0, 0], null, 'i']], bolt: [[0, [0, 0, 0.07]], [0.32, [0, 0, 0.07]], [0.43, [0, 0, 0], null, 'i']] },
       },
     },
   },
@@ -75,7 +76,7 @@ export const RIGS = {
       l: { a: 'grip_l', p: [-0.063, -0.036, 0.05], r: [4, -46, 172], pose: 'wrap' },
     },
     kick: { back: 0.075, up: 5.6, roll: 3.4, yaw: 1.0, rise: 0.012, k: [160, 17], kr: [120, 13.5] },
-    trigger: { node: 'trigger', r: [16, 0, 0] }, mag: 'cell',
+    trigger: { node: 'trigger', r: [16, 0, 0] }, mag: 'cell', hot: [-0.84, -0.96, 0.03, 0.2], skin: { M_vm_bone: 'M_vm_soot', M_vm_orange: 'M_vm_brass', M_vm_copper: 'M_vm_brass' }, empty: { bolt: 0.064 },
     clips: {
       cycle: {
         gun: [[0, [0, 0, 0], [0, 0, 0]], [0.12, [0, 0, 0], [0, 0, 0]], [0.28, [-0.12, 0.085, -0.07], [6, 16, 50]], [0.36, [-0.12, 0.076, -0.045], [8, 15, 54], 'i'], [0.48, [-0.122, 0.078, -0.05], [7, 15, 53]], [0.62, [-0.12, 0.086, -0.08], [3, 16, 46], 'i'], [0.95, [0, 0, 0], [0, 0, 0]]],
@@ -94,12 +95,76 @@ export const RIGS = {
         mag: [[0.36, [0, 0, 0]], [0.52, [0, -0.09, 0.004], [-3, 0, 0], 'i'], [0.78, [-0.13, -0.4, 0.1], [-24, 14, 20]], [0.86, [-0.15, -0.42, 0.12], [-28, 20, 24]], [1.26, [-0.012, -0.15, 0.024], [-9, 0, 5], 'o'], [1.4, [0, -0.095, 0.004], [-1.5, 0, 0]], [1.515, [0, 0.003, 0], [0, 0, 0], 'i'], [1.57, [0, 0, 0]]],
         lh: [[0, 'hold'], [0.33, 'cell', [-0.052, -0.088, 0.062], [16, -10, 96], 'mag', 'io', [-0.03, -0.06, 0.02]], [1.62, 'cell', [-0.052, -0.088, 0.062], [16, -10, 96], 'mag'], [1.98, 'hold', null, null, null, 'io', [-0.03, -0.035, 0]]],
         rh: [[0, 'hold', null, null, 'pistol'], [0.2, 'hold', null, null, 'straight'], [1.72, 'hold', null, null, 'straight'], [1.94, 'bolt', [0.088, -0.012, 0.062], [-6, 38, -58], 'pinch', 'io', [0.03, 0.01, 0.01]], [2.32, 'bolt', [0.088, -0.012, 0.062], [-6, 38, -58], 'pinch'], [2.56, 'hold', null, null, 'pistol', 'io', [0.02, 0, 0.01]]],
-        parts: { bolt: [[1.95, [0, 0, 0]], [2.05, [0, 0, 0.064], null, 'i'], [2.14, [0, 0, 0.064]], [2.26, [0, 0, 0], null, 'i']] },
+        parts: { bolt: [[0, [0, 0, 0.064]], [2.14, [0, 0, 0.064]], [2.26, [0, 0, 0], null, 'i']] },
         fresh: 0.82,
       },
     },
   },
 };
+
+// ── the store guns. Their magazine changes are the service guns' ones on another clock.
+/** A clip with its keys moved to other times: map is [[from, to], ...]. hand(p) may move the left hand on the magazine; swap renames anchors and parts. */
+function retime(clip, map, { swap = {}, lh = null, rh = null, scale = 1 } = {}) {
+  const T = (t) => { let i = 1; while (i < map.length - 1 && t > map[i][0]) i++; const [a, b] = map[i - 1], [c, d] = map[i]; return b + ((t - a) / (c - a)) * (d - b); }, name = (n) => swap[n] ?? n, keys = (k) => k?.map(([t, ...x]) => [T(t), ...x]);
+  const hand = (k, move) => k?.map(([t, a, p, ...x]) => [T(t), name(a), p && a !== 'view' && a !== 'hold' && move ? move : p, ...x]), o = { ...clip, gun: keys(clip.gun), mag: keys(clip.mag), lh: hand(clip.lh, lh), rh: hand(clip.rh, rh) }; if (clip.fresh) o.fresh = T(clip.fresh); if (clip.drop) o.drop = T(clip.drop);
+  if (clip.parts) o.parts = Object.fromEntries(Object.entries(clip.parts).map(([n, k]) => [name(n), k.map(([t, p, ...x]) => [T(t), p.map((v) => v * scale), ...x])])); return o;
+}
+const K = RIGS.kestrel, L = RIGS.longbow, POSES = { sprint: K.sprint, slide: K.slide, low: K.low, crouch: K.crouch, mantle: K.mantle }, Z3 = [0, 0, 0];
+
+RIGS.riveter = {
+  hip: { p: [0.12, -0.132, -0.262], r: [0.7, 2.8, -1.4] }, relief: 0.16, sight: 'iron', ...POSES, pivot: [0, -0.03, 0.14], weight: 1.35,
+  hands: { r: K.hands.r, l: { a: 'grip_l', p: [-0.064, -0.028, 0.055], r: [5, -45, 174], pose: 'wrap' } },
+  kick: { back: 0.05, up: 3.6, roll: 2.6, yaw: 0.9, rise: 0.006, k: [240, 20], kr: [170, 15] },
+  bolt: { node: 'bolt', travel: [0, 0, 0.034], time: 0.11 }, ram: { node: 'slide', travel: 0.038, out: 0.035, back: 0.2 }, trigger: { node: 'trigger', r: [15, 0, 0] }, hot: [-0.36, -0.48, 0.0225, 0.055], skin: { M_vm_yellow: 'M_vm_ivory', M_vm_orange: 'M_vm_brass' }, empty: { bolt: 0.034 }, tells: 6,
+  clips: {
+    tac: retime(K.clips.tac, [[0, 0], [0.46, 0.5], [1.24, 1.38], [1.9, 2.15]]),
+    empty: retime(K.clips.empty, [[0, 0], [0.34, 0.5], [1.16, 1.38], [1.74, 2.0], [2.45, 2.65]], { swap: { charge: 'bolt' }, scale: 0.49 }),
+  },
+};
+RIGS.ladle = {
+  hip: { p: [0.13, -0.142, -0.268], r: [0.8, 3, -1.4] }, relief: 0.17, sight: 'iron', ...POSES, pivot: [0, -0.05, 0.12], weight: 1.5,
+  hands: { r: K.hands.r, l: { a: 'grip_l', p: [-0.066, -0.03, 0.055], r: [5, -45, 174], pose: 'wrap' } },
+  kick: { back: 0.0035, up: 0.16, roll: 0.35, yaw: 0.2, rise: 0.0006, k: [200, 16], kr: [150, 13] },
+  trigger: { node: 'trigger', r: [15, 0, 0] }, hot: [-0.36, -0.57, 0.036, 0.021], skin: { M_vm_soot: 'M_vm_lacquer', M_vm_blued: 'M_vm_brass', M_vm_orange: 'M_vm_red' }, stream: true,
+  clips: { tac: retime(L.clips.tac, [[0, 0], [0.52, 0.62], [1.52, 1.78], [2.35, 2.7]], { swap: { cell: 'mag' }, lh: [-0.064, -0.098, 0.062] }) },
+};
+RIGS.splicer = {
+  hip: { p: [0.12, -0.13, -0.275], r: [0.6, 2.8, -1.2] }, relief: 0.17, sight: 'iron', ...POSES, pivot: [0, -0.03, 0.12], weight: 1,
+  hands: { r: K.hands.r, l: { a: 'grip_l', p: [-0.063, -0.03, 0.055], r: [5, -45, 174], pose: 'wrap' } },
+  kick: { back: 0.0025, up: 0.12, roll: 0.45, yaw: 0.28, rise: 0.0004, k: [320, 15], kr: [280, 13] },
+  trigger: { node: 'trigger', r: [15, 0, 0] }, mag: 'cell', hot: [-0.3, -0.47, 0.036, 0.016], skin: { M_vm_bone: 'M_vm_lacquer', M_vm_orange: 'M_vm_yellow', M_vm_copper: 'M_vm_brass' }, stream: true,
+  clips: { tac: retime(L.clips.tac, [[0, 0], [0.52, 0.48], [1.52, 1.3], [2.35, 2.0]]) },
+};
+RIGS.notice = {
+  hip: { p: [0.105, -0.118, -0.375], r: [1.2, 2.4, -2] }, relief: 0.35, sight: 'iron',
+  sprint: { p: [0.12, -0.17, -0.3], r: [38, 24, 12] }, slide: { p: [0.05, -0.1, -0.34], r: [4, 6, 22] }, low: { p: [0.17, -0.36, -0.24], r: [-52, 10, 14] }, crouch: K.crouch, mantle: { p: [0.2, -0.2, -0.24], r: [34, -14, -26] },
+  pivot: [0, -0.06, 0.08], weight: 0.9,
+  hands: { r: { a: 'grip_r', p: [0.022, 0.014, 0.066], r: [-14, 2, -86], pose: 'pistol' }, l: { a: 'grip_l', p: [-0.052, -0.016, 0.062], r: [-8, -20, 118], pose: 'cup' } },
+  kick: { back: 0.05, up: 9.5, roll: 3.2, yaw: 1.3, rise: 0.012, k: [190, 17], kr: [120, 13] },
+  trigger: { node: 'trigger', r: [18, 0, 0] }, hot: [-0.2, -0.285, 0.018, 0.09], skin: { M_vm_blued: 'M_vm_brass', M_vm_brass: 'M_vm_metal', M_vm_bakelite: 'M_vm_ivory' }, revolver: true, carry: 'loader',
+  /** Left hand while fanning, on the clock of the last shot. */ fan: [[0, 'spur', [-0.118, -0.05, 0.075], [16, -52, -40], 'flat'], [0.055, 'spur', [-0.112, -0.034, 0.03], [12, -58, -38], 'flat', 'o'], [0.12, 'spur', [-0.112, -0.06, 0.045], [14, -54, -40], 'flat'], [0.16, 'spur', [-0.118, -0.056, 0.075], [16, -52, -40], 'flat', 'i']],
+  clips: {
+    tac: {
+      gun: [[0, Z3, Z3], [0.24, [-0.035, 0.04, 0.03], [14, 12, -22]], [0.32, [-0.04, 0.042, 0.03], [12, 14, -30], 'o'], [0.54, [-0.05, 0.075, 0.05], [58, 10, -16]], [0.62, [-0.05, 0.06, 0.055], [64, 10, -16], 'i'], [0.72, [-0.05, 0.08, 0.05], [54, 10, -16]], [1.12, [-0.06, 0.05, 0.03], [-16, 20, -20]], [1.42, [-0.06, 0.052, 0.03], [-18, 20, -20]], [1.5, [-0.058, 0.046, 0.02], [-20, 20, -20], 'i'], [1.68, [-0.055, 0.05, 0.03], [-10, 18, -20]], [1.9, [-0.03, 0.03, 0.02], [4, 10, -34]], [1.98, [-0.02, 0.024, 0.01], [6, 4, 10], 'i'], [2.12, [-0.01, 0.01, 0.004], [3, 2, 4]], [2.4, Z3, Z3]],
+      parts: { crane: [[0.24, Z3, Z3], [0.33, Z3, [0, 0, 98], 'o'], [1.88, Z3, [0, 0, 98]], [1.98, Z3, Z3, 'i']] },
+      lh: [[0, 'hold'], [0.24, 'grip_l', [-0.062, 0.05, 0.0], [10, -40, 60], 'flat'], [0.34, 'grip_l', [-0.1, 0.03, -0.02], [10, -40, 60], 'relaxed'], [0.56, 'view', [-0.16, -0.12, -0.3], [10, -40, 70], 'flat'], [0.62, 'view', [-0.11, -0.1, -0.33], [0, -50, 70], 'flat', 'i'], [0.9, 'view', [-0.2, -0.38, -0.22], [-10, -20, 110], 'pinch'], [1.02, 'view', [-0.2, -0.38, -0.22], [-10, -20, 110], 'pinch'], [1.36, 'chambers', [-0.03, 0.03, 0.115], [-14, -14, 20], 'pinch', 'o', [-0.02, 0, 0.04]], [1.5, 'chambers', [-0.026, 0.024, 0.088], [-10, -10, 34], 'pinch', 'i'], [1.56, 'chambers', [-0.026, 0.024, 0.094], [-10, -10, 34], 'pinch'], [1.74, 'chambers', [-0.075, 0.0, 0.08], [4, -30, 60], 'relaxed'], [1.98, 'grip_l', [-0.075, 0.03, 0.0], [10, -40, 80], 'flat', 'i'], [2.25, 'hold', null, null, null]],
+      rh: [[0, 'hold', null, null, 'pistol'], [0.16, 'hold', null, null, 'straight'], [2.1, 'hold', null, null, 'straight'], [2.3, 'hold', null, null, 'pistol']],
+      carry: { node: 'loader', p: [0.02, -0.03, -0.088], r: [0, 0, 0], from: 0.95, to: 1.53 },
+    },
+  },
+};
+RIGS.notice.clips.empty = RIGS.notice.clips.tac;
+
+// ── a look at the gun: the outside, then whatever it has inside
+const LOOK = [[0, Z3, Z3], [0.5, [-0.075, 0.05, -0.02], [10, 42, -30]], [1.2, [-0.082, 0.058, -0.02], [13, 48, -38]]], BACK = (t) => [[t, [-0.03, 0.05, 0.03], [9, -30, 34]], [t + 0.75, [-0.026, 0.056, 0.03], [10, -37, 44]], [3.55, Z3, Z3]], STRAIGHT = [[0, 'hold', null, null, 'straight'], [3.2, 'hold', null, null, 'straight'], [3.5, 'hold', null, null, 'pistol']];
+const inspect = { gun: [...LOOK, [1.75, [-0.07, 0.06, -0.01], [16, 26, -20]], ...BACK(2.25)], rh: STRAIGHT };
+K.clips.inspect = { ...inspect, gun: [...LOOK, [1.7, [-0.05, 0.062, -0.02], [12, 4, 14]], [1.86, [-0.05, 0.058, 0.0], [14, 3, 16], 'i'], [2.12, [-0.05, 0.06, 0.0], [13, 3, 18]], ...BACK(2.45)], lh: [[0, 'hold'], [1.2, 'hold'], [1.56, 'charge', [-0.052, 0.012, 0.066], [4, -26, 62], 'hook', 'io', [-0.05, 0, 0.01]], [2.2, 'charge', [-0.052, 0.012, 0.066], [4, -26, 62], 'hook'], [2.55, 'hold', null, null, null, 'io', [-0.03, -0.02, 0]]], parts: { charge: [[1.62, Z3], [1.86, [0, 0, 0.045], null, 'i'], [2.1, [0, 0, 0.045]], [2.18, Z3, null, 'i']] } };
+RIGS.anvil.clips.inspect = { ...inspect, gun: [...LOOK, [1.7, [-0.04, 0.06, 0.0], [12, 6, 16]], [2.1, [-0.04, 0.062, 0.012], [14, 4, 22]], ...BACK(2.45)], parts: { pump: [[1.55, Z3], [1.8, [0, 0, 0.06]], [2.12, [0, 0, 0.06]], [2.24, Z3, null, 'i']], bolt: [[1.55, Z3], [1.8, [0, 0, 0.046]], [2.12, [0, 0, 0.046]], [2.24, Z3, null, 'i']] } };
+L.clips.inspect = { gun: [...LOOK, [1.62, [-0.12, 0.085, -0.07], [6, 16, 50]], [2.1, [-0.12, 0.08, -0.05], [8, 15, 54]], ...BACK(2.55)], rh: [[0, 'hold', null, null, 'straight'], [1.25, 'hold', null, null, 'straight'], [1.6, 'bolt', [0.088, -0.012, 0.062], [-6, 38, -58], 'pinch', 'io', [0.03, 0.01, 0.01]], [2.24, 'bolt', [0.088, -0.012, 0.062], [-6, 38, -58], 'pinch'], [2.55, 'hold', null, null, 'straight', 'io', [0.02, 0, 0.01]], [3.5, 'hold', null, null, 'pistol']], parts: { bolt: [[1.64, Z3], [1.85, [0, 0, 0.05]], [2.08, [0, 0, 0.05]], [2.22, Z3, null, 'i']] } };
+RIGS.riveter.clips.inspect = { ...K.clips.inspect, lh: K.clips.inspect.lh.map((k) => (k[1] === 'charge' ? [k[0], 'bolt', ...k.slice(2)] : k)), parts: { bolt: K.clips.inspect.parts.charge.map(([t, p, ...x]) => [t, p.map((v) => v * 0.65), ...x]), slide: [[1.86, Z3], [2.18, Z3], [2.22, [0, 0, 0.02], null, 'o'], [2.4, Z3]] } };
+RIGS.ladle.clips.inspect = { ...inspect, gun: [...LOOK, [1.6, [-0.05, 0.1, -0.02], [26, 30, -34]], [2.2, [-0.05, 0.1, -0.02], [24, 26, -30]], ...BACK(2.55)], lh: [[0, 'hold'], [1.15, 'hold'], [1.5, 'mag', [-0.068, -0.05, 0.07], [10, -20, 90], 'relaxed'], [1.62, 'mag', [-0.06, -0.05, 0.066], [10, -20, 90], 'relaxed', 'i'], [1.76, 'mag', [-0.074, -0.05, 0.07], [10, -20, 90], 'relaxed', 'o'], [1.88, 'mag', [-0.06, -0.05, 0.066], [10, -20, 90], 'relaxed', 'i'], [2.05, 'mag', [-0.074, -0.05, 0.07], [10, -20, 90], 'relaxed', 'o'], [2.5, 'hold', null, null, null]] };
+RIGS.splicer.clips.inspect = { ...inspect, spark: [1.35, 2.2] };
+RIGS.notice.clips.inspect = { gun: [[0, Z3, Z3], [0.4, [-0.05, 0.05, 0.03], [14, 40, -26]], [1.0, [-0.05, 0.055, 0.03], [15, 46, -32]], [1.16, [-0.05, 0.05, 0.02], [10, 30, -40], 'o'], [2.1, [-0.05, 0.055, 0.02], [12, 32, -36]], [2.24, [-0.03, 0.04, 0.02], [8, 10, 12], 'i'], [2.6, [-0.02, 0.045, 0.03], [10, -26, 26]], [3.1, [-0.02, 0.048, 0.03], [10, -30, 32]], [3.55, Z3, Z3]], lh: [[0, 'hold'], [0.95, 'hold'], [1.1, 'grip_l', [-0.08, 0.04, 0], [10, -40, 60], 'flat'], [1.34, 'chambers', [-0.085, 0.01, 0.05], [0, -50, 30], 'flat'], [1.44, 'chambers', [-0.075, -0.03, 0.05], [0, -50, 30], 'flat', 'i'], [1.9, 'grip_l', [-0.1, 0.03, 0.02], [10, -40, 60], 'relaxed'], [2.22, 'grip_l', [-0.075, 0.03, 0], [10, -40, 80], 'flat', 'i'], [2.6, 'hold', null, null, null]], rh: STRAIGHT, parts: { crane: [[1.06, Z3, Z3], [1.16, Z3, [0, 0, 98], 'o'], [2.14, Z3, [0, 0, 98]], [2.24, Z3, Z3, 'i']] }, /** spun by the hand: from, to, turns */ spin: [1.42, 2.1, 3] };
 
 /** Shared by all weapons. */
 export const COMMON = {

@@ -139,5 +139,7 @@ hp.group('mag_rounds', r, pivot=(0, -.045, -.095), parent=mag)
 gl = [hp.prism(rrect(.0356, .0290, .0050, 0, SY), .0012, at=(0, 0, -.0640), plane='xy', mat='M_vm_glass', bevel=0), hp.prism(rrect(.0356, .0290, .0050, 0, SY), .0012, at=(0, 0, -.0290), plane='xy', mat='M_vm_glass', bevel=0)]
 hp.group('NS_glass', gl, pivot=(0, SY, -.046), parent=root)
 
+# ── the armourer's finish: hidden until it is earned
+finish_parts([lettering('old reliable', (-.0250, .0186, -.3180), (-1, 0, 0), .0086, 'M_vm_ivory', stencil=False, slant=.3, tilt=1, offset=.0010), *stripes(-.0224, -.2000, -.1600, -.0110, .0055, 3, 'M_vm_poly'), *stripes(-.0223, .0610, .0840, -.0110, .0170, 2, 'M_vm_poly'), *stripes(.0223, .0610, .0840, -.0110, .0170, 2, 'M_vm_poly', s=1), box((.0290, .0030, .0806), at=(0, -.1700, -.1160), rot=(-2.5, 0, 0), mat='M_vm_brass', bevel=.0008)], root)
 for n, a, r_ in (('muzzle', (0, 0, -.559), (0, 0, 0)), ('eject', (.024, .012, -.026), (22, -80, 0)), ('sight', (0, SY, -.030), (0, 0, 0)), ('grip_r', (0, -.070, .052), (0, 0, 0)), ('grip_l', (0, -.032, -.300), (0, 0, 0)), ('screen', (CX + .0007, CY + .0014, CZ + .0038), (-20, 9, 0))): hp.empty(n, a, r_, parent=root)
 done('kestrel.glb')

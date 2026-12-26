@@ -77,5 +77,7 @@ P_ += [*[box((.0034, .0085, .1420), at=(s * .0205, -.0150, -.226), mat=MET, beve
 pump = hp.group('pump', P_, pivot=(0, TY, -.335), parent=root)
 sh = shell_((0, -.20, -.10)); hp.group('shell', sh, pivot=(0, -.20, -.10), parent=root)
 
+# ── the armourer's finish: hidden until it is earned
+finish_parts([lettering('last word', (-.0246, -.0240, .0460), (-1, 0, 0), .0130, 'M_vm_ivory', stencil=False, slant=.3, tilt=3, offset=.0010), *stripes(-.0225, .0300, .0560, .0000, .0190, 2, 'M_vm_ivory'), *[tube_z([(.0227, z), (.0233, z - .0008), (.0233, z - .0062), (.0227, z - .0070)], 'M_vm_brass', verts=40) for z in (-.1900, -.4600)]], root)
 for n, a, r_, par in (('muzzle', (0, 0, -.618), (0, 0, 0), root), ('eject', (.026, .008, -.058), (24, -80, 0), root), ('sight', (0, SY, .022), (0, 0, 0), root), ('grip_r', (0, -.0830, .0590), (0, 0, 0), root), ('grip_l', (0, TY - .024, -.330), (0, 0, 0), pump), ('port', (0, -.0400, -.1060), (0, 0, 0), root), ('gauge', (GX + .0004, GY + .0010, GZ + .0026), (-14, 10, 0), root)): hp.empty(n, a, r_, parent=par)
 done('anvil.glb')
