@@ -13,12 +13,16 @@ const SURF = {
   glass: [0x05080a, 0.06, 0.1, 0.0, 0.0], eye: [0x120201, 0.25, 0.0, 0.0, 0.0], lamp: [0x2a2620, 0.25, 0.0, 0.0, 0.0], core: [0x1a0a02, 0.4, 0.0, 0.0, 0.0], heat: [0x5a4a40, 0.42, 0.9, 0.2, 0.55], blade: [0xa8a6a0, 0.24, 1.0, 0.25, 0.12], hull: [0xc4beb0, 0.52, 0.0, 0.8, 0.45], warn: [0x7d1a12, 0.48, 0.0, 0.85, 0.35],
 };
 /** Paint schemes. Each cast member has its own colour so types can be told apart before the shape is readable. */
-export const SCHEMES = {
+export const SCHEMES = { // core: colour of the glowing core, orange unless given
   drudge: { paint: 0xc65a0e, dark: 0x23272a, accent: 0xcf9712, wear: 0.95, grime: 0.8, dust: 0.3 },
   skitter: { paint: 0xd39a10, dark: 0x1c1e20, accent: 0xc4500f, wear: 1.1, grime: 0.85, dust: 0.28 },
   bulwark: { paint: 0x74261a, dark: 0x23272a, accent: 0xcf9712, wear: 1.0, grime: 0.85, dust: 0.35 },
   wasp: { paint: 0x343a3f, dark: 0x17191b, accent: 0xc4500f, wear: 0.8, grime: 0.55, dust: 0.15 },
   lancer: { paint: 0x2c5f5d, dark: 0x22272a, accent: 0xc9c2b2, wear: 0.9, grime: 0.7, dust: 0.3 },
+  // The Vesper's crew. They work at night and next to slag: pale enough to be read against black, sooty, no salt on them.
+  stoker: { paint: 0x8a7860, dark: 0x1d1b1a, accent: 0xb4260e, wear: 1.0, grime: 1.0, dust: 0.06 },
+  thumper: { paint: 0x7085a0, dark: 0x1d2023, accent: 0xcf9712, wear: 1.0, grime: 0.8, dust: 0.08 },
+  mender: { paint: 0xcfcabb, dark: 0x1e2122, accent: 0x4a6b33, wear: 0.75, grime: 0.6, dust: 0.05, core: new Color(0.05, 1.0, 0.03) },
 };
 const _c = new Color(), EYE = new Color(1.0, 0.045, 0.004), LAMP = new Color(1.0, 0.76, 0.48), CORE = new Color(1.0, 0.3, 0.03);
 
@@ -83,7 +87,7 @@ export class RobotMaterial extends MeshStandardMaterial {
   constructor(type, scheme = SCHEMES[type]) {
     super({ color: 0xffffff, roughness: 1, metalness: 1 }); this.isWearMaterial = true; this.isRobotMaterial = true; this.robot = type; this.scheme = scheme; this.look = new Look();
     const own = { dark: scheme.dark, paint: scheme.paint, accent: scheme.accent }, c = [], p = []; for (const s of PAL.surfaces) { const d = SURF[s]; c.push(new Color(own[s] ?? d[0])); p.push(new Vector4(d[1], d[2], d[3], d[4])); }
-    this.uniforms_ = { tDetail: { value: sharedTexture('wear_detail') }, tMicro: { value: sharedTexture('micro_nr') }, tRustA: { value: sharedTexture('rust_a', true) }, tRustNR: { value: sharedTexture('rust_nr') }, uPalC: { value: c.map((x) => new Vector3(x.r, x.g, x.b)) }, uPalP: { value: p }, uAge: { value: new Vector4(scheme.wear, scheme.grime, scheme.dust, 0) }, uState: { value: this.look.state }, uFade: { value: 0 }, uMark: { value: this.look.marks }, uHeat: { value: this.look.heat }, uEyeC: { value: EYE }, uLampC: { value: LAMP }, uCoreC: { value: CORE }, ...wearGlobals };
+    this.uniforms_ = { tDetail: { value: sharedTexture('wear_detail') }, tMicro: { value: sharedTexture('micro_nr') }, tRustA: { value: sharedTexture('rust_a', true) }, tRustNR: { value: sharedTexture('rust_nr') }, uPalC: { value: c.map((x) => new Vector3(x.r, x.g, x.b)) }, uPalP: { value: p }, uAge: { value: new Vector4(scheme.wear, scheme.grime, scheme.dust, 0) }, uState: { value: this.look.state }, uFade: { value: 0 }, uMark: { value: this.look.marks }, uHeat: { value: this.look.heat }, uEyeC: { value: EYE }, uLampC: { value: LAMP }, uCoreC: { value: scheme.core ?? CORE }, ...wearGlobals };
   }
   /** Own copy for one robot: no two have aged in quite the same way. */
   instance() { const m = new RobotMaterial(this.robot, this.scheme); m.name = this.name; m.vary(); return m; }

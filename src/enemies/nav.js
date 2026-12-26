@@ -15,12 +15,14 @@ const LV = 4, STEP = 0.46, HEAD = 0.66, NEAR = 1.3;
  */
 export const CLASSES = { small: { r: 0.34, R: 0.34, h: 0.66, hop: 1.42, reach: 5.2 }, human: { r: 0.34, R: 0.44, h: 1.92, hop: 1.36, reach: 2.3 }, heavy: { r: 0.55, R: 0.85, h: 2.5, hop: 0, reach: 0 } };
 const CK = Object.keys(CLASSES);
-const NO_FLOOR = new Set(['rail', 'gantry', 'load', 'pillar', 'stack', 'door', 'carriage', 'tank', 'girder', 'barrel']);
+const NO_FLOOR = new Set(['rail', 'gantry', 'load', 'pillar', 'stack', 'door', 'carriage', 'tank', 'girder', 'barrel', 'kiln', 'press']);
 const DX = [1, -1, 0, 0, 1, 1, -1, -1], DZ = [0, 0, 1, -1, 1, -1, 1, -1], DC = [1, 1, 1, 1, 1.4142, 1.4142, 1.4142, 1.4142];
 const _o = new Vector3(), _d = new Vector3(), _n = new Vector3();
 
 class Shape {
-  constructor(c) { this.c = c; this.kind = c.kind; this.name = c.name; this.dyn = c.tags.includes('dynamic') || c.kind === 'barrel'; this.fence = false; this.cyl = c.type === 'cyl'; this.run = c.def.run ?? null; this.r = this.cyl ? c.half.x : 0; this.on = true; this.sync(); }
+  constructor(c) { this.c = c; this.kind = c.kind; this.name = c.name; this.dyn = c.tags.includes('dynamic') || c.kind === 'barrel'; this.fence = false; this.cyl = c.type === 'cyl'; this.run = c.def.run ?? null; this.r = this.cyl ? c.half.x : 0; this.on = true; /** A trough of molten slag: nothing to bump into, but nobody walks through it. */ this.burn = c.kind === 'slag'; this.sync(); }
+  /** Does this trough burn a body whose feet are at y? */
+  burns(y) { return this.burn && this.c.enabled && y > this.y0 - 0.35 && y < this.y1 + 0.15; }
   sync() { const c = this.c, a = c.aabb; this.on = c.enabled && (c.solid || this.kind === 'load'); this.solid = c.solid; this.x0 = a.min.x; this.x1 = a.max.x; this.y0 = a.min.y; this.y1 = a.max.y; this.z0 = a.min.z; this.z1 = a.max.z; this.cx = c.center.x; this.cz = c.center.z; if (this.run) { this.x0 = c.center.x - c.half.x; this.x1 = c.center.x + c.half.x; this.z0 = Math.min(this.run[0], this.run[2]); this.z1 = Math.max(this.run[0], this.run[2]); } }
   /** Is the point inside the outline seen from above? */
   over(x, z) { if (this.cyl) { const dx = x - this.cx, dz = z - this.cz; return dx * dx + dz * dz <= this.r * this.r; } return x >= this.x0 && x <= this.x1 && z >= this.z0 && z <= this.z1; }
@@ -31,7 +33,7 @@ class Shape {
   /** Does it block a body whose feet are at y and which is h tall? Anything up to a step high is walked over. */
   blocks(y, h, z) { if (this.run) { const zz = clamp(z, this.z0, this.z1); return this.top(zz) > y + STEP && this.bottom(zz) < y + h; } return this.y1 > y + STEP && this.y0 < y + h; }
 }
-class Fence { constructor(x0, x1, z0, z1, y) { this.kind = 'fence'; this.fence = true; this.on = true; this.solid = true; this.cyl = false; this.run = null; this.x0 = x0; this.x1 = x1; this.z0 = z0; this.z1 = z1; this.y = y; this.y0 = y - 0.2; this.y1 = y + 1.2; } blocks(y) { return Math.abs(y - this.y) < 0.5; } }
+class Fence { constructor(x0, x1, z0, z1, y) { this.kind = 'fence'; this.fence = true; this.on = true; this.solid = true; this.cyl = false; this.run = null; this.x0 = x0; this.x1 = x1; this.z0 = z0; this.z1 = z1; this.y = y; this.y0 = y - 0.2; this.y1 = y + 1.2; this.burn = false; } burns() { return false; } blocks(y) { return Math.abs(y - this.y) < 0.5; } }
 /** Free radius a body needs beside a shape. */
 const room = (s, c, y) => (s.fence ? c.r * 0.8 : s.y1 > y + 1.35 ? c.R : c.r);
 Fence.prototype.dist = Shape.prototype.dist; Fence.prototype.over = () => false;
@@ -44,7 +46,7 @@ export class Nav {
     this.P = P; const [W, , L] = P.size; this.W = W; this.L = L; this.nx = Math.ceil(W / CELL - 1e-6); this.nz = Math.ceil(L / CELL - 1e-6); this.x0 = (-this.nx * CELL) / 2; this.z0 = (-this.nz * CELL) / 2;
     this.version = 0; /** Changes only when solid scenery does, not for doors or barrels. */ this.built = 0; this.shapes = []; this.dyn = []; this.grid = false; /** A grid in the making: the copy and its unfinished work. */ this.next = null; this.job = null; this._shapes();
   }
-  _shapes() { this.shapes = this.P.colliders.map((c) => new Shape(c)); this.dyn = this.shapes.filter((s) => s.dyn); this.stat = this.shapes.filter((s) => !s.dyn); this.count = this.P.colliders.length; }
+  _shapes() { this.shapes = this.P.colliders.map((c) => new Shape(c)); this.dyn = this.shapes.filter((s) => s.dyn); this.stat = this.shapes.filter((s) => !s.dyn); /** Drop hammers and slag troughs of this vehicle. */ this.presses = this.dyn.filter((s) => s.kind === 'press'); this.slag = this.stat.filter((s) => s.burn); this.count = this.P.colliders.length; }
 
   // ── building
   build() { for (const _ of this._steps()); return this; }
@@ -87,11 +89,11 @@ export class Nav {
     this.fences = out; for (const f of out) this._raster(f); yield;
   }
   _links(z0, z1) { for (let iz = z0; iz < z1; iz++) for (let ix = 0; ix < this.nx; ix++) for (let k = 0; k < LV; k++) { const n = (ix + iz * this.nx) * LV + k, y = this.y[n]; if (y !== y) break; for (let d = 0; d < 8; d++) this.link[n * 8 + d] = this._floorNear(ix + DX[d], iz + DZ[d], y, STEP); } }
-  _costs(n0, n1) { const P = this.P; for (let n = n0; n < n1; n++) { if (this.y[n] !== this.y[n]) continue; const c = (n / LV) | 0, x = this.cx(c % this.nx), z = this.cz((c / this.nx) | 0); let k = 1; for (const s of this.sweeps) if (x > s.x0 - 0.5 && x < s.x1 + 0.5 && z > s.z0 && z < s.z1) k += s.kind === 'carriage' ? 5 : s.kind === 'load' ? 1.2 : 0; for (const m of P.markers.values()) if (m.type === 'vent' && Math.abs(m.pos.y - this.y[n]) < 1 && Math.hypot(m.pos.x - x, m.pos.z - z) < 1.3) k += 2.5; this.cost[n] = k; } }
+  _costs(n0, n1) { const P = this.P; for (let n = n0; n < n1; n++) { if (this.y[n] !== this.y[n]) continue; const c = (n / LV) | 0, x = this.cx(c % this.nx), z = this.cz((c / this.nx) | 0); let k = 1; for (const s of this.sweeps) if (x > s.x0 - 0.5 && x < s.x1 + 0.5 && z > s.z0 && z < s.z1) k += s.kind === 'carriage' ? 5 : s.kind === 'load' ? 1.2 : 0; for (const m of P.markers.values()) if (m.type === 'vent' && Math.abs(m.pos.y - this.y[n]) < 1 && Math.hypot(m.pos.x - x, m.pos.z - z) < 1.3) k += 2.5; /* walk through under a hammer if that is the way, but do not stop there; keep off the crane rails */ for (const s of this.presses) if (this.y[n] < s.y0 && s.dist(x, z) < 0.6) k += 6; for (const s of this.near[c]) if (s.kind === 'track' && s.over(x, z)) k += 3; this.cost[n] = k; } }
   /** Which nodes a body class fits on. */
   _classify(key, ax, bx, az, bz) {
     const cl = CLASSES[key], { h } = cl, pass = this.pass[key], tight = this.tight[key]; for (let iz = az; iz <= bz; iz++) for (let ix = ax; ix <= bx; ix++) { const cell = ix + iz * this.nx, x = this.cx(ix), z = this.cz(iz), list = this.near[cell]; for (let k = 0; k < LV; k++) {
-      const n = cell * LV + k, y = this.y[n]; if (y !== y) { pass[n] = 0; continue; } let d = this.head[n] < h ? -1 : 9; if (d > 0) { for (const s of list) { if (!s.on || !s.solid || !s.blocks(y, h, z)) continue; const q = s.dist(x, z) - room(s, cl, y); if (q < d) { d = q; if (d < 0) break; } } if (d >= 0) for (const s of this.dyn) { if (!s.on || !s.solid) continue; const w = this.sweeps.find((w) => w.shape === s); if (w) { if (w.kind === 'gantry' && s.y0 < y + h && s.y1 > y + STEP) { const q = Math.hypot(Math.max(w.x0 - x, 0, x - w.x1), Math.max(w.z0 - z, 0, z - w.z1)) - cl.r; if (q < d) d = q; } } else if (s.blocks(y, h, z)) { const q = s.dist(x, z) - room(s, cl, y); if (q < d) d = q; } } }
+      const n = cell * LV + k, y = this.y[n]; if (y !== y) { pass[n] = 0; continue; } let d = this.head[n] < h ? -1 : 9; if (d > 0) { for (const s of list) { if (s.burn) { if (s.burns(y)) { d = Math.min(d, s.dist(x, z) - cl.r); if (d < 0) break; } continue; } if (!s.on || !s.solid || !s.blocks(y, h, z)) continue; const q = s.dist(x, z) - room(s, cl, y); if (q < d) { d = q; if (d < 0) break; } } if (d >= 0) for (const s of this.dyn) { if (!s.on || !s.solid || s.kind === 'press') continue; const w = this.sweeps.find((w) => w.shape === s); if (w) { if (w.kind === 'gantry' && s.y0 < y + h && s.y1 > y + STEP) { const q = Math.hypot(Math.max(w.x0 - x, 0, x - w.x1), Math.max(w.z0 - z, 0, z - w.z1)) - cl.r; if (q < d) d = q; } } else if (s.blocks(y, h, z)) { const q = s.dist(x, z) - room(s, cl, y); if (q < d) d = q; } } }
       pass[n] = d >= 0 ? 1 : 0; tight[n] = d < 0.25 ? 1 : 0; } }
   }
   /** Leaps over covers, onto crates, across gaps, in and out of the trench. hops[key]: node -> flat list of [target, apex height, ...]. */
@@ -120,10 +122,12 @@ export class Nav {
       const C = this.P.colliders; let solid = C.length < this.count; if (solid) this._shapes(); else for (const s of this.stat) { const was = s.on; s.sync(); if (s.on !== was) solid = true; }
       for (let i = this.count; i < C.length; i++) { const s = new Shape(C[i]); this.shapes.push(s); if (s.dyn) { this.dyn.push(s); s.sOn = !s.on; s.sx = s.x0; s.sy = s.y0; s.sz = s.z0; } else { this.stat.push(s); this._raster(s); solid = true; } } this.count = C.length; if (solid) this.redo();
     }
-    let hit = false; for (const s of this.dyn) { if (this.sweeps.some((w) => w.shape === s)) continue; if (s.on === s.sOn && Math.abs(s.x0 - s.sx) + Math.abs(s.y0 - s.sy) + Math.abs(s.z0 - s.sz) < 0.3) continue; hit = true; const m = 1.3, ax = clamp(Math.floor((Math.min(s.x0, s.sx) - m - this.x0) / CELL), 0, this.nx - 1), bx = clamp(Math.floor((Math.max(s.x1, s.sx + s.x1 - s.x0) + m - this.x0) / CELL), 0, this.nx - 1), az = clamp(Math.floor((Math.min(s.z0, s.sz) - m - this.z0) / CELL), 0, this.nz - 1), bz = clamp(Math.floor((Math.max(s.z1, s.sz + s.z1 - s.z0) + m - this.z0) / CELL), 0, this.nz - 1); for (const k of CK) this._classify(k, ax, bx, az, bz); s.sOn = s.on; s.sx = s.x0; s.sy = s.y0; s.sz = s.z0; } if (hit) { for (const k of CK) this._component(k); this.version++; } return hit;
+    let hit = false; for (const s of this.dyn) { if (this.sweeps.some((w) => w.shape === s) || s.kind === 'press' || (!s.on && !s.sOn)) continue; if (s.on === s.sOn && Math.abs(s.x0 - s.sx) + Math.abs(s.y0 - s.sy) + Math.abs(s.z0 - s.sz) < 0.3) continue; hit = true; const m = 1.3, ax = clamp(Math.floor((Math.min(s.x0, s.sx) - m - this.x0) / CELL), 0, this.nx - 1), bx = clamp(Math.floor((Math.max(s.x1, s.sx + s.x1 - s.x0) + m - this.x0) / CELL), 0, this.nx - 1), az = clamp(Math.floor((Math.min(s.z0, s.sz) - m - this.z0) / CELL), 0, this.nz - 1), bz = clamp(Math.floor((Math.max(s.z1, s.sz + s.z1 - s.z0) + m - this.z0) / CELL), 0, this.nz - 1); for (const k of CK) this._classify(k, ax, bx, az, bz); s.sOn = s.on; s.sx = s.x0; s.sy = s.y0; s.sz = s.z0; } if (hit) { for (const k of CK) this._component(k); this.version++; } return hit;
   }
 
   // ── queries
+  /** The trough of slag a point is in, or null. */
+  slagAt(x, y, z) { for (const s of this.slag) if (s.burns(y) && s.over(x, z)) return s; return null; }
   node(x, y, z, lim = 0.7) { return this._floorNear(Math.floor((x - this.x0) / CELL), Math.floor((z - this.z0) / CELL), y, lim); }
   nodePos(n, out) { const c = (n / LV) | 0; return out.set(this.cx(c % this.nx), this.y[n], this.cz((c / this.nx) | 0)); }
   _near(x, z) { const ix = Math.floor((x - this.x0) / CELL), iz = Math.floor((z - this.z0) / CELL); return ix < 0 || iz < 0 || ix >= this.nx || iz >= this.nz ? null : this.near[ix + iz * this.nx]; }
@@ -139,7 +143,7 @@ export class Nav {
   /** A random standable node (rng.next() based), or -1. comp: only in this connected area. */
   random(key, rng, comp = 0) { const pass = this.pass[key], cp = this.comp[key]; for (let i = 0; i < 40; i++) { const n = ((rng.next() * this.nx * this.nz) | 0) * LV + (rng.next() < 0.75 ? 0 : 1); if (pass[n] && (!comp || cp[n] === comp)) return n; } return -1; }
   /** Exact test: does a body fit here? */
-  fits(key, x, y, z) { const l = this._near(x, z), c = CLASSES[key], f = this.floor(x, z, y, 0.1, 0.1); if (!l || f !== f) return false; for (const s of l) if (s.on && s.solid && s.blocks(y, c.h, z) && s.dist(x, z) < room(s, c, y) - 0.01) return false; for (const s of this.dyn) if (s.on && s.solid && s.blocks(y, c.h, z) && s.dist(x, z) < room(s, c, y)) return false; return true; }
+  fits(key, x, y, z) { const l = this._near(x, z), c = CLASSES[key], f = this.floor(x, z, y, 0.1, 0.1); if (!l || f !== f) return false; for (const s of this.slag) if (s.burns(y) && s.dist(x, z) < c.r - 0.01) return false; for (const s of l) if (s.on && s.solid && s.blocks(y, c.h, z) && s.dist(x, z) < room(s, c, y) - 0.01) return false; for (const s of this.dyn) if (s.on && s.solid && s.blocks(y, c.h, z) && s.dist(x, z) < room(s, c, y)) return false; return true; }
   /** Deepest contact of a small sphere with the vehicle. Writes the normal to n, returns the depth (0: none). fromY: where it came from, so fast falls land on top. */
   contact(x, y, z, r, fromY, n) {
     const l = this._near(x, z); if (!l) return 0; let best = 0; for (let i = 0, c = l.length + this.dyn.length; i < c; i++) {
@@ -152,9 +156,9 @@ export class Nav {
   /** Push a body out of everything it overlaps. p: {x,y,z}. Returns the kind of the strongest contact, or null. */
   resolve(key, p) {
     const c = CLASSES[key], { h } = c; let kind = null; for (let it = 0; it < 3; it++) { const l = this._near(p.x, p.z); if (!l) return kind; let any = false; for (let i = 0, n = l.length + this.dyn.length; i < n; i++) {
-      const s = i < l.length ? l[i] : this.dyn[i - l.length]; if (!s.on || !s.solid || !s.blocks(p.y, h, p.z)) continue; const rr = room(s, c, p.y); let nx, nz, d;
+      const s = i < l.length ? l[i] : this.dyn[i - l.length]; if (s.burn ? this.wade || !s.burns(p.y) : !s.on || !s.solid || !s.blocks(p.y, h, p.z)) continue; const rr = s.burn ? c.r * 0.8 : room(s, c, p.y); let nx, nz, d;
       if (s.cyl) { nx = p.x - s.cx; nz = p.z - s.cz; const q = Math.hypot(nx, nz) || 1e-4; d = q - s.r; nx /= q; nz /= q; } else { const qx = clamp(p.x, s.x0, s.x1), qz = clamp(p.z, s.z0, s.z1); nx = p.x - qx; nz = p.z - qz; d = Math.hypot(nx, nz); if (d > 1e-5) { nx /= d; nz /= d; } else { const a = p.x - s.x0, b = s.x1 - p.x, f = p.z - s.z0, e = s.z1 - p.z, m = Math.min(a, b, f, e); nx = m === a ? -1 : m === b ? 1 : 0; nz = nx ? 0 : m === f ? -1 : 1; d = -m; } }
-      if (d >= rr) continue; p.x += nx * (rr - d); p.z += nz * (rr - d); any = true; kind = s.kind; } if (!any) break; } return kind;
+      if (d >= rr) continue; p.x += nx * (rr - d); p.z += nz * (rr - d); any = true; kind = s.burn ? 'fence' : s.kind; } if (!any) break; } return kind;
   }
   /** Walk a body by (dx,dz), sliding along walls and edges, following stairs. Returns 'fence', another shape kind, or null. */
   move(key, p, dx, dz) {
@@ -169,16 +173,16 @@ export class Nav {
   crowdAdd(x, y, z, r, cost = 4) { const a = Math.floor((x - r - this.x0) / CELL), b = Math.floor((x + r - this.x0) / CELL), c = Math.floor((z - r - this.z0) / CELL), d = Math.floor((z + r - this.z0) / CELL); for (let iz = c; iz <= d; iz++) for (let ix = a; ix <= b; ix++) { const n = this._floorNear(ix, iz, y, 0.6); if (n >= 0) { this._crowd[n] = this._crowdAt[n] === this._crowdRun ? this._crowd[n] + cost : cost; this._crowdAt[n] = this._crowdRun; } } }
   /**
    * Path for a body class from a to b. Fills out (a Path) and returns true. If b is not reachable the path ends at the nearest
-   * reachable point within `slack` metres of it, else the result is false.
+   * reachable point within `slack` metres of it, else the result is false. leap: what a leap costs, in metres of walking.
    */
-  path(key, ax, ay, az, bx, by, bz, out, { slack = 3, crowd = true, bias = null } = {}) {
+  path(key, ax, ay, az, bx, by, bz, out, { slack = 3, crowd = true, bias = null, leap: leapCost = 7 } = {}) {
     out.clear(); const pass = this.pass[key], tight = this.tight[key], comp = this.comp[key]; const s = this.nearest(key, ax, ay, az, 2); if (s < 0) return false; const g = this.nearest(key, bx, by, bz, slack, comp[s]); if (g < 0) return false;
     if (this.straight(key, ax, ay, az, bx, by, bz) && !crowd) { out.push(bx, this.y[g], bz); return true; }
     const hops = this.hops[key], { link, y, cost, nx } = this, G = this._g, F = this._f, from = this._from, seen = this._seen, shut = this._shut, run = ++this._run, cr = this._crowd, crAt = this._crowdAt, crRun = crowd ? this._crowdRun : -1; const gc = (g / LV) | 0, gx = gc % nx, gz = (gc / nx) | 0, gy = y[g];
     const H = (n) => { const c = (n / LV) | 0, dx = Math.abs((c % nx) - gx), dz = Math.abs(((c / nx) | 0) - gz); return (Math.max(dx, dz) + 0.4142 * Math.min(dx, dz)) * 1.02 + Math.abs(y[n] - gy); };
     this._hn = 0; G[s] = 0; F[s] = H(s); from[s] = -1; seen[s] = run; this._push(s); let found = false;
     while (this._hn) { const n = this._pop(); if (n === g) { found = true; break; } if (shut[n] === run) continue; shut[n] = run; for (let d = 0; d < 8; d++) { const m = link[n * 8 + d]; if (m < 0 || !pass[m] || shut[m] === run) continue; if (d > 3) { const a = link[n * 8 + (DX[d] > 0 ? 0 : 1)], b = link[n * 8 + (DZ[d] > 0 ? 2 : 3)]; if (a < 0 || b < 0 || !pass[a] || !pass[b]) continue; } let c = cost[m] + (tight[m] ? 0.5 : 0); if (crAt[m] === crRun) c += cr[m]; if (bias) c += bias(m); const q = G[n] + DC[d] * c + Math.abs(y[m] - y[n]) * 1.5; if (seen[m] === run && q >= G[m]) continue; seen[m] = run; G[m] = q; F[m] = q + H(m); from[m] = n; this._push(m); }
-      const hl = hops.get(n); if (hl) for (let i = 0; i < hl.length; i += 2) { const m = hl[i]; if (!pass[m] || shut[m] === run) continue; const ca = (n / LV) | 0, cb = (m / LV) | 0, q = G[n] + Math.abs((ca % nx) - (cb % nx)) + Math.abs(((ca / nx) | 0) - ((cb / nx) | 0)) + 7 + Math.abs(y[m] - y[n]) * 2 + (crAt[m] === crRun ? cr[m] * 3 : 0); if (seen[m] === run && q >= G[m]) continue; seen[m] = run; G[m] = q; F[m] = q + H(m); from[m] = n; this._push(m); } }
+      const hl = hops.get(n); if (hl) for (let i = 0; i < hl.length; i += 2) { const m = hl[i]; if (!pass[m] || shut[m] === run) continue; const ca = (n / LV) | 0, cb = (m / LV) | 0, q = G[n] + Math.abs((ca % nx) - (cb % nx)) + Math.abs(((ca / nx) | 0) - ((cb / nx) | 0)) + leapCost + Math.abs(y[m] - y[n]) * 2 + (crAt[m] === crRun ? cr[m] * 3 : 0); if (seen[m] === run && q >= G[m]) continue; seen[m] = run; G[m] = q; F[m] = q + H(m); from[m] = n; this._push(m); } }
     if (!found) return false;
     // Back-track into a node list, then keep only the corners that matter.
     const list = this._q; let c = 0; for (let n = g; n >= 0; n = from[n]) list[c++] = n; for (let i = 0; i < c >> 1; i++) { const t = list[i]; list[i] = list[c - 1 - i]; list[c - 1 - i] = t; }

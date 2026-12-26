@@ -290,7 +290,7 @@ const casthouse = () => {
     markers: [
       mk('cp_casthouse', 'checkpoint', 0, D, 29.4), mk('cp_auditor', 'checkpoint', 0, D, 16),
       mk('auditor_rail_a', 'rail', 0, D, 25), mk('auditor_rail_b', 'rail', 0, D, -25), mk('auditor_home', 'rail', 0, D, -22),
-      mk('cast_1', 'enemy', -2.6, D, 21, 180), mk('cast_2', 'enemy', 4.6, D, 14, 180), mk('cast_3', 'enemy', -4.6, D, 6, 180), mk('cast_4', 'enemy', 1.6, D, 0, 180), mk('cast_5', 'enemy', -1.6, D, -9, 180), mk('cast_6', 'enemy', 4.6, D, -20, 180), mk('cast_7', 'enemy', -4.2, D, -24, 180), mk('cast_heavy', 'enemy', 0, D, -14, 180),
+      mk('cast_1', 'enemy', -2.6, D, 21, 180), mk('cast_2', 'enemy', 4.6, D, 14, 180), mk('cast_3', 'enemy', -3.4, D, 6, 180), mk('cast_4', 'enemy', 1.6, D, 0, 180), mk('cast_5', 'enemy', -1.6, D, -9, 180), mk('cast_6', 'enemy', 4.6, D, -20, 180), mk('cast_7', 'enemy', -4.2, D, -24, 180), mk('cast_heavy', 'enemy', 0, D, -14, 180),
       mk('cast_skit_1', 'climb', 8.2, D, 15, -90), mk('cast_skit_2', 'climb', 8.2, D, -3, -90), mk('cast_skit_3', 'climb', 8.2, D, -22, -90), mk('cast_skit_4', 'climb', -8.2, D, 18, 90), mk('cast_skit_5', 'climb', -8.2, D, -4, 90), mk('cast_skit_6', 'climb', -8.2, D, -20, 90),
       mk('cast_air_1', 'air', -16, D + 7, 12), mk('cast_air_2', 'air', 16, D + 7, -12), mk('cast_air_3', 'air', 0, D + 10, -30),
       mk('pour_c1', 'pour', -2.4, D, 17, 0, { r: 1.8 }), mk('pour_c2', 'pour', 3.2, D, 10, 0, { r: 1.8 }), mk('pour_c3', 'pour', -1.0, D, 3, 0, { r: 1.8 }), mk('pour_c4', 'pour', 1.0, D, -4, 0, { r: 1.8 }), mk('pour_c5', 'pour', -3.2, D, -16, 0, { r: 1.8 }), mk('pour_c6', 'pour', 2.4, D, -22, 0, { r: 1.8 }),

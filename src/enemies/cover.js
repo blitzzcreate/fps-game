@@ -4,7 +4,7 @@
 import { clamp } from '../core/math.js';
 import { CELL } from './nav.js';
 
-const KINDS = new Set(['cover', 'crate', 'container', 'bulwark', 'machinery', 'bin', 'tank', 'cabin', 'wall', 'carriage', 'tower', 'house']);
+const KINDS = new Set(['cover', 'crate', 'container', 'bulwark', 'machinery', 'bin', 'tank', 'cabin', 'wall', 'carriage', 'tower', 'house', 'ingot', 'kiln', 'console']);
 const OFF = 0.5, TALL = 1.42;
 
 export class Covers {

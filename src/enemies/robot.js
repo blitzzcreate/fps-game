@@ -17,7 +17,7 @@ export class Robot {
     this.path = new Path(); this.dest = new Vector3(); this.going = false; this.needPath = false; this.pathWait = 0; this.speed = 0; this.push = new Vector3(); this.knock = new Vector3(); this.real = new Vector3(); this.stuckT = 0; this.stuckN = 0; this.stuckAt = this.pos.clone(); this.hop = null; this.face = null; this.moveT = 0;
     this.stun = 0; this.tokenKind = 'rifle'; this.hurtT = 9; this.recent = 0; this.fxT = 0; this.flick = 1; this.eyeBoost = 0; this.dieT = 0;
     this.rig = sys.rigs.get(o.rig ?? type); this.root = this.rig.root; this.build(); this.target = { team: 'enemy', alive: false, root: this.root, platform: o.P, radius: this.def.bounds.r, center: new Vector3(0, this.def.bounds.y, 0), blastRadius: this.def.bounds.r * 0.45, hitboxes: this.hitboxes(), enemy: this, aimPoint: (out) => this.centre(out), velocity: (out) => o.P.dirToWorld(this.real, out).multiplyScalar(this.real.length()), onDamage: (i) => this.damage(i) };
-    if (this.pos.y > -90) { const f = this.nav.floor(this.pos.x, this.pos.z, this.pos.y, 0.5, 1.2); if (f === f && this.introKind !== 'fly' && this.introKind !== 'climb') this.pos.y = f; } this.root.matrixWorld.makeTranslation(this.pos.x, this.pos.y, this.pos.z).premultiply(o.P.matrix);
+    if (this.pos.y > -90) { if (!this.def.flies && this.introKind !== 'climb' && this.nav.slagAt(this.pos.x, this.pos.y, this.pos.z)) { const n = this.nav.nearest(this.cls, this.pos.x, this.pos.y, this.pos.z, 3); if (n >= 0) this.nav.nodePos(n, this.pos); this.home.copy(this.pos); this.stuckAt.copy(this.pos); } const f = this.nav.floor(this.pos.x, this.pos.z, this.pos.y, 0.5, 1.2); if (f === f && this.introKind !== 'fly' && this.introKind !== 'climb') this.pos.y = f; } this.root.matrixWorld.makeTranslation(this.pos.x, this.pos.y, this.pos.z).premultiply(o.P.matrix);
   }
   // ── to be filled in by each type
   build() {} hitboxes() { return []; } think() {} animate() {} late() {} flinch() {} startIntro() { return false; } intro() { return true; } cleanup() {} onAware() {}
@@ -26,7 +26,7 @@ export class Robot {
 
   // ── arriving
   appear() {
-    if (this.introKind === 'stand' && this.marker && this.type !== 'lancer' && this.sys.watched(this)) this.introKind = this.sys.entrance(this);
+    if (this.introKind === 'stand' && this.marker && this.type !== 'lancer' && !this.def.flies && this.sys.watched(this)) this.introKind = this.sys.entrance(this);
     this.platform.object3D.add(this.root); this.platform.object3D.matrixWorld.copy(this.platform.matrix); this.target.alive = true; this.ctx.combat.register(this.target); this.mode = this.startIntro(this.introKind) ? 'intro' : 'live'; this.pose0?.(); this.rig.fk(); this.ctx.events.emit('enemy:spawn', { enemy: this });
   }
   update(dt) {
@@ -61,12 +61,12 @@ export class Robot {
   go(x, y, z, speed) { if (!this.going || Math.hypot(x - this.dest.x, z - this.dest.z) > 0.3 || Math.abs(y - this.dest.y) > 0.5) { this.dest.set(x, y, z); this.needPath = true; this.pathWait = 0; } this.going = true; this.speed = speed; }
   halt() { this.going = false; this.needPath = false; this.speed = 0; this.path.clear(); }
   /** Called by the system when it is this robot's turn to plan. */
-  plan() { this.needPath = false; const p = this.pos; if (this.hop) { this.needPath = true; return; } if (!this.nav.path(this.cls, p.x, p.y, p.z, this.dest.x, this.dest.y, this.dest.z, this.path)) { this.path.clear(); this.going = false; this.blocked?.(); } this.stuckAt.copy(p); this.stuckT = 0; }
+  plan() { this.needPath = false; const p = this.pos; if (this.hop) { this.needPath = true; return; } if (!this.nav.path(this.cls, p.x, p.y, p.z, this.dest.x, this.dest.y, this.dest.z, this.path, this.def.route)) { this.path.clear(); this.going = false; this.blocked?.(); } this.stuckAt.copy(p); this.stuckT = 0; }
   _follow(out) {
     out.set(0, 0, 0); const P = this.path; if (!this.going || !P.n) return; if (P.done) { this.going = false; return; } const p = this.pos;
     for (;;) { const k = P.i * 3, x = P.p[k], y = P.p[k + 1], z = P.p[k + 2], dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz); if (P.hop[P.i]) { this.startHop(x, y, z); P.i++; return; } const lastOne = P.i === P.n - 1, near = lastOne ? 0.1 : P.hop[P.i + 1] ? 0.16 : 0.38; if (d < near) { P.i++; if (P.done) { this.going = false; return; } continue; } const s = lastOne || P.hop[P.i + 1] ? this.speed * clamp(d / 0.55, 0.22, 1) : this.speed; out.set((dx / d) * s, 0, (dz / d) * s); return; }
   }
-  startHop(x, y, z) { const p = this.pos, far = Math.hypot(x - p.x, z - p.z), rise = Math.max(0, y - p.y), peak = Math.max(p.y, y) + 0.22 + (this._over(p, x, z) - Math.max(p.y, y)); this.hop = { t: 0, pre: this.def.hopPre ?? 0.16, T: clamp(0.34 + far * 0.075 + rise * 0.12, 0.4, 0.85), from: p.clone(), to: new Vector3(x, y, z), h: Math.max(0.25, peak - (p.y + y) / 2), yaw: Math.atan2(-(x - p.x), -(z - p.z)) }; this.vel.set(0, 0, 0); }
+  startHop(x, y, z) { const p = this.pos, far = Math.hypot(x - p.x, z - p.z), rise = Math.max(0, y - p.y), peak = Math.max(p.y, y) + 0.22 + (this._over(p, x, z) - Math.max(p.y, y)); this.hop = { t: 0, pre: this.def.hopPre ?? 0.16, T: clamp(0.34 + far * 0.075 + rise * 0.12, 0.4, 0.85), from: p.clone(), to: new Vector3(x, y, z), h: Math.max(0.25, peak - (p.y + y) / 2), yaw: Math.atan2(-(x - p.x), -(z - p.z)) }; if (this.nav.slagAt((p.x + x) / 2, p.y, (p.z + z) / 2)) this.hop.h = Math.max(this.hop.h, 1.2); /* well clear of the slag */ this.vel.set(0, 0, 0); }
   /** Highest thing between here and there. */
   _over(p, x, z) { let top = p.y; const n = Math.ceil(Math.hypot(x - p.x, z - p.z) / 0.25); for (let i = 1; i < n; i++) { const f = this.nav.floor(p.x + ((x - p.x) * i) / n, p.z + ((z - p.z) * i) / n, p.y, 1.5, 0.2); if (f === f && f > top) top = f; } return top; }
   _hopping(dt) {
@@ -78,16 +78,23 @@ export class Robot {
   /** Yaw to turn towards this tick. null keeps the current heading. */
   heading() { return this.face ?? (this.vel.lengthSq() > 0.2 ? Math.atan2(-this.vel.x, -this.vel.z) : null); }
   locomote(dt) {
-    if (dt <= 0) return; if (this.hop) return this._hopping(dt); const d = this.def; this._follow(_w); this.steer?.(_w, dt); if (this.hop) return; const dead = !this.alive;
+    if (dt <= 0) return; if (this.hop) return this._hopping(dt); const d = this.def; this._follow(_w); this.steer?.(_w, dt); if (this.hop) return; const dead = !this.alive, wade = this._avoid(_w);
     const ax = _w.x - this.vel.x, az = _w.z - this.vel.z, al = Math.hypot(ax, az), max = d.accel * dt * (al > 0 && this.vel.x * _w.x + this.vel.z * _w.z < 0 ? 1.5 : 1); if (!dead) { if (al > max) { this.vel.x += (ax / al) * max; this.vel.z += (az / al) * max; } else { this.vel.x = _w.x; this.vel.z = _w.z; } }
-    const p = this.pos, x = p.x, z = p.z, mx = (this.vel.x + this.push.x + this.knock.x) * dt, mz = (this.vel.z + this.push.z + this.knock.z) * dt; let hit = null; if (Math.abs(mx) + Math.abs(mz) > 1e-6) hit = this.nav.move(this.cls, p, mx, mz); else if ((this.id + this.sys.frame) % 12 === 0) this.nav.resolve(this.cls, p); this.knock.multiplyScalar(Math.exp(-7 * dt)); if (this.knock.lengthSq() < 0.01) this.knock.set(0, 0, 0);
+    const p = this.pos, x = p.x, z = p.z, mx = (this.vel.x + this.push.x + this.knock.x) * dt, mz = (this.vel.z + this.push.z + this.knock.z) * dt; let hit = null; this.nav.wade = wade; if (Math.abs(mx) + Math.abs(mz) > 1e-6) hit = this.nav.move(this.cls, p, mx, mz); else if ((this.id + this.sys.frame) % 12 === 0) this.nav.resolve(this.cls, p); this.nav.wade = false; this.knock.multiplyScalar(Math.exp(-7 * dt)); if (this.knock.lengthSq() < 0.01) this.knock.set(0, 0, 0);
     const rx = (p.x - x) / dt, rz = (p.z - z) / dt, k = 1 - Math.exp(-22 * dt); this.real.x += (rx - this.real.x) * k; this.real.z += (rz - this.real.z) * k; if (hit) this.bumped?.(hit); this._unstick(dt);
     const f = this.heading(); let want = 0; if (f !== null && !dead) { const e = wrapPi(f - this.yaw); want = clamp(e * 7, -this.turnRate(), this.turnRate()); } this.yawRate = damp(this.yawRate, want, 13, dt); this.yaw = wrapPi(this.yaw + this.yawRate * dt);
   }
+  /** Keeps clear of slag, hammers and pours; changes the wanted velocity w. True while a trough does not stop this body: it was thrown in, or is getting out. */
+  _avoid(w) {
+    const N = this.nav; this.held = false; if (N.slag.length) { const s = N.slagAt(this.pos.x, this.pos.y, this.pos.z); if (s) { if (this.alive && this.stun <= 0) { const p = this.pos, a = p.x - s.x0, b = s.x1 - p.x, c = p.z - s.z0, d = s.z1 - p.z, m = Math.min(a, b, c, d), v = Math.max(3, this.def.run); w.set(m === a ? -v : m === b ? v : 0, 0, m === c ? -v : m === d ? v : 0); this.eyeBoost = Math.max(this.eyeBoost, 0.4); } return true; } }
+    if (this.alive && this.mode === 'live' && this.stun <= 0) this.sys.hazards.steer(this, w); return this.knock.lengthSq() > 9;
+  }
+  /** Mended by someone. Returns what was actually put back. */
+  heal(amount) { if (!this.alive) return 0; const a = Math.min(amount, this.maxHealth - this.health); this.health += a; return a; }
   turnRate() { return this.def.turn; }
   /** Wants to move but does not get anywhere: plan again, then sidestep, and as a last resort step onto the nearest free cell. */
   _unstick(dt) {
-    if (!this.going || this.speed < 0.4 || !this.path.n) { this.stuckT = 0; this.stuckAt.copy(this.pos); return; } this.stuckT += dt; if (this.stuckT < 0.8) return; const moved = Math.hypot(this.pos.x - this.stuckAt.x, this.pos.z - this.stuckAt.z); this.stuckT = 0; this.stuckAt.copy(this.pos); if (moved > Math.min(0.3, this.speed * 0.2)) { this.stuckN = 0; return; }
+    if (!this.going || this.speed < 0.4 || !this.path.n || this.held) { this.stuckT = 0; this.stuckAt.copy(this.pos); return; } this.stuckT += dt; if (this.stuckT < 0.8) return; const moved = Math.hypot(this.pos.x - this.stuckAt.x, this.pos.z - this.stuckAt.z); this.stuckT = 0; this.stuckAt.copy(this.pos); if (moved > Math.min(0.3, this.speed * 0.2)) { this.stuckN = 0; return; }
     this.stuckN++; this.needPath = true; if (this.stuckN === 2) { const n = this.nav.nearest(this.cls, this.pos.x, this.pos.y, this.pos.z, 1.5); if (n >= 0) { this.nav.nodePos(n, _v); this.knock.set((_v.x - this.pos.x) * 4, 0, (_v.z - this.pos.z) * 4); } } else if (this.stuckN > 3) { this.stuckN = 0; this.halt(); this.blocked?.(); }
   }
   /** Give this robot a shove, m/s in platform space. */
@@ -114,7 +121,7 @@ export class Robot {
   deathDelay() { return 0; }
   /** Hand the body to the wreck simulation. */
   collapse() {
-    this.mode = 'dead'; const i = this.info ?? {}, o = this.wreckage(i); if (i.dir && i.point && !o.burst) o.impulse ??= { at: this.platform.toLocal(i.point), dir: this.platform.dirToLocal(i.dir), k: clamp((i.amount ?? 20) * (i.impulse ?? 1) * 1.6, 20, 320) }; if (this.real.lengthSq() > this.vel.lengthSq()) this.vel.copy(this.real); if (!this.sys.wrecks.add(this, o)) this.sys.retire(this);
+    this.mode = 'dead'; const G = this.rig.look; if (G) G.eye = G.lamp = G.core = 0; const i = this.info ?? {}, o = this.wreckage(i); if (i.dir && i.point && !o.burst) o.impulse ??= { at: this.platform.toLocal(i.point), dir: this.platform.dirToLocal(i.dir), k: clamp((i.amount ?? 20) * (i.impulse ?? 1) * 1.6, 20, 320) }; if (this.real.lengthSq() > this.vel.lengthSq()) this.vel.copy(this.real); if (!this.sys.wrecks.add(this, o)) this.sys.retire(this);
   }
   /** Options for Wrecks.add: which joints break and how hard it is thrown. */
   wreckage(i) { const blast = i.type === 'explosive', over = -this.health / this.maxHealth; if (blast || over > 0.7) return { breaks: 'all', burst: { at: i.origin ? this.platform.toLocal(i.origin) : this.platform.toLocal(this.centre(_w)).add(_d.set(0, -0.3, 0)), k: blast ? 9 : 5 }, limp: true };
@@ -122,8 +129,10 @@ export class Robot {
     let x = -Math.sin(this.yaw), z = -Math.cos(this.yaw); if (i.dir && this.rng.chance(0.75)) { this.platform.dirToLocal(i.dir, _d); x = _d.x; z = _d.z; } const a = this.rng.range(-0.5, 0.5), c = Math.cos(a), s = Math.sin(a); return { breaks: [], topple: { x: x * c - z * s, z: x * s + z * c, k: this.rng.range(1.5, 2.6) } }; }
 
   // ── looks
+  /** Lamps and eyes of a robot far away in the dark cover a pixel or two: they have to be brighter to be seen at all. */
+  get farGlow() { return 1 + 3 * (this.ctx.environment?.dark ?? 0) * smoothstep(5, 24, this.dist); }
   glow(dt) {
-    const L = this.rig.look; if (!L) return; L.cool(dt); const f = clamp(this.health / this.maxHealth, 0, 1), hurt = this.alive ? smoothstep(0.75, 0.1, f) : 1; L.soot = damp(L.soot, hurt * 0.85, 4, dt); let e = (this.aware ? 6.5 : 3) * (1 + 1.2 * smoothstep(12, 40, this.dist)); if (this.alive && f < 0.4) e *= 0.35 + 0.65 * (noise1(this.t * 14, this.id) > -0.25 ? 1 : 0.1); if (this.mode === 'dying') e *= Math.max(0, noise1(this.t * 26, this.id) + 0.4) * clamp(this.dieT * 2.5, 0, 1); else if (!this.alive) e = 0;
+    const L = this.rig.look; if (!L) return; L.cool(dt); const f = clamp(this.health / this.maxHealth, 0, 1), hurt = this.alive ? smoothstep(0.75, 0.1, f) : 1; L.soot = damp(L.soot, hurt * 0.85, 4, dt); let e = (this.aware ? 6.5 : 3) * (1 + 1.2 * smoothstep(12, 40, this.dist)) * this.farGlow; if (this.alive && f < 0.4) e *= 0.35 + 0.65 * (noise1(this.t * 14, this.id) > -0.25 ? 1 : 0.1); if (this.mode === 'dying') e *= Math.max(0, noise1(this.t * 26, this.id) + 0.4) * clamp(this.dieT * 2.5, 0, 1); else if (!this.alive) e = 0;
     L.eye = damp(L.eye, e + this.eyeBoost * 9, this.eyeBoost > 0 ? 30 : 22, dt); L.lamp = this.alive ? (f < 0.4 ? (noise1(this.t * 9, this.id + 3) > 0 ? 0.55 : 0.08) : 0.55) : damp(L.lamp, 0, 6, dt);
     if (this.alive && f < 0.42 && (this.fxT -= dt) <= 0) { this.fxT = this.rng.range(0.35, 1.3) * (0.4 + f * 1.6); this.centre(_v); _v.x += (Math.random() - 0.5) * 0.3; _v.y += (Math.random() - 0.2) * 0.4; this.sys.fx(Math.random() < 0.6 ? 'sparks' : 'smoke_puff', { pos: _v.clone(), normal: new Vector3(Math.random() - 0.5, 0.8, Math.random() - 0.5).normalize(), scale: 0.5, platform: this.platform }); }
   }

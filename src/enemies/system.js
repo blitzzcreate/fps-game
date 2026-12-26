@@ -1,17 +1,18 @@
 // Shared services for all robots: what the player is doing, navigation and cover per vehicle, attack tokens, shooting, wrecks.
 import { Vector3, Matrix4 } from 'three';
 import { clamp, clamp01 } from '../core/math.js';
-import { Nav, Sight } from './nav.js'; import { Covers } from './cover.js'; import { Director } from './director.js'; import { Wrecks, wreckDefs } from './wreck.js'; import { RigFactory, JOINTS } from './rig.js'; import { Climb } from './climb.js';
+import { Nav, Sight } from './nav.js'; import { Covers } from './cover.js'; import { Director } from './director.js'; import { Wrecks, wreckDefs } from './wreck.js'; import { RigFactory, JOINTS } from './rig.js'; import { Climb } from './climb.js'; import { Hazards } from './hazards.js';
 
 const _a = new Vector3(), _b = new Vector3(), _d = new Vector3(), _u = new Vector3(), _r = new Vector3(), UP = new Vector3(0, 1, 0);
 
 export class System {
   constructor(ctx) {
-    this.ctx = ctx; this.rng = ctx.rng; this.rigs = new RigFactory(ctx); this.navs = new Map(); this.sight = new Sight(this.navs); this.director = new Director(this); this.wrecks = new Wrecks(this, wreckDefs(JOINTS)); this.climb = new Climb(this); this._covers = new Map(); this._views = new Map(); this.list = []; this.alive = []; this.frame = 0; /** When this run (or respawn) began. */ this.since = 0; this.nextId = 1; this.turn = 0;
+    this.ctx = ctx; this.rng = ctx.rng; this.rigs = new RigFactory(ctx); this.navs = new Map(); this.sight = new Sight(this.navs); this.director = new Director(this); this.wrecks = new Wrecks(this, wreckDefs(JOINTS)); this.climb = new Climb(this); /** Hammers, falling slag, burning floor, mortar shells. */ this.hazards = new Hazards(this); this._covers = new Map(); this._views = new Map(); this.list = []; this.alive = []; this.frame = 0; /** When this run (or respawn) began. */ this.since = 0; this.nextId = 1; this.turn = 0;
     /** Snapshot of the player, world space. vel is measured, so it includes the vehicle's own motion. */
     this.player = { alive: true, pos: new Vector3(), eye: new Vector3(), chest: new Vector3(), fwd: new Vector3(0, 0, -1), vel: new Vector3(), prev: new Vector3(), speed: 0, sliding: false, dashing: false, grounded: true, platform: null, health: 100, fresh: true };
   }
-  init() { for (const P of [...this.ctx.convoy.cars, ...this.ctx.convoy.outriders]) this.navs.set(P, new Nav(P)); }
+  /** Grids are made in this order: the first train, the trucks, then the second train. */
+  init() { const C = this.ctx.convoy, first = (P) => (P.vehicle?.def.train ?? 1) === 1; for (const P of [...C.cars.filter(first), ...C.outriders, ...C.cars.filter((P) => !first(P))]) this.navs.set(P, new Nav(P)); this.hazards.init(); }
   nav(P) { let n = this.navs.get(P); if (!n) this.navs.set(P, (n = new Nav(P))); if (!n.grid) { if (!n.job || n.next._stale()) n.redo(); n.work(); } return n; }
   covers(P) { let c = this._covers.get(P); if (!c) this._covers.set(P, (c = new Covers(this.nav(P)))); return c; }
   /** The player in a vehicle's own space: {feet, eye, chest, fwd, vel}. */
@@ -24,7 +25,7 @@ export class System {
   relist() { this.alive = this.list.filter((r) => r.alive); }
 
   update(dt) {
-    if (dt <= 0) return; this.frame++; this._snapshot(dt); for (const n of this.navs.values()) n.refresh(dt); this._survey(); const L = this.list; if (!L.length && !this.wrecks.list.length) return; this.director.update(dt);
+    if (dt <= 0) return; this.frame++; this._snapshot(dt); for (const n of this.navs.values()) if (n.P.enabled) n.refresh(dt); this._survey(); this.hazards.update(dt); const L = this.list; if (!L.length && !this.wrecks.list.length) return; this.director.update(dt);
     const used = (this._used ??= new Set()); used.clear(); for (const r of L) used.add(r.platform); for (const W of this.wrecks.list) used.add(W.P); for (const P of used) P.object3D.matrixWorld.copy(P.matrix); if (this.frame % 10 === 0) for (const P of used) this.navs.get(P)?.sync(); for (const P of used) if (this._covers.has(P)) this._covers.get(P).update(this.view(P), 9);
     // Two path searches per tick at most; robots take turns.
     let budget = 2; for (let i = 0; i < this.alive.length && budget; i++) { const r = this.alive[(this.turn + i) % this.alive.length]; if (r.needPath && r.mode === 'live') { this._crowd(r); r.plan(); budget--; this.turn += i + 1; } }
@@ -38,7 +39,7 @@ export class System {
   _separate(dt) {
     const L = this.alive; for (const r of L) r.push.set(0, 0, 0); for (let i = 0; i < L.length; i++) { const a = L[i]; if (a.mode !== 'live' || a.hop) continue; for (let j = i + 1; j < L.length; j++) { const b = L[j]; if (b.mode !== 'live' || b.platform !== a.platform || b.hop) continue; const dx = b.pos.x - a.pos.x, dy = b.pos.y - a.pos.y, dz = b.pos.z - a.pos.z, m = a.def.gap + b.def.gap, d2 = dx * dx + dz * dz; if (d2 > m * m || Math.abs(dy) > 1.4) continue; const d = Math.sqrt(d2) || 0.01, k = ((m - d) / m) * 5.5, wa = b.def.mass / (a.def.mass + b.def.mass), nx = d2 > 1e-4 ? dx / d : Math.sin(a.id), nz = d2 > 1e-4 ? dz / d : Math.cos(a.id), s = (a.id < b.id ? 1 : -1) * 0.35; a.push.x -= (nx + nz * s) * k * wa; a.push.z -= (nz - nx * s) * k * wa; b.push.x += (nx + nz * s) * k * (1 - wa); b.push.z += (nz - nx * s) * k * (1 - wa); } }
     // The player is solid too.
-    const p = this.player; if (p.alive) for (const r of L) { if (r.mode !== 'live' || r.hop || r.def.gap >= 1.5) continue; const f = r.T.feet, dx = r.pos.x - f.x, dz = r.pos.z - f.z, d = Math.hypot(dx, dz), m = 0.45 + r.def.gap * 0.6; if (d < m && Math.abs(r.pos.y - f.y) < 1.5) { const k = ((m - d) / m) * 6; r.push.x += (dx / (d || 1)) * k; r.push.z += (dz / (d || 1)) * k; } }
+    const p = this.player; if (p.alive) for (const r of L) { if (r.mode !== 'live' || r.hop || r.def.flies || r.def.gap >= 1.5) continue; const f = r.T.feet, dx = r.pos.x - f.x, dz = r.pos.z - f.z, d = Math.hypot(dx, dz), m = 0.45 + r.def.gap * 0.6; if (d < m && Math.abs(r.pos.y - f.y) < 1.5) { const k = ((m - d) / m) * 6; r.push.x += (dx / (d || 1)) * k; r.push.z += (dz / (d || 1)) * k; } }
   }
 
   // ── group behaviour
@@ -96,6 +97,6 @@ export class System {
 
   // ── book-keeping
   retire(r) { if (r.gone) return; r.gone = true; r.mode = 'dead'; this.wrecks.drop(r); this.rigs.put(r.rig); }
-  clear() { this.since = this.ctx.time.now; for (const r of this.list) { if (r.alive) { r.alive = r.target.alive = false; this.ctx.combat.unregister(r.target); r.cleanup(); } if (r.spot) r.spot.claim = null; if (!r.gone) { r.gone = true; r.mode = 'dead'; this.rigs.put(r.rig); } } this.wrecks.list.length = 0; this.list.length = 0; this.alive = []; this.director.reset(); for (const c of this._covers.values()) c.clear(); this.player.fresh = true; }
+  clear() { this.since = this.ctx.time.now; for (const r of this.list) { if (r.alive) { r.alive = r.target.alive = false; this.ctx.combat.unregister(r.target); r.cleanup(); } if (r.spot) r.spot.claim = null; if (!r.gone) { r.gone = true; r.mode = 'dead'; this.rigs.put(r.rig); } } this.wrecks.list.length = 0; this.hazards.clear(); this.list.length = 0; this.alive = []; this.director.reset(); for (const c of this._covers.values()) c.clear(); this.player.fresh = true; }
 }
 const NOFX = { stop() {}, set() {} };

@@ -3,10 +3,11 @@ import { describe, it, expect, beforeAll } from 'vitest'; import { Vector3 } fro
 import { bootHeadless, errorsDuring } from './helpers.js'; import { CLASSES, Nav } from '../src/enemies/nav.js'; import { TOKENS } from '../src/enemies/types.js';
 
 const kindOf = (m) => (m.type === 'climb' ? 'skitter' : m.type === 'air' ? 'wasp' : /heavy/.test(m.name) ? 'bulwark' : /sniper/.test(m.name) ? 'lancer' : 'drudge');
+const VESPER = ['slagcar', 'foundry', 'casthouse'];
 /** Where the player waits on each vehicle. */
-const STAND = { tail: 'cp_tail_mid', refinery: 'cp_refinery_mid', crane: 'cp_crane_mid', gundeck: 'cp_boss', outrider_a: 'land', outrider_b: 'land', outrider_c: 'land' };
+const STAND = { tail: 'cp_tail_mid', refinery: 'cp_refinery_mid', crane: 'cp_crane_mid', gundeck: 'cp_boss', outrider_a: 'land', outrider_b: 'land', outrider_c: 'land', slagcar: 'cp_slagcar_mid', foundry: 'cp_foundry_mid', casthouse: 'cp_auditor', vesper: 'cp_vesper' };
 let g, E, S;
-const fresh = (platform, at = STAND[platform], seed = 7) => { g.start(); E.clear(); g.ctx.rng.s = seed; for (const [p, n] of [['refinery', 'shutter_1'], ['crane', 'blast_door']]) { const c = g.ctx.convoy.get(p).collider(n); if (c) c.enabled = false; } g.teleport(platform, at); g.step(5); return g.ctx.convoy.get(platform); };
+const fresh = (platform, at = STAND[platform], seed = 7) => { g.start(); if (VESPER.includes(platform) || platform === 'vesper') g.ctx.convoy.setTrain(2); E.clear(); g.ctx.rng.s = seed; for (const [p, n] of [['refinery', 'shutter_1'], ['crane', 'blast_door'], ['slagcar', 'blast_door']]) { const c = g.ctx.convoy.get(p).collider(n); if (c) c.enabled = false; } g.teleport(platform, at); g.step(5); return g.ctx.convoy.get(platform); };
 const immortal = () => { const p = g.ctx.player; p.health = 1e9; p.alive = p.target.alive = true; };
 const shoot = (r, o = {}) => g.ctx.combat.damage(r.target, { amount: 20, point: r.centre(new Vector3()), normal: new Vector3(0, 0, 1), dir: new Vector3(0, 0, -1), zone: 'body', weapon: 'kestrel', team: 'player', type: 'bullet', impulse: 1, ...o });
 const finite = (r) => { for (const n of r.rig.list) for (const v of n.matrixWorld.elements) if (!Number.isFinite(v)) return false; return true; };
@@ -15,12 +16,12 @@ beforeAll(async () => { g = await bootHeadless('enemies'); E = g.ctx.enemies; S 
 
 describe('models', () => {
   it('every robot has its model, inside its triangle budget and with one robot material', () => {
-    const budget = { drudge: 14500, skitter: 9000, bulwark: 15000, wasp: 5000, lancer: 9500 }; for (const t in budget) { const b = S.rigs._base(t); expect(b.isModel, t).toBe(true); const tris = b.skinned.reduce((n, m) => n + m.geometry.index.count / 3, 0); expect(tris, t).toBeLessThan(budget[t]); expect(b.skinned.length, `${t} draw calls`).toBeLessThanOrEqual(2); }
+    const budget = { drudge: 14500, skitter: 9000, bulwark: 15000, wasp: 5000, lancer: 9500, stoker: 18000, thumper: 14000, mender: 6000 }; for (const t in budget) { const b = S.rigs._base(t); expect(b.isModel, t).toBe(true); const tris = b.skinned.reduce((n, m) => n + m.geometry.index.count / 3, 0); expect(tris, t).toBeLessThan(budget[t]); expect(b.skinned.length, `${t} draw calls`).toBeLessThanOrEqual(2); }
   });
 });
 
 describe('spawning', () => {
-  for (const id of Object.keys(STAND)) it(`${id}: every marker can be used and leads to the player`, () => {
+  for (const id of Object.keys(STAND).filter((k) => k !== 'vesper')) it(`${id}: every marker can be used and leads to the player`, () => {
     const P = fresh(id); immortal(); const marks = [...P.markers.values()].filter((m) => ['enemy', 'climb', 'air'].includes(m.type)); expect(marks.length).toBeGreaterThan(0);
     for (const m of marks) {
       E.clear(); const type = kindOf(m), r = E.spawn(type, { platform: id, marker: m.name, tag: 't' }); expect(E.count('t')).toBe(1); let n = 0; while (r.mode !== 'live' && n++ < 400) g.step(1); expect(r.mode, `${m.name} arrives`).toBe('live'); expect(finite(r), m.name).toBe(true); if (type === 'wasp') continue;
@@ -30,7 +31,7 @@ describe('spawning', () => {
     }
   });
   it('drops, climbs and stands for every type', () => {
-    const P = fresh('gundeck'); immortal(); for (const type of ['drudge', 'skitter', 'bulwark', 'lancer']) for (const intro of ['stand', 'drop', 'climb']) { E.clear(); const r = E.spawn(type, { platform: P, marker: intro === 'climb' ? 'gun_skit_1' : 'gun_1', intro }); let n = 0; while (r.mode !== 'live' && n++ < 500) { g.step(1); expect(finite(r), `${type} ${intro}`).toBe(true); } expect(r.mode, `${type} ${intro}`).toBe('live'); expect(Math.abs(r.pos.y - 7), `${type} ${intro}`).toBeLessThan(0.05); expect(Math.abs(r.pos.x)).toBeLessThan(8); }
+    const P = fresh('gundeck'); immortal(); for (const type of ['drudge', 'skitter', 'bulwark', 'lancer', 'stoker', 'thumper']) for (const intro of ['stand', 'drop', 'climb']) { E.clear(); const r = E.spawn(type, { platform: P, marker: intro === 'climb' ? 'gun_skit_1' : 'gun_1', intro }); let n = 0; while (r.mode !== 'live' && n++ < 500) { g.step(1); expect(finite(r), `${type} ${intro}`).toBe(true); } expect(r.mode, `${type} ${intro}`).toBe('live'); expect(Math.abs(r.pos.y - 7), `${type} ${intro}`).toBeLessThan(0.05); expect(Math.abs(r.pos.x)).toBeLessThan(8); }
   });
   it('counts by tag from the moment of the call, honours delays, and accepts plain positions', () => {
     fresh('gundeck'); const seen = []; const off = g.ctx.events.on('enemy:spawn', (e) => seen.push(e.enemy)); const a = E.spawn('drudge', { platform: 'gundeck', marker: 'gun_1', tag: 'a', delay: 0.5 }), b = E.spawn('skitter', { platform: 'gundeck', pos: new Vector3(-3, 7, -8), ry: 1, tag: 'b' }); expect(E.count()).toBe(2); expect(E.count('a')).toBe(1); g.step(5); expect(seen).toEqual([b]); expect(a.root.parent).toBe(null); g.step(40); expect(seen).toEqual([b, a]);
@@ -38,14 +39,15 @@ describe('spawning', () => {
   });
 });
 
+const FLY = ['wasp', 'mender'];
 describe('a minute of fighting', () => {
-  const CAST = ['drudge', 'drudge', 'drudge', 'skitter', 'skitter', 'lancer', 'drudge', 'skitter', 'bulwark', 'drudge', 'wasp', 'lancer', 'skitter', 'wasp'];
-  for (const id of ['tail', 'refinery', 'crane', 'gundeck']) it(`${id}: 14 robots stay on the deck, out of walls and within their tokens`, async () => {
+  const CAST = ['drudge', 'drudge', 'drudge', 'skitter', 'skitter', 'lancer', 'drudge', 'skitter', 'bulwark', 'drudge', 'wasp', 'lancer', 'skitter', 'wasp'], NIGHT = ['drudge', 'stoker', 'drudge', 'skitter', 'thumper', 'mender', 'drudge', 'stoker', 'bulwark', 'skitter', 'wasp', 'lancer', 'thumper', 'mender'];
+  for (const id of ['tail', 'refinery', 'crane', 'gundeck', ...VESPER]) it(`${id}: 14 robots stay on the deck, out of walls and within their tokens`, async () => {
     const errs = await errorsDuring(() => {
-      const P = fresh(id), nav = S.nav(P), marks = [...P.markers.values()].filter((m) => m.type === 'enemy' && (P.size[1] === m.p[1] || m.p[1] > P.size[1])), D = S.director; CAST.forEach((t, i) => E.spawn(t, t === 'wasp' ? { platform: id, pos: new Vector3(i % 2 ? 11 : -11, 12, i - 6), intro: 'fly' } : { platform: id, marker: marks[i % marks.length].name, intro: i % 3 ? 'stand' : 'drop', delay: i * 0.05 })); const spots = [...P.markers.values()].filter((m) => ['checkpoint', 'enemy', 'ammo'].includes(m.type)); let moved = 0; const last = new Map(), q = new Vector3();
+      const P = fresh(id), nav = S.nav(P), marks = [...P.markers.values()].filter((m) => m.type === 'enemy' && (P.size[1] === m.p[1] || m.p[1] > P.size[1])), D = S.director; (VESPER.includes(id) ? NIGHT : CAST).forEach((t, i) => E.spawn(t, FLY.includes(t) ? { platform: id, pos: new Vector3(i % 2 ? 11 : -11, 12, i - 6), intro: 'fly' } : { platform: id, marker: marks[i % marks.length].name, intro: i % 3 ? 'stand' : 'drop', delay: i * 0.05 })); const spots = [...P.markers.values()].filter((m) => ['checkpoint', 'enemy', 'ammo'].includes(m.type)); let moved = 0; const last = new Map(), q = new Vector3();
       for (let i = 0; i < 3600; i++) {
         immortal(); if (i % 420 === 400) g.teleport(id, spots[(i / 7) % spots.length | 0].name); g.step(1); expect(D.used()).toBeLessThanOrEqual(D.budget + 1e-6 + (D.held.size === 1 ? 9 : 0)); for (const k in TOKENS) expect(D.count(k), `${k} tokens`).toBeLessThanOrEqual(D.limit(k));
-        if (i % 6) continue; for (const r of E.alive) { if (r.mode !== 'live') continue; if (!finite(r)) throw new Error(`${r.type} ${r.st}: not finite`); if (r.type === 'wasp') { if (r.pos.length() > 90) throw new Error('wasp left'); continue; } const p = r.pos; if (Math.abs(p.x) > P.size[0] / 2 || Math.abs(p.z) > P.size[2] / 2 || p.y < 5.8) throw new Error(`${r.type} left the deck in ${r.st} at ${p.toArray().map((v) => v.toFixed(2))}`); if (!r.airborne) { q.copy(p); nav.resolve(r.cls, q); const d = Math.hypot(q.x - p.x, q.z - p.z); if (d > 0.35) throw new Error(`${r.type} is ${d.toFixed(2)} m inside something in ${r.st} at ${p.toArray().map((v) => v.toFixed(2))}`); } if (last.has(r)) moved += Math.min(1, last.get(r).distanceTo(p)); last.set(r, (last.get(r) ?? new Vector3()).copy(p)); }
+        if (i % 6) continue; for (const r of E.alive) { if (r.mode !== 'live') continue; if (!finite(r)) throw new Error(`${r.type} ${r.st}: not finite`); if (FLY.includes(r.type)) { if (r.pos.length() > 90) throw new Error(`${r.type} left`); continue; } const p = r.pos; if (nav.slagAt(p.x, p.y, p.z) && !r.airborne) throw new Error(`${r.type} walked into the slag in ${r.st}`); if (r.knock.lengthSq() > 4) continue; /* thrown */ if (Math.abs(p.x) > P.size[0] / 2 || Math.abs(p.z) > P.size[2] / 2 || p.y < 5.8) throw new Error(`${r.type} left the deck in ${r.st} at ${p.toArray().map((v) => v.toFixed(2))}`); if (!r.airborne) { q.copy(p); nav.resolve(r.cls, q); const d = Math.hypot(q.x - p.x, q.z - p.z); if (d > 0.35) throw new Error(`${r.type} is ${d.toFixed(2)} m inside something in ${r.st} at ${p.toArray().map((v) => v.toFixed(2))}`); } if (last.has(r)) moved += Math.min(1, last.get(r).distanceTo(p)); last.set(r, (last.get(r) ?? new Vector3()).copy(p)); }
       } expect(moved).toBeGreaterThan(60);
     }); expect(errs.slice(0, 3)).toEqual([]);
   }, 120000);
@@ -89,5 +91,5 @@ describe('fair warnings', () => {
     for (let i = 0; i < 60 * 16; i++) { h.ctx.player.health = 1e9; for (const c of crew) { c.r.halt(); c.r.hop = c.r.leap = null; c.r.pos.x = c.x; c.r.pos.z = c.z; if (c.r.alive && Math.abs(c.x - load.center.x) < load.half.x && Math.abs(c.z - load.center.z) < load.half.z) c.over++; if (c.tag === 'staggered' && c.r.alive) { c.r.stun = 1; c.r.crouch = 0; } } h.step(1); }
     for (const c of crew) { if (c.tag === 'staggered') { expect(hits[c.tag], c.tag).toBeGreaterThan(0); expect(c.r.alive).toBe(false); continue; } expect(c.over, `${c.tag}: the load came by`).toBeGreaterThan(0); expect(hits[c.tag] ?? 0, c.tag).toBe(0); }
   }, 60000);
-  it('works without any model files', async () => { const h = await bootHeadless('enemies', { models: false }); h.start(); const X = h.ctx.enemies; X.clear(); h.teleport('gundeck', 'cp_boss'); for (const [i, t] of ['drudge', 'skitter', 'bulwark', 'lancer', 'wasp'].entries()) X.spawn(t, { platform: 'gundeck', pos: new Vector3(-4 + i * 1.2, t === 'wasp' ? 10 : 7, 2) }); const errs = await errorsDuring(() => h.step(200)); expect(errs).toEqual([]); expect(X.count()).toBe(5); X.killAll(); h.step(120); });
+  it('works without any model files', async () => { const h = await bootHeadless('enemies', { models: false }); h.start(); const X = h.ctx.enemies; X.clear(); h.teleport('gundeck', 'cp_boss'); for (const [i, t] of ['drudge', 'skitter', 'bulwark', 'lancer', 'wasp', 'stoker', 'thumper', 'mender'].entries()) X.spawn(t, { platform: 'gundeck', pos: new Vector3(-4 + i * 1.2, FLY.includes(t) ? 10 : 7, 2) }); const errs = await errorsDuring(() => h.step(200)); expect(errs).toEqual([]); expect(X.count()).toBe(8); X.killAll(); h.step(120); });
 });

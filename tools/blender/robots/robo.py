@@ -1,4 +1,4 @@
-"""Shared helpers for the robot scripts (drudge, skitter, bulwark, wasp, lancer).
+"""Shared helpers for the robot scripts (drudge, skitter, bulwark, wasp, lancer, stoker, thumper, mender).
 
 Joints come from src/enemies/joints.json, so the model, the runtime skeleton and the placeholder can not drift apart. Parts are
 modelled in absolute game space in the rest pose and added to a joint; Bot.finish() groups them, bakes AO, folds every material
