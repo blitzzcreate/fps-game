@@ -90,8 +90,8 @@ export class Optics {
     this.t += dt; const o = this.sights[g.id]; if (!o) return; const ar = this.ctx.weapons?.arsenal ?? this.ar, S = ar?.slots[g.id];
     if (o.reticle) { const u = o.reticle.material.uniforms; u.uSight.value.setFromMatrix4(_m.copy(g.root.matrixWorld).invert()); u.uGain.value = damp(u.uGain.value, 3.2 + 2.6 * ads, 12, dt); }
     if (o.eye) { o.eye.material.uniforms.uSight.value.setFromMatrix4(_m.copy(g.root.matrixWorld).invert()); o.eye.material.uniforms.uSun.value = this.ctx.render?.sunVisibility ?? 1; }
-    if (o.counter && S) { const u = o.counter.material.uniforms; u.uValue.value = Math.min(99, S.mag); u.uLow.value = S.mag <= S.def.magSize * 0.25 ? 1 : 0; u.uTime.value = this.t; }
-    if (o.gauge && S) { const u = o.gauge.material.uniforms; u.uValue.value = damp(u.uValue.value, S.mag / S.def.magSize, 9, dt); }
+    if (o.counter && S) { const u = o.counter.material.uniforms; u.uValue.value = Math.min(99, S.mag); u.uLow.value = S.mag <= S.size * 0.25 ? 1 : 0; u.uTime.value = this.t; }
+    if (o.gauge && S) { const u = o.gauge.material.uniforms; u.uValue.value = damp(u.uValue.value, S.mag / S.size, 9, dt); }
     if (this.scope) { const on = g.rig.sight === 'scope' && ads > 0.62; this.scope.visible = on; this.scoped = on && ads > 0.88; g.model.visible = !this.scoped; if (on) { const u = this.scope.material.uniforms; u.uK.value = smoothstep(0.62, 1, ads); u.uAspect.value = this.ctx.viewCamera.aspect; u.uTime.value = this.t; u.uCharge.value = ar.charge; u.uReady.value = ar.charge >= 1 ? 1 : 0; const p = g.root.position; u.uShift.value.set((p.x + g.sight.x) * 9, (p.y + g.sight.y) * 9); } }
   }
 }

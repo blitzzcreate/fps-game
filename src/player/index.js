@@ -8,8 +8,11 @@ import { Vitals } from './vitals.js';
 import { CameraFeel } from './cameraFeel.js';
 import { TUNE } from './tuning.js';
 import { attachRumble, friction } from './pad.js';
+import { mod } from '../perks/mod.js';
 
 const PITCH = 1.5, _e = new Euler(0, 0, 0, 'YXZ'), _v = new Vector3(), _w = new Vector3();
+
+const MAX_HEALTH = 100;
 
 export function create(ctx) {
   const body = makeBody({ radius: TUNE.radius, height: TUNE.stand }), root = new Object3D(); root.name = 'player'; ctx.scene.add(root);
@@ -17,7 +20,7 @@ export function create(ctx) {
   const rec = { x: 0, y: 0, tx: 0, ty: 0, since: 9 }; let look = null;
   const hb = { node: root, type: 'capsule', c: [0, 0.9, 0], r: 0.38, h: 1.8, zone: 'body', mult: 1, surface: 'rubber' };
   const p = {
-    body, yaw: 0, pitch: 0, viewYaw: 0, viewPitch: 0, health: 100, maxHealth: 100, segments: TUNE.segments, alive: true, regenerating: false, god: false, invuln: 0,
+    body, yaw: 0, pitch: 0, viewYaw: 0, viewPitch: 0, health: 100, maxHealth: MAX_HEALTH, segments: TUNE.segments, alive: true, regenerating: false, god: false, invuln: 0,
     crouched: false, sliding: false, dashing: false, mantling: false, sprinting: false, tumbling: false, mounted: null, surface: 'metal', targetSpeed: 0, stamina: 1, maxStamina: 1,
     /** Full dash charges, the maximum, and 0..1 progress of the one that is recharging. */ dashCharges: 2, dashMax: 2, dashRecharge: 1,
     /** {platform, local, yaw} of the last spot worth returning to after a fall. */ lastSafe: null,
@@ -28,6 +31,8 @@ export function create(ctx) {
       velocity: (o) => { o.copy(body.vel); if (body.platform) o.add(body.platform.velocityAt(body.pos, _v)); return o; },
       onDamage: (i) => { const dealt = p.damage(i.amount, i); return { dealt, killed: !p.alive, blocked: false }; },
     },
+    /** Upgrades of the run mode only: shield takes damage before health does; it is 0 in the campaign. */ shield: 0, get shieldMax() { return mod(ctx, 'player.shieldMax', 0); }, addShield: (a) => vitals.addShield(a),
+    /** The upgrades held have changed: look at the maximum again. */ refit() { p.maxHealth = mod(ctx, 'player.maxHealth', MAX_HEALTH); if (p.health > p.maxHealth) p.health = p.maxHealth; if (p.shield > p.shieldMax) p.shield = p.shieldMax; },
     damage: (a, info) => vitals.damage(a, info), heal: (a, source) => vitals.heal(a, source), die: (info) => vitals.die(info),
     /** Put the player at a world position (feet) with a view direction in radians. */
     teleport(pos, yaw = p.yaw, pitch = 0) {
@@ -54,7 +59,7 @@ export function create(ctx) {
       const I = ctx.input; if (p.mounted) mounted(dt, I); else if (dt > 0) { if (p.alive && !p.tumbling) turn(I); aim(dt); move.tick(dt); aim(0); } else { if (p.alive && !p.tumbling) turn(I); aim(0); }
       vitals.tick(dt); view(dt);
     },
-    reset() { p.mounted = null; look = null; p.god = false; rec.x = rec.y = rec.tx = rec.ty = 0; body.vel.set(0, 0, 0); body.platform = null; body.grounded = false; p.lastSafe = null; p.pitch = 0; vitals.reset(); move.reset(); feel.reset(); },
+    reset() { p.mounted = null; p.maxHealth = MAX_HEALTH; look = null; p.god = false; rec.x = rec.y = rec.tx = rec.ty = 0; body.vel.set(0, 0, 0); body.platform = null; body.grounded = false; p.lastSafe = null; p.pitch = 0; vitals.reset(); move.reset(); feel.reset(); },
   };
   const move = (p.move = new Movement(ctx, p)), vitals = (p.vitals = new Vitals(ctx, p)), feel = (p.feel = new CameraFeel(ctx, p, move));
   p.onLand = (v) => feel.onLand(v);

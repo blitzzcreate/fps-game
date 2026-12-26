@@ -4,7 +4,8 @@
 import { Vector3, Quaternion, Euler, Color, Matrix4, Group, Mesh, BoxGeometry } from 'three';
 import { damp, lerp } from '../core/math.js';
 import { getMaterial } from '../render/materials.js';
-import { DROP, GRENADE } from './defs.js';
+import { DROP } from './defs.js';
+import { mod } from '../perks/mod.js';
 import { GlowSet, PropSet, worthDrawing } from './instanced.js';
 
 const _v = new Vector3(), _w = new Vector3(), _d = new Vector3(), _c = new Vector3(), _q = new Quaternion(), _e = new Euler(), _l = new Vector3(), _m = new Matrix4(), _s = new Vector3(), DOWN = new Vector3(0, -1, 0), SOLID = { solidOnly: true };
@@ -45,12 +46,12 @@ export class Pickups {
   _loot(e) {
     const { ctx, ar } = this, P = ctx.player; if (!e?.pos || ctx.game.cinematic || e.info?.type === 'despawn' || e.type === 'mender') return; let low = 1; for (const id in ar.slots) { const s = ar.slots[id]; if (s.owned) low = Math.min(low, (s.mag + s.reserve) / (s.def.magSize + s.def.reserve)); } const hurt = 1 - P.health / P.maxHealth, big = e.type === 'bulwark' || e.type === 'lancer', r = ctx.rng; this.streak++;
     const at = e.pos.clone(); at.y += 0.4; const drop = (kind) => { this.streak = 0; this.spawn({ kind, platform: e.platform ?? null, pos: at, vel: new Vector3(r.range(-1.4, 1.4), r.range(2.6, 3.8), r.range(-1.4, 1.4)) }); };
-    if (big || r.next() < 0.34 + 0.5 * (1 - low) + this.streak * 0.12) drop('ammo'); if (r.next() < (big ? 0.6 : 0.1) + 0.42 * hurt) drop('health'); if (ar.grenades < GRENADE.max && r.next() < (big ? 0.7 : 0.16)) drop('grenade');
+    const luck = (p) => mod(ctx, 'loot.chance', p); if (big || r.next() < luck(0.34 + 0.5 * (1 - low) + this.streak * 0.12)) drop('ammo'); if (r.next() < luck((big ? 0.6 : 0.1) + 0.42 * hurt)) drop('health'); if (ar.grenades < ar.maxGrenades && r.next() < luck(big ? 0.7 : 0.16)) drop('grenade');
   }
-  _wants(kind) { const P = this.ctx.player; return kind === 'ammo' ? this.ar.needsRounds : kind === 'health' ? P.health < P.maxHealth - 0.5 : this.ar.grenades < GRENADE.max; }
+  _wants(kind) { const P = this.ctx.player; return kind === 'ammo' ? this.ar.needsRounds : kind === 'health' ? P.health < P.maxHealth - 0.5 || P.shieldMax - P.shield > 0.5 : this.ar.grenades < this.ar.maxGrenades; }
   _take(p, at) {
-    const { ctx, ar } = this; let amount = 0; if (p.kind === 'ammo') { for (const id in DROP) amount += ar.addAmmo(id, Math.round(DROP[id] * p.amount * (id === ar.id ? 1.35 : 0.8))); if (!amount) return false; } else if (p.kind === 'health') { amount = 25 * p.amount; ctx.player.heal(amount, 'pickup'); } else { ar.grenades++; amount = 1; }
-    ctx.events.emit('pickup', { kind: p.kind, amount, pos: at.clone() }); return true;
+    const { ctx, ar } = this; let amount = 0; if (p.kind === 'ammo') { for (const id in DROP) amount += ar.addAmmo(id, Math.round(mod(ctx, 'pickup.ammo', DROP[id] * p.amount * (id === ar.id ? 1.35 : 0.8)))); if (!amount) return false; } else if (p.kind === 'health') { amount = mod(ctx, 'pickup.heal', 25 * p.amount); ctx.player.heal(amount, 'pickup'); } else { ar.grenades++; amount = 1; }
+    ctx.events.emit('pickup', p.look ? { kind: p.kind, amount, pos: at.clone(), look: p.look } : { kind: p.kind, amount, pos: at.clone() }); return true;
   }
 
   update(dt) {
@@ -94,9 +95,9 @@ export class Pickups {
     }
   }
   /** A whole box is not spent on a scratch: 10 health missing (the top quarter comes back by itself), a magazine's worth of room, or a grenade. */
-  _useful(kind) { const P = this.ctx.player; return kind === 'ammo' ? this.ar.needsMagazine : P.health <= P.maxHealth - 10; }
+  _useful(kind) { const P = this.ctx.player; return kind === 'ammo' ? this.ar.needsMagazine : P.health <= P.maxHealth - 10 || P.shieldMax - P.shield >= 10; }
   _use(b) {
-    const { ctx, ar } = this; let amount = 0; if (b.kind === 'ammo') { for (const s of Object.values(ar.slots)) if (s.owned) amount += ar.addAmmo(s.id, 999); if (ar.grenades < GRENADE.max) { amount ||= GRENADE.max - ar.grenades; ar.grenades = GRENADE.max; } } else amount = ctx.player.heal(PLACED.health, 'medkit');
+    const { ctx, ar } = this; let amount = 0; if (b.kind === 'ammo') { for (const s of Object.values(ar.slots)) if (s.owned) amount += ar.addAmmo(s.id, 999); if (ar.grenades < ar.maxGrenades) { amount ||= ar.maxGrenades - ar.grenades; ar.grenades = ar.maxGrenades; } } else amount = ctx.player.heal(mod(ctx, 'pickup.heal', PLACED.health), 'medkit');
     b.taken = true; b.fly = 0; let due = 0; for (const o of this.placed) if (o.marker === b.marker && o !== b) { if (o.taken) due = Math.max(due, o.cool); else o.wait = 4; } /* the one beside it is for later */
     b.cool = PLACED.arenas.includes(b.platform.id) ? due + PLACED.restock : 0; ctx.events.emit('pickup', { kind: b.kind, amount, pos: b.platform.toWorld(b.pos), placed: true });
   }

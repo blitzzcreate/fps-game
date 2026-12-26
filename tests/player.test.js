@@ -109,3 +109,10 @@ describe('fire', () => {
     at(g, 'slagcar', 5.4, 19.8, -90); drive(g, 0.6, {}); const from = p.lastSafe.local.clone(); g.teleport('slagcar', [14, 7, 19.8]); let salt = 0; drive(g, 3.5, {}, () => { salt = g.saw('player:salt').length; }); expect(salt).toBe(1); expect(p.alive).toBe(true); expect(p.body.platform.id).toBe('slagcar'); expect(p.lastSafe.local.distanceTo(from)).toBeLessThan(1.5);
   });
 });
+
+describe('without upgrades', () => {
+  it('there is no shield, no second jump, and healing stops at 100', async () => {
+    const g = await boot(), p = g.ctx.player; at(g, 'gundeck', -4, 26); expect([p.maxHealth, p.shield, p.shieldMax]).toEqual([100, 0, 0]); p.health = 90; expect(p.heal(50)).toBe(10); expect(p.heal(50)).toBe(0); expect(p.addShield(20)).toBe(0); expect(p.shield).toBe(0); expect(p.vitals.cap).toBe(100); p.health = 30; expect(p.vitals.cap).toBe(50);
+    g.log.length = 0; drive(g, 0.5, (t) => ({ down: { jump: t < 0.25 || t > 0.32 } })); expect(g.saw('player:jump').length).toBe(1);
+  });
+});

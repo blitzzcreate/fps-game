@@ -117,3 +117,8 @@ describe('handling', () => {
     let g; const errs = await errorsDuring(async () => { g = await boot('player,weapons'); const r = Math.random; let bot = {}; drive(g, 60, (t, i) => { if (i % 12 === 0) { const a = ['fire', 'fire', 'ads', 'reload', 'weapon1', 'weapon2', 'weapon3', 'swap', 'melee', 'grenade', 'sprint', 'jump', 'slide', 'dash']; const down = {}; for (let k = 0; k < 3; k++) down[a[Math.floor(r() * a.length)]] = true; bot = { move: { x: r() * 2 - 1, y: r() * 1.6 - 0.4 }, look: { x: (r() - 0.5) * 0.1, y: (r() - 0.5) * 0.01 }, down }; } if (i % 600 === 0) g.W.addAmmo('all', 9); return bot; }, () => { if (!g.ctx.player.alive) g.respawn(); const q = g.W.view.Q; expect(Number.isFinite(q.x + q.y + q.z + q.w + g.W.view.P.x)).toBe(true); }); }); expect(errs).toEqual([]);
   });
 });
+
+describe('without upgrades', () => {
+  it('sizes and limits are the ones in defs.js', async () => { const g = await boot(); for (const s of Object.values(g.A.slots)) { expect(s.size).toBe(s.def.magSize); expect(s.maxReserve).toBe(s.def.maxReserve); } expect(g.W.maxGrenades).toBe(2); g.W.grenades = 9; expect(g.W.grenades).toBe(2); });
+  it('quickReload keeps count of the rounds, also in the middle of a reload', async () => { const g = await boot(), s = g.A.slot, all = () => s.mag + s.reserve; s.mag = 4; const n = all(); g.A.reload(); drive(g, 0.6, {}); expect(s.out).toBe(true); expect(g.A.quickReload()).toBe(true); expect(s.mag).toBe(30); expect(all()).toBe(n); expect(s.out).toBe(false); expect(g.W.current.reloading).toBe(false); expect(g.A.quickReload()).toBe(false); });
+});

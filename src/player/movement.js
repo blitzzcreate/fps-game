@@ -3,6 +3,7 @@ import { Vector3 } from 'three';
 import { CONFIG } from '../core/config.js';
 import { clamp, clamp01, ease, approach } from '../core/math.js';
 import { TUNE as T } from './tuning.js';
+import { mod } from '../perks/mod.js';
 
 const _w = new Vector3(), _d = new Vector3(), _o = new Vector3(), _q = new Vector3(), _v = new Vector3(), _l = new Vector3(), _lv = new Vector3(), _m = new Vector3(), _t = new Vector3(), _s = new Vector3();
 const DOWN = new Vector3(0, -1, 0);
@@ -14,7 +15,7 @@ export class Movement {
     this.reset();
   }
   reset() {
-    this.phase = 0; this.foot = 0; this.jumpBuf = 0; this.jumped = false; this.jumpHeld = false; this.slideT = 0; this.slideCd = 0; this.slideAge = 9; this.slideBuf = 0; this.dashBuf = 0; this.dashT = 0; this.dashCd = 0; this.dashAir = false; this.dashGround = false;
+    this.phase = 0; this.foot = 0; this.jumpBuf = 0; this.jumped = false; this.jumpHeld = false; /** jumps already made in the air (an upgrade of the run mode) */ this.airJumps = 0; this.slideT = 0; this.slideCd = 0; this.slideAge = 9; this.slideBuf = 0; this.dashBuf = 0; this.dashT = 0; this.dashCd = 0; this.dashAir = false; this.dashGround = false;
     this.pushT = 0; this.mantle = null; this.tumble = null; this.lastPlat = null; this.safeT = 0; this.knockT = 0; this.airRef.set(0, 0, 0); this.assist = 0; this.stillT = 0;
     const p = this.p; p.sliding = p.dashing = p.mantling = p.crouched = p.sprinting = p.tumbling = false; p.dashCharges = p.dashMax = T.dash.charges; p.dashRecharge = 1; p.body.height = T.stand;
   }
@@ -22,13 +23,13 @@ export class Movement {
   tick(dt) {
     const { ctx, p } = this, b = p.body, I = ctx.input;
     this.dashCd -= dt; this.slideCd -= dt; this.slideAge += dt; this.knockT -= dt; this.jumpBuf -= dt; this.slideBuf -= dt; this.dashBuf -= dt;
-    if (p.dashCharges < p.dashMax) { p.dashRecharge += dt / T.dash.recharge; if (p.dashRecharge >= 1) { p.dashCharges++; p.dashRecharge = p.dashCharges < p.dashMax ? 0 : 1; } }
+    if (p.dashCharges < p.dashMax) { p.dashRecharge += dt / mod(ctx, 'player.dashCooldown', T.dash.recharge); if (p.dashRecharge >= 1) { p.dashCharges++; p.dashRecharge = p.dashCharges < p.dashMax ? 0 : 1; } }
     const act = p.alive && !this.tumble, mx = act ? I.move.x : 0, my = act ? I.move.y : 0, sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
     this.wish.set(-sy * my + cy * mx, 0, -cy * my - sy * mx); this.wishLen = Math.min(1, this.wish.length()); if (this.wishLen > 1e-3) this.wish.normalize(); else this.wishLen = 0;
     if (this.tumble) return this._tumble(dt);
     if (this.mantle) return this._mantle(dt);
     if (act) { if (I.pressed('jump')) this.jumpBuf = T.buffer; if (I.pressed('slide')) this.slideBuf = 0.25; if (I.pressed('dash')) this.dashBuf = 0.16; if (this.dashBuf > 0) this._dashStart(); }
-    const wasGrounded = b.grounded; if (wasGrounded) { this.dashAir = false; this.jumped = false; this.assist = 0; }
+    const wasGrounded = b.grounded; if (wasGrounded) { this.dashAir = false; this.jumped = false; this.assist = 0; this.airJumps = 0; }
 
     if (p.dashing) this._dash(dt); else if (p.sliding) this._slide(dt); else this._run(dt, mx, my);
     this._jump(I); if (this.mantle) return;
@@ -49,7 +50,7 @@ export class Movement {
   _run(dt, mx, my) {
     const { p, ctx } = this, b = p.body, W = ctx.weapons, I = ctx.input, ads = W?.current?.ads ?? 0;
     p.sprinting = I.down('sprint') && my > 0.35 && Math.abs(mx) <= my * 1.3 && !p.crouched && p.alive && !(W?.blocksSprint) && ads < 0.3 && this.wishLen > 0.6;
-    let speed = p.crouched ? T.crouch + (T.adsCrouch - T.crouch) * ads : p.sprinting ? T.sprint : T.walk + (T.ads - T.walk) * ads; speed *= (W?.moveScale ?? 1) * (my < -0.1 ? T.back : 1) * this.wishLen; p.targetSpeed = speed;
+    let speed = p.crouched ? T.crouch + (T.adsCrouch - T.crouch) * ads : p.sprinting ? T.sprint : T.walk + (T.ads - T.walk) * ads; speed *= (W?.moveScale ?? 1) * (my < -0.1 ? T.back : 1) * this.wishLen; speed = mod(ctx, 'player.speed', speed); p.targetSpeed = speed;
     if (b.grounded) {
       const tx = this.wish.x * speed, tz = this.wish.z * speed, dx = tx - b.vel.x, dz = tz - b.vel.z, dist = Math.hypot(dx, dz); if (dist < 1e-5) return;
       const cur = Math.hypot(b.vel.x, b.vel.z), over = cur > speed + 0.4 && this.wishLen > 0 && (b.vel.x * this.wish.x + b.vel.z * this.wish.z) > cur * 0.6; let a = this.wishLen > 0 ? (over ? T.overspeed : T.accel) : T.stop; if (this.knockT > 0) a *= 0.22;
@@ -67,10 +68,16 @@ export class Movement {
   _jump(I) {
     const { p, ctx } = this, b = p.body;
     if (this.jumped && this.jumpHeld && !I.down('jump')) { this.jumpHeld = false; if (b.vel.y > 2.5) b.vel.y *= T.jumpCut + 0.45 * clamp01(1 - b.vel.y / T.jumpSpeed); }
-    if (this.jumpBuf <= 0 || !p.alive || p.dashing) return; const can = b.grounded || (b.airTime < T.coyote && !this.jumped); if (!can) return;
+    if (this.jumpBuf <= 0 || !p.alive || p.dashing) return; const can = b.grounded || (b.airTime < T.coyote && !this.jumped); if (!can) return void this._airJump();
     if (this._ledgeAhead(true)) return; // jump into a ledge: climb it
     this.jumpBuf = 0; this.jumped = this.jumpHeld = true; b.vel.y = T.jumpSpeed; b.grounded = false; if (p.sliding) this._slideEnd(true);
     ctx.events.emit('player:jump', { pos: b.pos.clone() });
+  }
+
+  /** Another jump in mid-air, for those who hold the upgrade. */
+  _airJump() {
+    const { p, ctx } = this, b = p.body; if (b.grounded || this.airJumps >= mod(ctx, 'player.airJumps', 0)) return; this.airJumps++; this.jumpBuf = 0; this.jumped = this.jumpHeld = true; b.vel.y = Math.max(b.vel.y, T.jumpSpeed); if (p.sliding) this._slideEnd();
+    ctx.events.emit('player:jump', { pos: b.pos.clone(), air: true });
   }
 
   // ── slide and crouch
