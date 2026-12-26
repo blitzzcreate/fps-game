@@ -48,8 +48,9 @@
 .ammo .name.pop { animation: pop .5s; } @keyframes pop { from { transform: translateX(1.4em); opacity: 0; } }
 
 .ret { position: absolute; left: 50%; top: 50%; width: 62.5em; height: 62.5em; transform: translate(-50%, -50%); }
-.ret .o { stroke: rgba(17, 15, 12, .55); fill: none; stroke-linecap: square; } .ret .l { stroke: var(--bone); fill: none; } .ret .f { fill: var(--bone); stroke: rgba(17, 15, 12, .55); stroke-width: 1.2; paint-order: stroke; }
-.ret.hot .cross .l { stroke: var(--red); } .ret.hot .cross .f { fill: var(--red); }
+.ret .o { stroke: rgba(17, 15, 12, .68); fill: none; stroke-linecap: square; } .ret .l { stroke: #fffaf0; fill: none; } .ret .f { fill: var(--bone); stroke: rgba(17, 15, 12, .55); stroke-width: 1.2; paint-order: stroke; }
+/* On target only the dot turns red: the robots are orange, and red ticks would vanish on them. */
+.ret.hot .cross .f { fill: var(--red); }
 .ret text { font: 400 15px var(--mono); fill: var(--bone); stroke: rgba(17, 15, 12, .7); stroke-width: 3; paint-order: stroke; letter-spacing: .06em; text-anchor: middle; } .ret .cue text { font: 700 21px var(--label); letter-spacing: .07em; stroke-width: 4; stroke: rgba(17, 15, 12, .8); }
 .ret .cue text { fill: var(--amber); } .ret .cue.red text { fill: var(--red); } .ret .cross g .heat .l { stroke: var(--amber); } .ret .cross .over .heat .l { stroke: var(--red); } .ret .cross .cold .heat .l { stroke: var(--dim); }
 .warn .w { fill: var(--amber); } .warn > .w { stroke: rgba(17, 15, 12, .75); stroke-width: 2; } .warn .disc { fill: rgba(17, 15, 12, .8); stroke: var(--amber); stroke-width: 2.4; } .warn.red .w { fill: var(--red); } .warn.red .disc { stroke: var(--red); }

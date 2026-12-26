@@ -136,9 +136,9 @@ function* glare(b) { const { ctx, rig } = b, gun = rig.get('mg'), aim = ctx.play
 
 /** The harpoon has to bite twice before the arm gives. */
 const BITES = 2;
-/** The joint glows and burns until a harpoon is in it. */
+/** The joint glows and sprays sparks until a harpoon is in it. */
 function* offer(b) {
-  b.hooked = null; b.targets.joint.alive = true; b.targetParts = ['arm']; b.glow.weakT = 1.6; const J = b.rig.loc.joint_r, hot = [b.loop('spark_shower', { node: J, scale: 0.35 }), b.loop('fire', { node: J, scale: 0.8 })]; try { yield () => b.hooked; } finally { for (const h of hot) b.end(h); }
+  b.hooked = null; b.targets.joint.alive = true; b.targetParts = ['arm']; b.glow.weakT = 1.6; const hot = b.loop('spark_shower', { node: b.rig.loc.joint_r, scale: 0.4 }); try { yield () => b.hooked; } finally { b.end(hot); }
 }
 /** Half way the joint's armour goes, and the harpoon with it. The machine tears itself loose and rakes the tender with its gun; then the joint comes back within reach. */
 function* ripOut(b) {

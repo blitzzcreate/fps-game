@@ -1,7 +1,7 @@
 // The in-game display: health, ammunition, objective, prompts, boss bar, world markers, toasts, subtitles.
 import { Vector3 } from 'three';
 import { clamp01, damp, invLerp } from '../core/math.js';
-import { el, key, replay, setStyle, setText, svg, toggle } from './dom.js'; import { project } from './geometry.js'; import { Reticle } from './reticle.js';
+import { el, key, names, replay, setStyle, setText, svg, toggle } from './dom.js'; import { project } from './geometry.js'; import { Reticle } from './reticle.js';
 
 const _p = new Vector3(), _s = {};
 const SPEAKER = { LARK: 'LARK', FOREMAN: 'FOREMAN', PA: 'MERIDIAN PA' };
@@ -47,13 +47,13 @@ export class Hud {
   /** Show the objective line again for a moment (Tab). */
   recall() { if (this.objText.textContent) { this.obj.classList.remove('rest'); this.objT = 4; } }
   marker(g) { this.goal = g; if (g) { this.mk.icon.setAttribute('d', { leap: leapIcon, go: flag, hunt: huntIcon }[g.kind] ?? useIcon); this.mk.t = 0; } this.mk.el.classList.toggle('hunt', g?.kind === 'hunt'); this.mk.el.classList.toggle('off', !g); this.mk.a = 0; setStyle(this.mk.el, 'opacity', '0'); }
-  hint(h, { done = false, delay = 0 } = {}) { clearTimeout(this._hintT); if (h) { this.hintEl.replaceChildren(...h.keys.map(key), el('span', h.text)); this.hintEl.classList.remove('off', 'done'); return; } if (done) this.hintEl.classList.add('done'); this._hintT = setTimeout(() => this.hintEl.classList.add('off'), delay * 1000); }
+  hint(h, { done = false, delay = 0 } = {}) { clearTimeout(this._hintT); if (h) { this.hintEl.replaceChildren(...names(h.keys, this.ctx.input.usingPad).map(key), el('span', h.text)); this.hintEl.classList.remove('off', 'done'); return; } if (done) this.hintEl.classList.add('done'); this._hintT = setTimeout(() => this.hintEl.classList.add('off'), delay * 1000); }
   toast(title, small) { const t = el('div.toast.off', el('span.tag', small ?? ''), title); this.toasts.append(t); requestAnimationFrame(() => t.classList.remove('off')); setTimeout(() => t.classList.add('off'), 2600); setTimeout(() => t.remove(), 3100); }
   bossBar({ name, show = true } = {}) { if (!show) return this._bossOff(); this.boss = true; this.bossName.textContent = name ?? 'FOREMAN'; this.parts = new Map(); this.bossParts.replaceChildren(); this.lag = this.ctx.boss.health ?? 1; this.bossEl.classList.remove('off'); this._partList(); }
   _bossOff() { this.boss = null; this.bossEl.classList.add('off'); }
   _partList() { const list = this.ctx.boss.parts; const names = Array.isArray(list) ? list.map((p) => p.name ?? p.id ?? p) : list instanceof Map ? [...list.keys()] : list && typeof list === 'object' ? Object.keys(list) : []; for (const n of names) this._part(n, null); }
   _part(name, state) { if (!this.parts) return; let p = this.parts.get(name); if (!p) { if (!PART[name]) return; p = el('span.part', PART[name]); this.parts.set(name, p); this.bossParts.append(p); } if (state === 'gone') { p.classList.remove('now'); p.classList.add('gone'); } }
-  _prompt(p) { this.prompt.classList.toggle('off', !p); if (!p) return; this.prompt.classList.toggle('tap', !(p.hold > 0)); this.promptKey.replaceChildren(key(p.key ?? 'E')); this.promptText.textContent = p.hold > 0 ? `Hold: ${p.label}` : p.label; this.ringP.setAttribute('stroke-dasharray', '0 100'); }
+  _prompt(p) { this.prompt.classList.toggle('off', !p); if (!p) return; this.prompt.classList.toggle('tap', !(p.hold > 0)); this.promptKey.replaceChildren(key(names([p.key ?? 'E'], this.ctx.input.usingPad)[0])); this.promptText.textContent = p.hold > 0 ? `Hold: ${p.label}` : p.label; this.ringP.setAttribute('stroke-dasharray', '0 100'); }
   _pick(p) { const [n, t] = (PICK[p.kind] ?? (() => ['', p.kind]))(p); const d = el('div', n ? el('em', n) : null, t); this.picks.append(d); setTimeout(() => d.classList.add('off'), 1700); setTimeout(() => d.remove(), 2100); while (this.picks.childElementCount > 4) this.picks.firstChild.remove(); if (p.kind === 'weapon') this.toast(p.label ?? 'New weapon', 'Picked up'); }
 
   update(dt, realDt) {
@@ -70,7 +70,7 @@ export class Hud {
   _ammo() {
     const W = this.ctx.weapons, w = W.current, m = this.ctx.player.mounted; toggle(this.ammo, 'off', !!m || !w); if (!w || m) return; const k = `${w.id}|${w.mag}|${w.magSize}`; setText(this.res, String(w.reserve ?? 0));
     if (this.magKey !== k) { this.magKey = k; setText(this.wname, w.name ?? w.id); setText(this.wtag, { auto: 'automatic', pump: 'pump', charge: 'hold to charge' }[w.mode] ?? ''); setText(this.mag, String(w.mag)); const n = w.magSize || 0; if (this.ticks.childElementCount !== n) this.ticks.replaceChildren(...Array.from({ length: n }, () => el('i'))); for (let i = 0; i < n; i++) toggle(this.ticks.children[i], 'x', i < n - w.mag); toggle(this.ammo, 'low', w.mag <= n * 0.25); }
-    const gr = W.grenades ?? 0, max = Math.max(gr, W.maxGrenades ?? 3); if (this._gr !== gr || this._grMax !== max) { this._gr = gr; this._grMax = max; this.gren.replaceChildren(el('span.tag', 'G'), ...Array.from({ length: max }, (_, i) => svg('svg', { viewBox: '0 0 11 17', class: i < gr ? '' : 'x' }, svg('path', { d: GRENADE })))); }
+    const gr = W.grenades ?? 0, max = Math.max(gr, W.maxGrenades ?? 3); if (this._gr !== gr || this._grMax !== max) { this._gr = gr; this._grMax = max; this.gren.replaceChildren(el('span.tag', names(['G'], this.ctx.input.usingPad)[0]), ...Array.from({ length: max }, (_, i) => svg('svg', { viewBox: '0 0 11 17', class: i < gr ? '' : 'x' }, svg('path', { d: GRENADE })))); }
   }
   /** What is on the other keys, for a moment after changing weapon. */
   _slots(to) { const l = this.ctx.weapons.list ?? []; if (l.length < 2) return; const all = ['kestrel', 'anvil', 'longbow']; this.slots.replaceChildren(...l.map((w) => el(`span${w.id === to ? '.on' : ''}`, el('i', String(all.indexOf(w.id) + 1)), String(w.name).split(' ')[0].toLowerCase().replace(/^./, (c) => c.toUpperCase())))); this.slots.classList.remove('off'); this.slotT = 2.6; }

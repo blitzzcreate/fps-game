@@ -15,4 +15,8 @@ export const setStyle = (n, p, v) => { const k = `_s_${p}`; if (n[k] !== v) { n[
 export const replay = (n, c) => { n.classList.remove(c); void n.offsetWidth; n.classList.add(c); };
 /** A key cap, or a mouse with one button lit for LMB / RMB. */
 export function key(k) { if (k === 'LMB' || k === 'RMB' || k === 'MMB') return svg('svg.mouse', { viewBox: '0 0 18 26', 'aria-label': { LMB: 'Left mouse button', RMB: 'Right mouse button', MMB: 'Mouse wheel' }[k] }, svg('rect', { x: 1, y: 1, width: 16, height: 24, rx: 8, class: 'body' }), k === 'MMB' ? svg('rect', { x: 7.4, y: 5, width: 3.2, height: 7, rx: 1.6, class: 'hot' }) : svg('path', { d: k === 'LMB' ? 'M1 11V9a8 8 0 0 1 7.2-7.96V11Z' : 'M17 11V9A8 8 0 0 0 9.8 1.04V11Z', class: 'hot' }), svg('path', { d: 'M1 11h16M9 1v10', class: 'line' })); return el(k.length > 2 ? 'kbd.wide' : 'kbd', k); }
+/** What a key is called on a standard gamepad (bindings in core/input.js). */
+const PAD = { Space: 'A', C: 'B', R: 'X', F: 'Y', G: 'LB', Q: 'RB', RMB: 'LT', LMB: 'RT', Shift: 'L3', V: 'R3', E: 'Up', 1: 'Left', 2: 'Down', 3: 'Right', Enter: 'A', Esc: 'B' };
+/** Key names for a hint or legend, for whichever device is in use. */
+export function names(keys, pad) { if (!pad) return keys; const s = keys.join(''); if (s === 'WASD' || s === 'AD') return ['Left stick']; if (/^[←→↑↓]+$/.test(s)) return ['Stick']; return keys.map((k) => PAD[k] ?? k); }
 export const clock = (s) => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, p = (v) => String(v).padStart(2, '0'); return h ? `${h}:${p(m)}:${p(s % 60)}` : `${m}:${p(s % 60)}`; };

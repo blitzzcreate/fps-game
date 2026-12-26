@@ -78,9 +78,12 @@ export class Ruts {
 
 // ── Ranges on the horizon.
 const RANGE_VERT = /* glsl */`${ATMO_GLSL} attribute vec4 iPos; attribute vec4 iDim; uniform float uTravel; varying vec3 vRay, vN; varying float vH; varying vec2 vQ;
-void main() { float L = 5600.0, z = mod(iPos.y + uTravel * iPos.w + L, 2.0 * L) - L; vec3 p = vec3(iPos.x + position.x * iDim.x * iPos.z, position.y * iDim.y - 14.0, z + position.z * iDim.z); vH = position.y * iDim.y; vN = normalize(vec3(normal.x * iPos.z / iDim.x, normal.y / iDim.y, normal.z / iDim.z)); vQ = position.xz * 7.0; vRay = p + vec3(cameraPosition.x, 0.0, cameraPosition.z) - cameraPosition; float edge = smoothstep(L, L * 0.86, abs(z)); vRay.y -= (1.0 - edge) * 500.0; gl_Position = projectionMatrix * viewMatrix * vec4(vRay + cameraPosition, 1.0); }`;
-const RANGE_FRAG = /* glsl */`${ATMO_GLSL} varying vec3 vRay, vN; varying float vH; varying vec2 vQ; uniform vec3 uSunCol, uSkyE; uniform float uFar;
-void main() { vec3 N = normalize(vN), alb = mix(vec3(0.20, 0.155, 0.12), vec3(0.30, 0.255, 0.215), smoothstep(0.55, 0.95, N.y)); vec3 c = alb * 0.3183 * (uSunCol * max(dot(N, uAtmo[2].xyz), 0.0) + uSkyE * (0.55 + 0.45 * N.y));
+void main() { float L = 5600.0, z = mod(iPos.y + uTravel * iPos.w + L, 2.0 * L) - L; vec3 p = vec3(iPos.x + position.x * iDim.x * iPos.z, position.y * iDim.y - 14.0, z + position.z * iDim.z); vH = position.y * iDim.y; vN = normalize(vec3(normal.x * iPos.z / iDim.x, normal.y / iDim.y, normal.z / iDim.z)); vQ = vec2(position.z * iDim.z, position.x * iDim.x * iPos.z); vRay = p + vec3(cameraPosition.x, 0.0, cameraPosition.z) - cameraPosition; float edge = smoothstep(L, L * 0.86, abs(z)); vRay.y -= (1.0 - edge) * 500.0; gl_Position = projectionMatrix * viewMatrix * vec4(vRay + cameraPosition, 1.0); }`;
+const RANGE_FRAG = /* glsl */`${ATMO_GLSL} varying vec3 vRay, vN; varying float vH; varying vec2 vQ; uniform vec3 uSunCol, uSkyE; uniform float uFar; uniform sampler2D tNoise;
+/** Gullies: they run down the slope, so the noise is stretched across the range. q in metres: along, across. */
+float gully(vec2 q) { return texture2D(tNoise, q * vec2(0.00100, 0.00034)).r * 0.62 + texture2D(tNoise, q * vec2(0.0042, 0.0015) + 0.37).r * 0.26 + texture2D(tNoise, q * vec2(0.013, 0.0052) + 0.11).a * 0.12; }
+void main() { float g0 = gully(vQ), rough = smoothstep(0.0, 60.0, vH); vec2 gd = vec2(gully(vQ + vec2(9.0, 0.0)) - g0, gully(vQ + vec2(0.0, 22.0)) - g0) / vec2(9.0, 22.0);
+  vec3 N = normalize(normalize(vN) - vec3(gd.y, 0.0, gd.x) * 260.0 * rough), alb = mix(vec3(0.20, 0.155, 0.12), vec3(0.30, 0.255, 0.215), smoothstep(0.55, 0.95, N.y)) * (0.86 + 0.28 * smoothstep(0.3, 0.7, g0)); vec3 c = alb * 0.3183 * (uSunCol * max(dot(N, uAtmo[2].xyz), 0.0) + uSkyE * (0.55 + 0.45 * N.y) * mix(1.0, 0.55 + 0.9 * g0, rough));
   float t = pow(atmoTransmittance(vRay), uFar) * smoothstep(-10.0, 150.0, vH); vec3 V = normalize(vRay); gl_FragColor = vec4(mix(atmoInscatter(V), c, t) + atmoFlash(V, t), 1.0); }`;
 export class Ranges {
   constructor(group, light) {

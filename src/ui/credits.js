@@ -2,8 +2,10 @@
 export const CREDITS = [
   ['Made with', ['Claude Code']],
   ['Built on', ['three.js', 'postprocessing', 'N8AO', 'three-mesh-bvh', 'meshoptimizer', 'Vite']],
+  ['Models', ['Made in Blender for this game', 'Deck clutter by Poly Haven, CC0']],
   ['Surfaces and skies', ['Poly Haven, CC0']],
-  ['Models', ['Made in Blender for this game']],
+  ['Sound and music', ['Synthesised for this game']],
+  ['Voices', ['Kokoro 82M by hexgrad, through a bad radio']],
   ['Lettering', ['Saira Stencil One by Omnibus-Type', 'Barlow Condensed by Jeremy Tribby', 'Share Tech Mono by Carrois Type Design']],
 ];
 export const TIPS = [

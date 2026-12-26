@@ -15,9 +15,9 @@ const attr = (n, k, v) => { if (n[`_a${k}`] !== v) { n[`_a${k}`] = v; n.setAttri
 export class Reticle {
   constructor(ctx) {
     this.ctx = ctx; this.gap = 10; this.hits = 0; this.hit = null; this.t = 0; this.hotT = 0; const root = (this.el = svg('svg.ret', { viewBox: '-500 -500 1000 1000', 'aria-hidden': 'true' }));
-    const tick = (a, d) => svg('g', { transform: `rotate(${a})` }, line(d)); this.cross = svg('g.cross'); this.styles = {};
+    const tick = (a, d) => svg('g', { transform: `rotate(${a})` }, line(d, 2.4)); this.cross = svg('g.cross'); this.styles = {};
     // Carbine: four ticks and a dot. Shotgun: a broken ring the size of the pattern. Coil rifle: fine hairs and a charge ring.
-    { const g = (this.styles.kestrel = svg('g')); this.kt = [0, 90, 180, 270].map((a) => { const t = tick(a, 'M0 0V-9'); g.append(t); return t; }); g.append(dot(1.6)); }
+    { const g = (this.styles.kestrel = svg('g')); this.kt = [0, 90, 180, 270].map((a) => { const t = tick(a, 'M0 0V-10'); g.append(t); return t; }); g.append(dot(2)); }
     { const g = (this.styles.anvil = svg('g')); this.ar = [0, 90, 180, 270].map((a) => { const t = svg('g', { transform: `rotate(${a})` }, svg('path.o', { 'stroke-width': 4.6 }), svg('path.l', { 'stroke-width': 2 })); g.append(t); return t; }); g.append(dot(1.6)); }
     { const g = (this.styles.longbow = svg('g')); g.append(line('M0 -34V-12M0 34V12M-34 0H-12M34 0H12', 1.5), line('M-9 24H9M-6 33H6', 1.2), dot(1.4)); this.lb = line('', 3, 'heat'); g.append(this.lb); }
     { const g = (this.styles.battery = svg('g')); g.append(line('M-46 -26H-58V26H-46M46 -26H58V26H46', 2.4), line('M0 -20V-9M0 20V9M-20 0H-9M20 0H9', 1.6), dot(1.6)); this.bh = [line('', 4, 'heat'), line('', 4, 'heat')]; g.append(...this.bh); }
@@ -65,7 +65,7 @@ export class Reticle {
   }
   _cue(w, mount) {
     let t = '', red = false; if (mount) { const T = this.ctx.turrets.get?.(mount.id) ?? mount; if (mount.id === 'battery') { if (T.overheated) { t = 'OVERHEATED'; red = true; } } else if (mount.id === 'lance') t = (T.charge ?? 0) >= 1 ? 'CHARGED: LET GO' : (T.reload ?? 1) < 1 ? 'COOLING' : T.charge > 0 ? '' : 'HOLD FIRE TO CHARGE'; else if (mount.id === 'harpoon') t = T.latched ? 'HOLD FIRE TO REEL IT IN' : ''; }
-    else if (w && this.ctx.player.alive) { const size = w.magSize || 1; if (w.reloading) t = ''; else if (w.mag <= 0 && !(w.reserve > 0)) { t = 'NO AMMO'; red = true; } else if (w.mag <= size * 0.25 && w.reserve > 0) { t = 'R  RELOAD'; red = w.mag <= 0; } }
+    else if (w && this.ctx.player.alive) { const size = w.magSize || 1; if (w.reloading) t = ''; else if (w.mag <= 0 && !(w.reserve > 0)) { t = 'NO AMMO'; red = true; } else if (w.mag <= size * 0.25 && w.reserve > 0) { t = this.ctx.input.usingPad ? 'X  RELOAD' : 'R  RELOAD'; red = w.mag <= 0; } }
     setText(this.cueText, t); attr(this.cue, 'transform', `translate(0 ${mount ? 118 : 74})`); toggle(this.cue, 'red', red); if (t) attr(this.cue, 'opacity', (0.72 + 0.28 * Math.sin(this.t * 9)).toFixed(2));
   }
   _arcs(dt) { const yaw = this.ctx.player.viewYaw ?? this.ctx.player.yaw; for (const a of this.arcs) { if (a.t <= 0) { show(a.p, false); continue; } a.t -= dt; show(a.p, a.t > 0); if (a.t <= 0) continue; attr(a.p, 'transform', `rotate(${(bearing(a.dir.x, a.dir.z, yaw) * DEG).toFixed(1)})`); attr(a.p, 'opacity', (a.k * Math.min(1, a.t / 0.7)).toFixed(2)); } }

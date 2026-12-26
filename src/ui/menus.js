@@ -1,6 +1,6 @@
 // Title, pause, settings, controls, chapters, death and victory. Real buttons and real focus: mouse, keyboard and gamepad all work.
 import { DEFAULTS } from '../core/settings.js';
-import { clock, el, key, svg, toggle } from './dom.js'; import { schematic, mark, select } from './schematic.js'; import { CREDITS, causeOf } from './credits.js'; import { keyboard } from './keyboard.js';
+import { clock, el, key, names, toggle } from './dom.js'; import { schematic, mark, select } from './schematic.js'; import { CREDITS, causeOf } from './credits.js'; import { keyboard } from './keyboard.js';
 
 const pct = (v) => `${Math.round(v * 100)}%`;
 /** Every key of core/settings.js, in the order it is shown. */
@@ -55,7 +55,7 @@ export class Menus {
   _btn(label, fn, { sub, goes, first, disabled, cls = '' } = {}) { return el(`button.btn${cls ? '.' + cls : ''}`, { type: 'button', 'data-nav': '', 'data-goes': goes, 'data-first': first ? '' : undefined, disabled, onclick: () => { if (goes) this.push(goes); else { this.sound('ui_click'); fn(); } }, onfocus: () => !this._quiet && this.sound('ui_hover'), onmouseenter: (e) => e.currentTarget.focus({ preventScroll: true }) }, el('span.l', label), sub ? el('span.s', sub) : null); }
   _head(title, small) { return el('header', small ? el('span.tag', small) : null, el('h1', title)); }
   /** Key legend. "Back" is a button too, for people who only use the mouse. */
-  _foot(...hints) { return el('footer', hints.map(([ks, t]) => (t === 'Back' ? el('button.esc', { type: 'button', onclick: () => this.back() }, key(ks), t) : el('span', [].concat(ks).map(key), t)))); }
+  _foot(...hints) { const cap = (ks) => names([].concat(ks), this.ctx.input.usingPad).map(key); return el('footer', hints.map(([ks, t]) => (t === 'Back' ? el('button.esc', { type: 'button', onclick: () => this.back() }, cap(ks), t) : el('span', cap(ks), t)))); }
   get _nav() { return this._foot([['↑', '↓'], 'Choose'], ['Enter', 'Select'], ['Esc', 'Back']); }
   _cp(id) { return this.ctx.mission.checkpoints?.find((c) => c.id === id); }
   _chapter(id) { const c = this._cp(id); return c ? this.ctx.mission.checkpoints.find((x) => x.chapter === c.chapter) : null; }
@@ -65,7 +65,7 @@ export class Menus {
   _title() {
     const P = this.ctx.mission.progress ?? {}, last = P.last, ch = last ? this._chapter(last) : null; const run = P.run ?? {};
     const items = el('nav.list', last ? this._btn('Continue', () => this._play(() => this.ctx.game.start(last)), { sub: `${ch?.name ?? ''}, ${clock(run.time ?? 0)}`, first: true }) : null, this._btn(last || P.finished ? 'New run' : 'Start', null, { goes: 'level', first: !last }), this._btn('Chapters', null, { goes: 'chapters', disabled: !(P.furthest || P.finished) }), this._btn('Settings', null, { goes: 'settings' }), this._btn('Controls', null, { goes: 'controls' }), this._btn('Credits', null, { goes: 'credits' }));
-    return this._screen('title', el('div.brand', el('h1.logo', 'HARDPAN'), el('p.tag', el('i'), 'Meridian land-train. Basin line. Eleven thousand tonnes.')), items, el('footer', el('span', key('↑'), key('↓'), 'Choose'), el('span', key('Enter'), 'Select'), el('button.link', { type: 'button', onclick: () => this.flow.fullscreen() }, 'Full screen')));
+    return this._screen('title', el('div.brand', el('h1.logo', 'HARDPAN'), el('p.tag', el('i'), 'Meridian land-train. Basin line. Eleven thousand tonnes.')), items, el('footer', [[['↑', '↓'], 'Choose'], [['Enter'], 'Select']].map(([k, t]) => el('span', names(k, this.ctx.input.usingPad).map(key), t)), el('button.link', { type: 'button', onclick: () => this.flow.fullscreen() }, 'Full screen')));
   }
   _level() { const s = this._screen('page', this._head('New run', 'How hard should it be?'), el('nav.list.wide', LEVELS.map(([id, name, note]) => this._btn(name, () => { this.ctx.settings.set('difficulty', id); this._play(() => this.ctx.game.start(null)); }, { sub: note, first: id === this.ctx.settings.difficulty }))), el('div.plan', schematic({ scale: true })), this._nav); return s; }
   _chapters() {
@@ -104,4 +104,3 @@ export class Menus {
   /** Shown when the browser would not give the pointer back yet. */
   _relock(fn) { const s = this._screen('relock', el('button.btn.big', { type: 'button', 'data-nav': '', onclick: () => this._play(fn) }, el('span.l', 'Click to carry on'), el('span.s', 'The browser is holding on to your mouse'))); return s; }
 }
-export { svg };

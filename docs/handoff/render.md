@@ -3,35 +3,46 @@
 Real modules: `src/render/` (picture) and `src/environment/` (sky, sun, salt, weather). Both also run headless.
 
 ## Frame
-sun shadows (2-tile atlas) → world, HDR half float, MSAA, depth texture → n8ao → FX layer (`uHasDepth = 1`) → first-person layer (own MSAA target, composited) → eye adaptation, bloom, light shafts → [depth of field] → grade + AgX → SMAA → upscale, sharpen, grain.
+sun shadows (2-tile atlas) → world, HDR half float, MSAA, depth texture → n8ao → FX layer (`uHasDepth = 1`) → light shafts, [depth of field] → first-person layer (own small shadow map, reuses the MSAA target) → eye adaptation, bloom → grade + AgX → SMAA → upscale, sharpen, grain.
 
 ## API beyond the contract
-- `ctx.render`: `setQuality('auto'|level)`, `auto`, `tier`, `gpu` (name), `stats()` → `calls` (= `worldCalls` with shadows + `fxCalls` + `viewCalls` + `postCalls`), `triangles, ms, gpu, frame, scale, width, height, quality`. `pulse()` also takes `color` for flashes. Event `render:quality {level, tier}` on every tier change, `render:restored` after a lost WebGL context.
+- `ctx.render`: `setQuality('auto'|level)`, `auto`, `tier`, `gpu` (name), `stats()` → `calls` (= `worldCalls` with shadows + `fxCalls` + `viewCalls` + `postCalls`), `triangles, ms, gpu, frame, scale, width, height, quality`. `pulse()` also takes `color` for flashes; pulses fade with drawn frames, in real time.
+- Events: `render:ready` (shaders compiled; the picture is black until then, 12 s at most), `render:quality {level, tier}`, `render:restored` after a lost WebGL context.
 - `setDof({focus, aperture})` is applied exactly as given, no smoothing: animate it yourself, `null` cuts it off at once.
-- `ctx.environment`: `sunDir` (moves: 26° by day, 17° in the storm, 9.5° at sunset, so do not cache `CONFIG.sunDir` for lighting), `lightning({near, dir})`, event `lightning {pos, strength}` (thunder is played already), `ruts.add({on(), at(out), gauge, half})` for wheel or track marks behind anything that drives on the salt.
+- `ctx.environment`: `sunDir` (moves: 26° by day, 17° in the storm, 9.5° at sunset, so do not cache `CONFIG.sunDir` for lighting), `lightning({near, dir})`, event `lightning {pos, strength}` (thunder is played already, from the strike and after its travel time), `ruts.add({on(), at(out), gauge, half})` for wheel or track marks behind anything that drives on the salt.
 - **Storm staging:** `setWeather('storm', s)` with `s > 12` darkens and shows the front on the horizon; `dustWall({from, seconds})` brings it down, and it comes by itself 20 s after `s`. `s <= 12` is an instant storm.
 - **Haze for custom shaders** (`src/render/atmosphere.js`): spread `atmoUniforms` by reference, include `ATMO_GLSL`, then `atmoApply(colour, ray)`, or `colour *= atmoTransmittance(ray)` for additive things; `ray = world - cameraPosition`. `FX_HAZE_GLSL` gives `vec4 fxHaze(world, eye)`. Built-in materials need nothing.
-- **Shared light chunks** (`src/render/lighting.js`): every lit material gets the two-tile shadow and `hpBounce()`, which removes salt glow from below for points over a deck or in the convoy's shade.
+- **Shared light chunks** (`src/render/lighting.js`): every lit material gets the sun shadow and `hpBounce()`, which removes salt glow from below for points over a deck or in the convoy's shade.
 
 ## Rules for others
 - Keep the number of lights constant; changing it recompiles every material. Only the sun casts shadows.
-- Shadow maps draw both faces, so single-sided sheets cast too. Casters under 0.6 m radius are skipped in the wide tile.
-- Additive materials on `viewScene` are patched so they do not punch holes when that layer is composited.
+- Shadow maps draw both faces, so single-sided sheets cast too. Casters under 0.6 m radius are skipped in the wide tile. Meshes with `frustumCulled = false` are drawn into every tile, always.
+- Everything opaque in `viewScene` casts and receives there, inside a 1.5 m box in front of the eye. Additive materials on that layer are patched so they do not punch holes when it is composited.
+- `masks.r` (baked occlusion) has a floor of 0.17 in `WearMaterial`: a vertex baked black still gets some light.
 
 ## Look
-- `src/render/grade.js` `GRADES` and `src/environment/weather.js` `WEATHER` are plain numbers that cross-fade; almost all art direction happens there. `key` is the mean log2 luminance a grade was tuned for (eye adaptation leans on it, -0.28..+0.5 stops).
+- `src/render/grade.js` `GRADES` and `src/environment/weather.js` `WEATHER` are plain numbers that cross-fade; almost all art direction happens there. `key` is the mean log2 luminance a grade was tuned for (eye adaptation leans on it, -0.28..+0.5 stops). `anti` lights the clouds opposite a low sun (sunset only).
 - Ground: `src/environment/ground.js`, one shader. Lanes match the crawler tracks at |x| 7.05 (8.05 under the gun deck). Below 3.2 m camera height a displaced mesh replaces the inner 14 m. Motion blur follows the ground's speed relative to the camera.
 - Textures: `tools/textures/env_salt.py`, `env_dust.py`, `env_sky.py` (run with the shared bpy Python). Skies are a 512x128 HDR base plus a 4096x1024 detail layer, about 0.4 MB each.
 
 ## Quality
-`src/render/quality.js`. low 720p-class without MSAA or AO; medium 1080p, MSAA 2; high 1440p, MSAA 4; ultra 4K, full-size AO, 4096 shadows. `auto` guesses from the GPU name, then steps the 3D resolution (100..50%) and finally the tier. It uses GPU timer queries where the browser offers them.
+`src/render/quality.js`. low 720p-class without MSAA, AO or weapon shadows; medium 1080p, MSAA 2; high 1440p, MSAA 4; ultra 4K, full-size AO, 4096 shadows. `auto` guesses from the GPU name, then steps the 3D resolution (100..50%) and finally the tier. It uses GPU timer queries where the browser offers them.
+
+Draw calls at `high`, all modules real, both shadow tiles every frame: tail 158, refinery 302-318, crane car 274-302, outriders 298, gun deck 190-239, boss 187-213; 0.7 to 1.6 M triangles. 24-29 of the calls are post-processing.
 
 ## Testing
 - `npx vitest run tests/render.test.js`
 - `&q=low|medium|high|ultra` on any `play.html` shot; `shot` never scales resolution and defaults to high.
-- In the page: `__game.ctx.environment.setWeather('storm', 0)`, `__game.ctx.render.stats()`.
+- In the page: `__game.ctx.environment.setWeather('storm', 0)`, `__game.ctx.render.stats()`. After a jump from day to storm the exposure needs a second of drawn frames to settle.
+- To see the ending: start at `cp=boss_3`, then `const b = __game.ctx.boss; b.script.stop(); b.script.run(b._die())`.
 
 ## Known gaps
-- Frame rate was never measured on a real GPU, only draw calls and passes. See the final report for the numbers.
+- **Never run on a real GPU.** Frame rate, the tier guesses and the look on a real screen are unverified; only draw calls, passes and software-rendered stills were checked, in Chromium only.
 - Reflections in brine show the sky and boxes for the vehicles, not robots or effects.
-- Point lights light the salt but cast no shadows.
+- Point lights light the salt but cast no shadows. The boss's crawlers leave no ruts (`ruts.add` is there for it).
+
+## Requests
+- **Turrets:** `toSkinned` without `radius` turns culling off, so all three turrets are drawn from everywhere: 48 of 145 calls when standing on the tail car. Pass `{ radius }`.
+- **Convoy:** `DYN_shutter_1` and `DYN_blast_door` have about 70% of their front vertices baked black (panel corners sit under the frame bars). The floor above hides the worst; subdividing the panels and baking again would fix it.
+- **Audio:** `thunder` is not marked `late`, so `storm.js` passes the travel time as `delay`. If you mark it, remove that `delay` or it counts twice.
+- **Mission:** `cp=ending` opened directly fails, because no weapon is owned yet and `Arsenal.loadout([])` selects `undefined`. Not reachable in play.

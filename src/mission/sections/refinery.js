@@ -63,7 +63,8 @@ export const sever = {
     stage.station('outrider_a', () => ({ x: beside(2.2 + widen), z: R.base.z + gate - 1.2 }), { maxSpeed: 14, smooth: 1.2, weave: 0.35 }); yield* m.until(stage.settled('outrider_a', 2.5), 6);
     m.aim('Jump to the truck', ['outrider_a', 'land'], { kind: 'leap', gap: ['refinery', 'outrider_a'] });
     m.go(function* () { yield 5; m.say('lark_sever_hurry', { priority: 'urgent' }); for (;;) { yield; widen = Math.min(1.7, widen + 0.055 * ctx.time.dt); } });
-    const how2 = yield* m.race({ aboard: m.on('outrider_a'), late: 38 });
+    // Someone who vaulted across to the crane car early has simply been faster than the script.
+    const how2 = yield* m.race({ aboard: m.on('outrider_a'), ahead: m.on('crane'), late: 38 });
     if (how2 === 'late') { stage.drive('outrider_a', 40, -60, { maxSpeed: 20 }); stage.brake(['tail', 'refinery'], 4); m.aim('Too late'); yield 3.5; m.lose('left_behind'); yield 5; }
   },
 };

@@ -13,7 +13,7 @@ import { Runner } from './runner.js';
 import { Stage } from './stage.js';
 
 const newStats = () => ({ kills: 0, shots: 0, hits: 0, headshots: 0, time: 0, deaths: 0 });
-const _v = new Vector3();
+const _v = new Vector3(), GUNS = new Set(['kestrel', 'anvil', 'longbow']);
 
 export class Mission {
   constructor(ctx) {
@@ -59,7 +59,7 @@ export class Mission {
     const { events: e, game } = this.ctx; let counted = true;
     e.on('state', ({ state, from }) => { if (state === 'menu' && from !== 'loading') this._menu(); });
     e.on('weapon:fire', (p) => { if (p.team === 'player' && game.state === 'playing') { this.stats.shots++; counted = false; } });
-    e.on('hit', (p) => { if (p.team !== 'player' || p.target?.team === 'player') return; this.spawns.touched(); if (p.type === 'bullet' && !counted) { counted = true; this.stats.hits++; } if (p.killed && p.type === 'bullet' && (p.zone === 'head' || p.zone === 'core')) this.stats.headshots++; });
+    e.on('hit', (p) => { if (p.team !== 'player' || p.target?.team === 'player') return; this.spawns.touched(); if (GUNS.has(p.weapon) && p.type === 'bullet' && !counted) { counted = true; this.stats.hits++; } if (p.killed && p.type === 'bullet' && (p.zone === 'head' || p.zone === 'core')) this.stats.headshots++; });
     e.on('enemy:death', ({ info }) => { if (info?.type !== 'script') this.stats.kills++; this.spawns.touched(); }); e.on('raider:death', () => this.stats.kills++);
     e.on('player:death', () => { this.stats.deaths++; this.runner.clear(); this.stage.reset(); this.hints.reset(); this.goal = null; this.dialogue.clear(); this.say('lark_death_1', { delay: 0.7 }); this.music('death', 0.6); });
     e.on('player:damage', ({ health }) => { const p = this.ctx.player; if (health > 0 && health < p.maxHealth * 0.32 && this.now - this._hurtAt > 45) { this._hurtAt = this.now; this.say('lark_hurt', { priority: 'bark' }); } });

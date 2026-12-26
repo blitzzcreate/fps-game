@@ -16,12 +16,16 @@ vec3 skyColor(vec3 d) {
 }`;
 const DOME = /* glsl */`
 varying vec3 vDir; ${ATMO_GLSL} ${SKY_GLSL}
-uniform vec3 uSunCol; uniform float uDisc, uTear, uTime; uniform vec3 uGround; uniform vec4 uVeil; uniform sampler2D tNoise;
+uniform vec3 uSunCol; uniform float uDisc, uTear, uTime, uAnti; uniform vec3 uGround; uniform vec4 uVeil; uniform sampler2D tNoise;
 /** Dust clouds overhead, racing with the wind. When a storm ends they tear open, first around the sun. */
 vec3 veil(vec3 c, vec3 d) {
   vec2 q = d.xz / (max(d.y, 0.0) + 0.24); vec2 a = q * 0.052 + vec2(uTime * 0.0022, uTime * 0.0075), b = q * 0.13 + vec2(uTime * 0.004, uTime * 0.016); float big = textureLod(tNoise, a, 0.0).r, mid = textureLod(tNoise, b, 0.0).r, fine = textureLod(tNoise, b * 3.1 + 0.4, 0.0).a, n = big * 0.50 + mid * 0.32 + fine * 0.18;
   float near = max(dot(d, uAtmo[2].xyz), 0.0), low = 1.0 - smoothstep(0.0, 0.55, d.y), cover = uTear <= 0.0 ? 1.0 : smoothstep(uTear - 0.30, uTear + 0.26, n + 0.22 * low - 0.45 * near * near * near);
-  vec3 k = atmoInscatter(d) * uVeil.rgb * (0.40 + 1.15 * n); k += uSunCol * (1.0 - cover) * pow(near, 7.0) * 0.8 * step(0.001, uTear); return mix(c, k, cover * uVeil.a); // thin edges near the sun glow
+  vec3 k = atmoInscatter(d) * uVeil.rgb * (0.40 + 1.15 * n); k += uSunCol * (1.0 - cover) * pow(near, 7.0) * 0.8 * step(0.001, uTear); // thin edges near the sun glow
+  if (uAnti > 0.0) { // a low sun shines straight at the clouds on the other side of the sky: the flanks that face it burn, the rest stays slate
+    vec2 s = normalize(uAtmo[2].xz); float opp = 0.5 - 0.5 * dot(d.xz, s) / max(length(d.xz), 1e-3), h = big * 0.62 + mid * 0.38, m = textureLod(tNoise, a + s * 0.030, 1.5).r * 0.62 + textureLod(tNoise, b + s * 0.060, 1.5).r * 0.38;
+    k += uSunCol * uAnti * opp * opp * (0.050 + 0.26 * smoothstep(-0.10, 0.34, h - m) * smoothstep(0.20, 0.80, h) * (0.8 + 0.4 * fine)) * exp(-1.3 * max(d.y, 0.0)); }
+  return mix(c, k, cover * uVeil.a);
 }
 void main() {
   vec3 d = normalize(vDir), c = skyColor(d);
@@ -36,7 +40,7 @@ void main() {
 
 export class Sky {
   constructor(ctx) {
-    this.ctx = ctx; this.u = { ...atmoUniforms, tLoA: { value: null }, tHiA: { value: null }, tLoB: { value: null }, tHiB: { value: null }, uSkyA: { value: new Vector4(1, 1, 1, 0.3) }, uSkyB: { value: new Vector4(1, 1, 1, 0.3) }, uSkyMix: { value: 0 }, uSkyAzA: { value: 0 }, uSkyAzB: { value: 0 }, uDetail: { value: 1 }, uSunCol: { value: new Color(1, 0.84, 0.66) }, uDisc: { value: 1 }, uVeil: { value: new Vector4(1, 1, 1, 0) }, uTear: { value: 0 }, uTime: { value: 0 }, tNoise: { value: null }, uGround: { value: new Color(0.7, 0.68, 0.64) } };
+    this.ctx = ctx; this.u = { ...atmoUniforms, tLoA: { value: null }, tHiA: { value: null }, tLoB: { value: null }, tHiB: { value: null }, uSkyA: { value: new Vector4(1, 1, 1, 0.3) }, uSkyB: { value: new Vector4(1, 1, 1, 0.3) }, uSkyMix: { value: 0 }, uSkyAzA: { value: 0 }, uSkyAzB: { value: 0 }, uDetail: { value: 1 }, uSunCol: { value: new Color(1, 0.84, 0.66) }, uDisc: { value: 1 }, uVeil: { value: new Vector4(1, 1, 1, 0) }, uTear: { value: 0 }, uAnti: { value: 0 }, uTime: { value: 0 }, tNoise: { value: null }, uGround: { value: new Color(0.7, 0.68, 0.64) } };
     this.mesh = new Mesh(new SphereGeometry(10, 48, 24), new ShaderMaterial({ vertexShader: VERT, fragmentShader: DOME, uniforms: this.u, side: BackSide, depthWrite: false, fog: false })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 1000; this.mesh.name = 'sky';
     this.envMat = new ShaderMaterial({ vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: DOME, uniforms: { ...this.u, uDetail: { value: 0 } }, defines: { ENV: 1 }, side: BackSide, depthWrite: false, depthTest: false, fog: false }); this.envScene = new Scene(); this.envScene.add(new Mesh(new SphereGeometry(5, 32, 16), this.envMat));
     this.dirty = true; this.key = '';

@@ -18,6 +18,8 @@ export class Arena {
   get P() { return this.ctx.player; }
   /** Where the player is: 'gundeck', 'tender', or null (airborne or elsewhere). */
   where() { const p = this.P, id = p.mounted?.platform?.id ?? p.body.platform?.id; return id === 'gundeck' ? 'gundeck' : id === 'outrider_c' ? 'tender' : id ?? null; }
+  /** How far above the deck plates the player is standing on foot: on a crate, a capacitor, a gun. Jumping and gun seats do not count. */
+  perch() { return !this.P.mounted && this.P.body.grounded ? Math.max(0, this.player().y - DECK) : 0; }
   onDeck() { const l = this.player(); return Math.abs(l.x) < HALF_W + 0.6 && Math.abs(l.z) < HALF_L + 1 && l.y > DECK - 1.6 && l.y < DECK + 6; }
   /** The player's capsule core segment in world space. */
   capsule() { const b = this.P.body; this.a.copy(b.pos); this.a.y += b.radius; this.b.copy(b.pos); this.b.y += Math.max(b.radius, b.height - b.radius); return b.radius; }

@@ -7,6 +7,8 @@ const _v = new Vector3(), CRUISE = -1.2;
 /** Where the skiff holds still over the stern: sideways, so that its port door looks up the train. Clear of the mast and the winch. */
 const HOVER = { pos: new Vector3(-0.9, 10.5, 101.8), yaw: -1.13 };
 const START = new Vector3(-1.4, 7, 99.2);
+/** Focus distance between a and b the way a lens travels: evenly in 1/distance. */
+const pull = (a, b, k) => 1 / lerp(1 / a, 1 / b, k);
 
 export class Cinematics {
   constructor(m) { this.m = m; this.ctx = m.ctx; this.dir = m.dir; this.skiff = null; this.ctx.assets.loadModel('convoy/skiff'); }
@@ -34,7 +36,7 @@ export class Cinematics {
     try {
       yield* dir.play([
         // The salt itself, a hand's width away. Then the focus runs out to the horizon, and something is on it.
-        { dur: 8.4, frame: 'ground', lookFrame: 'ground', cam: [[-15, 0.42, -1040], [-14.8, 0.62, -1040.6], [-14.4, 1.05, -1041.2]], look: (u, t, o) => o.set(lerp(-13.2, -9, ease.inOutCubic(clamp01((t - 1.4) / 3))), lerp(-0.05, 1.5, ease.inOutCubic(clamp01((t - 1.2) / 3))), lerp(-1037.6, -1000, ease.inOutCubic(clamp01((t - 1.2) / 3)))), fov: [36, 23], ease: 'inOutQuad', hand: 0.35, dof: { focus: (t) => lerp(1.7, 420, ease.inCubic(clamp01((t - 1.9) / 2.2))), aperture: [1, 0.5] }, start: () => ui.fade?.(0, 2.4, 'white'), cues: [[2.9, () => m.say('lark_intro_1')], [4.4, () => ui.caption?.('Basin Flats', '16:40. Ninety-four kilometres an hour.', 3.4)]] },
+        { dur: 8.4, frame: 'ground', lookFrame: 'ground', cam: [[-15, 0.42, -1040], [-14.8, 0.62, -1040.6], [-14.4, 1.05, -1041.2]], look: (u, t, o) => o.set(lerp(-13.2, -9, ease.inOutCubic(clamp01((t - 1.4) / 3))), lerp(-0.05, 1.5, ease.inOutCubic(clamp01((t - 1.2) / 3))), lerp(-1037.6, -1000, ease.inOutCubic(clamp01((t - 1.2) / 3)))), fov: [36, 23], ease: 'inOutQuad', hand: 0.35, dof: { focus: (t) => pull(1.9, 862 - 26 * t, ease.inOutCubic(clamp01((t - 1.8) / 2.4))), aperture: [1, 0.3] }, start: () => ui.fade?.(0, 2.4, 'white'), cues: [[2.9, () => m.say('lark_intro_1')], [4.4, () => ui.caption?.('Basin Flats', '16:40. Ninety-four kilometres an hour.', 3.4)]] },
         // The plough comes straight at a camera left on the ground, and past it.
         { dur: 5.7, frame: 'ground', lookFrame: 'convoy', cam: [[-12.6, 0.62, -256], [-12.3, 0.7, -256]], look: (u, t, o) => o.set(lerp(-1, -7, smoothstep(0.5, 3, t)), lerp(9, 6.5, smoothstep(1, 3.2, t)), t < 2.6 ? -178 : -178 + (t - 2.6) * 34), fov: (t) => lerp(38, 62, smoothstep(1.2, 3, t)), hand: 1.1, on: (t) => { ctx.cameraRig.setRumble(clamp01(1.25 - Math.abs(t - 3.6) / 2.6)); if (t > 2.6 && t < 2.7) ctx.cameraRig.shake(0.5); }, cues: [[1.1, () => m.sound('horn', { volume: 0.9 })]] },
         // Low along the flank, up and round to the name plate.
@@ -113,7 +115,7 @@ export class Cinematics {
       { dur: 16, cam: [[-13, 2.2, -84], [-14, 3.4, -60]], look: [[-6, 6, -150], [-4, 8, -150]], fov: 48 },
       { dur: 16, cam: [[13, 1.5, -219], [6, 1.9, -221], [-3, 2.6, -221]], look: [[9, 12, -178], [8, 12, -178], [6, 12, -178]], fov: 44 },
       { dur: 17, cam: [[-18, 25, 140], [-25, 22, 116], [-30, 18, 90]], look: [[-11, 7, 40], [-14, 7, 14], [-16, 7, -10]], fov: 38 },
-      { dur: 16, cam: [[-10.5, 27, -186], [-13, 23, -166], [-15, 19, -140]], look: [[-9, 7, -90], [-10, 7, -60], [-9, 7, -30]], fov: 46 },
+      { dur: 16, cam: [[10.5, 27, -186], [13, 23, -166], [15, 19, -140]], look: [[9, 7, -90], [10, 7, -60], [9, 7, -30]], fov: 46 },
     ];
     try { for (let i = 0; ; i = (i + 1) % shots.length) { ctx.ui?.veil?.(1, 0); const h = dir.cut({ hand: 0.25, ...shots[i] }); yield 0.05; ctx.ui?.veil?.(0, 1.6); yield Math.max(0.1, shots[i].dur - 1.7); ctx.ui?.veil?.(1, 1.4); yield () => h.done; } } finally { ctx.ui?.veil?.(0, 0.4); }
   }

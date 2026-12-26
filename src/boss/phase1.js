@@ -55,7 +55,7 @@ export function* volley(b, { count = 6, pod = alive(b) } = {}) {
 /** Chest cannon: shells at the battery carriage, or at the player on foot. The aim locks shortly before the shot, so moving on beats it. */
 export function* cannon(b, { shots = 2, period = 1.25, lead = 0.45 } = {}) {
   const { ctx, rig, arena: A } = b, gun = rig.get('cannon'), barrel = rig.get('cannon_barrel'), p = ctx.player, aim = new Vector3(), SP = 78; let mark = null, laser = null; const muzzle = () => rig.at('muzzle_cannon', _v);
-  const point = (l) => { const t = A.player(), vz = p.mounted?.velocity ? p.mounted.velocity() : p.body.vel.z, vx = p.mounted ? 0 : p.body.vel.x; const fly = 0.35 + rig.at('muzzle_cannon', _w).distanceTo(p.body.pos) / SP; return aim.set(clamp((p.mounted?.id === 'battery' ? -6.4 : t.x) + vx * fly * l, -7.4, 7.6), p.mounted?.id === 'lance' ? 2.4 : 0.1, clamp(t.z + vz * fly * l, -31, 31)); };
+  const point = (l) => { const t = A.player(), vz = p.mounted?.velocity ? p.mounted.velocity() : p.body.vel.z, vx = p.mounted ? 0 : p.body.vel.x; const fly = 0.35 + rig.at('muzzle_cannon', _w).distanceTo(p.body.pos) / SP; return aim.set(clamp((p.mounted?.id === 'battery' ? -6.4 : t.x) + vx * fly * l, -7.4, 7.6), p.mounted?.id === 'lance' ? 2.4 : Math.max(0.1, A.perch()), clamp(t.z + vz * fly * l, -31, 31)); };
   const track = (dt) => { A.world(aim.x, aim.y, aim.z, _w); gun.parent.worldToLocal(_w); _w.sub(gun.position); gun.rotation.set(damp(gun.rotation.x, clamp(Math.atan2(_w.y, Math.hypot(_w.x, _w.z)), -0.6, 0.4), 9, dt), damp(gun.rotation.y, clamp(Math.atan2(-_w.x, -_w.z), -0.8, 0.8), 9, dt), 0, 'YXZ'); };
   try {
     for (let i = 0; i < shots; i++) {
@@ -74,7 +74,7 @@ function* recoil(o) { yield* tween(0.06, (k) => { o.position.z = o.userData.z0 ?
 
 /** Machine-gun line that walks along the deck. Cover, the trench, or a quick move across it. */
 export function* strafe(b, { time = 2.5, rate = 20 } = {}) {
-  const { ctx, rig, arena: A } = b, gun = rig.get('mg'), l = A.player(), s = l.z > 0 ? 1 : -1, z0 = clamp(l.z + s * 11, -31, 31), z1 = clamp(l.z - s * 14, -31, 31), x = clamp(l.x, -6.2, 7), T = b.windup(1.0), aim = new Vector3(); let acc = 0, n = 0; const at = (z) => { A.world(x, ctx.player.mounted ? 1.95 : 0.8, z, aim); rig.at('muzzle_mg', _v); _w.copy(aim); gun.parent.worldToLocal(_w); _w.sub(gun.position); gun.rotation.set(Math.atan2(_w.y, Math.hypot(_w.x, _w.z)), clamp(Math.atan2(-_w.x, -_w.z), -1.1, 1.1), 0, 'YXZ'); };
+  const { ctx, rig, arena: A } = b, gun = rig.get('mg'), l = A.player(), s = l.z > 0 ? 1 : -1, z0 = clamp(l.z + s * 11, -31, 31), z1 = clamp(l.z - s * 14, -31, 31), x = clamp(l.x, -6.2, 7), T = b.windup(1.0), aim = new Vector3(); let acc = 0, n = 0; const at = (z) => { A.world(x, ctx.player.mounted ? 1.95 : 0.8 + A.perch(), z, aim); rig.at('muzzle_mg', _v); _w.copy(aim); gun.parent.worldToLocal(_w); _w.sub(gun.position); gun.rotation.set(Math.atan2(_w.y, Math.hypot(_w.x, _w.z)), clamp(Math.atan2(-_w.x, -_w.z), -1.1, 1.1), 0, 'YXZ'); };
   const strip = A.strip(x, z0, x, z1, 1.8, T + time * 0.5, { color: [1, 0.3, 0.05] }), laser = b.loop('laser_sight', { from: rig.at('muzzle_mg', _v).clone(), to: A.world(x, 0.7, z0), color: [9, 0.5, 0.1], width: 0.03 });
   try {
     b.tell('strafe', 'telegraph', T, _v); for (let t = 0; t < T; ) { t += yield; at(z0); laser.set({ from: rig.at('muzzle_mg', _v), to: aim }); } b.end(laser); b.tell('strafe', 'start', time, _v);

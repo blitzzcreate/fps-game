@@ -6,7 +6,7 @@ export const outriders = {
   id: 'outriders', chapter: 3, name: 'Outriders', line: 'Off the train', weapons: ['kestrel', 'anvil'],
   setup(m) { rearLost(m); m.stage.place('outrider_a', OUTER, 16); m.put('outrider_a', 'land'); m.weather('clear', 0); m.grade('day', 0); },
   *play(m, how) {
-    const { stage, ctx } = m; m.music('combat', 1.5); stage.brake(['tail', 'refinery'], 3.4); m.go(function* () { yield 14; stage.hide('tail', 'refinery'); });
+    const { stage, ctx } = m; if (m.on('crane')()) { stage.brake(['tail', 'refinery'], 3.4); stage.drive('outrider_a', 60, 40, { maxSpeed: 14 }); m.spawns.dismiss('oa'); return; } m.music('combat', 1.5); stage.brake(['tail', 'refinery'], 3.4); m.go(function* () { yield 14; stage.hide('tail', 'refinery'); });
     stage.drive('outrider_a', OUTER, 15, { maxSpeed: 11, smooth: 2, weave: 0.5 }); m.say('lark_onboard', { delay: 0.6 }); m.aim('Clear the truck'); m.wave('oa', 'outrider_a', [['wasp', 'e3', { delay: 5, intro: 'fly' }], ['wasp', 'e1', { delay: 6.5, intro: 'fly', min: 1 }]]); if (!how.respawn) m.say('foreman_trucks', { priority: 'banter', delay: 7 });
     yield* m.until(m.cleared('oa'), 60); yield 1;
     // Truck B comes up from behind on the inside, crew firing.

@@ -14,8 +14,13 @@ export class Lance extends Turret {
   onLeave() { this._set(0); this.ready = false; }
   /** 0..1: how far the cooldown has come. */ get reload() { return 1 - clamp01(this.cool / LANCE.cooldown); }
   _set(c) { const was = this.charge; this.charge = c; if (was !== c || c >= 1) this.ctx.events.emit('turret:charge', { id: this.id, charge: c, ready: c >= 1 }); }
+  /** Nobody camps on top of the housing, above the beams and the fists: it shrugs them off after a moment. */
+  _shrug(dt) {
+    const b = this.ctx.player.body, l = this.P.toLocal(b.pos, _w), dx = l.x - this.local.x, dz = l.z - this.local.z, d = Math.hypot(dx, dz), on = !this.mounted && b.grounded && l.y > this.local.y - 0.4 && d < 1.5; this.perch = on ? (this.perch ?? 0) + dt : 0; if (this.perch < 1.1) return; this.perch = 0.5;
+    const [x, z] = d > 0.15 ? [dx / d, dz / d] : [0.6, 0.8]; this.ctx.player.knockback(new Vector3(x * 4.5, 2.4, z * 4.5)); const at = this.node('pitch').getWorldPosition(new Vector3()); this.ctx.fx.spawn('electric_arc', { from: at, life: 0.2 }); this.ctx.audio.play?.('robot_servo', { pos: at, rate: 0.6 });
+  }
   tick(dt) {
-    const { ctx } = this, I = ctx.input, on = this.mounted && ctx.player.alive && !ctx.game.cinematic; this.cool = Math.max(0, this.cool - dt); this.flash = Math.max(0, this.flash - dt * 2.6); if (on) this.aim(dt, 0.75 - 0.3 * this.charge);
+    this._shrug(dt); const { ctx } = this, I = ctx.input, on = this.mounted && ctx.player.alive && !ctx.game.cinematic; this.cool = Math.max(0, this.cool - dt); this.flash = Math.max(0, this.flash - dt * 2.6); if (on) this.aim(dt, 0.75 - 0.3 * this.charge);
     const hold = on && this.seatT >= 0.7 && I.down('fire') && this.cool <= 0;
     if (hold) { this.press = true; if (this.charge < 1) this._set(Math.min(1, this.charge + dt / LANCE.charge)); else { this.over += dt; this._set(1); } ctx.cameraRig.setRumble(0.25 + this.charge * 0.7); if (this.charge >= 1 && !this.ready) { this.ready = true; ctx.cameraRig.kick(0.05, 0, 0); } if (this.over > LANCE.hold) this._fire(); }
     else { if (this.press && this.charge >= 1) this._fire(); else if (this.charge > 0) this._set(Math.max(0, this.charge - dt * 1.1)); this.press = false; this.over = 0; if (this.charge < 1) this.ready = false; }
