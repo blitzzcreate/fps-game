@@ -46,3 +46,12 @@ Draw calls at `high`, all modules real, both shadow tiles every frame: tail 158,
 - **Convoy:** `DYN_shutter_1` and `DYN_blast_door` have about 70% of their front vertices baked black (panel corners sit under the frame bars). The floor above hides the worst; subdividing the panels and baking again would fix it.
 - **Audio:** `thunder` is not marked `late`, so `storm.js` passes the travel time as `delay`. If you mark it, remove that `delay` or it counts twice.
 - **Mission:** `cp=ending` opened directly fails, because no weapon is owned yet and `Arsenal.loadout([])` selects `undefined`. Not reachable in play.
+
+## Part two
+- **Grades** `night`, `ember`, `dawn` (`src/render/grade.js`). Night weathers carry their own `grade`, so `setWeather` is normally enough. Night is open about 0.7 stops more than the day, with lifted blue shadows and bloom at 0.6: lamps and slag keep the radiance they have by day and read as much hotter. Emissives above about 6 turn to flat white at night; if molten things should stay orange, author them at 2 to 5.
+- `environment.sun` is the key light in every weather: at night it is the moon, behind-right, 21 degrees up. `sunVisibility`, shadows and the weapon's own light follow it with no special cases. During a change between sunset and night (or night and dawn) its intensity passes through zero halfway and it changes sides there.
+- `uAtmo` slot 6 is now the glow of far fires along the horizon (`atmosphere.rim`, `rimFall`), part of `atmoInscatter`, so everything hazy gets it. Zero in part one.
+- The ground shader and its shadow boxes take the vehicles of the train on stage (`convoy.train`) plus the outriders; the crushed lanes follow the Vesper too.
+- Light shafts turn cool with the moon. Lightning is scaled down by 72% at night because the eye is wide open.
+- Draw calls at `high` with convoy, fx, player and weapons real: slag car 190-215, foundry 187, cast house 150-195; 250 beside the Meridian during the crossing.
+- Known gaps: nothing here has run on a real GPU either. In ashfall the horizon is red, and enemy eyes are red too; the deck lamps and moon carry the contrast.

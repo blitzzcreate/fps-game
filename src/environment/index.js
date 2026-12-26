@@ -1,11 +1,13 @@
-// Sky, sun, salt desert, weather.
-// API: setWeather(name, seconds) 'clear'|'haze'|'storm'|'sunset', weather, storm 0..1, sun (DirectionalLight), sunDir, wind (Vector3),
+// Sky, sun, ground, weather, for both biomes: the salt desert and the Char (night, black glass).
+// API: setWeather(name, seconds) 'clear'|'haze'|'storm'|'sunset'|'night'|'ashfall'|'dawn', setBiome('salt'|'char', seconds until the border passes under the camera), biome,
+//      groundAt(z), dark 0..1, weather, storm 0..1, sun (DirectionalLight), sunDir, wind (Vector3),
 //      lightning({near, dir}), dustWall({from:'left'|'right', seconds}).
 // setWeather('storm', s) with s > 12 darkens first and shows the front on the horizon; dustWall() (or 20 s of waiting) brings it down.
 import { Color, DirectionalLight, Group, Vector3 } from 'three';
 import { CONFIG } from '../core/config.js'; import { LAYERS } from '../core/layers.js'; import { DEG, clamp01 } from '../core/math.js';
-import { WEATHER, mixWeather } from './weather.js';
+import { WEATHER, mixWeather } from './weather.js'; import { Biome } from './biome.js';
 
+const _moonShaft = new Vector3(0.55, 0.72, 1.0);
 /** Weather state shared by the real and the headless version: cross-fade, storm staging, events. apply(numbers) shows it. */
 class Weather {
   constructor(ctx, api) { this.ctx = ctx; this.api = api; this.apply = () => {}; this.onRun = null; this.reset(); }
@@ -26,39 +28,41 @@ class Weather {
 }
 
 export async function create(ctx) {
-  const api = { weather: 'clear', storm: 0, sun: null, wind: new Vector3(0, 0, 14), sunDir: CONFIG.sunDir.clone(), lightning() {}, dustWall(o) { w.wall(o); }, setWeather(name, seconds) { w.set(name, seconds); } }; const w = new Weather(ctx, api); api.state = w;
-  if (ctx.headless) { w.apply = (c) => { api.storm = c.storm; api.wind.set(...c.wind); }; w.apply(w.cur); api.lightning = () => ctx.events.emit('lightning', { pos: new Vector3(), strength: 1 }); api.update = (dt) => { w.update(dt); }; api.reset = () => { w.reset(); w.apply(w.cur); }; return api; }
+  const land = new Biome((n, p) => ctx.events.emit(n, p)); const api = { weather: 'clear', storm: 0, /** How much of the night there is, 0..1: lamps and fires should matter more. */ dark: 0, get biome() { return land.name; }, setBiome(name, seconds = 0) { land.set(name, seconds, ctx.camera.position.z); if (!land.moving) relight(); }, /** Name of the ground at a world z; while the border is on its way both exist. */ groundAt: (z) => land.groundAt(z), sun: null, wind: new Vector3(0, 0, 14), sunDir: CONFIG.sunDir.clone(), lightning() {}, dustWall(o) { w.wall(o); }, setWeather(name, seconds) { w.set(name, seconds); } }; const w = new Weather(ctx, api); api.state = w; api.land = land; const relight = () => w.apply(w.cur);
+  if (ctx.headless) { w.apply = (c) => { api.storm = c.storm; api.dark = c.night; api.wind.set(...c.wind); api.sunDir.set(Math.cos(c.az) * Math.cos(c.sunEl * DEG), Math.sin(c.sunEl * DEG), Math.sin(c.az) * Math.cos(c.sunEl * DEG)); }; w.apply(w.cur); api.lightning = () => ctx.events.emit('lightning', { pos: new Vector3(), strength: 1 }); api.update = (dt) => { w.update(dt); land.update(dt, ctx.convoy.speed); }; api.reset = () => { w.reset(); land.reset(); w.apply(w.cur); }; return api; }
 
-  const [{ atmosphere }, { setBounce }, { wearGlobals }, { Sky }, { Ground }, { FarHaulers, Ranges, Ruts, Scatter }, { Storm }] = await Promise.all([import('../render/atmosphere.js'), import('../render/lighting.js'), import('../render/materials.js'), import('./sky.js'), import('./ground.js'), import('./scatter.js'), import('./storm.js')]);
+  const [{ atmosphere }, { setBounce }, { wearGlobals }, { Sky }, { Ground }, { FarHaulers, Ranges, Ruts, Scatter }, { Storm }, { Ash }] = await Promise.all([import('../render/atmosphere.js'), import('../render/lighting.js'), import('../render/materials.js'), import('./sky.js'), import('./ground.js'), import('./scatter.js'), import('./storm.js'), import('./ash.js')]);
   const { scene, camera } = ctx, r = ctx.render.renderer, stubRender = !ctx.render.grade, sky = new Sky(ctx), ground = new Ground(ctx, sky), group = new Group(); group.name = 'environment';
   const sun = (api.sun = new DirectionalLight(new Color(...CONFIG.sunColor), 5.2)); sun.castShadow = !stubRender; sun.layers.enable(LAYERS.FX); scene.add(sun, sun.target, sky.mesh, ground.mesh, ground.near, group); ctx.assets.loadModel('convoy/far_hauler');
   await Promise.all([sky.load(), ground.load()]); const noise = ground.u.tMacro.value; sky.u.tNoise.value = noise;
-  const light = { uSunCol: { value: new Color() }, uSkyE: { value: new Color() } }, scatter = new Scatter(ctx, group), ranges = new Ranges(group, { ...light, tNoise: { value: noise } }), ruts = new Ruts(ctx, group, noise), haulers = new FarHaulers(ctx, group, ground.dust, light), storm = new Storm(ctx, group, { macro: noise, dust: ground.dust }, light);
-  const az = Math.atan2(CONFIG.sunDir.z, CONFIG.sunDir.x), salt = new Color(), E = light.uSkyE.value, S = light.uSunCol.value; let shade = 0;
+  const light = { uSunCol: { value: new Color() }, uSkyE: { value: new Color() } }, scatter = new Scatter(ctx, group), ranges = new Ranges(group, { ...light, tNoise: { value: noise } }), ridges = new Ranges(group, { ...light, tNoise: { value: noise } }, 'char'), ash = new Ash(ctx, group), ruts = new Ruts(ctx, group, noise), haulers = new FarHaulers(ctx, group, ground.dust, light), storm = new Storm(ctx, group, { macro: noise, dust: ground.dust }, light);
+  scatter.biome = land; const salt = new Color(), floor = new Color(), saltDust = wearGlobals.uSaltColor.value.clone(), ashDust = new Color(0.105, 0.098, 0.094), shaftDay = ctx.render.shafts?.color.clone(), E = light.uSkyE.value, S = light.uSunCol.value; let shade = 0, mixed = 0, sunAz = w.cur.az, moonAz = WEATHER.night.az;
 
   w.apply = (c) => {
-    const a = atmosphere, el = c.sunEl * DEG, dim = 1 - 0.82 * shade; api.storm = c.storm; api.wind.set(...c.wind); api.sunDir.set(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el));
-    a.haze.setRGB(...c.haze).multiplyScalar(1 - 0.35 * shade); a.glow.setRGB(...c.glow).multiplyScalar(dim); a.density = c.density; a.falloff = c.falloff; a.g = c.g; a.dust.setRGB(...c.dust); a.dustDensity = c.dustDensity; a.dustFalloff = c.dustFalloff; a.clear = c.clear; a.hardness = c.hardness; a.skyVeil = c.skyVeil; a.storm = c.storm; a.sunDir.copy(api.sunDir); a.commit();
+    const a = atmosphere, el = c.sunEl * DEG, dim = 1 - 0.82 * shade, az = c.az, m = (mixed = land.mix(camera.position.z)); if (w.to.night < 0.5 && c.night > 0.98 || c.night < 0.02) sunAz = w.to.night < 0.5 ? w.to.az : sunAz; api.dark = c.night; api.storm = c.storm; api.wind.set(...c.wind); api.sunDir.set(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el));
+    a.haze.setRGB(...c.haze).multiplyScalar(1 - 0.35 * shade); a.glow.setRGB(...c.glow).multiplyScalar(dim); a.density = c.density; a.falloff = c.falloff; a.g = c.g; a.dust.setRGB(...c.dust); a.dustDensity = c.dustDensity; a.dustFalloff = c.dustFalloff; a.clear = c.clear; a.hardness = c.hardness; a.skyVeil = c.skyVeil; a.storm = c.storm; a.rim.setRGB(...c.rim); a.rimFall = c.rimFall; a.sunDir.copy(api.sunDir); a.commit();
     sun.color.setRGB(...c.sunColor); sun.intensity = stubRender ? 0 : c.sun * dim; S.copy(sun.color).multiplyScalar(c.sun * dim); E.setRGB(...c.skyE);
-    const u = sky.u; u.uSkyA.value.set(...c.skyTint, c.sky); u.uSkyB.value.set(...c.skyTintB, c.skyB); u.uSkyMix.value = c.skyMix; u.uSunCol.value.copy(sun.color); u.uDisc.value = c.disc * dim; u.uVeil.value.set(...c.veilCol, c.veil); u.uTear.value = c.tear; u.uAnti.value = c.anti; sky.aim(api.sunDir);
+    const u = sky.u; u.uSkyA.value.set(...c.skyTint, c.sky); u.uSkyB.value.set(...c.skyTintB, c.skyB); u.uSkyMix.value = c.skyMix; u.uSunCol.value.copy(sun.color); u.uDisc.value = c.disc * dim; u.uVeil.value.set(...c.veilCol, c.veil); u.uTear.value = c.tear; u.uAnti.value = c.anti; u.uNight.value = c.night; u.uSkyC.value.set(...c.skyTintC, c.skyC); u.uStars.value = c.stars * dim; u.uMoon.value = c.moon; sky.aim(api.sunDir, sunAz, moonAz);
     // Upward light from the salt: sun and sky on a flat white surface.
-    salt.copy(S).multiplyScalar(Math.max(api.sunDir.y, 0)).add(E).multiplyScalar(0.74 / Math.PI); salt.g *= 0.975; salt.b *= 0.93; u.uGround.value.copy(salt); setBounce({ salt, sunSide: Math.sign(api.sunDir.x) || -1 }); scene.environmentIntensity = c.env; wearGlobals.uDustBoost.value = c.dustBoost;
-    const g = ground.u; g.uSunCol.value.copy(S); g.uEnvGain.value = c.env; g.uDrift.value = c.drift; g.uWet.value = c.wet; g.uGlint.value = c.glint; g.uGlitter.value = Math.min(1, c.disc) * dim; g.uDriftCol.value.setRGB(...c.driftCol); scatter.shade.uShade.value.copy(E).multiplyScalar(0.72 / Math.PI); ctx.render.shaftStrength = c.shafts * dim;
+    salt.copy(S).multiplyScalar(Math.max(api.sunDir.y, 0)).add(E).multiplyScalar(0.74 / Math.PI); salt.g *= 0.975; salt.b *= 0.93; u.uGround.value.copy(salt);
+    // The Char sends up next to nothing, and what there is, is fire.
+    floor.copy(salt); if (m > 0) { floor.multiplyScalar(1 - m * 0.945); floor.r += m * c.fire * 0.030; floor.g += m * c.fire * 0.0062; floor.b += m * c.fire * 0.0014; } u.uGroundEnv.value.copy(floor); setBounce({ salt: floor, sunSide: Math.sign(api.sunDir.x) || -1 }); scene.environmentIntensity = c.env; wearGlobals.uDustBoost.value = c.dustBoost; wearGlobals.uSaltColor.value.copy(saltDust).lerp(ashDust, m); if (shaftDay) ctx.render.shafts.color.set(...shaftDay).lerp(_moonShaft, c.moon);
+    const g = ground.u; g.uSunCol.value.copy(S); g.uEnvGain.value = c.env; g.uDrift.value = c.drift; g.uWet.value = c.wet; g.uGlint.value = c.glint; g.uGlitter.value = Math.min(1, c.disc) * dim; g.uDriftCol.value.setRGB(...c.driftCol); scatter.shade.uShade.value.copy(E).multiplyScalar((0.72 - 0.66 * m) / Math.PI).addScalar(3 * (1 - clamp01((c.sun * api.sunDir.y) / 0.25))); /* no light, no shadows: while one light sets and the other rises */ g.uBiome.value.set(land.edge, land.name === 'char' ? 1 : 0, land.behind === 'char' ? 1 : 0, 0); g.uFire.value.setScalar(c.fire); ridges.u.uFire.value.setScalar(c.fire); ranges.show(1 - m); ridges.show(m); ctx.render.shaftStrength = c.shafts * dim;
   };
   w.onRun = (from, seconds) => storm.run(from, seconds); storm.onHit = (k) => { if (k > 0.5 && !storm.felt) { storm.felt = true; storm.air.gust = 1; ctx.cameraRig.shake(0.45); ctx.render.pulse?.({ vignette: 0.35, chroma: 0.06, time: 1.4 }); ctx.convoy.jolt(null, { roll: 0.05 }); } };
-  const setTier = (t) => { if (!t) return; ground.setQuality(t.ground, Math.min(t.aniso, r.capabilities.getMaxAnisotropy())); scatter.density = t.props; storm.air.steps(t.air); }; ctx.events.on('render:quality', ({ tier }) => setTier(tier)); setTier(ctx.render.tier); ctx.events.on('render:restored', () => sky.lost());
+  const setTier = (t) => { if (!t) return; ground.setQuality(t.ground, Math.min(t.aniso, r.capabilities.getMaxAnisotropy())); scatter.density = t.props; ash.density = 0.4 + 0.6 * t.props; storm.air.steps(t.air); }; ctx.events.on('render:quality', ({ tier }) => setTier(tier)); setTier(ctx.render.tier); ctx.events.on('render:restored', () => sky.lost());
   w.apply(w.cur);
   return Object.assign(api, {
-    sky, ground, scatter, ranges, haulers, ruts, stormFx: storm,
+    sky, ground, scatter, ranges, ridges, haulers, ruts, ash, stormFx: storm,
     lightning: (o) => storm.strike(o),
     async init() { haulers.useModel(ctx.assets.scene('convoy/far_hauler')); },
-    update(dt) { w.update(dt); if (api.weather === 'storm') { if (w.to === WEATHER.gale) storm.loom(clamp01(w.t)); else if (w.hit <= 0 && (storm.mode === 'loom' || w.t >= 1)) storm.mode = 'past'; } else if (storm.mode !== 'none' && (api.weather === 'clear' || w.t > 0.4)) storm.clear(); if (storm.mode === 'none' || storm.mode === 'loom') storm.felt = false; const s = storm.shade; if (Math.abs(s - shade) > 0.004) { shade = s; w.apply(w.cur); } },
+    update(dt) { w.update(dt); if (land.moving) { land.update(dt, ctx.convoy.speed); w.apply(w.cur); } if (api.weather === 'storm') { if (w.to === WEATHER.gale) storm.loom(clamp01(w.t)); else if (w.hit <= 0 && (storm.mode === 'loom' || w.t >= 1)) storm.mode = 'past'; } else if (storm.mode !== 'none' && (api.weather === 'clear' || w.t > 0.4)) storm.clear(); if (storm.mode === 'none' || storm.mode === 'loom') storm.felt = false; const s = storm.shade; if (Math.abs(s - shade) > 0.004) { shade = s; w.apply(w.cur); } },
     lateUpdate(dt, realDt) {
       const c = camera.position, D = ctx.convoy.distance, cur = w.cur; sun.target.position.copy(c); sun.position.copy(c).addScaledVector(api.sunDir, 100); sun.updateMatrixWorld(); sun.target.updateMatrixWorld(); sky.mesh.position.copy(c); sky.update(ctx.time.now);
-      ground.update(dt, D, ctx.convoy.speed, api.wind); scatter.update(D, c, innerHeight); ranges.update(D); ruts.update(D); haulers.update(ctx.time.now, D); storm.update(dt, realDt, { storm: cur.storm, wind: api.wind, dist: D, auto: ctx.game.state === 'playing' && !ctx.game.cinematic, dustTint: cur.airTint, air: cur.air, low: cur.low });
+      ground.update(dt, D, ctx.convoy.speed, api.wind); scatter.update(D, c, innerHeight); ranges.update(D); ridges.update(D, ctx.time.now); ruts.update(D); haulers.update(ctx.time.now, D, land); ash.update(dt, { ash: cur.ash, embers: cur.embers, wind: api.wind, amb: E, moon: S, fire: cur.rim }); storm.update(dt, realDt, { storm: cur.storm, wind: api.wind, dist: D, auto: ctx.game.state === 'playing' && !ctx.game.cinematic, dustTint: cur.airTint, air: cur.air, low: cur.low, bolts: cur.bolts, dark: cur.night });
     },
     /** Called by the renderer before each frame: rebuilds the environment map in a few steps while the weather changes. */
-    beforeDraw() { const k = `${w.to === WEATHER.gale ? 'gale' : api.weather}:${w.t >= 1 ? 1 : Math.floor(w.t * 8) / 8}:${Math.round(shade * 3)}`; if (sky.updateEnvironment(r, k)) { ground.u.tEnv.value = scene.environment; ctx.viewScene.environment = scene.environment; } },
-    reset() { w.reset(); ruts.clear(); storm.clear(); storm.felt = false; shade = 0; w.apply(w.cur); ctx.render?.setGrade?.('day', 0); },
+    beforeDraw() { const k = `${w.to === WEATHER.gale ? 'gale' : api.weather}:${w.t >= 1 ? 1 : Math.floor(w.t * 8) / 8}:${Math.round(shade * 3)}:${land.name}${land.moving ? Math.round(mixed * 6) : 'x'}`; if (sky.updateEnvironment(r, k)) { ground.u.tEnv.value = scene.environment; ctx.viewScene.environment = scene.environment; } },
+    reset() { w.reset(); land.reset(); ruts.clear(); storm.clear(); storm.felt = false; shade = 0; w.apply(w.cur); ctx.render?.setGrade?.('day', 0); },
   });
 }

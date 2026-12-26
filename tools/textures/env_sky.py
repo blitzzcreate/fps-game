@@ -50,7 +50,17 @@ def build(name, asset, res='4k', knee=(6.0, 14.0), warp=None, fix=None, sat=1.0,
     cosw = np.sin(np.radians(90 - (np.arange(128) + .5) / 128 * 90)); da = np.cos(np.radians(90 - (np.arange(128) + .5) / 128 * 90)); E = (lo * (cosw * da)[:, None, None]).sum((0, 1)) * (np.pi / 2 / 128) * (2 * np.pi / 512); print(name, 'irradiance', E, 'mean horizon', lo[-6:].mean((0, 1)), [os.path.getsize(f'{OUT}/{name}{x}') // 1024 for x in ('_lo.hdr', '_hi.webp')], 'KB')
     return s
 
+def clouds(asset, amount, res='4k'):
+    """Returns a fix(img, el) that lays the moonlit clouds of a second sky over a clear one: only their relief is used, so the clear sky keeps its light. Thickest low down, gone at the zenith."""
+    def fix(a, el):
+        k = np.clip(lum(a) / 3 - 0.6, 0, 1)[..., None]; a = (a * (1 - k) + lum(a)[..., None] * np.array([0.90, 1.0, 1.09]) * k) * (np.maximum(lum(a), 1) ** -0.5)[..., None] # a tamer glow, and it keeps the sky's colour
+        c = read_hdr(hdri(asset, res)); u, _ = find_sun(c); H, W = a.shape[:2]; c = np.roll(c, int(round((0.62 - u) * W)), 1); l = np.log(np.maximum(lum(c), 1e-4)); d = l - nd.gaussian_filter(l, (H / 14, H / 14), mode=('nearest', 'wrap'))
+        e = 90 - (np.arange(H) + .5) / H * 180; k = np.clip((62 - e) / 40, 0, 1) * np.clip((e - 1) / 7, 0, 1); d = np.clip(nd.gaussian_filter(d, 1.2), -1.2, 1.2); body = np.clip((nd.gaussian_filter(d, H / 200) + 0.12) / 0.34, 0, 1); a = a * np.exp(d * amount * k[:, None])[..., None]
+        veil = (body * k[:, None] * 0.55)[..., None]; soft = nd.gaussian_filter(a, (H / 300, H / 300, 0), mode=('nearest', 'wrap', 'nearest')); return (a * (1 - veil) + soft * 1.12 * veil).astype(np.float32) # stars drown behind the thick parts
+    return fix
+
 if __name__ == '__main__':
-    which = sys.argv[1:] or ['day', 'sunset']
+    which = sys.argv[1:] or ['day', 'sunset', 'night']
     if 'day' in which: build('sky_day', 'kloofendal_48d_partly_cloudy_puresky', warp=lambda e: np.where(e < 26, e / 26 * 38, 38 + (e - 26) / 64 * 52))
     if 'sunset' in which: build('sky_sunset', 'citrus_orchard_road_puresky')
+    if 'night' in which: build('sky_night', 'qwantani_moonrise_puresky', knee=(3.0, 5.0), fix=clouds('kloppenheim_07_puresky', 1.5), warp=lambda e: np.where(e < 21, e / 21 * 13.8, 13.8 + (e - 21) / 69 * 76.2), q=84) # its moon, at 13.8 degrees, comes to stand behind the game's at 21

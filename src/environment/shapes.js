@@ -51,6 +51,27 @@ export const sleeper = () => coloured([[box(2.5, 0.2, 0.26, 0, 0.04, 0), 0x4b423
 /** Boulder of old crust pushed up by the ploughs. */
 export function slab(seed = 3) { const r = new RNG(seed), g = new IcosahedronGeometry(0.5, 1), p = g.attributes.position; const h = new Map(); for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => v.toFixed(3)).join(); if (!h.has(k)) h.set(k, [r.range(0.8, 1.3), r.range(0.28, 0.5), r.range(0.8, 1.2)]); const s = h.get(k); p.setXYZ(i, p.getX(i) * s[0], p.getY(i) * s[1] + 0.12, p.getZ(i) * s[2]); } g.deleteAttribute('uv'); g.computeVertexNormals(); return g; }
 
+// ── The Char. Basalt breaks into six-sided columns; glass into blades.
+const flat = (g) => { const x = g.index ? g.toNonIndexed() : g; x.deleteAttribute('uv'); x.computeVertexNormals(); return x; };
+/** A stand of basalt columns, broken off at different heights, about 7 m across and up to 6 m tall. */
+export function columns(seed = 1) {
+  const r = new RNG(seed), P = []; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) { const x = (i + (j & 1) * 0.5) * 0.92, z = j * 0.80, d = Math.hypot(x, z) / 3.6; if (d > 1 || r.next() < 0.10 + 0.45 * d * d) continue; const h = (1 - d ** 1.6) * r.range(3.4, 6.2) + r.range(0.3, 1.0); P.push(flat(at(new CylinderGeometry(0.50, 0.54, h, 6, 1), x + r.range(-0.04, 0.04), h / 2 - 0.3, z, r.range(-0.05, 0.05), Math.PI / 6 + r.range(-0.08, 0.08), r.range(-0.05, 0.05)))); }
+  for (let i = 0; i < 9; i++) { const a = r.range(0, TAU), d = r.range(3.3, 5.4); P.push(flat(at(new CylinderGeometry(0.46, 0.5, r.range(0.8, 2.2), 6, 1), Math.cos(a) * d, 0.3, Math.sin(a) * d, Math.PI / 2, r.range(0, TAU), r.range(-0.2, 0.2)))); } const g = mergeGeometries(P); g.computeBoundingSphere(); return g;
+}
+/** Blades of black glass pushed up through the plain, leaning one way, up to 9 m. */
+export function blades(seed = 2) {
+  const r = new RNG(seed), P = []; for (let i = 0; i < 9; i++) { const h = i ? r.range(1.6, 6.5) : 9, w = h * r.range(0.11, 0.19), a = r.range(0, TAU), d = i ? r.range(0.8, 3.4) : 0, g = new CylinderGeometry(0.02, w, h, r.int(4, 6), 3), p = g.attributes.position, bend = new Map(); for (let k = 0; k < p.count; k++) { const y = p.getY(k), key = [p.getX(k).toFixed(3), y.toFixed(3), p.getZ(k).toFixed(3)].join(); if (!bend.has(key)) bend.set(key, [r.range(0.72, 1.25), r.range(0.72, 1.25)]); const b = bend.get(key); p.setXYZ(k, p.getX(k) * b[0], y, p.getZ(k) * b[1] * 0.55); } P.push(flat(at(g, Math.cos(a) * d, h * 0.44, Math.sin(a) * d, r.range(-0.18, 0.18), r.range(-0.7, 0.7), -0.26 + r.range(-0.2, 0.2)))); }
+  const g = mergeGeometries(P); g.computeBoundingSphere(); return g;
+}
+/** Low cone of spatter around a vent. Its mouth and the cracks in its flank are ventGlow(). */
+export function vent(seed = 5) {
+  const r = new RNG(seed), g = mergeVertices(new CylinderGeometry(0.9, 3.4, 1.9, 18, 5, true).deleteAttribute('uv').deleteAttribute('normal')), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i) + 0.95, a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + 0.16 * Math.sin(a * 2 + seed) + r.range(-0.10, 0.10); p.setXYZ(i, p.getX(i) * k, y - 0.25 + (y > 0.3 ? r.range(-0.12, 0.16) + (y > 1.7 ? 0.28 * Math.sin(a * 3 + 1) : 0) : 0), p.getZ(i) * k); } const x = flat(g); x.computeBoundingSphere(); return x;
+}
+export function ventGlow(seed = 5) { const r = new RNG(seed + 1), P = [flat(at(new CylinderGeometry(0.92, 0.92, 0.05, 14), 0, 1.05, 0))]; for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU + r.range(-0.4, 0.4), g = new BoxGeometry(1.5, 0.06, 0.09 + 0.08 * r.next()); P.push(flat(at(g, Math.cos(a) * 2.2, 0.76, Math.sin(a) * 2.2, 0, -a, -0.62))); } const g = mergeGeometries(P); g.computeBoundingSphere(); return g; }
+/** Post of the Vesper's line: a rail driven into the glass, with a caged lamp on top. */
+export const linePost = () => coloured([[box(0.09, 3.4, 0.12, 0, 1.7, 0), 0x2b2320], [box(0.36, 0.05, 0.36, 0, 3.72, 0), 0x211c1a], [box(0.30, 0.05, 0.30, 0, 3.40, 0), 0x211c1a], ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => [box(0.025, 0.32, 0.025, x * 0.14, 3.56, z * 0.14), 0x211c1a]), [box(0.6, 0.3, 0.6, 0, 0.1, 0), 0x2a2725]]);
+export const linePostLamp = () => { const g = cyl(0.11, 0.26, 8, 0, 3.55, 0); g.computeBoundingSphere(); return g; };
+
 /** Stand-in for a hauler train several hundred metres away: only its outline matters. 180 m long, front towards -Z. */
 export function haulerSilhouette() { const c = 0x4e4a45, d = 0x2f2d2b, w = 0x8b857a, y = 0x9a6a14; const P = []; const car = (z, l, h = 7) => { P.push([box(13, 4.4, l, 0, h - 2.2, z), c], [box(9, 2.4, l - 4, 0, 1.4, z), d], [box(14, 0.5, l, 0, h, z), w]); }; car(-66, 50); car(-14, 46); car(34, 46); car(80, 40); P.push([box(12, 8, 34, 0, 11, -66), c], [box(8, 8, 9, 0, 18, -76), w], ...[-3.3, 3.3].flatMap((x) => [-58, -50].map((z) => [cyl(1.1, 8, 8, x, 19, z), d])), [cyl(4, 6, 14, -1, 10, -20), w], [cyl(3.4, 6, 14, 1, 10, -8), w], [box(1, 8, 1, -6, 11, 30), y], [box(1, 8, 1, 6, 11, 30), y], [box(14, 1.2, 1.4, 0, 15, 30), y], [box(9, 5, 12, 0, 9.5, 74), c], [box(6, 3, 8, 1, 8.5, 90), 0x7a3a18]); return coloured(P); }
 export { TAU };

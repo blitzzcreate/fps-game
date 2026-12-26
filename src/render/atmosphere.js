@@ -24,7 +24,7 @@ export const ATMO_GLSL = /* glsl */`
 // 0: haze colour away from the sun, density at y=0 (1/m)   1: extra haze colour towards the sun, height falloff (1/m)
 // 2: direction to the sun, glow tightness (HG g)           3: ground dust colour, density at y=0
 // 4: ground dust falloff, clear radius (m), hardness 0..1 (storm: near things stay readable), sky veil
-// 5: direction to the last lightning strike, -   6: free   7: lightning flash colour, storm amount
+// 5: direction to the last lightning strike, -   6: far fires along the horizon: colour, falloff with height   7: lightning flash colour, storm amount
 uniform vec4 uAtmo[${N}];
 float atmoLayer(float density, float falloff, float camY, float dy, float len) {
   float k = clamp(falloff * dy, -40.0, 40.0); float f = abs(k) > 1e-3 ? (1.0 - exp(-k)) / k : 1.0 - 0.5 * k;
@@ -41,7 +41,7 @@ float atmoTransmittance(vec3 ray) { return exp(-atmoDepth(ray)); }
 vec3 atmoInscatter(vec3 dir) {
   float c = dot(dir, uAtmo[2].xyz), g = uAtmo[2].w; float hg = (1.0 - g * g) / pow(max(1.0 + g * g - 2.0 * g * c, 1e-4), 1.5); hg /= 1.0 + hg * 0.055; // forward scattering, rolled off so the glow has no plateau
   float wide = 0.5 + 0.5 * c; wide *= wide;
-  return uAtmo[0].rgb + uAtmo[1].rgb * (0.30 * wide + 0.085 * hg);
+  return uAtmo[0].rgb + uAtmo[1].rgb * (0.30 * wide + 0.085 * hg) + uAtmo[6].rgb * exp(-abs(dir.y) * uAtmo[6].w);
 }
 /** Lightning lights the dust behind things more than the dust in front of them, so shapes turn into silhouettes. */
 vec3 atmoFlash(vec3 dir, float t) { float c = 0.5 + 0.5 * dot(dir, uAtmo[5].xyz); return uAtmo[7].rgb * (0.30 + 0.90 * c * c * c) * (1.0 - t) * (1.0 - t); }
@@ -67,10 +67,10 @@ vec4 fxHaze(vec3 world, vec3 eye) { return atmoHaze(world - eye); }
 /** Editable copy; call commit() after changing it. Colours are linear radiance. */
 export const atmosphere = {
   haze: new Color(0.42, 0.47, 0.53), glow: new Color(1.5, 1.12, 0.75), density: 1 / 3800, falloff: 1 / 320, g: 0.74, sunDir: new Vector3(-0.62, 0.44, -0.65).normalize(),
-  dust: new Color(0.6, 0.55, 0.48), dustDensity: 1 / 5200, dustFalloff: 1 / 7, clear: 0, hardness: 0, skyVeil: 0, flash: new Color(0, 0, 0), flashDir: new Vector3(0, 1, 0), storm: 0,
+  dust: new Color(0.6, 0.55, 0.48), dustDensity: 1 / 5200, dustFalloff: 1 / 7, clear: 0, hardness: 0, skyVeil: 0, rim: new Color(0, 0, 0), rimFall: 9, flash: new Color(0, 0, 0), flashDir: new Vector3(0, 1, 0), storm: 0,
   commit() {
     A.set([this.haze.r, this.haze.g, this.haze.b, this.density, this.glow.r, this.glow.g, this.glow.b, this.falloff, this.sunDir.x, this.sunDir.y, this.sunDir.z, this.g, this.dust.r, this.dust.g, this.dust.b, this.dustDensity, this.dustFalloff, this.clear, this.hardness, this.skyVeil], 0);
-    A[20] = this.flashDir.x; A[21] = this.flashDir.y; A[22] = this.flashDir.z; A[28] = this.flash.r; A[29] = this.flash.g; A[30] = this.flash.b; A[31] = this.storm;
+    A[20] = this.flashDir.x; A[21] = this.flashDir.y; A[22] = this.flashDir.z; A[24] = this.rim.r; A[25] = this.rim.g; A[26] = this.rim.b; A[27] = this.rimFall; A[28] = this.flash.r; A[29] = this.flash.g; A[30] = this.flash.b; A[31] = this.storm;
   },
   /** The same maths on the CPU, for tests and for sizing effects: fraction of light that survives between two heights over a distance. */
   transmittance(camY, y, dist) {

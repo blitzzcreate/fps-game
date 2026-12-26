@@ -15,6 +15,11 @@ export const GRADES = {
   storm: G({ exposure: 0.52, key: -3.0, slope: [1.06, 1.05, 1.03], power: [1.48, 1.5, 1.51], sat: 1.1, high: [1.03, 1.0, 0.94], bloom: 1.25, vig: 0.17, chroma: 0.17, grain: 0.75 }),
   sunset: G({ exposure: 0.52, key: -3.0, slope: [1.07, 1.045, 1.03], power: [1.47, 1.48, 1.5], sat: 1.22, shadow: [-0.001, 0.0, 0.003], high: [1.02, 1.0, 0.94], bloom: 1.25, vig: 0.24, chroma: 0.18 }),
   cine: G({ exposure: 0.68, key: -2.4, wb: [1.01, 1.0, 0.985], slope: [1.1, 1.1, 1.1], offset: [-0.014, -0.014, -0.012], power: [1.48, 1.48, 1.46], sat: 1.18, shadow: [-0.003, 0.001, 0.008], high: [1.015, 1.0, 0.97], bloom: 1.2, vig: 0.28, chroma: 0.17, grain: 0.7 }),
+  // Night: opened up about a stop against the day, gentle contrast, shadows lifted towards blue so edges stay readable without a torch. Bloom is held back
+  // because lamps and slag keep their daytime radiance.
+  night: G({ exposure: 1.5, key: -4.0, wb: [0.97, 1.0, 1.05], slope: [1.08, 1.08, 1.08], power: [1.32, 1.31, 1.28], sat: 1.10, shadow: [0.0020, 0.0038, 0.0072], high: [1.02, 1.0, 0.97], bloom: 0.6, vig: 0.18, chroma: 0.16, grain: 0.6 }),
+  ember: G({ exposure: 1.45, key: -3.8, wb: [1.02, 1.0, 0.99], slope: [1.08, 1.07, 1.07], power: [1.25, 1.27, 1.26], sat: 1.12, shadow: [0.0040, 0.0044, 0.0066], high: [1.03, 1.0, 0.93], bloom: 0.65, vig: 0.18, chroma: 0.17, grain: 0.65 }),
+  dawn: G({ exposure: 0.72, key: -3.3, slope: [1.08, 1.06, 1.05], power: [1.38, 1.39, 1.38], sat: 1.2, shadow: [0.0, 0.0008, 0.004], high: [1.02, 1.0, 0.95], bloom: 1.15, vig: 0.22, chroma: 0.17 }),
 };
 const KEYS = Object.keys(GRADES.day), flat = (g) => KEYS.flatMap((k) => g[k]), OFF = {}; { let o = 0; for (const k of KEYS) { OFF[k] = o; o += Array.isArray(GRADES.day[k]) ? 3 : 1; } }
 
