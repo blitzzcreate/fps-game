@@ -14,7 +14,7 @@ export function create(ctx) {
       if (!p.mounted && dt > 0) {
         p.crouched = I.down('slide'); body.height = p.crouched ? 0.95 : 1.8; const sp = p.crouched ? 3 : I.down('sprint') ? 8.2 : 5.6; wish.set(I.move.x, 0, -I.move.y).applyAxisAngle(_up, p.yaw).multiplyScalar(p.alive ? sp : 0);
         const k = body.grounded ? 12 : 2.5; body.vel.x = damp(body.vel.x, wish.x, k, dt); body.vel.z = damp(body.vel.z, wish.z, k, dt); if (I.pressed('jump') && body.grounded) body.vel.y = 7.2; body.vel.y -= CONFIG.gravity * dt; ctx.physics.moveBody(body, dt); p.yaw += body.carryYaw;
-        if (body.onSalt && p.alive) p.damage(999, { type: 'fall' });
+        if (body.onSalt && p.alive && ctx.game.state === 'playing') p.damage(999, { type: 'fall' }); // nobody dies behind the title
       }
       eye = damp(eye, p.crouched ? CONFIG.eyeCrouch : CONFIG.eyeStand, 14, dt); p.eyePos.copy(body.pos); p.eyePos.y += eye; root.position.copy(body.pos); root.updateMatrixWorld();
       const b = ctx.cameraRig.base; if (p.mounted?.camera) p.mounted.camera(b); else { b.pos.copy(p.eyePos); b.quat.setFromEuler(e); b.fov = ctx.settings.fov; }

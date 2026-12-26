@@ -38,6 +38,20 @@
 - **Player:** fire takes health every tick but is announced (`player:damage`) every 0.35 s, without the bullet's kick. Slag and hammer footprints are never the place a fallen player comes back to.
 - **Pilot, real modules, crossing to end, cutscenes skipped:** story 6.7 min, 0 deaths (1 run); normal 12.0, 14.5 and 17.7 min with 6, 7 and 11 deaths (3 runs, final version). The Auditor takes about 4.5 of those minutes. The last guard alone in its final place: normal 2.7 deaths on average (6 runs, 0 to 6), about the same as the bulwark on the crane car (3.2); **hard 18 or more in 3 runs of 3**. The rest of hard was 0 to 8 deaths per checkpoint.
 
+## Night Shift (`src/mission/run/`)
+- `index.js` the loop, score and end of a run; `waves.js` budget, problems, inspections (pure functions, easy to tune); `arenas.js` start, weather, hazards and entrances per car, the shuffled bag. It uses the campaign's runner, encounters and dialogue. Nothing in it reacts while `run.active` is false.
+- `mission.startRun()`, `mission.run` (always the same object): `{active, round, car, kind, score, kills, time, multiplier, picking, best}`. After a death the numbers stay for the report; `reset()` clears them. `best` during a run is the record from before it.
+- **Entering a car,** behind the fade: robots gone, `setTrain`, `convoyArt.reset()` (doors, drums, hazards), hazards of this car on and all others off, pickups restocked here and removed on the neighbours, player at the start. Weapons are only filled in round 1.
+- **Waves:** a list of robots is sent one at a time while there is room (`crowd`, `together`), each to the entrance of its kind that is about the right distance away and was not just used. The next wave starts when `overlap` or fewer are left, or after 75 s with a few more. 100 s without a single hit removes whatever is left, so a shift always ends. `enemies.ease` goes from 1 to 0 over the first ten rounds. Health is 80% in round 1 and 9 points more each round, set on `enemy:spawn`.
+- **Inspections:** `guards`, `furnace`, `gallery` (only on cars with high ground), `audit` from round 15; never the same twice running. From about round 10 a crew wave uses up what is left of the budget.
+- **Score:** `VALUE` times multiplier (up to x5, +0.25 for each kill within 5 s of the last, halved by a hit, runs down after 8 s), double in inspections. Bonus: 100 a round, up to twice that for speed.
+- **Falling off** costs 25 health but never the last point, so it does not end a run. Seven seconds on a neighbouring car and you are put back.
+- **Best** round and score (they may come from different runs) are in `progress.shift`, key `hardpan.shift.v1`, written after every cleared car, so abandoning a run keeps them. `progress.clear()` erases them.
+- **Upgrades:** the script waits for the promise of `ui.choosePerk()`. If it fails, the run goes on without one. Leaving meanwhile is safe.
+- **Tests:** `tests/mission.run.test.js` (stubs, plus one run with every real module; `HP_FULL=1` for all of it). `playShift()` in `mission.bot.js` kills what spawns; `flyShift()` in `mission.pilot.js` plays with the real controls.
+- **Pilot, final numbers, real modules, upgrades picked at random:** normal, 8 runs: rounds 5, 5, 5, 6, 6, 6, 7, 7 (2 to 5.5 min); story, 4 runs: 7, 11, 11, 12; hard, 4 runs: 5, 5, 7, 8. It hardly uses med kits, picks badly and handles bulwarks badly, so a person should get further, but nobody has played it. Nothing beyond round 12 has been fought with the controls, only by the script (23 rounds without an error).
+- **Tuning:** first `budget`, `crowd` and `toughness` in `waves.js`, then `ease` in `index.js` `enter()`.
+
 ## Lines and wording
 The 32 lines of part two are used as they are.
 

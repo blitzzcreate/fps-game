@@ -139,3 +139,13 @@ export function fly(g, { seconds = 3600, dt = 1 / 60, skill = 1, god = false, un
     return { ok: false, why: `time limit at ${key}`, beats, deaths, seconds: t, log };
   } finally { off(); offK(); offS(); offF(); ctx.input.bot = null; }
 }
+
+/** Work a Night Shift with the pilot until it dies. pick(offers) chooses the upgrade (default: what the interface answers). Returns {round, score, kills, seconds, rounds: [...]}. */
+export async function flyShift(g, { seconds = 3600, dt = 1 / 60, skill = 1, pick = null, maxRound = 30 } = {}) {
+  const { ctx } = g, m = ctx.mission, rounds = [], perks = []; let t = 0, cur = null, over = null; if (pick) ctx.ui.choosePerk = async (o) => pick(o, g); g.startRun(); const pilot = new Pilot(g, { skill }), offs = [
+    ctx.events.on('shift:clear', ({ bonus, score }) => { cur.seconds = Math.round(t - cur.from); cur.hp = Math.round(ctx.player.health); cur.bonus = bonus; cur.score = score; }), ctx.events.on('perk:add', ({ id }) => perks.push(id)), ctx.events.on('run:over', (p) => { over = p; }),
+    ctx.events.on('player:damage', ({ amount, info }) => { if (!cur) return; cur.damage += amount; const s = info?.source?.type ?? info?.weapon ?? info?.type; cur.by[s] = Math.round((cur.by[s] ?? 0) + amount); }), ctx.events.on('player:salt', () => { cur.falls++; })];
+  const start = (p) => { cur = { round: p.round, car: p.car, kind: p.kind, plan: m.shift.plan.name === 'shift' ? m.shift.plan.waves.map((w) => w.problem).join('+') : m.shift.plan.name, from: t, damage: 0, falls: 0, by: {} }; rounds.push(cur); }; offs.push(ctx.events.on('shift:start', start)); start({ round: m.run.round, car: m.run.car, kind: m.run.kind });
+  try { while (t < seconds && !over && m.run.round <= maxRound) { pilot.tick(dt); g.step(1, dt); t += dt; if (m.run.picking) for (let i = 0; i < 6; i++) await null; else if (ctx.time.frame % 60 === 0) await null; } } finally { for (const f of offs) f(); ctx.input.bot = null; }
+  return { over, round: m.run.round, score: m.run.score, kills: m.run.kills, seconds: Math.round(t), perks, rounds };
+}

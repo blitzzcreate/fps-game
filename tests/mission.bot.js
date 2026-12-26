@@ -30,3 +30,24 @@ export function playBot(g, { seconds = 1500, dt = 1 / 30, dieIn = new Set(), ski
   }
   return { ok: false, why: `time limit in ${last}`, log, deaths, seconds: t };
 }
+
+/** Let promises that are due (the pick of an upgrade) settle between two ticks. */
+export const settle = async () => { for (let i = 0; i < 4; i++) await null; };
+/**
+ * Play the Night Shift by killing what is spawned. Start it first (g.startRun()). Stops after `rounds` cleared rounds, at a death, or at `until`.
+ * kill: false leaves the robots alone. Returns {ok, why, seconds, log: [{round, car, kind, waves, spawned, train, biome, weather, seconds}]}.
+ */
+export async function playShift(g, { rounds = 12, seconds = 3000, dt = 1 / 30, killEvery = 0.3, kill = true, god = true, each = null, until = null, stuck = 200 } = {}) {
+  const { ctx } = g, m = ctx.mission, log = []; let t = 0, killT = 0, cur = null, cleared = 0, since = 0, last = ''; const start = ({ round, car, kind }, waves = 0) => { const e = ctx.environment; log.push((cur = { round, car, kind, waves, spawned: {}, train: ctx.convoy.train, biome: e.biome, weather: e.weather, from: t, seconds: 0 })); };
+  if (m.run.active) { start(m.run, 1); for (const e of ctx.enemies.alive) if (e.mode !== 'wait') cur.spawned[e.type] = (cur.spawned[e.type] ?? 0) + 1; } /* the first shift begins inside startRun() */ const offs = [
+    ctx.events.on('shift:start', (p) => start(p)), ctx.events.on('shift:wave', () => { cur.waves++; }),
+    ctx.events.on('enemy:spawn', ({ enemy }) => { if (cur) cur.spawned[enemy.type] = (cur.spawned[enemy.type] ?? 0) + 1; }), ctx.events.on('shift:clear', (p) => { cur.seconds = t - cur.from; cur.bonus = p.bonus; cleared++; })];
+  try {
+    while (t < seconds) {
+      ctx.player.god = god; if (god) ctx.player.health = Math.max(ctx.player.health, 60); g.step(1, dt); t += dt; await settle(); each?.(g, t); if (until?.(g)) return { ok: true, log, seconds: t }; if (g.state === 'dead') return { ok: false, why: 'dead', log, seconds: t }; if (cleared >= rounds) return { ok: true, log, seconds: t };
+      const key = `${m.run.round}|${ctx.enemies.alive.length}|${m.shift.queue.length}|${m.run.kills}`; if (key !== last) { last = key; since = t; } if (t - since > stuck) return { ok: false, why: `stuck at ${key}`, log, seconds: t };
+      if (kill && (killT += dt) > killEvery) { killT = 0; const e = ctx.enemies.alive[0]; if (e) ctx.enemies.kill(e, { type: 'bullet', weapon: 'kestrel', team: 'player', zone: 'body' }); }
+    }
+    return { ok: false, why: `time limit at ${last}`, log, seconds: t };
+  } finally { for (const f of offs) f(); }
+}

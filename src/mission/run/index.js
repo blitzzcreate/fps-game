@@ -1,0 +1,121 @@
+// Night Shift, the endless mode: one car after another, more robots every time, an upgrade in between, one life.
+// The campaign's tools do the work (runner, encounters, dialogue); nothing in here runs while the campaign is being played.
+import { Vector3 } from 'three';
+import { clamp } from '../../core/math.js'; import { GUNS } from '../sections/common.js';
+import { ARENAS, Bag, hazards } from './arenas.js'; import { VALUE, breath, budget, crowd, overlap, plan, together, toughness, trickle } from './waves.js';
+
+const TAG = 'shift', FALL = 25, HEAL = 25, MAX_MULT = 5, STEP = 0.25, CHAIN = 5 /* s between kills that still count as quick */, HOLD = 8 /* s until the multiplier starts to run down */;
+/** Seconds without a single hit after which whatever is left is taken away, so that a shift always ends. */ const GIVE_UP = 100;
+/** Where they like to arrive: metres from the player, at least and ideally. */
+const RANGE = { drudge: [10, 17], stoker: [11, 17], bulwark: [11, 18], lancer: [14, 32], thumper: [13, 30], skitter: [5, 11], wasp: [8, 18], mender: [8, 20] };
+const POOL = { skitter: 'climb', wasp: 'air', mender: 'air', bulwark: 'heavy', lancer: 'high', thumper: 'high' };
+const _p = new Vector3();
+
+export class NightShift {
+  constructor(m) {
+    this.m = m; this.ctx = m.ctx; /** What the interface shows. Always the same object. */ this.run = {}; this.clear(); const e = this.ctx.events, on = (name, fn) => e.on(name, (p) => { if (this.run.active) fn(p); });
+    on('enemy:spawn', ({ enemy: r }) => { const k = toughness(this.run.round); if (k !== 1 && r.health > 0) { r.health *= k; if (r.maxHealth) r.maxHealth *= k; } });
+    on('enemy:death', ({ enemy, type, info }) => { this.idle = 0; if (info?.type !== 'script') this._kill(type ?? enemy?.type); });
+    on('hit', (p) => { if (p.team === 'player' && p.target?.team !== 'player') this.idle = 0; });
+    on('player:salt', () => { this.before = this.ctx.player.health; }); on('player:damage', (p) => this._hurt(p));
+  }
+  /** Back to nothing: no run. The best one so far stays. */
+  clear() { Object.assign(this.run, { active: false, round: 0, car: null, kind: 'shift', score: 0, kills: 0, time: 0, multiplier: 1, picking: false, best: this.m.progress.shift.best }); this.plan = null; this.queue = []; this.recent = []; this.fighting = false; this.idle = 0; this.chain = 99; this.hitAt = -99; this.before = null; this.inspection = null; this.prior = null; }
+
+  /** Begin with round 1. The game has just been reset. */
+  begin() {
+    const { ctx, m } = this; if (!ctx.headless && !ctx.params?.has?.('seed')) ctx.rng.s = (Math.random() * 2 ** 32) >>> 0; /* no two runs alike */
+    this.clear(); this.prior = this.run.best; this.bag = new Bag(ctx.rng); /** Lark explains it once per visit. */ this.new = !this.told; this.told = true; this.run.active = true; m.owned = new Set(GUNS); m._arm({ weapons: GUNS }); m.runner.go(() => this._loop(), 'night shift');
+  }
+
+  *_loop() {
+    const { m, run, ctx } = this;
+    for (let round = 1; ; round++) {
+      ctx.ui?.fade?.(1, round === 1 ? 0 : 0.35); if (round > 1) yield 0.4;
+      run.round = round; this.enter(this.bag.next()); if (round === 1) m.go(() => this._leash(), 'leash'); this.plan = plan(round, ctx.rng, { difficulty: ctx.settings.difficulty, arena: ARENAS[run.car], last: this.inspection }); run.kind = this.plan.kind; if (run.kind === 'inspection') this.inspection = this.plan.name;
+      ctx.events.emit('shift:start', { round, car: run.car, kind: run.kind }); this._opening(round); m.go(function* () { yield 0.15; ctx.ui?.fade?.(0, 0.6); }, 'fade in');
+      const t0 = m.now; yield* this._fight(round); this._cleared(round, m.now - t0); yield 2.8;
+      yield* this._pick(round); ctx.player.heal?.(HEAL, 'shift'); yield 0.35;
+    }
+  }
+
+  /** Put the player on a car, with everything on it as new. Happens behind a black screen. */
+  enter(car) {
+    const { m, ctx, run } = this, A = ARENAS[car], T = (fn, what) => m._try(fn, what); run.car = car; this.recent.length = 0; this.fighting = false;
+    m.spawns.reset(); T(() => (ctx.enemies.reset ? ctx.enemies.reset() : ctx.enemies.clear()), 'enemies'); ctx.combat.reset(); ctx.convoy.setTrain(A.train); m.stage.hide('outrider_a', 'outrider_b', 'outrider_c');
+    T(() => ctx.convoyArt.reset?.(), 'convoy reset'); /* doors, drums and every hazard as at the start of a game */ hazards(m, car);
+    m.biome(A.train === 2 ? 'char' : 'salt', 0); m.weather(ctx.rng.pick(A.weather), 0); this._stock(car); m.put(car, A.start); ctx.enemies.ease = Math.max(0, 1 - 0.11 * (run.round - 1)); /* how gently they attack: from round 10 on nothing is held back */ m.aim(`Clear the ${A.name}`);
+  }
+  /** New boxes and kits on this car, none on its neighbours. */
+  _stock(car) { const P = this.ctx.weapons.pickups; this.m._try(() => { P?.reset?.(); for (const b of P?.placed ?? []) if (b.platform.id !== car) { b.taken = true; b.cool = 0; } }, 'pickups'); }
+
+  _opening(round) {
+    const { m, run } = this, two = ARENAS[run.car].train === 2; this._music(round > 7 || run.kind === 'inspection' ? 'combat_high' : 'combat', two);
+    if (round === 1) { if (this.new) m.say('lark_shift_intro', { delay: 0.8 }); else m.say('pa_shift', { delay: 0.8, priority: 'banter' }); }
+    else if (run.kind === 'inspection') m.say('lark_shift_inspection', { delay: 0.5 });
+    else if (this.prior?.round > 2 && round === this.prior.round + 1) m.say('lark_shift_record', { delay: 0.6 }); else if (round === 2 && this.new) m.say('pa_shift', { delay: 0.8, priority: 'banter' }); else if (round % 5 === 3) m.say(round % 10 === 3 ? 'lark_shift_next_1' : 'lark_shift_next_2', { delay: 0.6, priority: 'banter' });
+  }
+  _music(state, two = ARENAS[this.run.car].train === 2) { this.m.music(two ? `char_${state}` : state, 1.6); }
+
+  // ── the fight
+  /** Robots of this shift that are still to come or still standing. */
+  get left() { return this.queue.length + this.m.spawns.left(TAG); }
+  *_fight(round) {
+    const { m, ctx } = this, { waves } = this.plan; this.fighting = true; this.idle = 0;
+    for (let i = 0; i < waves.length; i++) {
+      if (i > 0) { const slow = m.now + 75; yield () => this.left <= overlap(round) || (m.now > slow && this.left <= overlap(round) + 3); yield breath(round); if (i === waves.length - 1 && round > 3) this._music('combat_high'); if (ctx.player.health < ctx.player.maxHealth * 0.35 && m.now - (this.lowAt ?? -99) > 90) { this.lowAt = m.now; m.say('lark_shift_low', { priority: 'banter' }); } }
+      ctx.events.emit('shift:wave', { round, wave: i + 1, of: waves.length }); this.queue.push(...waves[i].list); let first = i === 0;
+      while (this.queue.length) { const go = this._release(round, first); if (go && first) continue; first = false; yield go ? ctx.rng.range(...trickle(round)) : 0.25; }
+    }
+    yield () => this.left === 0; this.fighting = false;
+  }
+  /** Send the next robot that there is room for. Returns whether one went. */
+  _release(round, first) {
+    const { m, ctx } = this, alive = ctx.enemies.alive ?? [], wait = m.spawns.pending, n = (t) => alive.reduce((k, e) => k + (e.type === t), 0) + wait.reduce((k, p) => k + (p.type === t), 0); if (alive.length + wait.length >= crowd(round)) return false;
+    const i = this.queue.findIndex((t) => n(t) < together(t, round)); if (i < 0) return false; const [type] = this.queue.splice(i, 1), legs = type === 'drudge' || type === 'stoker'; m.wave(TAG, this.run.car, [[type, this._spot(type, first ? 7 : round < 5 ? 4 : 0), !first && legs && ctx.rng.chance(0.4) ? { intro: 'climb' } : {}]]); return true;
+  }
+  /** Name of the marker where a robot of this kind should arrive: far enough away (extra: metres on top, in the early rounds and for those who are there when the car comes into view), not where the last ones came from. */
+  _spot(type, extra = 0) {
+    const A = ARENAS[this.run.car], P = this.ctx.convoy.get(this.run.car), me = this.m.local(this.run.car, _p), [near, best] = RANGE[type], min = near + extra; let list = A[POOL[type] ?? 'ground']; if (!list.length) list = A.ground; let pick = null, bs = 1e9;
+    for (const name of list) { const d = P.marker(name).pos.distanceTo(me), s = Math.abs(d - best - extra) * 0.5 + (d < min ? 40 - d : 0) + this.ctx.rng.next() * 7 + (this.recent.includes(name) ? 10 : 0); if (s < bs) { bs = s; pick = name; } } this.recent.push(pick); if (this.recent.length > 3) this.recent.shift(); return pick;
+  }
+
+  // ── score
+  _kill(type) { const { run } = this; run.kills++; if (this.chain < CHAIN) run.multiplier = Math.min(MAX_MULT, run.multiplier + STEP); this.chain = 0; run.score += Math.round((VALUE[type] ?? 50) * run.multiplier * (run.kind === 'inspection' ? 2 : 1)); }
+  _hurt({ amount, info, health }) {
+    const { run, ctx, m } = this, p = ctx.player;
+    // Falling off costs 25 health, never the run: the player module puts whoever is still alive back on the car.
+    if (info?.type === 'fall') { p.health = Math.max(1, (this.before ?? health + amount) - FALL); this.before = null; }
+    if (m.now - this.hitAt < 0.8) return; this.hitAt = m.now; run.multiplier = Math.max(1, Math.floor((run.multiplier / 2) / STEP) * STEP);
+  }
+  _cleared(round, seconds) {
+    const { m, run, ctx } = this, twice = run.kind === 'inspection' ? 2 : 1, par = 30 + budget(round, ctx.settings.difficulty) * 1.4, bonus = Math.round(twice * round * 100 * (1 + clamp((1 - seconds / par) * 2, 0, 1))); run.score += bonus;
+    ctx.events.emit('shift:clear', { round, score: run.score, bonus }); m.progress.shift.keep(run); /* whoever quits now has still been here */ this._music('explore'); m.aim('Car clear'); if (round === 1 || round % 3 === 0) m.say(['lark_shift_clear_2', 'lark_shift_clear_1', 'lark_shift_clear_3'][round === 1 ? 1 : (round / 3) % 2 ? 0 : 2], { delay: 0.3, priority: 'banter' });
+  }
+
+  /** Three upgrades, one goes along. The world stands still meanwhile, so this waits on the promise, not on the clock. */
+  *_pick(round) {
+    const { m, run, ctx } = this, P = ctx.perks, offers = m._try(() => P?.offer?.(3, round), 'perk offer') ?? []; if (!offers.length) return;
+    const ask = { done: false, id: null }, end = () => { ask.done = true; if (this.ask === ask) ctx.game.chosen?.(); }; this.ask = ask; run.picking = true;
+    try { Promise.resolve(ctx.ui.choosePerk ? ctx.ui.choosePerk(offers) : offers[0].id).then((id) => { ask.id = id; end(); }, (e) => { console.error('[mission] the choice of upgrades failed', e); end(); }); } catch (e) { console.error('[mission] the choice of upgrades failed', e); end(); }
+    try { yield ask; } finally { run.picking = false; if (this.ask === ask) this.ask = null; } if (offers.some((o) => o.id === ask.id)) m._try(() => P.add(ask.id), 'perk');
+  }
+
+  /** The neighbouring cars can be reached with a jump, but nothing happens there. */
+  *_leash() {
+    const { m, run, ctx } = this, p = ctx.player, here = () => m.on(run.car)(), lost = () => !p.tumbling && p.body.grounded && !here();
+    for (;;) { yield lost; const car = run.car, A = ARENAS[car], at = typeof A.start === 'string' ? A.start : [...A.start]; if (p.body.platform) { m.aim(`Get back to the ${A.name}`, [car, at], { kind: 'leap' }); yield* m.until(() => here() || run.car !== car, 7); } else yield 0.3; if (run.car === car) { if (!here() && !p.tumbling) m.put(car, A.start); if (this.fighting) m.aim(`Clear the ${A.name}`); } yield 0.2; }
+  }
+
+  update(dt) {
+    const { run, m, ctx } = this; if (dt <= 0 || !run.active || ctx.game.state !== 'playing') return; run.time += dt; this.chain += dt; if (!this.fighting) { this.chain = Math.min(this.chain, CHAIN * 0.5); return; }
+    if (this.chain > HOLD && run.multiplier > 1) run.multiplier = Math.max(1, run.multiplier - dt * STEP);
+    if ((this.idle += dt) > GIVE_UP) { this.idle = 0; m.spawns.dismiss(TAG); for (const e of [...(ctx.enemies.alive ?? [])]) if (e.tag === TAG) ctx.enemies.kill(e, { type: 'script' }); }
+  }
+
+  /** The player is dead: write it down and tell everyone. */
+  over() {
+    const { run, m, ctx, prior } = this; run.active = false; this.fighting = false; const record = run.score > 0 && (!prior || run.round > prior.round || run.score > prior.score); run.best = m.progress.shift.keep(run);
+    ctx.events.emit('run:over', { round: run.round, score: run.score, kills: run.kills, time: run.time, perks: (ctx.perks?.list ?? []).map(({ def, stacks }) => ({ def, stacks })), best: run.best, record }); m.say(run.round > 5 || record ? 'lark_shift_over_2' : 'lark_shift_over', { delay: 0.8 });
+  }
+}

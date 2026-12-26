@@ -1,0 +1,71 @@
+// What a shift is made of. A budget grows with the round and is spent on two to four waves; every wave is one problem (a flood, snipers over
+// a crew, a guard that is being mended ...), not a bit of everything. Every fifth round is an inspection, put together by hand.
+export const COST = { skitter: 2, wasp: 2, drudge: 3, mender: 3, lancer: 5, thumper: 5, stoker: 6, bulwark: 11 };
+/** Points for destroying one, before the multiplier. */
+export const VALUE = { skitter: 40, wasp: 50, drudge: 60, mender: 80, lancer: 120, thumper: 120, stoker: 140, bulwark: 320 };
+/** First round in which a kind may turn up in an ordinary shift. */
+export const UNLOCK = { drudge: 1, skitter: 1, wasp: 2, lancer: 3, stoker: 4, mender: 5, thumper: 6, bulwark: 7 };
+const SHARE = { story: 0.75, normal: 1, hard: 1.2 };
+
+export const isInspection = (round) => round > 0 && round % 5 === 0;
+/** Points of robots in one shift. */
+export const budget = (round, difficulty = 'normal') => { const k = round - 1; return Math.round((10 + 3.5 * k + 0.32 * k * k) * (SHARE[difficulty] ?? 1)); };
+export const waveCount = (round) => (round < 3 ? 2 : round < 8 ? 3 : 4);
+/** Robot health, on top of the difficulty: 80% at first, that of the campaign in round 3, 2.5 times as much in round 20. */
+export const toughness = (round) => 0.8 + 0.09 * (round - 1);
+/** How many may be on the car at once, all together and by kind. */
+export const crowd = (round) => Math.min(12, 3 + Math.ceil(round * 0.42));
+export const together = (type, round) => ({ drudge: 2 + Math.floor(round / 2), bulwark: round < 12 ? 1 : 2, lancer: 2, thumper: 2, mender: 2, stoker: round < 10 ? 2 : 3, wasp: 4 })[type] ?? 12;
+/** A wave may start while this many of the one before are left. */
+export const overlap = (round) => (round < 6 ? 0 : round < 10 ? 1 : round < 14 ? 2 : 3);
+
+/** core comes first and always; fill repeats until the money is gone; max limits a kind within one wave. */
+export const PROBLEMS = {
+  crew: { from: 1, core: ['drudge', 'skitter'], fill: ['drudge', 'skitter', 'drudge'] },
+  flood: { from: 2, core: ['skitter', 'skitter', 'skitter'], fill: ['skitter', 'skitter', 'skitter', 'drudge'] },
+  flyby: { from: 2, core: ['wasp', 'drudge', 'wasp'], fill: ['drudge', 'wasp'] },
+  snipers: { from: 3, core: ['lancer', 'skitter', 'skitter'], fill: ['skitter', 'skitter', 'drudge', 'lancer'], max: { lancer: 4 } },
+  burners: { from: 4, core: ['stoker', 'drudge'], fill: ['drudge', 'wasp', 'stoker'] },
+  repair: { from: 5, core: ['drudge', 'drudge', 'mender'], fill: ['drudge', 'stoker', 'drudge', 'mender'], max: { mender: 4 } },
+  mortars: { from: 6, core: ['thumper', 'drudge', 'skitter'], fill: ['skitter', 'drudge', 'skitter', 'thumper'], max: { thumper: 4 } },
+  guard: { from: 7, core: ['bulwark'], fill: ['skitter', 'drudge', 'mender', 'skitter', 'bulwark'], max: { bulwark: 3, mender: 2 } },
+  furnace: { from: 8, core: ['stoker', 'thumper'], fill: ['stoker', 'mender', 'thumper', 'stoker'], max: { thumper: 3, mender: 3 } },
+  crossfire: { from: 9, core: ['lancer', 'wasp', 'wasp'], fill: ['wasp', 'stoker', 'lancer', 'wasp'], max: { lancer: 4 } },
+};
+export const priceOf = (list) => list.reduce((n, t) => n + COST[t], 0);
+const times = (type, n) => Array(Math.max(0, n)).fill(type);
+
+/** One problem, as big as the money allows (its core is never cut). */
+export function compose(problem, money, round) {
+  const { core, fill, max = {} } = PROBLEMS[problem], list = [...core], can = fill.filter((t) => UNLOCK[t] <= round), n = (t) => list.reduce((k, x) => k + (x === t), 0); let left = money - priceOf(core);
+  for (let i = 0, idle = 0; idle < can.length && list.length < 60; i++) { const t = can[i % can.length]; if (COST[t] > left || n(t) >= (max[t] ?? 60)) { idle++; continue; } idle = 0; list.push(t); left -= COST[t]; }
+  return list;
+}
+
+/** Hand-made groups for the inspections; tier 1 is round 5, tier 2 round 10 and so on. high: only on cars with something to stand on. */
+export const INSPECTIONS = {
+  guards: { from: 1, waves: (t) => [['bulwark', 'mender', ...times('drudge', t - 1)], [...times('bulwark', t > 1 ? 2 : 0), 'drudge', 'drudge', ...times('mender', t), ...times('skitter', 2 * t)]] },
+  furnace: { from: 1, waves: (t) => [times('stoker', 1 + t), [...times('thumper', Math.min(3, t)), ...times('stoker', t), 'drudge', ...times('mender', t - 1), ...times('skitter', 2 * t)]] },
+  gallery: { from: 1, high: true, waves: (t) => [['lancer', 'lancer', ...times('skitter', 4 + 2 * t)], [...times('lancer', 1 + t), ...times('skitter', 4 + 2 * t), ...times('wasp', 2 * t)]] },
+  audit: { from: 3, waves: (t) => [['bulwark', 'bulwark', 'mender', 'mender', ...times('drudge', t)], [...times('stoker', t), 'thumper', 'thumper', 'mender'], ['bulwark', 'bulwark', 'lancer', 'lancer', ...times('skitter', 2 * t)]] },
+};
+
+/**
+ * Everything a shift sends: {kind, name, waves: [{problem, list}]}. arena: the car (for its high ground); last: name of the inspection before this one.
+ */
+export function plan(round, rng, { difficulty = 'normal', arena = null, last = null } = {}) {
+  const money = budget(round, difficulty), open = Object.keys(PROBLEMS).filter((k) => PROBLEMS[k].from <= round);
+  if (isInspection(round)) {
+    const tier = round / 5, fit = Object.keys(INSPECTIONS).filter((k) => INSPECTIONS[k].from <= tier && (!INSPECTIONS[k].high || arena?.high?.length)), name = rng.pick(fit.filter((k) => k !== last)), waves = INSPECTIONS[name].waves(tier).map((list) => ({ problem: name, list }));
+    // Later on the heavies alone are not enough: what is left of the money brings a crew along.
+    const rest = money - waves.reduce((n, w) => n + priceOf(w.list), 0); if (rest >= 12) waves.splice(1, 0, { problem: 'crew', list: compose('crew', rest, round) }); return { kind: 'inspection', name, waves };
+  }
+  const n = waveCount(round), weight = Array.from({ length: n }, (_, i) => 1 + 0.25 * i), sum = weight.reduce((a, b) => a + b, 0), waves = [], bag = rng.shuffle([...open]);
+  // The newest problem of the round is always in it, and a shift never opens with a heavy one.
+  const newest = open.filter((k) => PROBLEMS[k].from === round); for (const k of newest) { bag.splice(bag.indexOf(k), 1); bag.unshift(k); } const chosen = Array.from({ length: n }, (_, i) => bag[i % bag.length]).sort((a, b) => PROBLEMS[a].from - PROBLEMS[b].from);
+  for (let i = 0; i < n; i++) waves.push({ problem: chosen[i], list: compose(chosen[i], (money * weight[i]) / sum, round) }); return { kind: 'shift', name: 'shift', waves };
+}
+/** Seconds between a wave and the next one. */
+export const breath = (round) => (round < 6 ? 4 : round < 12 ? 3 : 1.5);
+/** Seconds between two arrivals of the same wave, [least, most]. */
+export const trickle = (round) => (round < 6 ? [0.8, 2] : [0.3, 0.9]);

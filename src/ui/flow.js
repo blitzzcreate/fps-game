@@ -15,6 +15,7 @@ export class Flow {
     if (this.busy) return false; if (!this.needsLock || this.input.locked) { this._freeOn(); fn?.(); return true; }
     this.busy = true; const id = ++this.token, t0 = performance.now(); let shown = false; try {
       while (performance.now() - t0 < PATIENCE) { await this.input.requestLock(); await sleep(30); if (id !== this.token) return false; if (this.input.locked) { this.fails = 0; fn?.(); return true; } if (!shown && performance.now() - t0 > 250) { shown = true; this.hooks.waiting?.(true); } await sleep(WAIT); }
+      if (id !== this.token) return false; /* cancelled while waiting: the player has gone elsewhere */
       if (++this.fails >= 2) { this.free = true; this._freeOn(); fn?.(); return true; } this.hooks.blocked?.(); return false;
     } finally { this.busy = false; if (shown) this.hooks.waiting?.(false); }
   }

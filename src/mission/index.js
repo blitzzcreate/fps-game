@@ -11,6 +11,7 @@ import { Progress } from './progress.js'; import { LeapGuide } from './leapguide
 import { Props } from './props.js';
 import { Runner } from './runner.js';
 import { Stage } from './stage.js';
+import { NightShift } from './run/index.js';
 
 const newStats = () => ({ kills: 0, shots: 0, hits: 0, headshots: 0, time: 0, deaths: 0 });
 const _v = new Vector3(), GUNS = new Set(['kestrel', 'anvil', 'longbow']), FLOOR = new Set(['slag', 'pour', 'fire_patch', 'press']);
@@ -21,7 +22,7 @@ export class Mission {
     /** Id of the checkpoint a respawn goes back to. */ this.checkpoint = null;
     /** Current objective text. */ this.objective = '';
     /** Where the objective is: {platform, pos (platform-local), kind: 'go'|'leap'|'use'|'take', label, use()} or null. The HUD marker and the test bot follow it. */ this.goal = null;
-    this.stats = newStats(); this.checkpoints = CHECKPOINTS; this.beat = null; this.owned = new Set(); this.offers = new Set(); /** Deaths in a row at the current checkpoint. */ this.tries = 0; this._respawns = 0; this._hurtAt = -99; this._fireAt = -99; this._killer = null; this._musicState = null; this._listen();
+    this.stats = newStats(); this.checkpoints = CHECKPOINTS; this.beat = null; this.owned = new Set(); this.offers = new Set(); /** Deaths in a row at the current checkpoint. */ this.tries = 0; this._respawns = 0; this._hurtAt = -99; this._fireAt = -99; this._killer = null; this._musicState = null; /** The endless mode (run/index.js). */ this.shift = new NightShift(this); this._listen();
   }
   get now() { return this.runner.now; }
   get lines() { return LINES; }
@@ -33,15 +34,19 @@ export class Mission {
     this._stop(); const i = Math.max(0, BEATS.findIndex((b) => b.id === checkpoint)), beat = BEATS[i]; this.tries = respawn && this._triedAt === beat.id ? this.tries + 1 : respawn ? 1 : 0; this._triedAt = beat.id; if (!respawn) { this.stats = newStats(); this.owned.clear(); this._respawns = 0; const run = this.progress.run; if (checkpoint && this.progress.last === beat.id && run) Object.assign(this.stats, run); }
     const p = this.ctx.params, quick = !p?.has?.('intro') && (p?.has?.('shot') || p?.has?.('at') || p?.has?.('nointro')); const how = { respawn, fresh: true, intro: !respawn && i === 0 && !quick }; this.checkpoint = beat.id; this._try(() => this.ctx.weapons.setHidden?.(false)); this.runner.go(() => this._campaign(i, how), 'campaign');
   }
+  /** Begin a Night Shift, the endless mode. The campaign's checkpoint and progress are left alone. */
+  startRun() { this._stop(); this.tries = 0; this.stats = newStats(); this._try(() => this.ctx.weapons.setHidden?.(false)); this.shift.begin(); }
+  /** The Night Shift that is running or has just ended: {active, round, car, kind, score, kills, time, multiplier, picking, best}. */
+  get run() { return this.shift.run; }
   update(dt, realDt) {
     if (this._again) { this._again = false; if (this.ctx.game.state === 'menu') this._menu(); /* reset while already on the title: start its camera again */ } const g = this.ctx.game; if (g.state === 'playing' && !g.cinematic) this.stats.time += dt;
-    this.runner.update(dt); this.dialogue.update(dt > 0 ? realDt : 0); this.spawns.update(dt); this.stage.update(dt); this.dir.update(dt); this.cine.update(dt); this.props.update(dt); this.leap.update(dt); this.hints.update(dt); this.goal?.track?.(this.goal.pos); this._marker();
+    this.runner.update(dt); this.shift.update(dt); this.dialogue.update(dt > 0 ? realDt : 0); this.spawns.update(dt); this.stage.update(dt); this.dir.update(dt); this.cine.update(dt); this.props.update(dt); this.leap.update(dt); this.hints.update(dt); this.goal?.track?.(this.goal.pos); this._marker();
   }
   reset() { this._again = true; this._stop(); this.objective = ''; }
   /** Skip the running cutscene, if it can be skipped. */
   skip() { return this.dir.skip(); }
 
-  _stop() { this.runner.clear(); this.dialogue.clear(); this.spawns.reset(); this.stage.reset(); this.dir.reset(); this.cine.reset(); this.props.reset(); this.leap.clear(); this.hints.reset(); this._clearOffers(); this.goal = null; this._musicState = null; this.beat = null; }
+  _stop() { this.runner.clear(); this.shift.clear(); this.dialogue.clear(); this.spawns.reset(); this.stage.reset(); this.dir.reset(); this.cine.reset(); this.props.reset(); this.leap.clear(); this.hints.reset(); this._clearOffers(); this.goal = null; this._musicState = null; this.beat = null; }
   _clearOffers() { for (const h of [...this.offers]) h.remove(); }
   /** Title screen: the train runs by itself and the camera films it. The player waits out of sight on the last car. */
   _menu() { this._stop(); this._try(() => { this.put('tail', 'player_start'); this.ctx.weapons.setHidden?.(true); }, 'menu setup'); this.biome('salt'); this.weather('clear', 0); this.grade('day', 0); this.runner.go(() => this.cine.menuLoop(), 'menu'); this.music('menu', 2); }
@@ -63,7 +68,7 @@ export class Mission {
     // Quiet mercy: whoever keeps dying at the same checkpoint meets robots that have already taken some damage. Not on hard.
     e.on('enemy:spawn', ({ enemy }) => { const k = this.mercy >= 6 ? 0.55 : this.mercy >= 3 ? 0.75 : 1; if (k < 1 && enemy.health > 0) enemy.health *= k; });
     e.on('enemy:death', ({ info }) => { if (info?.type !== 'script') this.stats.kills++; this.spawns.touched(); }); e.on('raider:death', () => this.stats.kills++);
-    e.on('player:death', ({ info } = {}) => { this.stats.deaths++; /** Killed by the floor itself. */ this._killer = FLOOR.has(info?.weapon) ? info.weapon : null; this.runner.clear(); this.stage.reset({ ghosts: false }); this.hints.reset(); this.goal = null; this.dialogue.clear(); this.say('lark_death_1', { delay: 0.7 }); this.music('death', 0.6); });
+    e.on('player:death', ({ info } = {}) => { this.stats.deaths++; /** Killed by the floor itself. */ this._killer = FLOOR.has(info?.weapon) ? info.weapon : null; this.runner.clear(); this.stage.reset({ ghosts: false }); this.hints.reset(); this.goal = null; this.dialogue.clear(); if (this.run.active) this.shift.over(); else this.say('lark_death_1', { delay: 0.7 }); this.music('death', 0.6); });
     e.on('player:damage', ({ health, info }) => { const p = this.ctx.player; if (info?.type === 'fire' && health > 0 && this.now - this._fireAt > 40) { this._fireAt = this.now; this.say('lark_hurt_fire', { priority: 'bark' }); return; } if (health > 0 && health < p.maxHealth * 0.32 && this.now - this._hurtAt > 45) { this._hurtAt = this.now; this.say('lark_hurt', { priority: 'bark' }); } });
     e.on('player:salt', () => { if (this.ctx.player.alive) this.say('lark_fall', { priority: 'story', delay: 0.5 }); });
   }

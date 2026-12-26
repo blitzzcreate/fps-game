@@ -40,6 +40,8 @@ Then open http://127.0.0.1:5173. A first run takes about thirty to forty minutes
 | Use | E | d-pad up |
 | Pause | Esc or P | Start |
 
+**Night Shift**, on the title screen, is the other way to play: no story, one life. You clear a car, pick one of three upgrades, and get moved to the next car, which has more robots on it than the last one did. Every fifth car is an inspection, which is what the company calls sending the heavy machines. It goes on until you die. Your best round and score are kept, and the campaign's progress is not touched.
+
 A few things worth knowing:
 
 - Slide into a jump and you keep the speed. That is how you clear the wide gaps.
