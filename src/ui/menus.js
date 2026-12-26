@@ -1,5 +1,5 @@
 // Title, pause, settings, controls, chapters, death and victory. Real buttons and real focus: mouse, keyboard and gamepad all work.
-import { caps, clock, el, toggle } from './dom.js'; import { schematic, mark, select } from './schematic.js'; import { CREDITS, causeOf } from './credits.js'; import { gamepad, keyboard } from './keyboard.js';
+import { caps, clock, el, toggle } from './dom.js'; import { schematic, mark, select } from './schematic.js'; import { CREDITS, causeOf } from './credits.js'; import { gamepad, keyboard } from './keyboard.js'; import { bestLine } from './run.js'; import { heldList, pickScreen, reportScreen } from './shift.js';
 
 const pct = (v) => `${Math.round(v * 100)}%`;
 /** Every key of core/settings.js, in the order it is shown. */
@@ -37,11 +37,13 @@ export class Menus {
   }
   items() { return this.screen ? [...this.screen.querySelectorAll('[data-nav]:not([disabled])')] : []; }
   move(d) { const l = this.items(); if (!l.length) return; const i = l.indexOf(document.activeElement); const n = l[(i + d + l.length) % l.length] ?? l[0]; n.focus({ preventScroll: true }); n.scrollIntoView({ block: 'nearest' }); }
-  adjust(d) { const a = document.activeElement; if (a?._adjust) a._adjust(d); else if (a?.closest?.('[data-row]')) this.move(d); }
+  adjust(d) { const a = document.activeElement; if (a?._adjust) a._adjust(d); else if (this.screen?._row || a?.closest?.('[data-row]')) this.move(d); }
+  /** Once per frame, in real seconds. Pages that wait for something count here. */
+  update(dt) { this.updatePad(dt); this.screen?._tick?.(dt); }
   press() { document.activeElement?.click?.(); }
   _keys() {
     document.addEventListener('keydown', (e) => {
-      if (!this.isOpen || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.code; const act = { ArrowDown: () => this.move(1), KeyS: () => this.move(1), ArrowUp: () => this.move(-1), KeyW: () => this.move(-1), ArrowRight: () => this.adjust(1), KeyD: () => this.adjust(1), ArrowLeft: () => this.adjust(-1), KeyA: () => this.adjust(-1), Escape: () => this.back(), Backspace: () => this.back() }[k];
+      if (!this.isOpen || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.code; if (this.screen?._code?.(e)) { e.preventDefault(); return; } const act = { ArrowDown: () => this.move(1), KeyS: () => this.move(1), ArrowUp: () => this.move(-1), KeyW: () => this.move(-1), ArrowRight: () => this.adjust(1), KeyD: () => this.adjust(1), ArrowLeft: () => this.adjust(-1), KeyA: () => this.adjust(-1), Escape: () => this.back(), Backspace: () => this.back() }[k];
       if (act) { act(); e.preventDefault(); } else if ((k === 'Enter' || k === 'Space') && !e.repeat) { if (this.screen?._key?.(k)) { e.preventDefault(); return; } if (document.activeElement?.dataset?.nav === undefined) { this.items()[0]?.focus(); this.press(); e.preventDefault(); } }
     });
   }
@@ -65,7 +67,8 @@ export class Menus {
   // ── screens ──
   _title() {
     const P = this.ctx.mission.progress ?? {}, last = P.last, ch = last ? this._chapter(last) : null; const run = P.run ?? {};
-    const items = el('nav.list', last ? this._btn('Continue', () => this._play(() => this.ctx.game.start(last)), { sub: `${ch?.name ?? ''}, ${clock(run.time ?? 0)}`, first: true }) : null, this._btn(last || P.finished ? 'New run' : 'Start', null, { goes: 'level', first: !last }), this._btn('Chapters', null, { goes: 'chapters', disabled: !(P.furthest || P.finished) }), this._btn('Settings', null, { goes: 'settings' }), this._btn('Controls', null, { goes: 'controls' }), this._btn('Credits', null, { goes: 'credits' }), this._btn('Reset game', null, { goes: 'wipe' }));
+    const best = bestLine(this.ctx.mission.run?.best);
+    const items = el('nav.list', last ? this._btn('Continue', () => this._play(() => this.ctx.game.start(last)), { sub: `${ch?.name ?? ''}, ${clock(run.time ?? 0)}`, first: true }) : null, this._btn(last || P.finished ? 'New run' : 'Start', null, { goes: 'level', first: !last }), this._btn('Night Shift', () => this._play(() => this.ctx.game.startRun()), { sub: ['Endless shifts, one life, an upgrade after each.', best ? el('b', best) : null], cls: 'night' }), this._btn('Chapters', null, { goes: 'chapters', disabled: !(P.furthest || P.finished) }), this._btn('Settings', null, { goes: 'settings' }), this._btn('Controls', null, { goes: 'controls' }), this._btn('Credits', null, { goes: 'credits' }), this._btn('Reset game', null, { goes: 'wipe' }));
     return this._screen('title', el('div.brand', el('h1.logo', 'HARDPAN'), el('p.tag', el('i'), 'Meridian land-train. Basin line. Eleven thousand tonnes.')), items, el('footer', [[['↑', '↓'], 'Choose'], [['Enter'], 'Select']].map(([k, t]) => el('span', caps(k), t)), el('button.link', { type: 'button', onclick: () => this.flow.fullscreen() }, 'Full screen')));
   }
   /** Asks first: this can not be undone. Opens the title itself, because from the title the game state does not change. */
@@ -75,8 +78,15 @@ export class Menus {
     const m = this.ctx.mission, P = m.progress, seen = new Set(), entry = (m.checkpoints ?? []).filter((c) => !seen.has(c.chapter) && seen.add(c.chapter)); const plans = [schematic({ boss: P.unlocked('boss'), scale: true }), schematic({ train: 2, boss: P.unlocked('auditor'), scale: true })]; const pick = (c) => { const two = c.chapter >= PART_TWO; plans.forEach((s, i) => { s.style.display = !!i === two ? '' : 'none'; }); select(plans[+two], CAR[c.chapter]); }; pick(entry[0]); const list = el('nav.list.chapters.two', entry.map((c) => { const open = P.unlocked(c.id); const b = this._btn(open ? c.name : 'Not reached yet', () => this._play(() => this.ctx.game.start(c.id)), { sub: open ? c.line : '', disabled: !open }); b.prepend(el('span.n', String(c.chapter))); b.addEventListener('focus', () => pick(c)); return b; }));
     return this._screen('page', this._head('Chapters', 'Start again from any car you have reached'), list, el('div.plan', plans), this._nav);
   }
+  /** Night Shift: pick an upgrade, and the report when the run is over (shift.js). */
+  _perk(pick) { return pickScreen(this, pick); }
+  _report(o) { return reportScreen(this, o); }
+  _pauseRun() {
+    const g = this.ctx.game, run = this.ctx.mission.run ?? {}, resume = () => (g.state === 'choosing' ? this.back() : this._play(() => g.resume()));
+    const s = this._screen('page.pause.shiftpause', this._head('Paused', run.round ? `Night Shift, shift ${run.round}` : 'Night Shift'), el('div.cols', el('nav.list', this._btn('Resume', resume, { first: true }), this._btn('Settings', null, { goes: 'settings' }), this._btn('Controls', null, { goes: 'controls' }), this._btn('Abandon shift', () => g.toMenu())), heldList(this.ctx)), this._nav); s._back = resume; return s;
+  }
   _pause() {
-    const m = this.ctx.mission, p = this.ctx.player, two = this.ctx.convoy.train === 2, plan = schematic({ train: two ? 2 : 1, boss: two ? !!this.ctx.auditor?.active : !!this.ctx.boss.active, scale: true }), z = p.body.pos.z; mark(plan, Math.max(two ? -132 : -178, Math.min(104, z))); const resume = () => this._play(() => this.ctx.game.resume());
+    if (this.ctx.game.mode === 'run' || this.ctx.game.state === 'choosing') return this._pauseRun(); const m = this.ctx.mission, p = this.ctx.player, two = this.ctx.convoy.train === 2, plan = schematic({ train: two ? 2 : 1, boss: two ? !!this.ctx.auditor?.active : !!this.ctx.boss.active, scale: true }), z = p.body.pos.z; mark(plan, Math.max(two ? -132 : -178, Math.min(104, z))); const resume = () => this._play(() => this.ctx.game.resume());
     const s = this._screen('page.pause', this._head('Paused', m.objective || null), el('nav.list', this._btn('Resume', resume, { first: true }), this._btn('Restart from checkpoint', () => this._play(() => this.ctx.game.respawn())), this._btn('Settings', null, { goes: 'settings' }), this._btn('Controls', null, { goes: 'controls' }), this._btn('Quit to title', () => this.ctx.game.toMenu()), this._btn('Reset game', null, { goes: 'wipe' })), el('div.plan', plan), this._nav); s._back = resume; return s;
   }
   _settings() {

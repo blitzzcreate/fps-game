@@ -1,7 +1,7 @@
 // The in-game display: health, ammunition, objective, prompts, boss bar, world markers, toasts, subtitles.
 import { Vector3 } from 'three';
 import { clamp01, damp, invLerp } from '../core/math.js';
-import { caps, el, names, replay, setStyle, setText, svg, toggle } from './dom.js'; import { project } from './geometry.js'; import { Reticle } from './reticle.js';
+import { caps, el, names, replay, setStyle, setText, svg, toggle } from './dom.js'; import { project } from './geometry.js'; import { Reticle } from './reticle.js'; import { RunHud } from './run.js';
 
 const _p = new Vector3(), _s = {};
 const SPEAKER = { LARK: 'LARK', FOREMAN: 'FOREMAN', AUDITOR: 'AUDITOR', PA: 'MERIDIAN PA' };
@@ -30,7 +30,7 @@ export class Hud {
     // Turret rail
     this.railPos = el('i'); this.rail = el('div.rail.off', el('div.line', this.railPos), el('div.ends', el('span.tag', 'Rear'), el('span.tag', 'Front')));
     this.toasts = el('div.toasts'); this.picks = el('div.picks'); this.mk = this._mark('mk'); this.marks.append(this.mk.el);
-    this.hud.append(this.obj, this.vit, this.ammo, this.prompt, this.hintEl, this.bossEl, this.rail, this.toasts, this.picks); this.speaker = el('b'); this.line = el('i', { style: 'font-style:normal' }); this.subSpan = el('span', this.speaker, this.line); this.subs = el('div.subs.off', this.subSpan);
+    this.hud.append(this.obj, this.vit, this.ammo, this.prompt, this.hintEl, this.bossEl, this.rail, this.toasts, this.picks); this.run = new RunHud(ctx, this.hud); this.speaker = el('b'); this.line = el('i', { style: 'font-style:normal' }); this.subSpan = el('span', this.speaker, this.line); this.subs = el('div.subs.off', this.subSpan);
     this.scrims = [el('div.scrim.l'), el('div.scrim.r')]; root.append(this.lowEl, this.fireEl, this.dmgEl, ...this.scrims, this.marks, this.ret.el, this.hud, this.subs); this._listen(); this.reset();
   }
   _mark(cls) { const icon = svg('path'), d = el('span.d'), arrow = svg('svg.arrow', { viewBox: '-50 -50 100 100' }, svg('path', { d: 'M0 -46L9 -33H-9Z' })); const pic = svg('svg', { viewBox: '-17 0 34 36' }, icon); return { el: el(`div.mk${cls === 'mk' ? '' : '.' + cls}.off`, pic, arrow, d), icon, d, arrow, pic }; }
@@ -50,7 +50,7 @@ export class Hud {
   hint(h, { done = false, delay = 0 } = {}) { clearTimeout(this._hintT); if (h) { this.hintEl.replaceChildren(caps(h.keys), el('span', h.text)); this.hintEl.classList.remove('off', 'done'); return; } if (done) this.hintEl.classList.add('done'); this._hintT = setTimeout(() => this.hintEl.classList.add('off'), delay * 1000); }
   toast(title, small) { const t = el('div.toast.off', el('span.tag', small ?? ''), title); this.toasts.append(t); requestAnimationFrame(() => t.classList.remove('off')); setTimeout(() => t.classList.add('off'), 2600); setTimeout(() => t.remove(), 3100); }
   /** boss: which module the bar follows, ctx.boss or ctx.auditor. */
-  bossBar({ name, show = true, boss = 'boss' } = {}) { if (!show) return this._bossOff(); this.boss = this.ctx[boss] ?? this.ctx.boss; this.bossName.textContent = name ?? 'FOREMAN'; this.parts = new Map(); this.bossParts.replaceChildren(); this.lag = this.boss.health ?? 1; this.bossEl.classList.remove('off'); this._partList(); }
+  bossBar({ name, show = true, boss = 'boss' } = {}) { if (!show || this.ctx.game.mode === 'run') return this._bossOff(); this.boss = this.ctx[boss] ?? this.ctx.boss; this.bossName.textContent = name ?? 'FOREMAN'; this.parts = new Map(); this.bossParts.replaceChildren(); this.lag = this.boss.health ?? 1; this.bossEl.classList.remove('off'); this._partList(); }
   _bossOff() { this.boss = null; this.bossEl.classList.add('off'); }
   _partList() { const list = this.boss.parts; const names = Array.isArray(list) ? list.map((p) => p.name ?? p.id ?? p) : list instanceof Map ? [...list.keys()] : list && typeof list === 'object' ? Object.keys(list) : []; for (const n of names) this._part(n, null); }
   _part(name, state) { if (!this.parts) return; let p = this.parts.get(name); if (!p) { if (!PART[name]) return; p = el('span.part', PART[name]); this.parts.set(name, p); this.bossParts.append(p); } if (state === 'gone') { p.classList.remove('now'); p.classList.add('gone'); } }
@@ -58,10 +58,10 @@ export class Hud {
   _pick(p) { const [n, t] = (PICK[p.kind] ?? (() => ['', p.kind]))(p); const d = el('div', n ? el('em', n) : null, t); this.picks.append(d); setTimeout(() => d.classList.add('off'), 1700); setTimeout(() => d.remove(), 2100); while (this.picks.childElementCount > 4) this.picks.firstChild.remove(); if (p.kind === 'weapon') this.toast(p.label ?? 'New weapon', 'Picked up'); }
 
   update(dt, realDt) {
-    const { ctx } = this, g = ctx.game, playing = (g.state === 'playing' || g.state === 'paused') && !g.cinematic, live = playing && ctx.player.alive && g.state === 'playing'; toggle(this.hud, 'off', !live); for (const x of this.scrims) toggle(x, 'off', !live); if (live && this.ctx.player.mounted) toggle(this.scrims[1], 'off', true); toggle(this.marks, 'off', !live); setStyle(this.ret.el, 'visibility', live ? 'visible' : 'hidden');
+    const { ctx } = this, g = ctx.game, playing = (g.state === 'playing' || g.state === 'paused') && !g.cinematic, live = playing && ctx.player.alive && g.state === 'playing'; toggle(this.hud, 'off', !live); const shift = g.mode === 'run'; toggle(this.hud, 'run', shift); for (const x of this.scrims) toggle(x, 'off', !live); if (live && this.ctx.player.mounted) toggle(this.scrims[1], 'off', true); toggle(this.marks, 'off', !live); setStyle(this.ret.el, 'visibility', live ? 'visible' : 'hidden');
     if (g.state !== 'paused') { if (this.subT > 0 && (this.subT -= realDt) <= 0) this.subs.classList.add('off'); } toggle(this.subs, 'hide', g.state === 'paused' || g.state === 'victory' || g.state === 'menu'); if (!playing) { this._edge(realDt, 0); return; }
     if (g.state === 'paused') return; if (this.objT > 0 && this.goal?.kind !== 'leap' /* stays up until the jump is done */ && (this.objT -= realDt) <= 0) this.obj.classList.add('rest');
-    if (this.slotT > 0 && (this.slotT -= realDt) <= 0) this.slots.classList.add('off'); this._vitals(realDt); this._ammo(); this._boss(realDt); this._rail(); this._goal(realDt); this.ret.update(realDt);
+    if (this.slotT > 0 && (this.slotT -= realDt) <= 0) this.slots.classList.add('off'); this._vitals(realDt); this._ammo(); this._boss(realDt); this._rail(); this._goal(realDt); if (shift) this.run.update(realDt); this.ret.update(realDt);
   }
   _vitals(dt) {
     const p = this.ctx.player, f = clamp01(p.health / p.maxHealth), n = this.segs.length; setText(this.num, String(Math.max(p.alive ? 1 : 0, Math.ceil(p.health)))); this.segs.forEach((s, i) => { const v = `scaleX(${clamp01(f * n - i).toFixed(3)})`; setStyle(s.i, 'transform', v); setStyle(s.u, 'transform', v); }); toggle(this.vit, 'warn', f <= 0.5 && f > 0.25); toggle(this.vit, 'crit', f <= 0.25);

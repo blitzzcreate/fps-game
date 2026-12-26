@@ -4,7 +4,7 @@ import { clamp01 } from '../core/math.js';
 import { schematicBoot } from './boot.js'; import { caps, el, relabel, setStyle, toggle } from './dom.js'; import { Flow } from './flow.js'; import { Hud } from './hud.js'; import { Menus } from './menus.js';
 
 /** Same surface without a screen, for tests. Remembers what was asked for. */
-export function headlessUi() { const log = { subtitle: null, objective: '', marker: null, hint: null, boss: false, cine: false, fade: 0 }; return { headless: true, log, subtitle: (who, text, s) => { log.subtitle = who ? { who, text, s } : null; }, objective: (t) => { log.objective = t; }, banner() {}, caption() {}, prompt() {}, fade: async (to) => { log.fade = to; }, veil() {}, letterbox: (on) => { log.cine = on; }, skippable() {}, bossBar: ({ show = true } = {}) => { log.boss = show; }, marker: (g) => { log.marker = g; }, hint: (h) => { log.hint = h; }, toast() {}, update() {}, reset() { log.marker = log.hint = log.subtitle = null; log.boss = log.cine = false; } }; }
+export function headlessUi() { const log = { subtitle: null, objective: '', marker: null, hint: null, boss: false, cine: false, fade: 0 }; return { headless: true, log, subtitle: (who, text, s) => { log.subtitle = who ? { who, text, s } : null; }, objective: (t) => { log.objective = t; }, banner() {}, caption() {}, prompt() {}, choosePerk: async (offers) => offers?.[0]?.id ?? null, fade: async (to) => { log.fade = to; }, veil() {}, letterbox: (on) => { log.cine = on; }, skippable() {}, bossBar: ({ show = true } = {}) => { log.boss = show; }, marker: (g) => { log.marker = g; }, hint: (h) => { log.hint = h; }, toast() {}, update() {}, reset() { log.marker = log.hint = log.subtitle = null; log.boss = log.cine = false; } }; }
 
 export function create(ctx) {
   if (ctx.headless || !ctx.uiRoot || typeof document === 'undefined') return headlessUi();
@@ -16,7 +16,7 @@ export function create(ctx) {
 
   // Fades run on real time so that they also work while the game is paused or dead.
   const fade = { v: 0, to: 0, rate: 0, done: null }, veilS = { v: 0, to: 0, rate: 0 }; const step = (f, dt) => { if (f.v === f.to) return; const d = f.rate > 0 ? f.rate * dt : 1; f.v = f.v < f.to ? Math.min(f.to, f.v + d) : Math.max(f.to, f.v - d); if (f.v === f.to) { f.done?.(); f.done = null; } };
-  const to = (f, v, s) => { f.done?.(); f.done = null; f.to = clamp01(v); f.rate = s > 0 ? Math.abs(f.to - f.v) / s : 0; if (!(s > 0)) f.v = f.to; }; let banner = 0, capT = 0, hold = 0, skippable = false, held = false, skipSeen = 0, deaths = 0, onPad = false, viewWas = false;
+  const to = (f, v, s) => { f.done?.(); f.done = null; f.to = clamp01(v); f.rate = s > 0 ? Math.abs(f.to - f.v) / s : 0; if (!(s > 0)) f.v = f.to; }; let banner = 0, capT = 0, hold = 0, skippable = false, held = false, skipSeen = 0, deaths = 0, onPad = false, viewWas = false, /** The upgrade screen, while one is open or waiting. */ pick = null, /** How the last run ended. */ over = null;
 
   const api = {
     hud, menus, flow, root,
@@ -30,18 +30,29 @@ export function create(ctx) {
     /** Fade the picture: to 1 covers it, 0 clears it. colour: 'black' or 'white'. */
     fade(v, seconds = 0.5, colour) { if (colour) fadeEl.style.background = colour === 'white' ? '#f4efe5' : '#060504'; else if (fade.v === 0) fadeEl.style.background = '#060504'; to(fade, v, seconds); return fade.v === fade.to ? Promise.resolve() : new Promise((r) => { fade.done = r; }); },
     /** Dip between the shots behind the title menu. */ veil(v, seconds) { to(veilS, v, seconds); },
+    /**
+     * Night Shift: show the upgrades on offer and resolve with the id of the one taken. The world stands still meanwhile (state 'choosing').
+     * If play is not running at this moment (paused in the same frame), the cards come up when it is. If the run is dropped from here, it never resolves.
+     */
+    choosePerk(offers) { const list = (offers ?? []).filter(Boolean).slice(0, 3); if (!list.length) return Promise.resolve(null); return new Promise((resolve) => { pick = { offers: list, open: false, chosen: null, resolve }; if (ctx.game.state === 'playing') openPick(); }); },
     letterbox(on) { toggle(root, 'cine', on); }, skippable(on) { skippable = on; hold = 0; skipSeen = 0; },
     update(dt, realDt) {
-      step(fade, realDt); step(veilS, realDt); setStyle(fadeEl, 'opacity', fade.v.toFixed(3)); setStyle(veil, 'opacity', veilS.v.toFixed(3)); hud.update(dt, realDt); flow.update(); menus.updatePad(realDt);
+      step(fade, realDt); step(veilS, realDt); setStyle(fadeEl, 'opacity', fade.v.toFixed(3)); setStyle(veil, 'opacity', veilS.v.toFixed(3)); hud.update(dt, realDt); flow.update(); menus.update(realDt); if (pick && !pick.open && ctx.game.state === 'playing') openPick();
       const st = ctx.game.state; if (st !== 'paused') { if (banner > 0 && (banner -= realDt) <= 0) card.classList.replace('on', 'out'); if (capT > 0 && (capT -= realDt) <= 0) cap.style.opacity = 0; }
       const pad = !!ctx.input.usingPad; if (pad !== onPad) { onPad = pad; relabel(root, pad); } const view = pad && !!globalThis.navigator?.getGamepads?.()?.find?.((g) => g?.connected)?.buttons[8]?.pressed; if (view && !viewWas && st === 'playing') hud.recall(); viewWas = view;
       if (st === 'playing' && pad && ctx.input.pressed('pause')) pause();
       if (skippable && st === 'playing') { const a = globalThis.navigator?.getGamepads?.()?.find?.((g) => g?.connected)?.buttons[0]?.pressed; if (held || a) { hold += realDt; skipSeen = 2.5; } else hold = Math.max(0, hold - realDt * 3); skipSeen -= realDt; if (hold > 0.65) { hold = 0; held = false; ctx.mission.skip?.(); } } else { hold = 0; skipSeen = 0; }
       setStyle(skip, 'opacity', skipSeen > 0 ? '1' : '0'); setStyle(skipBar, 'transform', `scaleX(${clamp01(hold / 0.65).toFixed(2)})`);
     },
-    reset() { to(veilS, 0, 0.2); banner = 0; card.classList.remove('on', 'out'); cap.style.opacity = 0; skippable = false; toggle(root, 'cine', false); if (fade.to > 0) to(fade, 0, 0.3); },
+    reset() { pick = over = null; toggle(root, 'choosing', false); to(veilS, 0, 0.2); banner = 0; card.classList.remove('on', 'out'); cap.style.opacity = 0; skippable = false; toggle(root, 'cine', false); if (fade.to > 0) to(fade, 0, 0.3); },
   };
 
+  // Picking an upgrade. The state changes before the pointer is let go, so that flow.js does not take it for a pause.
+  const openPick = () => {
+    const mine = pick; mine.open = true; ctx.game.choose(); flow.release(); hud.run.hush(); toggle(root, 'choosing', true); mine.done = (id) => { if (pick !== mine) return; menus._play(() => { if (pick !== mine) return; pick = null; toggle(root, 'choosing', false); for (const k of ['Digit1', 'Digit2', 'Digit3', 'Space']) ctx.input.keys?.delete(k); /* the key that chose must not also change weapon or jump */ ctx.game.chosen(); mine.resolve(id); }); };
+    menus.open('perk', mine); menus.sound('perk_offer');
+  };
+  ctx.events.on('run:over', (r) => { over = r; });
   const pause = () => { ctx.game.pause(); flow.release(); };
   // Listened to directly, so that a quick tap between two slow frames still counts. Escape itself belongs to the browser: it ends the pointer lock, and flow.js pauses then.
   document.addEventListener('keydown', (e) => { if (ctx.game.state === 'playing' && !e.repeat && !e.ctrlKey && !e.metaKey && (e.code === 'KeyP' || e.code === 'Escape')) { e.preventDefault(); e.stopImmediatePropagation(); pause(); } }, { capture: true });
@@ -54,6 +65,6 @@ export function create(ctx) {
   for (const n of ['mousemove', 'mousedown']) document.addEventListener(n, (e) => { if (menus.isOpen && (n === 'mousedown' || e.movementX || e.movementY)) ctx.input.usingPad = false; }, { capture: true });
 
   let info = null; ctx.events.on('player:death', (p) => { info = p.info; deaths = ctx.mission.stats?.deaths ?? deaths + 1; }); let deadTimer = 0;
-  ctx.events.on('state', ({ state }) => { clearTimeout(deadTimer); if (state === 'menu') { flow.release(); menus.open('title'); } else if (state === 'playing') menus.close(); else if (state === 'paused') menus.open('pause'); else if (state === 'dead') deadTimer = setTimeout(() => { if (ctx.game.state === 'dead') menus.open('dead', { info, n: ctx.mission.stats?.deaths ?? deaths }); }, 900); else if (state === 'victory') { flow.release(); menus.open('victory', { ...ctx.mission.stats }); toggle(root, 'cine', false); } });
+  ctx.events.on('state', ({ state }) => { clearTimeout(deadTimer); if (state === 'menu') { flow.release(); menus.open('title'); } else if (state === 'playing') menus.close(); else if (state === 'paused') menus.open('pause'); else if (state === 'dead') deadTimer = setTimeout(() => { if (ctx.game.state !== 'dead') return; if (ctx.game.mode === 'run') { flow.release(); menus.open('report', { r: over, info }); } else menus.open('dead', { info, n: ctx.mission.stats?.deaths ?? deaths }); }, 900); else if (state === 'victory') { flow.release(); menus.open('victory', { ...ctx.mission.stats }); toggle(root, 'cine', false); } });
   return api;
 }
