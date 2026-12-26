@@ -75,7 +75,7 @@ export async function create(ctx) {
   const lightLayers = (o) => { if (o.isLight) o.layers.enable(LAYERS.FX); };
 
   // Shaders compile in the background before the first picture, so the page never freezes; the menu is already up by then.
-  let warm = shot ? 2 : 0; const passes = [copy, over, bloom.first, bloom.down, bloom.up, grade.pass, final, eye.shrink, eye.follow, shafts.mask, shafts.b1, shafts.b2, shafts.tint, dof.d, dof.g, dof.m];
+  let warm = shot && !ctx.params.has('prewarm') ? 2 : 0; const passes = [copy, over, bloom.first, bloom.down, bloom.up, grade.pass, final, eye.shrink, eye.follow, shafts.mask, shafts.b1, shafts.b2, shafts.tint, dof.d, dof.g, dof.m];
   function warmUp() {
     warm = 1; ctx.environment?.beforeDraw?.(); scene.traverse(lightLayers); r.setRenderTarget(rtMain); const jobs = [r.compileAsync(scene, camera), r.compileAsync(viewScene, viewCamera), ...passes.map((p) => r.compileAsync(p.mesh, camera))];
     Promise.race([Promise.all(jobs), new Promise((ok) => setTimeout(ok, 12000))]).catch((e) => console.error('[render] warm-up', e)).finally(() => { warm = 2; events.emit('render:ready', {}); });

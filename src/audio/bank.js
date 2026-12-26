@@ -20,8 +20,13 @@ export class Bank {
     e = { file, prio, buffer: null, skip: 0 }; e.promise = new Promise((r) => (e.done = r)); this.files.set(file, e); this.queue.push(e); this.queue.sort(byPrio); this._pump(); return e.promise;
   }
   _pump() { while (this.busy < LANES && this.queue.length) { const e = this.queue.shift(); this.busy++; this._fetch(e).finally(() => { this.busy--; e.done(e); this._pump(); }); } }
+  /** The bytes of one file. A build joins the small ones into packs (tools/pack-audio.mjs) and says where each is in packs.json. */
+  async _raw(file) {
+    const get = async (f) => { const r = await fetch(BASE + f); if (!r.ok) throw new Error(`${r.status}`); return r; }; this._index ??= import.meta.env?.PROD ? get('packs.json').then((r) => r.json()).catch(() => null) : Promise.resolve(null);
+    const ix = await this._index, at = ix?.files[file]; if (!at) return (await get(file)).arrayBuffer(); const all = await ((this._packs ??= {})[at[0]] ??= get(ix.packs[at[0]]).then((r) => r.arrayBuffer())); return all.slice(at[1], at[1] + at[2]);
+  }
   async _fetch(e) {
-    try { const r = await fetch(BASE + e.file); if (!r.ok) throw new Error(`${r.status}`); const raw = await r.arrayBuffer(); const b = await this.dec.decodeAudioData(raw); e.buffer = b; this.bytes += b.length * b.numberOfChannels * 4; }
+    try { const raw = await this._raw(e.file); const b = await this.dec.decodeAudioData(raw); e.buffer = b; this.bytes += b.length * b.numberOfChannels * 4; }
     catch (err) { this.failed.add(e.file); console.warn(`[audio] ${e.file} unavailable: ${err.message ?? err}`); }
   }
   /** Forget a decoded file (long music stems that are not coming back soon). */
