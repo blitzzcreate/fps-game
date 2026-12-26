@@ -44,4 +44,5 @@ Extras are Blender custom properties. Vehicle space: origin at the vehicle centr
 Rebuild one model: `tools/blender/run.sh tools/blender/convoy/tail.py`.
 
 ## Notes for others
+- Baked shade is stored per vertex. A plate whose corners sit under ribs or trim bakes black although its middle is open. `kit.refine(objects, distance)` finds such faces and adds loops next to the covered edges; every `Set.export()` runs it. Scripts that call `hp.finish()` themselves can call it just before. `KIT_OUT=<folder>` redirects exports while trying things out.
 - `tools/optimize-glb.mjs` merges materials whose properties are identical, and `hp_lib.mat()` gives every unknown name the same preview colour. Own materials need distinct preview colours (see `MY` in `kit.py`), or two of them become one.

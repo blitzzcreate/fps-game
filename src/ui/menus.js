@@ -1,6 +1,6 @@
 // Title, pause, settings, controls, chapters, death and victory. Real buttons and real focus: mouse, keyboard and gamepad all work.
 import { DEFAULTS } from '../core/settings.js';
-import { clock, el, key, names, toggle } from './dom.js'; import { schematic, mark, select } from './schematic.js'; import { CREDITS, causeOf } from './credits.js'; import { keyboard } from './keyboard.js';
+import { caps, clock, el, toggle } from './dom.js'; import { schematic, mark, select } from './schematic.js'; import { CREDITS, causeOf } from './credits.js'; import { gamepad, keyboard } from './keyboard.js';
 
 const pct = (v) => `${Math.round(v * 100)}%`;
 /** Every key of core/settings.js, in the order it is shown. */
@@ -47,7 +47,7 @@ export class Menus {
   /** Gamepad: d-pad or stick moves, A chooses, B goes back. */
   updatePad(dt) {
     const p = globalThis.navigator?.getGamepads?.()?.find?.((g) => g && g.connected && g.mapping === 'standard'); if (!p || !this.isOpen) return; const b = (i) => !!p.buttons[i]?.pressed, now = { u: b(12) || p.axes[1] < -0.6, d: b(13) || p.axes[1] > 0.6, l: b(14) || p.axes[0] < -0.6, r: b(15) || p.axes[0] > 0.6, a: b(0), b: b(1) }, was = this.pad.prev, any = now.u || now.d || now.l || now.r; this.pad.t = any ? this.pad.t + dt : 0; let rep = false; if (this.pad.t > 0.42) { this.pad.t -= 0.11; rep = true; }
-    const hit = (k) => now[k] && (!was[k] || rep); if (hit('u')) this.move(-1); if (hit('d')) this.move(1); if (hit('l')) this.adjust(-1); if (hit('r')) this.adjust(1); if (now.a && !was.a) { this.ctx.input.usingPad = true; if (!this.screen?._key?.('Space')) this.press(); } if (now.b && !was.b) this.back(); this.pad.prev = now;
+    const hit = (k) => now[k] && (!was[k] || rep); if (any || now.a || now.b) this.ctx.input.usingPad = true; if (hit('u')) this.move(-1); if (hit('d')) this.move(1); if (hit('l')) this.adjust(-1); if (hit('r')) this.adjust(1); if (now.a && !was.a) { if (!this.screen?._key?.('Space')) this.press(); } if (now.b && !was.b) this.back(); this.pad.prev = now;
   }
 
   // ── pieces ──
@@ -55,7 +55,7 @@ export class Menus {
   _btn(label, fn, { sub, goes, first, disabled, cls = '' } = {}) { return el(`button.btn${cls ? '.' + cls : ''}`, { type: 'button', 'data-nav': '', 'data-goes': goes, 'data-first': first ? '' : undefined, disabled, onclick: () => { if (goes) this.push(goes); else { this.sound('ui_click'); fn(); } }, onfocus: () => !this._quiet && this.sound('ui_hover'), onmouseenter: (e) => e.currentTarget.focus({ preventScroll: true }) }, el('span.l', label), sub ? el('span.s', sub) : null); }
   _head(title, small) { return el('header', small ? el('span.tag', small) : null, el('h1', title)); }
   /** Key legend. "Back" is a button too, for people who only use the mouse. */
-  _foot(...hints) { const cap = (ks) => names([].concat(ks), this.ctx.input.usingPad).map(key); return el('footer', hints.map(([ks, t]) => (t === 'Back' ? el('button.esc', { type: 'button', onclick: () => this.back() }, cap(ks), t) : el('span', cap(ks), t)))); }
+  _foot(...hints) { return el('footer', hints.map(([ks, t]) => (t === 'Back' ? el('button.esc', { type: 'button', onclick: () => this.back() }, caps(ks), t) : el('span', caps(ks), t)))); }
   get _nav() { return this._foot([['↑', '↓'], 'Choose'], ['Enter', 'Select'], ['Esc', 'Back']); }
   _cp(id) { return this.ctx.mission.checkpoints?.find((c) => c.id === id); }
   _chapter(id) { const c = this._cp(id); return c ? this.ctx.mission.checkpoints.find((x) => x.chapter === c.chapter) : null; }
@@ -65,7 +65,7 @@ export class Menus {
   _title() {
     const P = this.ctx.mission.progress ?? {}, last = P.last, ch = last ? this._chapter(last) : null; const run = P.run ?? {};
     const items = el('nav.list', last ? this._btn('Continue', () => this._play(() => this.ctx.game.start(last)), { sub: `${ch?.name ?? ''}, ${clock(run.time ?? 0)}`, first: true }) : null, this._btn(last || P.finished ? 'New run' : 'Start', null, { goes: 'level', first: !last }), this._btn('Chapters', null, { goes: 'chapters', disabled: !(P.furthest || P.finished) }), this._btn('Settings', null, { goes: 'settings' }), this._btn('Controls', null, { goes: 'controls' }), this._btn('Credits', null, { goes: 'credits' }));
-    return this._screen('title', el('div.brand', el('h1.logo', 'HARDPAN'), el('p.tag', el('i'), 'Meridian land-train. Basin line. Eleven thousand tonnes.')), items, el('footer', [[['↑', '↓'], 'Choose'], [['Enter'], 'Select']].map(([k, t]) => el('span', names(k, this.ctx.input.usingPad).map(key), t)), el('button.link', { type: 'button', onclick: () => this.flow.fullscreen() }, 'Full screen')));
+    return this._screen('title', el('div.brand', el('h1.logo', 'HARDPAN'), el('p.tag', el('i'), 'Meridian land-train. Basin line. Eleven thousand tonnes.')), items, el('footer', [[['↑', '↓'], 'Choose'], [['Enter'], 'Select']].map(([k, t]) => el('span', caps(k), t)), el('button.link', { type: 'button', onclick: () => this.flow.fullscreen() }, 'Full screen')));
   }
   _level() { const s = this._screen('page', this._head('New run', 'How hard should it be?'), el('nav.list.wide', LEVELS.map(([id, name, note]) => this._btn(name, () => { this.ctx.settings.set('difficulty', id); this._play(() => this.ctx.game.start(null)); }, { sub: note, first: id === this.ctx.settings.difficulty }))), el('div.plan', schematic({ scale: true })), this._nav); return s; }
   _chapters() {
@@ -90,7 +90,7 @@ export class Menus {
     const rows = []; const groups = el('div.groups', SETTINGS.map(([name, list]) => el('div.group', el('h2', name), list.map((d) => { const r = row(d); rows.push(r); return r; })))); const reset = this._btn('Reset to defaults', () => { for (const k in DEFAULTS) S.set(k, DEFAULTS[k]); for (const r of rows) r._paint(); }, { cls: 'small' });
     return this._screen('page.settings', this._head('Settings'), groups, el('div.under', reset, note), this._foot([['↑', '↓'], 'Choose'], [['←', '→'], 'Change'], ['Esc', 'Back']));
   }
-  _controls() { return this._screen('page.controls', this._head('Controls'), keyboard(), this._foot(['Esc', 'Back'])); }
+  _controls() { return this._screen('page.controls', this._head('Controls'), keyboard(), gamepad(), this._foot(['Esc', 'Back'])); }
   _creditList() { return el('dl.credits', CREDITS.map(([t, l]) => [el('dt', t), el('dd', l.map((x) => el('span', x)))])); }
   _credits() { return this._screen('page', this._head('Credits'), this._creditList(), this._foot(['Esc', 'Back'])); }
   _dead({ info, n } = {}) {

@@ -9,7 +9,8 @@ const _w = new Vector3(), _d = new Vector3();
 
 export class Encounters {
   constructor(m) { this.m = m; this.ctx = m.ctx; this.pending = []; this.t = 0; this.quiet = 0; this.lookT = 0; this.woken = false; this.quarry = null; /** Seconds since each of the last robots was in view. */ this.lost = new Map(); }
-  get level() { return LEVEL[this.ctx.settings.difficulty] ?? 1; }
+  /** Wave size: 0 story, 1 normal, 2 hard. Someone who died three times in a row at the same checkpoint quietly gets the next smaller one. */
+  get level() { return Math.max(0, (LEVEL[this.ctx.settings.difficulty] ?? 1) - (this.m.tries >= 3 ? 1 : 0)); }
   /**
    * wave('tail_b', 'tail', [[type, marker, {intro, delay, ry, min}], ...])
    * min: lowest difficulty that gets this enemy (0 story, 1 normal, 2 hard).

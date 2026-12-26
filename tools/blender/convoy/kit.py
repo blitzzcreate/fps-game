@@ -120,34 +120,67 @@ _DIRS = _hemi()
 def _open(tree, p, n, dist):
     """Share of the hemisphere over p that is free of geometry within dist: what the AO bake will store there."""
     t = n.orthogonal().normalized(); b = n.cross(t); q = p + n * .003; return sum(tree.ray_cast(q, t * x + b * y + n * z, dist)[0] is None for x, y, z in _DIRS) / len(_DIRS)
-def refine(objs, dist, passes=2, limit=.16, min_area=.012, min_edge=.09):
+def refine(objs, dist, others=(), passes=2, limit=.16, min_area=.012, min_edge=.09):
     """AO is stored per vertex, so a plate whose corners hide under ribs or trim bakes black although its middle is open.
-    Find such faces and give them inner loops, which keeps the dark to a narrow band along the edges. Run before hp.finish()."""
+    Find such faces and add loops close to the covered edges, which keeps the dark to a narrow band there. Run before hp.finish().
+    Edges shared by two cells of a flat grid are split first, so neighbours do not get a false dark line between them.
+    others: objects that only cast occlusion (stand-ins that are deleted after the bake)."""
     from mathutils.bvhtree import BVHTree
+    from bmesh.utils import edge_split, face_split
     skip = lambda m: m is None or m.name.startswith(('M_decal', 'M_glow', 'M_dark', 'M_glass')); vs, fs = [], []
-    for o in objs: mw = o.matrix_world; k = len(vs); vs += [mw @ v.co for v in o.data.vertices]; fs += [[k + i for i in p.vertices] for p in o.data.polygons if not o.data.materials[p.material_index].name.startswith('M_decal')]
+    for o in [*objs, *others]: mw = o.matrix_world; k = len(vs); vs += [mw @ v.co for v in o.data.vertices]; fs += [[k + i for i in p.vertices] for p in o.data.polygons if not o.data.materials[p.material_index].name.startswith('M_decal')]
     tree = BVHTree.FromPolygons(vs, fs); before = after = 0.0; count = 0
     for o in objs:
-        bm = bmesh.new(); bm.from_mesh(o.data); bm.normal_update(); mw = o.matrix_world.copy(); r3 = mw.to_3x3(); bad = {i for i, m in enumerate(o.data.materials) if skip(m)}; todo = list(bm.faces); touched = False
+        area0 = sum(p.area for p in o.data.polygons); bm = bmesh.new(); bm.from_mesh(o.data); bm.normal_update(); mw = o.matrix_world.copy(); r3 = mw.to_3x3(); bad = {i for i, m in enumerate(o.data.materials) if skip(m)}; todo = list(bm.faces); touched = False
+        light = lambda co, n, to: _open(tree, mw @ co.lerp(to, min(.2, .006 / max((co - to).length, .01))), n, dist)
         for step in range(passes + 1):
-            sel = {}
-            for f in todo:
+            hit = []
+            for f in dict.fromkeys(todo):
                 if not f.is_valid or f.material_index in bad: continue
-                a = f.calc_area(); e = min(x.calc_length() for x in f.edges)
-                if a < min_area or e < min_edge: continue
+                ar = f.calc_area(); e = min(x.calc_length() for x in f.edges) if len(f.verts) == 4 else 3 * ar / sum(x.calc_length() for x in f.edges)   # rough width, so loops never cross over
+                if ar < min_area or e < min_edge: continue
                 c = f.calc_center_median(); n = (r3 @ f.normal).normalized(); mid = _open(tree, mw @ c, n, dist)
                 if mid < .25: continue
-                edge = sum(_open(tree, mw @ v.co.lerp(c, min(.2, .006 / max((v.co - c).length, .01))), n, dist) for v in f.verts) / len(f.verts); gap = mid - edge
+                gap = mid - sum(light(v.co, n, c) for v in f.verts) / len(f.verts)
                 if gap < limit: continue
-                if step == 0: before += a * gap
-                if step == passes: after += a * gap; continue
-                sel.setdefault(round(min(e * .22, (.035, .1)[min(step, 1)]), 3), []).append(f)
+                if step == 0: before += ar * gap
+                if step == passes: after += ar * gap; continue
+                hit.append((f, e))
             if step == passes: break
-            todo = []
-            for t, faces in sel.items(): count += len(faces); bmesh.ops.inset_individual(bm, faces=faces, thickness=t, depth=0, use_even_offset=True, use_interpolate=True); todo += faces; touched = True
-        if touched: bm.to_mesh(o.data); o.data.update()
+            cuts, seen, todo = {}, set(), []; reach = (.045, .11)[min(step, 1)]
+            for f, _ in hit:
+                n = (r3 @ f.normal).normalized(); c = f.calc_center_median()
+                for e in list(f.edges):
+                    if e in seen or len(e.link_faces) != 2 or e.link_faces[0].normal.dot(e.link_faces[1].normal) < .998 or e.link_faces[0].material_index != e.link_faces[1].material_index: continue
+                    seen.add(e); L = e.calc_length()
+                    if L < .16: continue
+                    va, vb = e.verts; m = _open(tree, mw @ ((va.co + vb.co) / 2), n, dist); t = min(reach, L * .24); pair = tuple(e.link_faces); new = []; ends = (va.co.copy(), vb.co.copy())
+                    if m - light(va.co, n, c) > limit: e, v = edge_split(e, va, t / L); new.append(v); e = next(x for x in v.link_edges if vb in x.verts); L -= t
+                    if m - light(vb.co, n, c) > limit: _, v = edge_split(e, vb, t / L); new.append(v)
+                    if new:
+                        for q in pair: cuts.setdefault(q, []).append((ends, new))
+            frame = {}
+            for f, e in hit:
+                k = cuts.get(f, []); count += 1; touched = True
+                if len(k) == 2 and len(k[0][1]) == len(k[1][1]) and min((p - q).length for p in k[0][0] for q in k[1][0]) > 1e-4:   # two opposite edges cut: strips
+                    rest = list(k[1][1])
+                    for va in k[0][1]:
+                        vb = min(rest, key=lambda v: (v.co - va.co).length); rest.remove(vb); g = next((x for x in va.link_faces if vb in x.verts), None)
+                        if g and not any(vb in x.verts for x in va.link_edges): h, _ = face_split(g, va, vb); todo += [g, h]
+                else: frame.setdefault(round(min(e * .22, reach), 3), []).append(f)
+            for t, faces in frame.items():
+                box = {f: (f.calc_center_median(), max((v.co - f.calc_center_median()).length for v in f.verts)) for f in faces}; bmesh.ops.inset_individual(bm, faces=faces, thickness=t, depth=0, use_even_offset=all(len(f.verts) == 4 for f in faces), use_interpolate=True); todo += faces
+                for f, (c, rad) in box.items():
+                    for v in f.verts:
+                        if (v.co - c).length > rad: v.co = c + (v.co - c).normalized() * rad * .9
+        if touched:
+            area1 = sum(f.calc_area() for f in bm.faces)   # splitting must not change the surface
+            if abs(area1 - area0) > area0 * .002:
+                big = sorted(bm.faces, key=lambda f: -f.calc_area())[:3]; print(f'[kit] refine: {o.name} area {area0:.1f} -> {area1:.1f}, largest', [(round(f.calc_area(), 2), len(f.verts), tuple(round(x, 2) for x in hp.CI @ (mw @ f.calc_center_median()))) for f in big])
+            bm.to_mesh(o.data); o.data.update()
         bm.free()
-    print(f'[kit] refine: {count} insets, falsely dark {before:.1f} -> {after:.1f} m2 (area x error)')
+    assert after < before * .5, f'refine made things worse: {before:.1f} -> {after:.1f}'
+    print(f'[kit] refine: {count} faces split, falsely dark {before:.1f} -> {after:.1f} m2 (area x error)')
 
 # ── collecting and exporting
 class Set:
@@ -179,7 +212,7 @@ class Set:
         if s.little: s.nodes.append((hp.group('NS_detail', s.little), False, None))
         shift = [o for o, moved, parent in s.nodes if moved and not parent]
         for i, o in enumerate(shift): o.location.x += 300 + 60 * i
-        occ = [hp.group(f'occ{i}', [rbox(*b, bevel=0)]) for i, b in enumerate(s.occluders)]; bpy.context.view_layer.update(); refine([o for o in bpy.context.scene.objects if o.type == 'MESH'], distance); hp.finish(samples=samples, distance=distance)
+        occ = [hp.group(f'occ{i}', [rbox(*b, bevel=0)]) for i, b in enumerate(s.occluders)]; bpy.context.view_layer.update(); refine([o for o in bpy.context.scene.objects if o.type == 'MESH' and o not in occ], distance, occ); hp.finish(samples=samples, distance=distance)
         for o in occ: bpy.data.objects.remove(o)
         for i, o in enumerate(shift): o.location.x -= 300 + 60 * i
         for o, at, rot in s.later: o.matrix_world = hp.xf(at, rot)
@@ -189,7 +222,7 @@ class Set:
         for o in bpy.context.scene.objects:
             if o.type == 'MESH':
                 for p in o.data.polygons: m = o.data.materials[p.material_index].name; by[m] = by.get(m, 0) + len(p.vertices) - 2
-        print('[kit]', ', '.join(f'{k[2:]} {v}' for k, v in sorted(by.items(), key=lambda t: -t[1]))); hp.export(path)
+        print('[kit]', ', '.join(f'{k[2:]} {v}' for k, v in sorted(by.items(), key=lambda t: -t[1]))); hp.export(os.path.join(os.environ['KIT_OUT'], os.path.basename(path)) if os.environ.get('KIT_OUT') else path)
 
 # ── lamps
 def bulkhead_lamp(s, at, normal=(0, 0, 1), color='white', light=0, size=1.1, name=None, **x):
@@ -616,10 +649,13 @@ def door_frame(s, hw, y0, y1, yt, z0, z1, mat='M_paint_yellow', post=.16):
         s.add(rbox(*sorted((sx * (hw + .02), sx * (hw + post))), y1, yt, z0 + .02, z1 - .02, 'M_paint_dark', .01))
     s.add(rbox(-hw - post - .1, hw + post + .1, yt, yt + .28, z0 - .06, z1 + .06, mat, .025, seg=2)); s.add(hp.cyl(.17, 1.0, at=(0, yt + .44, (z0 + z1) / 2), axis='x', mat='M_paint_dark', verts=16, bevel=.03, seg=1), hp.cyl(.1, 2 * hw, at=(0, yt + .44, (z0 + z1) / 2), axis='x', mat='M_steel_dark', verts=12, bevel=0), *[rbox(sx * hw * .92 - .07, sx * hw * .92 + .07, yt + .26, yt + .62, z0 + .05, z1 - .05, mat, .02) for sx in (-1, 1)])
 def door_panel(w, h, d, mat='M_paint_red', ribs=5, at=(0, 0, 0)):
-    """Heavy sliding panel centred on `at`."""
-    cx, cy, cz = at; o = [rbox(cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2, cz - d / 2 + .04, cz + d / 2 - .04, mat, 0, grid=.55)]
+    """Heavy sliding panel centred on `at`. One plate per bay, so no vertex of the open areas sits under a rib."""
+    cx, cy, cz = at; t = .12; y = [cy - h / 2 + .06 + (h - .12) * i / ribs for i in range(ribs + 1)]; o = [rbox(cx - w / 2 + .02, cx + w / 2 - .02, cy - h / 2 + .02, cy + h / 2 - .02, cz - d / 2 + .06, cz + d / 2 - .06, 'M_paint_dark', 0)]
     for sz in (-1, 1):
-        F = lambda t: tuple(sorted((cz + sz * d / 2, cz + sz * (d / 2 - t)))); o += [rbox(cx - w / 2, cx + w / 2, y - .055, y + .055, *F(.06), 'M_paint_dark', .012) for y in (cy - h / 2 + .06 + (h - .12) * i / ribs for i in range(ribs + 1))] + [rbox(cx + sx * w / 2 - (.12 if sx > 0 else 0), cx + sx * w / 2 + (.12 if sx < 0 else 0), cy - h / 2, cy + h / 2, *F(.065), 'M_paint_dark', .012) for sx in (-1, 1)]; o += stripes((cx - sz * (w / 2 - .12), cy - h / 2 + .30, cz + sz * (d / 2 - .038)), (cx + sz * (w / 2 - .12), cy - h / 2 + .30, cz + sz * (d / 2 - .038)), .3, (0, 0, sz), 'hazard'); o.append(hp.decal('keep_clear', (cx, cy - h / 2 + .06 + (h - .12) * (ribs // 2 + .5) / ribs, cz + sz * (d / 2 - .038)), (0, 0, sz), height=.26, offset=.006))
+        F = lambda a, b=0: tuple(sorted((cz + sz * (d / 2 - b), cz + sz * (d / 2 - a)))); face = cz + sz * (d / 2 - .038)
+        o += [rbox(cx - w / 2 + t, cx + w / 2 - t, a - .055, a + .055, *F(.062), 'M_paint_dark', .012) for a in y] + [rbox(*sorted((cx + sx * w / 2, cx + sx * (w / 2 - t))), cy - h / 2, cy + h / 2, *F(.065), 'M_paint_dark', .012) for sx in (-1, 1)]
+        o += [rbox(cx - w / 2 + t + .004, cx + w / 2 - t - .004, a + .059, b - .059, *F(.062, .038), mat, .006) for a, b in zip(y, y[1:])]
+        lo, hi = y[0] + .055, y[1] - .055; k = min(.3, hi - lo - .05); o += stripes((cx - sz * (w / 2 - t - .02), (lo + hi) / 2, face), (cx + sz * (w / 2 - t - .02), (lo + hi) / 2, face), k, (0, 0, sz), 'hazard'); o.append(hp.decal('keep_clear', (cx, (y[ribs // 2] + y[ribs // 2 + 1]) / 2, face), (0, 0, sz), height=.26, offset=.006))
     return o + [rbox(cx - w / 2 + .03, cx + w / 2 - .03, cy - h / 2 - .02, cy - h / 2 + .03, cz - d / 2 + .05, cz + d / 2 - .05, 'M_rubber', .01)]
 def cabin(s, x0, x1, y0, y1, z0, z1, mat='M_paint_white', door='s', win='sew', roof=True):
     """Crew cabin filling its box: ribbed walls, glazing, a door, roof gear. Walls named n=-Z s=+Z e=+X w=-X."""

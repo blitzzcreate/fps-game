@@ -81,8 +81,8 @@ for n, sx in (('tower_l', -1), ('tower_r', 1)):
 
 # ── bulkhead and blast door
 for n in ('bulk_l', 'bulk_r'): bulkhead(s, *ext(col(C, n)), mat='M_paint_grey')
-x0, x1, y0, y1, z0, z1 = ext(col(C, 'bulk_top')); s.add(rbox(x0, x1, y0, y1, z0, z0 + .13, 'M_paint_grey', .01), rbox(x0, x1, y0, y1, z1 - .13, z1, 'M_paint_grey', .01)); door_frame(s, 1.7, D, D + 2.7, D + 5.55, z0, z1, 'M_paint_orange', .18)
-at, (w, h, d) = base('blast_door'); c = (at[0], at[1] + h / 2, at[2]); s.node('DYN_blast_door', door_panel(w - .02, h, d, 'M_armor', 4, c), c, moved=True)
+x0, x1, y0, y1, z0, z1 = ext(col(C, 'bulk_top')); s.add(rbox(x0, x1, y0, y1, z0, z0 + .13, 'M_paint_grey', .01), rbox(x0, x1, y0, y1, z1 - .13, z1, 'M_paint_grey', .01)); door_frame(s, 1.7, D, D + 2.7, D + 5.55, z0, z1, 'M_paint_yellow', .18)
+at, (w, h, d) = base('blast_door'); c = (at[0], at[1] + h / 2, at[2]); s.node('DYN_blast_door', door_panel(w - .02, h, d, 'M_paint_orange', 5, c), c, moved=True)
 s.small(hp.decal('num_02', (0, D + 3.06, z1), (0, 0, 1), height=.46, offset=.006), hp.decal('meridian', (-4.4, D + 2.35, z1), (0, 0, 1), height=.6, offset=.006), hp.decal('exit', (2.35, D + 2.35, z1), (0, 0, 1), height=.3, offset=.006), hp.decal('lbl_robot', (2.4, D + 1.5, z1 - .012), (0, 0, 1), height=.34, offset=.006), hp.decal('lbl_pinch', (-2.4, D + 1.5, z1 - .012), (0, 0, 1), height=.34, offset=.006), *[stain(k, (x, D + 1.8, z1 - .012), (0, 0, 1), (.9, 2.2)) for k, x in (('leak_rust_1', -5.8), ('leak_rust_2', 4.6), ('leak_oil_1', 3.4), ('leak_salt_2', -3.3))], junction_box((6.2, D + 1.5, z1), (0, 0, 1), .6, .9, .22, 'M_paint_grey', 'lbl_voltage', .8))
 for sx in (-1, 1): beacon(s, (sx * 2.3, D + 3.4, (z0 + z1) / 2), 'red'); bulkhead_lamp(s, (sx * 2.45, D + 2.85, z1), (0, 0, 1), 'white', size=1.6); bulkhead_lamp(s, (sx * 2.45, D + 2.85, z0), (0, 0, -1), 'white', size=1.4)
 s.add([hp.tube([(sx * 6.6, D + .1, z1 + .12), (sx * 6.6, D + 3.0, z1 + .12), (sx * 4.6, D + 3.0, z1 + .12)], .06, 'M_galv', 8, fillet=.2) for sx in (-1, 1)], cable_tray((-6.8, D + 3.46, -24.1), (6.8, D + 3.46, -24.1), .3, 5))

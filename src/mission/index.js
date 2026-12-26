@@ -21,7 +21,7 @@ export class Mission {
     /** Id of the checkpoint a respawn goes back to. */ this.checkpoint = null;
     /** Current objective text. */ this.objective = '';
     /** Where the objective is: {platform, pos (platform-local), kind: 'go'|'leap'|'use'|'take', label, use()} or null. The HUD marker and the test bot follow it. */ this.goal = null;
-    this.stats = newStats(); this.checkpoints = CHECKPOINTS; this.beat = null; this.owned = new Set(); this.offers = new Set(); this._respawns = 0; this._hurtAt = -99; this._musicState = null; this._listen();
+    this.stats = newStats(); this.checkpoints = CHECKPOINTS; this.beat = null; this.owned = new Set(); this.offers = new Set(); /** Deaths in a row at the current checkpoint. */ this.tries = 0; this._respawns = 0; this._hurtAt = -99; this._musicState = null; this._listen();
   }
   get now() { return this.runner.now; }
   get lines() { return LINES; }
@@ -30,7 +30,7 @@ export class Mission {
   init() { if (this.ctx.game.state === 'menu' || this.ctx.game.state === 'loading') this._menu(); }
   /** Begin at a checkpoint id (null: from the top, with the opening). */
   start(checkpoint = null, { respawn = false } = {}) {
-    this._stop(); const i = Math.max(0, BEATS.findIndex((b) => b.id === checkpoint)), beat = BEATS[i]; if (!respawn) { this.stats = newStats(); this.owned.clear(); this._respawns = 0; const run = this.progress.run; if (checkpoint && this.progress.last === beat.id && run) Object.assign(this.stats, run); }
+    this._stop(); const i = Math.max(0, BEATS.findIndex((b) => b.id === checkpoint)), beat = BEATS[i]; this.tries = respawn && this._triedAt === beat.id ? this.tries + 1 : respawn ? 1 : 0; this._triedAt = beat.id; if (!respawn) { this.stats = newStats(); this.owned.clear(); this._respawns = 0; const run = this.progress.run; if (checkpoint && this.progress.last === beat.id && run) Object.assign(this.stats, run); }
     const p = this.ctx.params, quick = !p?.has?.('intro') && (p?.has?.('shot') || p?.has?.('at') || p?.has?.('nointro')); const how = { respawn, fresh: true, intro: !respawn && i === 0 && !quick }; this.checkpoint = beat.id; this._try(() => this.ctx.weapons.setHidden?.(false)); this.runner.go(() => this._campaign(i, how), 'campaign');
   }
   update(dt, realDt) {
@@ -60,6 +60,8 @@ export class Mission {
     e.on('state', ({ state, from }) => { if (state === 'menu' && from !== 'loading') this._menu(); });
     e.on('weapon:fire', (p) => { if (p.team === 'player' && game.state === 'playing') { this.stats.shots++; counted = false; } });
     e.on('hit', (p) => { if (p.team !== 'player' || p.target?.team === 'player') return; this.spawns.touched(); if (GUNS.has(p.weapon) && p.type === 'bullet' && !counted) { counted = true; this.stats.hits++; } if (p.killed && p.type === 'bullet' && (p.zone === 'head' || p.zone === 'core')) this.stats.headshots++; });
+    // Quiet mercy: whoever keeps dying at the same checkpoint meets robots that have already taken some damage.
+    e.on('enemy:spawn', ({ enemy }) => { const k = this.tries >= 6 ? 0.55 : this.tries >= 3 ? 0.75 : 1; if (k < 1 && enemy.health > 0) enemy.health *= k; });
     e.on('enemy:death', ({ info }) => { if (info?.type !== 'script') this.stats.kills++; this.spawns.touched(); }); e.on('raider:death', () => this.stats.kills++);
     e.on('player:death', () => { this.stats.deaths++; this.runner.clear(); this.stage.reset(); this.hints.reset(); this.goal = null; this.dialogue.clear(); this.say('lark_death_1', { delay: 0.7 }); this.music('death', 0.6); });
     e.on('player:damage', ({ health }) => { const p = this.ctx.player; if (health > 0 && health < p.maxHealth * 0.32 && this.now - this._hurtAt > 45) { this._hurtAt = this.now; this.say('lark_hurt', { priority: 'bark' }); } });

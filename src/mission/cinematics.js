@@ -79,7 +79,7 @@ export class Cinematics {
   /** Phase 2 begins: three seconds from behind the battery, with the whole machine coming for it. */
   *wheel() {
     const { ctx } = this, B = ctx.boss; if (!B.rig) return; const P = ctx.convoy.get('gundeck'), z = ctx.turrets.get?.('battery')?.local?.z ?? 0, hub = new Vector3(), side = z > 0 ? -1 : 1;
-    yield* this.glance([{ dur: 3, cam: (u, t, o) => P.toWorld(o.set(lerp(1.4, 0.2, u), lerp(7.9, 8.3, u), clampZ(z + side * lerp(7.5, 6, u))), o), look: (u, t, o) => { B.rig.at('hub', hub); o.copy(B.center).lerp(hub, 0.3); o.y = lerp(12, 16, ease.inOutQuad(u)); }, fov: [68, 60], hand: 1.2, on: () => ctx.cameraRig.setRumble(0.55) }]);
+    yield* this.glance([{ dur: 3, cam: (u, t, o) => P.toWorld(o.set(lerp(2.6, 1.6, u), lerp(9.7, 10.2, u), clampZ(z + side * lerp(8, 6.5, u))), o), look: (u, t, o) => { B.rig.at('hub', hub); o.copy(B.center).lerp(hub, 0.3); o.y = lerp(12, 16, ease.inOutQuad(u)); }, fov: [68, 60], hand: 1.2, on: () => ctx.cameraRig.setRumble(0.55) }]);
   }
   /** Short look at something in the middle of a fight. The player keeps standing where they are and cannot be hurt. */
   *glance(shots, { blend = 0.35 } = {}) { const { dir } = this; dir.begin({ skippable: true, letterbox: true }); try { yield* dir.play(shots); } finally { dir.finish({ blend }); } }
