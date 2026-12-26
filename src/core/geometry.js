@@ -3,7 +3,7 @@ import { BufferGeometry, BufferAttribute, Mesh, SkinnedMesh, Skeleton, Matrix4, 
 import { MeshBVH } from 'three-mesh-bvh';
 import { ensureWearAttributes } from '../render/materials.js';
 
-const SURFACE_OF = [[/tread|walkway/, 'grate'], [/salt/, 'salt'], [/rubber|fabric|plastic/, 'rubber'], [/glass|lens/, 'glass'], [/armor/, 'armor']];
+const SURFACE_OF = [[/tread|walkway/, 'grate'], [/salt/, 'salt'], [/rubber|fabric|plastic/, 'rubber'], [/glass|lens/, 'glass'], [/armor/, 'armor'], [/brick/, 'brick']];
 export const surfaceOfMaterial = (name = '') => (SURFACE_OF.find(([re]) => re.test(name)) ?? [0, 'metal'])[1];
 
 /** Collect meshes under root as [{mesh, matrix (relative to root)}], honouring a skip(node) test that prunes whole branches. */

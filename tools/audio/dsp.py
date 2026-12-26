@@ -287,6 +287,11 @@ def export(name, takes, loop=False, q=4, kbps=None, peak_db=-1.0, folder='sfx', 
         if loop: p = N(PAD); x = np.concatenate([x[..., -p:], x, x[..., :p]], -1); e['loop'] = [PAD, round(n / SR, 6)]
         f = f'{folder}/{name}_{i + 1}.mp3'; mp3(OUT / f, x, q, kbps); e['files'].append(f)
     _pending[name] = e; return e
+def extend(name, n, takes, q=4, peak_db=-1.0, folder='sfx'):
+    """Add takes n+1, n+2, ... to a sound whose first n files ship already; those files are not touched."""
+    e = json.loads(MANIFEST.read_text())[folder][name]; e = {k: (v[:n] if isinstance(v, list) and k != 'loop' else v) for k, v in e.items()}; assert len(e['files']) == n and 'loop' not in e, name
+    for i, x in enumerate(takes): x = norm(x, peak_db); f = f'{folder}/{name}_{n + i + 1}.mp3'; e['loud'].append(round(loud(x), 1)); e['dur'].append(round(x.shape[-1] / SR, 4)); mp3(OUT / f, x, q); e['files'].append(f)
+    _pending[name] = e; return e
 def flush(section='sfx'):
     """Merge what this process exported into the manifest; safe with several builders running."""
     MANIFEST.parent.mkdir(parents=True, exist_ok=True)

@@ -82,5 +82,33 @@ describe('audio runtime', () => {
       E.emit('shift:start', { round: 5, car: 'foundry', kind: 'inspection' }); audio.music('char_combat', 1); await step(100); got('shift_inspection'); E.emit('run:over', { round: 5, record: false }); await step(100); got('run_over'); E.emit('run:start', { mode: 'run' }); E.emit('shift:start', { round: 1, kind: 'shift' }); await step(100); got('shift_start'); E.emit('run:over', { record: true }); await step(100); got('run_record');
       g.mode = 'campaign'; Object.defineProperty(g.ctx, 'mission', was); g.start(); await step(420); got(); expect(audio.bank.ready('sfx/stoker_die_1.mp3')).toBe(null); }); audio.engine.play = op; expect(errs).toEqual([]);
   }, 60000);
+  it('leaves the store guns, the brass and what fx lands to their owners', async () => {
+    const { g, audio, step } = R, E = g.ctx.events, seen = [], op = audio.engine.play.bind(audio.engine), p = () => new Vector3(2, 8, 80); audio.engine.play = (n, o) => { seen.push(n); return op(n, o); }; const only = (re) => { const l = seen.filter((n) => re.test(n)); seen.length = 0; return l; };
+    const real = Object.getOwnPropertyDescriptor(g.ctx, 'weapons'); const errs = await errorsDuring(async () => {
+      g.start(); await step(30); seen.length = 0;
+      for (const weapon of ['riveter', 'ladle', 'notice', 'splicer']) { E.emit('weapon:stream', { weapon, on: true }); for (let i = 0; i < 6; i++) { E.emit('weapon:fire', { weapon, team: 'player', stream: true }); E.emit('weapon:casing', { weapon, n: 1 }); await step(6); } E.emit('weapon:stream', { weapon, on: false }); for (const stage of ['start', 'open', 'mag_out', 'eject', 'mag_in', 'load', 'bolt', 'close', 'done']) { E.emit('weapon:reload', { weapon, stage }); await step(3); } E.emit('rivet:plant', { pos: p() }); E.emit('rivet:detonate', { n: 3 }); }
+      expect(only(/^(kestrel|anvil|longbow|riveter|ladle|notice|splicer|casing)/)).toEqual([]);
+      // the reload clock of a store gun cues nothing either
+      Object.defineProperty(g.ctx, 'weapons', { configurable: true, writable: true, value: { defs: {}, current: null, arsenal: { id: 'riveter', action: { kind: 'reload', phase: 'x', phaseT: 0, t: 0, r: { out: 0.1, in: 0.2, bolt: 0.3 } } } } }); const a = g.ctx.weapons.arsenal.action; await step(40, () => { a.t += 1 / 60; }); Object.defineProperty(g.ctx, 'weapons', real); await step(2); expect(only(/_(mag|cell|bolt|cycle|shell)/)).toEqual([]);
+      for (let i = 0; i < 8; i++) { E.emit('weapon:fire', { weapon: 'kestrel', team: 'player' }); E.emit('weapon:fire', { weapon: 'anvil', team: 'player' }); E.emit('weapon:reload', { weapon: 'anvil', stage: 'bolt', cycle: true }); await step(6); } const l = only(/^(casing|part_off|near_miss|kestrel_fire|anvil_fire)/); expect(new Set(l)).toEqual(new Set(['kestrel_fire', 'anvil_fire']));
+      const hit = (o) => E.emit('impact', { point: audio.engine.earPos.clone().add(new Vector3(0, 0, -4)), team: 'player', ...o }); hit({ surface: 'brick' }); expect(only(/^imp_/)).toEqual(['imp_brick']); hit({ surface: 'slag' }); expect(only(/^imp_/)).toEqual(['imp_slag']); hit({ surface: 'metal', weapon: 'splicer' }); hit({ surface: 'metal', weapon: 'slag' }); expect(only(/^imp_/)).toEqual([]);
+      E.emit('player:step', { surface: 'brick' }); expect(only(/^step_/)).toEqual(['step_salt']); await step(20);
+      const boom = () => E.emit('explosion', { pos: p(), kind: 'small', radius: 2.6, team: 'player', platform: null }); audio.play('riveter_detonate', { flat: true }); boom(); expect(only(/^exp_/)).toEqual([]); await step(10); boom(); expect(only(/^exp_/)).toEqual(['exp_small']); await step(60);
+    }); audio.engine.play = op; Object.defineProperty(g.ctx, 'weapons', real); expect(errs).toEqual([]);
+  }, 60000);
+  it('has the store guns decoded before one can be fired, and only then', async () => {
+    const r = await rig('player,weapons'), { g, audio, step } = r, there = () => ['riveter_fire', 'ladle_loop', 'notice_fire', 'splicer_loop'].map((n) => !!audio.bank.ready(`sfx/${n}_1.mp3`)); await step(90); expect(there()).toEqual([false, false, false, false]); expect(audio.bank.ready('sfx/casing_deck_1.mp3')).toBeTruthy(); expect(audio.bank.ready('voice/lark_store_1.mp3')).toBeTruthy();
+    g.ctx.events.emit('store:buy', { id: 'notice' }); await step(60, null, 5); expect(there()).toEqual([true, true, true, true]);
+    for (const [n, o] of [['ladle_loop', 'ladle_stop'], ['splicer_loop', 'splicer_stop']]) { const h = audio.play(n, { loop: true }); await step(400); expect(h.playing, n).toBe(true); h.stop(0.08); audio.play(o); await step(120); expect(h.state).toBe('done'); }
+  }, 60000);
+  it('gives the store and mastery their sounds, each once', async () => {
+    const { g, audio, step } = R, E = g.ctx.events, seen = [], op = audio.engine.play.bind(audio.engine), mode = g.mode; audio.engine.play = (n, o) => { const v = op(n, o); if (v.set && v.state && v.state !== 'done') seen.push(n); return v; }; const got = (...w) => { expect(seen.filter((n) => /^(store|scrip|mastery|requisition)/.test(n))).toEqual(w); seen.length = 0; };
+    const errs = await errorsDuring(async () => {
+      g.toMenu(); await step(150); seen.length = 0; audio.play('store_open'); audio.play('store_open'); await step(5); got('store_open');
+      E.emit('store:buy', { id: 'riveter' }); audio.play('store_buy'); await step(70); got('store_buy'); audio.play('store_deny'); E.emit('store:deny', { id: 'ladle', why: 'poor' }); await step(40); got('store_deny'); E.emit('store:deny', { id: 'ladle', why: 'poor' }); await step(40); got('store_deny');
+      E.emit('scrip', { amount: 0 }); E.emit('scrip', { amount: 120, total: 120, why: 'run' }); await step(30); audio.play('scrip_pay'); await step(30); got('scrip_pay'); E.emit('mastery:level', { gun: 'kestrel', level: 2 }); await step(10); got('mastery_level'); E.emit('requisition:offer', { gun: 'notice' }); await step(10); audio.play('requisition'); E.emit('requisition', { gun: 'notice' }); await step(60); got('requisition');
+      await step(200); g.mode = 'run'; E.emit('scrip', { amount: 60, total: 180 }); await step(30); E.emit('run:start', { mode: 'run' }); await step(30); got('scrip_pay'); expect(audio.engine.voices.some((v) => v.name === 'scrip_pay' && v.state !== 'done')).toBe(false);
+    }); g.mode = mode; audio.engine.play = op; expect(errs).toEqual([]);
+  }, 60000);
   it('holds the world still while paused', async () => { const { g, audio, step } = R; g.start(); await step(30); g.pause(); await step(20); expect(audio.engine.paused).toBe(true); expect(audio.engine.bend.offset.value).toBeLessThan(-10000); g.resume(); await step(5); expect(audio.engine.paused).toBe(false); expect(audio.engine.bend.offset.value).toBeGreaterThan(-10); });
 });

@@ -7,7 +7,9 @@ export class Speech {
   file(id) { return this.bank.voices[id]?.files?.[0] ?? null; }
   prefetch(from = 0, n = 7) { for (let i = from; i < Math.min(ORDER.length, from + n); i++) { const f = this.file(ORDER[i]); if (f) this.bank.load(f, 45); } }
   /** Have the lines of the Night Shift ready. */
-  prefetchRun() { for (const id of ORDER) if (/_shift(_|$)/.test(id)) { const f = this.file(id); if (f) this.bank.load(f, 45); } }
+  prefetchRun() { for (const id of ORDER) if (/_shift(_|$)|^lark_(requisition|mastery_)|^pa_scrip/.test(id)) { const f = this.file(id); if (f) this.bank.load(f, 45); } }
+  /** The company store is on the title screen: its lines must not wait for a download. */
+  prefetchStore() { for (const id of ORDER) if (/^lark_(store_|loadout)/.test(id)) { const f = this.file(id); if (f) this.bank.load(f, 40); } }
   /** Start a line; returns its length in seconds even when there is no sound yet. */
   say(id) {
     const d = this.duration(id), f = this.file(id); if (!this.eng.live || !f) return d; this.stop(0.05); const c = (this.cur = { id, left: d + 0.05, src: null, g: null, at: 0 });

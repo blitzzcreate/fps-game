@@ -4,7 +4,7 @@ import { clamp, clamp01 } from '../core/math.js';
 import { RUN_NEXT } from './score.js';
 
 const _a = new Vector3(), _b = new Vector3(), _c = new Vector3(), _w = new Vector3();
-const HIT = { metal: 'imp_metal', grate: 'imp_grate', salt: 'imp_salt', robot: 'imp_robot', armor: 'imp_armor', shield: 'imp_shield', glass: 'imp_glass', rubber: 'imp_salt', concrete: 'imp_salt' };
+const HIT = { metal: 'imp_metal', grate: 'imp_grate', salt: 'imp_salt', robot: 'imp_robot', armor: 'imp_armor', shield: 'imp_shield', glass: 'imp_glass', rubber: 'imp_salt', concrete: 'imp_salt', slag: 'imp_slag', brick: 'imp_brick' };
 const STEP = { metal: 'step_metal', armor: 'step_metal', grate: 'step_grate', salt: 'step_salt', rubber: 'step_salt', concrete: 'step_salt' };
 const BOOM = { small: 'exp_small', medium: 'exp_medium', large: 'exp_large', boss: 'exp_boss', grenade: 'exp_grenade', barrel: 'exp_barrel' }, SHOCK = { small: 7, medium: 12, large: 26, boss: 60, grenade: 11, barrel: 13 };
 const FIRE = { drudge: 'drudge_fire', bulwark: 'bulwark_fire', wasp: 'wasp_fire', lancer: 'lancer_fire', thumper: 'thumper_fire' }, DIE = { stoker: 'stoker_die', thumper: 'thumper_die', mender: 'mender_die', drudge: 'drudge_die', skitter: 'skitter_die', bulwark: 'bulwark_die', wasp: 'wasp_die', lancer: 'lancer_die' };
@@ -25,17 +25,17 @@ export function wire(ctx, eng, music, beds) {
   const heard = (n) => eng.voices.some((v) => v.name === n && v.state !== 'done' && v.state !== 'end'), fill = (key, n, o) => { const slot = {}; drain(key, 0.1); S.own.set(key, slot); later(0.08, () => { if (S.own.get(key) === slot && !heard(n)) slot.h = play(n, { loop: true, fade: 0.1, ...(typeof o === 'function' ? o() : o) }); }); }, drain = (key, fade = 0.3) => { S.own.get(key)?.h?.stop?.(fade); S.own.delete(key); };
   const later = (sec, f) => { S.timers.push([sec, f]); }; S.timers = [];
 
-  // ── the player's guns
+  // ── the player's guns. The four from the company store play all their own sounds (src/weapons), and brass is heard where fx lands it
+  const SHOT = { kestrel: 'kestrel_fire', anvil: 'anvil_fire', longbow: 'longbow_fire' };
   on('weapon:fire', ({ weapon, team, last, origin }) => {
     if (team && team !== 'player') return; const t = now();
-    if (weapon === 'kestrel') { play('kestrel_fire'); S.tail = 0.13; if (Math.random() < 0.65) shell('casing', 0.34 + Math.random() * 0.25, 1); } else if (weapon === 'anvil') play('anvil_fire'); else if (weapon === 'longbow') play('longbow_fire'); else play('kestrel_fire');
+    if (weapon === 'kestrel') S.tail = 0.13; if (SHOT[weapon]) play(SHOT[weapon]);
     if (last) play('dry_fire', { delay: 0.05, volume: 0.9 }); else { const w = ctx.weapons?.current; if (weapon === 'kestrel' && w && w.mag <= 6) play('low_ammo', { delay: 0.012, rate: 1.12 - w.mag * 0.025, volume: 0.9 }); } music.stir(0.012); S.lastFire = t;
   });
-  const shell = (n, delay, rate) => { const p = ctx.player; if (!p?.body) return; _a.copy(p.forward).setY(0).normalize(); _b.set(-_a.z, 0, _a.x); _w.copy(p.body.pos).addScaledVector(_b, 0.9 + Math.random() * 0.7).addScaledVector(_a, (Math.random() - 0.5) * 0.8); if (p.body.platform) play(n, { pos: _w, platform: p.body.platform, delay, rate }); };
   on('weapon:dry', () => play('dry_fire'));
   on('weapon:reload', ({ weapon, stage, cycle }) => {
     if (weapon === 'kestrel') { const n = { mag_out: 'kestrel_mag_out', mag_in: 'kestrel_mag_in', bolt: 'kestrel_bolt' }[stage]; if (n) play(n); }
-    else if (weapon === 'anvil') { if (stage === 'shell') play('anvil_shell'); else if (stage === 'bolt') { play('anvil_pump', cycle ? undefined : { delay: 0.05 }); if (cycle) shell('casing', 0.42, 0.72); } }
+    else if (weapon === 'anvil') { if (stage === 'shell') play('anvil_shell'); else if (stage === 'bolt') { play('anvil_pump', cycle ? undefined : { delay: 0.05 }); } }
     else if (weapon === 'longbow') { const n = { mag_out: 'longbow_cell_out', mag_in: 'longbow_cell_in', bolt: 'longbow_cycle' }[stage]; if (n) play(n); } if (stage === 'start') play('ads_out', { volume: 1.4 });
   });
   on('weapon:switch', () => play('weapon_swap')); on('weapon:ads', ({ on: o }) => play(o ? 'ads_in' : 'ads_out')); on('weapon:melee', ({ hit }) => { play('melee_swing', { offset: 0.06 }); if (hit) play('melee_hit'); });
@@ -47,14 +47,16 @@ export function wire(ctx, eng, music, beds) {
    */
   const LEAD = { kestrel_mag_in: 0.080, kestrel_bolt: 0.152, longbow_cell_in: 0.120, longbow_cycle: 0.09, anvil_shell: 0.056 };
   const cuesFor = (a) => { const W = ctx.weapons, id = W.arsenal.id, r = a.r, c = []; const cue = (t, n, o) => c.push([t, n, o]);
-    if (a.kind === 'reload' && r) { cue(r.in - LEAD[id === 'longbow' ? 'longbow_cell_in' : 'kestrel_mag_in'], id === 'longbow' ? 'longbow_cell_in' : 'kestrel_mag_in'); if (r.bolt) id === 'longbow' ? cue(r.bolt - LEAD.longbow_cycle, 'longbow_cycle', { rate: 1.2 }) : cue(r.bolt - LEAD.kestrel_bolt, 'kestrel_bolt'); }
+    if (a.kind === 'reload' && !SHOT[id]) return c; if (a.kind === 'reload' && r) { cue(r.in - LEAD[id === 'longbow' ? 'longbow_cell_in' : 'kestrel_mag_in'], id === 'longbow' ? 'longbow_cell_in' : 'kestrel_mag_in'); if (r.bolt) id === 'longbow' ? cue(r.bolt - LEAD.longbow_cycle, 'longbow_cycle', { rate: 1.2 }) : cue(r.bolt - LEAD.kestrel_bolt, 'kestrel_bolt'); }
     else if (a.kind === 'reload' && a.phase === 'shell') cue(a.phaseT + W.defs[id].reload.seat - LEAD.anvil_shell, 'anvil_shell'); else if (a.kind === 'melee') cue(0.03, 'melee_swing'); else if (a.kind === 'grenade') cue(0.08, 'grenade_throw'); else if (a.kind === 'holster') cue(0, 'weapon_swap'); else if (a.kind === 'inspect') { cue(0.15, 'weapon_swap', { volume: 0.7 }); cue(1.9, 'weapon_swap', { volume: 0.6, rate: 0.92 }); } return c; };
   const handling = () => { const a = ctx.weapons?.arsenal?.action ?? null, key = a && a.phase ? a.phaseT : 0; if (a !== S.act || key !== S.actKey) { S.act = a; S.actKey = key; S.cues = a ? cuesFor(a) : null; if (S.cues) S.cues = S.cues.filter((c) => a.t <= c[0] + 0.1); } if (S.cues) while (S.cues.length && a.t >= S.cues[0][0]) { const [, n, o] = S.cues.shift(); play(n, o); } };
 
   // ── the player's body
-  on('player:step', ({ surface, speed = 5 }) => { const s = clamp(speed / 5.6, 0.35, 1.6); play(ground(STEP[surface] ?? 'step_metal'), { volume: 0.55 + 0.5 * (s - 0.35), rate: 0.94 + 0.05 * s }); });
+  /** Brick is dry grit without a ring, wherever the train is. */
+  const underfoot = (surface) => (surface === 'brick' ? 'step_salt' : ground(STEP[surface] ?? 'step_metal'));
+  on('player:step', ({ surface, speed = 5 }) => { const s = clamp(speed / 5.6, 0.35, 1.6), b = surface === 'brick'; play(underfoot(surface), { volume: (0.55 + 0.5 * (s - 0.35)) * (b ? 0.8 : 1), rate: (0.94 + 0.05 * s) * (b ? 0.85 : 1) }); });
   on('player:jump', () => play('jump')); on('player:dash', () => play('dash')); on('player:mantle', () => play('mantle'));
-  on('player:land', ({ speed = 5, surface }) => { if (speed < 3) return void play(ground(STEP[surface] ?? 'step_metal'), { volume: 1 }); if (speed > 10.5) { play('land_hard', { volume: clamp(speed / 14, 0.75, 1.35) }); beds.nextGroan = Math.min(beds.nextGroan, 0.5); } else play('land_light', { volume: clamp(speed / 7.5, 0.6, 1.3) }); if (surface === 'salt' || surface === 'grate') play(ground(STEP[surface]), { volume: 1.3 }); });
+  on('player:land', ({ speed = 5, surface }) => { if (speed < 3) return void play(underfoot(surface), { volume: 1 }); if (speed > 10.5) { play('land_hard', { volume: clamp(speed / 14, 0.75, 1.35) }); beds.nextGroan = Math.min(beds.nextGroan, 0.5); } else play('land_light', { volume: clamp(speed / 7.5, 0.6, 1.3) }); if (surface === 'salt' || surface === 'grate' || surface === 'brick') play(underfoot(surface), { volume: 1.3 }); });
   on('player:slide', ({ on: o, surface }) => { if (o) { play('slide_start'); S.slide?.stop(0.05); S.slide = play('slide_loop', { loop: true, volume: 0.9, fade: 0.06, rate: surface === 'grate' ? 1.12 : 1 }); } else { S.slide?.stop(0.16); S.slide = null; } });
   on('player:leap', () => { play('jump', { volume: 1.2, rate: 0.9 }); music.stir(0.15); }); on('player:salt', () => { play('land_hard', { volume: 1.2, rate: 0.8 }); play(ground('imp_salt'), { volume: 3, rate: 0.6 }); });
   on('player:dodge', () => play('robot_servo', { volume: 0.6, rate: 1.4 })); on('player:damage', ({ amount = 10, info, health }) => { const k = clamp(amount / 22, 0.5, 1.5); if (info?.type === 'fire') return burn(amount, info, health); play('hurt', { volume: 0.6 + 0.4 * k, rate: 1.08 - 0.1 * k }); music.stir(0.08 + amount * 0.004); S.hurtAt = now(); if (health !== undefined) S.health = health / (ctx.player?.maxHealth ?? 100); if (info?.type === 'explosive') eng.deafen(clamp01(amount / 55)); });
@@ -65,7 +67,7 @@ export function wire(ctx, eng, music, beds) {
 
   // ── bullets arriving
   on('impact', ({ point, surface, team, weapon, platform, target, dir, normal }) => {
-    if (!point) return; const own = team === 'player', d = point.distanceTo(cam()); if (d > (own ? 120 : 55) || (target && target.id === 'player')) return; if (weapon === 'melee') { return; } const n = HIT[surface] ?? 'imp_metal', big = weapon === 'longbow' || weapon === 'lance' ? 1.6 : weapon === 'battery' ? 1.35 : weapon === 'anvil' ? 0.75 : 1;
+    if (!point) return; const own = team === 'player', d = point.distanceTo(cam()); if (d > (own ? 120 : 55) || (target && target.id === 'player')) return; if (weapon === 'melee' || weapon === 'splicer' || (own && weapon === 'slag')) return; /* an arc does not knock, and slag is heard where it lands */ const n = HIT[surface] ?? 'imp_metal', big = weapon === 'longbow' || weapon === 'lance' ? 1.6 : weapon === 'battery' ? 1.35 : weapon === 'anvil' ? 0.75 : weapon === 'rivet' ? 0.5 /* riveter_stick carries it */ : 1;
     put(ground(n), point, { platform, volume: big * (own ? 1 : 0.85), rate: weapon === 'battery' || weapon === 'longbow' ? 0.82 : 1 }); if ((surface === 'metal' || surface === 'armor') && dir && normal && !target) { const graze = 1 - Math.abs(dir.dot(normal)); if (Math.random() < 0.06 + 0.4 * graze * graze) put('ricochet', point, { platform, volume: 0.6 + 0.5 * graze }); }
   });
   on('hit', ({ team, killed, blocked, zone, target, type }) => {
@@ -78,9 +80,11 @@ export function wire(ctx, eng, music, beds) {
   // ── things flying
   on('projectile:spawn', ({ p }) => { if (['missile', 'rocket'].includes(p.kind)) { const h = play('missile_loop', { pos: p.pos, loop: true, volume: p.kind === 'rocket' ? 0.8 : 1 }); if (h.set) S.missiles.set(p, h); } });
   const gone = ({ p }) => { S.missiles.get(p)?.stop(0.05); S.missiles.delete(p); S.near.delete(p); }; on('projectile:end', gone); on('projectile:hit', gone);
-  on('projectile:hit', ({ p, point }) => { if (p.kind === 'harpoon') put('harpoon_hit', point); });
+  /** Ten gobs of slag a second: one splash in four or so is heard. */
+  on('projectile:hit', ({ p, point }) => { if (p.kind === 'harpoon') put('harpoon_hit', point); else if (p.kind === 'slag' && point && now() - S.gob > 0.22 && point.distanceTo(cam()) < 40) { S.gob = now(); put('imp_slag', point, { volume: 0.6 }); } }); S.gob = -9;
   on('projectile:bounce', ({ p, point, surface, speed = 4 }) => { if (surface === 'salt') put(ground('imp_salt'), point, { volume: 0.5 }); else if (p.kind === 'grenade' || p.kind === 'debris') put('grenade_bounce', point, { volume: clamp(speed / 8, 0.25, 1.1), rate: p.kind === 'debris' ? 0.7 : 1 }); });
-  on('explosion', ({ pos, kind = 'medium', radius = 4, platform }) => {
+  on('explosion', ({ pos, kind = 'medium', radius = 4, platform, team }) => {
+    if (team === 'player' && kind === 'small' && now() - (eng.last.get('riveter_detonate') ?? -9) < 0.02) { eng.deafen(clamp01(1 - pos.distanceTo(cam()) / 4) * 0.35); return void music.stir(0.03); } // six in a third of a second: the gun plays its own small charge, a blast on each would be mush
     const n = BOOM[kind] ?? 'exp_medium', d = pos.distanceTo(cam()); put(n, pos, { platform: plat(platform) }); const k = clamp01(1 - d / SHOCK[kind] ) || 0; if (k > 0.05) eng.deafen(k ** 1.2 * ({ small: 0.45, grenade: 0.8, barrel: 0.8, medium: 0.8, large: 1, boss: 1 }[kind] ?? 0.7)); music.stir(0.05);
     if (kind !== 'small' || Math.random() < 0.3) { _w.copy(pos).x += (Math.random() - 0.5) * radius; later(0.35 + Math.random() * 0.4 + d / 343, () => put('debris', _w.copy(pos), { platform: plat(platform), volume: kind === 'large' || kind === 'boss' ? 1.8 : 1, rate: kind === 'large' || kind === 'boss' ? 0.75 : 1 })); }
   });
@@ -170,17 +174,24 @@ export function wire(ctx, eng, music, beds) {
   on('settings:change', () => eng.applySettings());
 
   // ── Night Shift. The upgrade screen plays perk_offer and perk_pick itself as well: equal names within their gap are played once
-  on('run:start', ({ mode } = {}) => { S.over?.stop?.(0.3); S.over = null; S.shift = false; music.expect(mode === 'run' ? RUN_NEXT : []); });
+  on('run:start', ({ mode } = {}) => { S.over?.stop?.(0.3); S.pay?.stop?.(0.2); S.over = S.pay = null; S.shift = false; music.expect(mode === 'run' ? RUN_NEXT : []); });
   on('shift:start', ({ kind } = {}) => { S.shift = true; S.mult = 0; play(kind === 'inspection' ? 'shift_inspection' : 'shift_start'); music.stir(kind === 'inspection' ? 0.35 : 0.15); later(12, () => { if (S.shift) music.expect(['death']); }); });
   on('shift:clear', () => { S.shift = false; play('shift_clear'); music.expect(RUN_NEXT); });
   /** A moment after the fall itself, so that the two do not cover each other. */
   on('run:over', ({ record } = {}) => { S.shift = false; S.over = play(record ? 'run_record' : 'run_over', { delay: 0.6 }); });
   on('perk:offer', () => play('perk_offer')); on('perk:add', () => play('perk_pick'));
+  /** A gun among the cards: its crate lands when the last plate has dropped. */
+  on('requisition:offer', () => play('requisition', { delay: 0.45 }));
+
+  // ── the company store and mastery. Lark's remarks are spoken by whoever runs the store and the mission
+  on('store:buy', () => play('store_buy')); on('store:deny', () => play('store_deny')); on('mastery:level', () => play('mastery_level'));
+  /** Pay at the end of a run is credited in the same moment as the breakers fall: let them fall first. */
+  on('scrip', ({ amount = 0 } = {}) => { if (amount > 0) S.pay = play('scrip_pay', { delay: ctx.game.mode === 'run' ? 2.2 : 0 }); });
   /** The kill multiplier has no event. A tick for each whole step up, a relay for the first step down; silent between shifts, where it may be reset. */
   const multiplier = () => { const R = ctx.mission?.run; if (!S.shift || !R?.active) return; const m = Math.floor((R.multiplier ?? 1) + 1e-6); if (!S.mult) S.mult = m; else if (m > S.mult) { play('multiplier_up', { rate: 1 + 0.05 * Math.min(m - 2, 6) }); S.mult = m; S.falling = false; } else if (m < S.mult) { if (!S.falling) play('multiplier_break'); S.mult = m; S.falling = m > 1; } };
 
-  /** Burning floor left behind by stokers: the few nearest patches crackle. */
-  S.patches = new Map(); const fires = () => { const L = ctx.enemies?.hazards?.fires ?? ctx.enemies?.system?.hazards?.fires; if (!L?.length && !S.patches.size) return; for (const [f, h] of S.patches) if (!L?.includes(f) || f.t < 0.35) { h.stop?.(0.4); S.patches.delete(f); } for (const f of L ?? []) { if (S.patches.has(f) || S.patches.size >= 5 || f.t < 0.6 || !f.P?.enabled) continue; f.P.toWorld(_w.set(f.x, f.y + 0.3, f.z), _w); if (_w.distanceTo(cam()) > 18) continue; const h = play('fire_loop', { pos: _w, platform: f.P, loop: true, fade: 0.25 }); if (h.set) S.patches.set(f, h); } };
+  /** Burning floor left behind by stokers and by the player's slag: the few nearest patches crackle. A pool of slag keeps its place in `at`. */
+  S.patches = new Map(); const fires = () => { let L = ctx.enemies?.hazards?.fires ?? ctx.enemies?.system?.hazards?.fires; const pools = ctx.weapons?.arsenal?.special?.pools; if (pools?.length) L = [...(L ?? []), ...pools]; if (!L?.length && !S.patches.size) return; for (const [f, h] of S.patches) if (!L?.includes(f) || f.t < 0.35) { h.stop?.(0.4); S.patches.delete(f); } for (const f of L ?? []) { if (S.patches.has(f) || S.patches.size >= 5 || f.t < 0.6 || !f.P?.enabled) continue; const q = f.at ?? f; f.P.toWorld(_w.set(q.x, q.y + 0.3, q.z), _w); if (_w.distanceTo(cam()) > 18) continue; const h = play('fire_loop', { pos: _w, platform: f.P, loop: true, fade: 0.25 }); if (h.set) S.patches.set(f, h); } };
   const V = { hist: new Vector3() };
   return {
     update(dt, realDt) {

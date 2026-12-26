@@ -1,6 +1,6 @@
 # Audio: handoff
 
-Everything the player hears: 202 effects (554 files), 100 spoken lines, 40 music stems and cues, 3 reverbs, and the runtime that mixes them. 36.7 MB, all rendered by scripts in `tools/audio`; no samples used. The second train and Night Shift have their own sections at the end.
+Everything the player hears: 235 effects (674 files), 109 spoken lines, 40 music stems and cues, 3 reverbs, and the runtime that mixes them. 37.9 MB, all rendered by scripts in `tools/audio`; no samples used. The second train, Night Shift and the armoury have their own sections at the end.
 
 ## Runtime (`src/audio`)
 - `index.js` API · `engine.js` voices, buses, master · `defs.js` **the mix table** · `reactions.js` events -> sounds · `beds.js` engine, tracks, wind, outriders, storm · `music.js` + `score.js` adaptive score · `dialogue.js` lines · `bank.js` files.
@@ -94,3 +94,28 @@ All play flat on the ui bus, so slow motion and the frozen world do not touch th
 **Measured.** `check.py`: 697 files, no remarks. Captured in Chrome with hand-fired events (36 s): peak -2.6 dBFS, no clipping. Intelligibility (STOI): Lark 0.79 to 0.90, PA 0.78.
 
 **Known gaps.** Nobody has listened to it. Start with `shift_start`, heard every round, then `shift_inspection` and `run_record`. The capture did not use the real run script.
+
+## Armoury
+Added: 33 effects (110 files) in `sfx_armoury.py`, 10 more takes of older impacts, 9 lines with direction in `voice.py`: 1.2 MB, total 37.94 of 38 MB. **The budget is full**: anything more needs a higher limit or a cut. No older file was rendered again (checksums; only `voice/durations.json` grew).
+
+**Who plays what.** `src/weapons` plays every `riveter_*`, `ladle_{start,loop,stop,tank_*}`, `notice_*`, `splicer_*` itself; `reactions.js` plays nothing for those guns on `weapon:fire`, `weapon:reload` or from the reload clock (only the shared last-round click, swap and aim sounds). The hit of each handling sound lies in its first 30 ms: play it on the frame, no lead. `src/fx` plays `casing_deck`, `casing_grate`, `part_off`, `near_miss`; the old timed `casing` is no longer triggered (the file stays).
+
+| event | sound |
+|---|---|
+| `impact` on `brick`, `slag` | `imp_brick`, `imp_slag`; steps on brick are `step_salt`, lower and softer |
+| `impact` from the splicer or a gob of slag | nothing; `projectile:hit` of a gob gives `imp_slag`, at most one per 0.22 s. Rivets: impact at half volume under `riveter_stick` |
+| `explosion` right after `riveter_detonate` | no `exp_small`, no debris: six in a third of a second would be mush |
+| pools of slag (`weapons.arsenal.special.pools`) | `fire_loop`, sharing the five places of the stokers' fires |
+| `store:buy`, `store:deny`, `mastery:level` | `store_buy`, `store_deny`, `mastery_level` |
+| `scrip` with an amount above 0 | `scrip_pay`; in run mode 2.2 s late, clear of `run_over`; stopped by `run:start` |
+| `requisition:offer` | `requisition`, 0.45 s late, after the plates of `perk_offer` |
+
+`store_open` has no event: the screen plays it. The screen may also play the others; their gaps (0.35 to 2.5 s) merge the two calls. Lines are spoken by the mission and the armoury.
+
+**Loading.** Store, mastery, feel and the lines are in the first group. The guns are a group of their own (`STORE` in `defs.js`, `sfx-store.bin`, 0.53 MB), fetched as soon as the player owns, buys, is offered or carries one; somebody without one never downloads it. `ladle_move_loop` and `ladle_pour` stay with part two.
+
+**More takes.** `python build.py --more` appends the takes in `MORE` behind the shipped ones and refuses to run twice. Salt was the most uniform impact (spectral distance between takes 4.4 dB, now 7.5; +4), armour 6.4 to 9.2 (+3), robot 7.2 to 8.4 (+3). Metal and grating were varied enough.
+
+**Levels** (`defs.js`, dB): longbow -7, `notice_fire` -8, anvil -9.5, `riveter_fire` -11.5, kestrel -13.5, `riveter_detonate` -14; loops `ladle_loop` -17, `splicer_loop` -18.5; casings -34 (the old one -30). Fanned at 370 rpm the revolver still falls 16 dB between shots; six rivets 55 ms apart fall 19 dB.
+
+**Known gaps.** Nobody has listened to it. Start with `ladle_loop` and `splicer_loop` held for ten seconds, `notice_fire` fanned, `riveter_detonate` in a string, `near_miss`. Not captured in Chrome. Intelligibility of the new lines alone, without the mix (STOI): Lark 0.84 to 0.88, PA 0.77.

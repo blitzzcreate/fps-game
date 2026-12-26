@@ -28,7 +28,10 @@ LARK = dict(
     lark_win2_1=D(1.13, 0.7, (0.14, 0.32)), lark_brake=D(1.0, 0, (0.4, 0.7)), lark_win2_2=D(0.97, 0, (0.34, 0.6)), lark_hurt_fire=D(1.08, 0.35, (0.22, 0.38)), lark_respawn_3=D(1.05, 0, (0.24, 0.42)),
     # Night Shift. She has done this before: dry and unhurried between cars, quicker only when it matters
     lark_shift_intro=D(1.06, 0, (0.24, 0.44)), lark_shift_clear_1=D(1.09, 0, (0.2, 0.34)), lark_shift_clear_2=D(1.05, 0, (0.26, 0.42)), lark_shift_clear_3=D(1.07, 0, (0.24, 0.42)), lark_shift_next_1=D(1.12, 0.2, (0.18, 0.32)), lark_shift_next_2=D(1.12, 0.1, (0.18, 0.32)),
-    lark_shift_inspection=D(1.06, 0.25, (0.2, 0.38)), lark_shift_low=D(1.16, 0.6, (0.12, 0.24)), lark_shift_record=D(1.04, 0.05, (0.26, 0.5)), lark_shift_over=D(1.0, 0, (0.3, 0.5)), lark_shift_over_2=D(0.98, 0, (0.4, 0.7)))
+    lark_shift_inspection=D(1.06, 0.25, (0.2, 0.38)), lark_shift_low=D(1.16, 0.6, (0.12, 0.24)), lark_shift_record=D(1.04, 0.05, (0.26, 0.5)), lark_shift_over=D(1.0, 0, (0.3, 0.5)), lark_shift_over_2=D(0.98, 0, (0.4, 0.7)),
+    # The armoury. Shop talk: the company is the joke, she only reads it out. The pause before the point does the work
+    lark_store_1=D(1.05, 0, (0.26, 0.46)), lark_store_buy_1=D(1.06, 0, (0.26, 0.42)), lark_store_buy_2=D(1.05, 0, (0.3, 0.5)), lark_store_poor=D(1.07, 0, (0.24, 0.42)), lark_loadout=D(1.06, 0, (0.22, 0.4)), lark_requisition=D(1.08, 0.1, (0.22, 0.4)),
+    lark_mastery_1=D(1.1, 0.1, (0.2, 0.34)), lark_mastery_2=D(1.05, 0, (0.26, 0.44)))
 FORE = dict(foreman_hello=D(0.96, 0, (0.34, 0.5)), foreman_refinery=D(0.97, 0, (0.34, 0.5)), foreman_sever=D(0.96, 0, (0.4, 0.6)), foreman_trucks=D(0.94), foreman_crane=D(0.96, 0, (0.4, 0.62)), foreman_gundeck=D(0.97),
     foreman_boss_1=D(0.95), foreman_boss_2=D(0.8), foreman_p1_a=D(0.97), foreman_p1_b=D(0.97, 0, (0.32, 0.5)), foreman_arm=D(0.95), foreman_p3=D(0.95), foreman_die=D(0.86, 0, (0.5, 0.7)))
 # She never hurries and never rises: even speed, even pauses, as if reading down a column.
