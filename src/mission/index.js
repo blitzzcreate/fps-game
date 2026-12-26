@@ -7,7 +7,7 @@ import { Dialogue, LINES } from './dialogue.js';
 import { Director } from './director.js';
 import { Encounters } from './encounters.js';
 import { Hints } from './hints.js';
-import { Progress } from './progress.js';
+import { Progress } from './progress.js'; import { LeapGuide } from './leapguide.js';
 import { Props } from './props.js';
 import { Runner } from './runner.js';
 import { Stage } from './stage.js';
@@ -17,7 +17,7 @@ const _v = new Vector3(), GUNS = new Set(['kestrel', 'anvil', 'longbow']);
 
 export class Mission {
   constructor(ctx) {
-    this.ctx = ctx; this.runner = new Runner(); this.dialogue = new Dialogue(ctx); this.spawns = new Encounters(this); this.stage = new Stage(this); this.dir = new Director(this); this.cine = new Cinematics(this); this.hints = new Hints(this); this.props = new Props(this); this.progress = new Progress(CHECKPOINTS.map((c) => c.id));
+    this.ctx = ctx; this.runner = new Runner(); this.dialogue = new Dialogue(ctx); this.spawns = new Encounters(this); this.stage = new Stage(this); this.dir = new Director(this); this.cine = new Cinematics(this); this.hints = new Hints(this); this.leap = new LeapGuide(this); this.props = new Props(this); this.progress = new Progress(CHECKPOINTS.map((c) => c.id));
     /** Id of the checkpoint a respawn goes back to. */ this.checkpoint = null;
     /** Current objective text. */ this.objective = '';
     /** Where the objective is: {platform, pos (platform-local), kind: 'go'|'leap'|'use'|'take', label, use()} or null. The HUD marker and the test bot follow it. */ this.goal = null;
@@ -35,13 +35,13 @@ export class Mission {
   }
   update(dt, realDt) {
     if (this._again) { this._again = false; if (this.ctx.game.state === 'menu') this._menu(); /* reset while already on the title: start its camera again */ } const g = this.ctx.game; if (g.state === 'playing' && !g.cinematic) this.stats.time += dt;
-    this.runner.update(dt); this.dialogue.update(dt > 0 ? realDt : 0); this.spawns.update(dt); this.stage.update(dt); this.dir.update(dt); this.cine.update(dt); this.hints.update(dt); this.goal?.track?.(this.goal.pos); this._marker();
+    this.runner.update(dt); this.dialogue.update(dt > 0 ? realDt : 0); this.spawns.update(dt); this.stage.update(dt); this.dir.update(dt); this.cine.update(dt); this.leap.update(dt); this.hints.update(dt); this.goal?.track?.(this.goal.pos); this._marker();
   }
   reset() { this._again = true; this._stop(); this.objective = ''; }
   /** Skip the running cutscene, if it can be skipped. */
   skip() { return this.dir.skip(); }
 
-  _stop() { this.runner.clear(); this.dialogue.clear(); this.spawns.reset(); this.stage.reset(); this.dir.reset(); this.cine.reset(); this.props.reset(); this.hints.reset(); this._clearOffers(); this.goal = null; this._musicState = null; this.beat = null; }
+  _stop() { this.runner.clear(); this.dialogue.clear(); this.spawns.reset(); this.stage.reset(); this.dir.reset(); this.cine.reset(); this.props.reset(); this.leap.clear(); this.hints.reset(); this._clearOffers(); this.goal = null; this._musicState = null; this.beat = null; }
   _clearOffers() { for (const h of [...this.offers]) h.remove(); }
   /** Title screen: the train runs by itself and the camera films it. The player waits out of sight on the last car. */
   _menu() { this._stop(); this._try(() => { this.put('tail', 'player_start'); this.ctx.weapons.setHidden?.(true); }, 'menu setup'); this.weather('clear', 0); this.grade('day', 0); this.runner.go(() => this.cine.menuLoop(), 'menu'); this.music('menu', 2); }

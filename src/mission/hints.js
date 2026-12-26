@@ -3,6 +3,7 @@ const HINTS = {
   move: { keys: ['W', 'A', 'S', 'D'], text: 'Move' }, sprint: { keys: ['Shift'], text: 'Sprint' }, slide: { keys: ['C'], text: 'Slide while running' }, jump: { keys: ['Space'], text: 'Jump' }, dash: { keys: ['Q'], text: 'Dash out of the way' },
   ads: { keys: ['RMB'], text: 'Aim down the sights' }, reload: { keys: ['R'], text: 'Reload' }, grenade: { keys: ['G'], text: 'Throw a grenade' }, melee: { keys: ['V'], text: 'Melee' }, switch: { keys: ['1', '2', '3'], text: 'Change weapon' }, charge: { keys: ['LMB'], text: 'Hold to charge, release to fire' },
   carriage: { keys: ['A', 'D'], text: 'Slide the gun along its rail' }, lance: { keys: ['LMB'], text: 'Hold to charge the lance, let go to fire' }, winch: { keys: ['LMB'], text: 'Hold to reel it in' },
+  leap: { keys: ['Shift', 'Space'], text: 'Run along the green arrows and jump off the edge' }, // never learned: LeapGuide shows it at every crossing
   under: { keys: ['C'], text: 'Slide under it' }, over: { keys: ['Space'], text: 'Jump over it' },
 };
 /** Boss attacks that have one right answer. Each cue is shown twice, then the player knows. */

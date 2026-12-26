@@ -11,13 +11,13 @@ export const outriders = {
     yield* m.until(m.cleared('oa'), 60); yield 1;
     // Truck B comes up from behind on the inside, crew firing.
     m.say('lark_second'); m.music('combat_high', 2); stage.place('outrider_b', LANE, 95); m.wave('ob', 'outrider_b', [['drudge', 'e1'], ['drudge', 'e3', { min: 1 }], ['drudge', 'e2', { min: 2 }]]); stage.drive('outrider_b', LANE, 14.5, { maxSpeed: 13, smooth: 2, weave: 0.4 });
-    yield* m.until(stage.settled('outrider_b', 3), 15); m.aim('Leap to the second truck', ['outrider_b', 'land'], { kind: 'leap', gap: ['outrider_a', 'outrider_b'] }); m.music('leap', 1);
+    yield* m.until(stage.settled('outrider_b', 3), 15); m.aim('Jump onto the green truck beside you', ['outrider_b', 'land'], { kind: 'leap', gap: ['outrider_a', 'outrider_b'] }); m.music('leap', 1);
     yield m.on('outrider_b');
     // Truck A has done its job.
     m.aim('Clear the truck'); m.music('combat', 1); m.go(function* () { yield 2.2; stage.drive('outrider_a', OUTER + 6, 18, { maxSpeed: 8 }); yield 1.2; yield* stage.wreck('outrider_a'); });
     m.wave('ob', 'outrider_b', [['wasp', 'e3', { delay: 3.5, intro: 'fly' }], ['wasp', 'e2', { delay: 5, intro: 'fly', min: 1 }]]); yield 1.5; stage.drive('outrider_b', LANE, -7.4, { maxSpeed: 7, smooth: 2.4, weave: 0.4 });
     yield* m.until(m.cleared('ob', 1), 45); yield* m.until(stage.settled('outrider_b', 1.2), 12); m.say('lark_crane_ahead'); m.music('leap', 1.5); stage.drive('outrider_b', beside(2.4), -7.4, { maxSpeed: 4, weave: 0.35 });
-    m.aim('Jump to the crane car', ['crane', 'board_crane'], { kind: 'leap', gap: ['outrider_b', 'crane'] });
+    m.aim('Jump onto the crane car beside you', ['crane', 'board_crane'], { kind: 'leap', gap: ['outrider_b', 'crane'] });
     yield m.on('crane'); m.detach(function* () { yield 3; stage.drive('outrider_b', 46, 40, { maxSpeed: 12 }); yield 6; yield* stage.wreck('outrider_b'); }, 'truck b leaves');
   },
 };

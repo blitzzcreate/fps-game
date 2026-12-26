@@ -61,7 +61,7 @@ export const sever = {
     yield 1.1; m.say('lark_sever', { priority: 'urgent' });
     m.wave('oa', 'outrider_a', [['drudge', 'e1'], ['drudge', 'e2', { min: 1 }]]); let widen = 0;
     stage.station('outrider_a', () => ({ x: beside(2.2 + widen), z: R.base.z + gate - 1.2 }), { maxSpeed: 14, smooth: 1.2, weave: 0.35 }); yield* m.until(stage.settled('outrider_a', 2.5), 6);
-    m.aim('Jump to the truck', ['outrider_a', 'land'], { kind: 'leap', gap: ['refinery', 'outrider_a'] });
+    m.aim('Jump onto the truck beside you', ['outrider_a', 'land'], { kind: 'leap', gap: ['refinery', 'outrider_a'] });
     m.go(function* () { yield 5; m.say('lark_sever_hurry', { priority: 'urgent' }); for (;;) { yield; widen = Math.min(1.7, widen + 0.055 * ctx.time.dt); } });
     // Someone who vaulted across to the crane car early has simply been faster than the script.
     const how2 = yield* m.race({ aboard: m.on('outrider_a'), ahead: m.on('crane'), late: 38 });
