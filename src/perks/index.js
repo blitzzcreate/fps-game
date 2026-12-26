@@ -11,14 +11,15 @@ export function create(ctx) {
   /** Blows, arcs and bangs waiting for their moment: {t, run()}. */ let queue = [];
   /** target -> {left, dps, acc, depth} */ const fires = new Map();
   let stim = 0, wind = false, dashed = new Set(), wasDashing = false, slideT = -1, landCd = 0, expenseCd = 0, hang = 0, arced = true, paid = true, /** how many links of a chain led to what is happening now */ depth = 0;
-  const trickle = { kestrel: 0, anvil: 0, longbow: 0 };
+  /** gun -> part of a round that has trickled back */ const trickle = {};
   const n = (id) => count[id] ?? 0, active = () => list.length > 0 && ctx.game.mode === 'run', mine = (i) => i?.team === 'player', trigger = (id, more) => ctx.events.emit('perk:trigger', { id, ...more });
   const fx = (name, o) => ctx.fx?.spawn?.(name, o), sound = (name, o) => ctx.audio?.play?.(name, o);
 
   // ── numbers
   function apply(rows) { for (const [key, mul, add] of rows) { const m = table.get(key); if (m) { m.mul *= mul; m.add += add; } else table.set(key, { mul, add }); } }
   function rebuild() { table.clear(); for (const { def, stacks } of list) if (def.mods) apply(def.mods(stacks)); if (stim > 0 && n('stim')) apply(STIM(n('stim'))); }
-  function mod(key, base) { const m = table.get(key); return m === undefined ? base : (base + m.add) * m.mul; }
+  /** The upgrades first, then what the armourer has fitted to the guns (src/armoury, in both modes). */
+  function mod(key, base) { const m = table.get(key), v = m === undefined ? base : (base + m.add) * m.mul; return ctx.armoury ? ctx.armoury.mod(key, v) : v; }
   /** Player and guns look at their maxima again. */
   function refit() { ctx.player?.refit?.(); ctx.weapons?.arsenal?.refit?.(); }
 
@@ -27,18 +28,19 @@ export function create(ctx) {
   const at = (t, out) => (t.aimPoint ? t.aimPoint(out) : out.setFromMatrixPosition(t.root.matrixWorld));
   /** Living hostile targets within r of a point, nearest first. */
   function near(p, r, skip = null) { const o = []; for (const t of ctx.combat.targets) { if (!t.alive || t.team !== 'enemy' || t === skip) continue; const d = at(t, _w).distanceTo(p); if (d <= r) o.push([d, t]); } return o.sort((a, b) => a[0] - b[0]).map((x) => x[1]); }
-  function hurt(t, amount, weapon, type, origin) { if (!t.alive) return null; const point = at(t, new Vector3()), dir = point.clone().sub(origin); if (dir.lengthSq() < 1e-6) dir.copy(UP); dir.normalize(); return ctx.combat.damage(t, { amount, point, normal: dir.clone().negate(), dir, zone: 'body', weapon, team: 'player', source: ctx.player, type, impulse: 6, origin: origin.clone() }); }
+  /** gun: which gun began it, so that a kill counts for its mastery. */
+  function hurt(t, amount, weapon, type, origin, gun = null) { if (!t.alive) return null; const point = at(t, new Vector3()), dir = point.clone().sub(origin); if (dir.lengthSq() < 1e-6) dir.copy(UP); dir.normalize(); return ctx.combat.damage(t, { amount, point, normal: dir.clone().negate(), dir, zone: 'body', weapon, team: 'player', source: ctx.player, type, impulse: 6, origin: origin.clone(), gun }); }
   const later = (t, run) => { if (queue.length < N.waiting) queue.push({ t, run }); };
   function blast(pos, damage, radius, weapon, link, platform) {
     const p = pos.clone(); later(weapon === 'chain' ? N.chain.delay : 0.05, () => { const was = depth; depth = link; try { ctx.combat.explode({ pos: p, radius: mod('grenade.radius', radius), damage, team: 'player', selfDamage: 0, source: ctx.player, kind: 'small', weapon, platform: platform ?? null }); } finally { depth = was; } });
   }
-  function burn(t, dps, time, link = 0) {
-    if (!t?.alive || t.team !== 'enemy') return; const f = fires.get(t); if (f) { f.dps = Math.max(f.dps, dps); f.left = Math.max(f.left, time); f.depth = Math.min(f.depth, link); } else fires.set(t, { left: time, dps, acc: 0, depth: link }); const e = enemyOf(t); if (e) ctx.fx?.ignite?.(e, time);
+  function burn(t, dps, time, link = 0, gun = null) {
+    if (!t?.alive || t.team !== 'enemy') return; const f = fires.get(t); if (f) { f.dps = Math.max(f.dps, dps); f.left = Math.max(f.left, time); f.depth = Math.min(f.depth, link); f.gun ??= gun; } else fires.set(t, { left: time, dps, acc: 0, depth: link, gun }); const e = enemyOf(t); if (e) ctx.fx?.ignite?.(e, time);
   }
   function burning(dt) {
     for (const [t, f] of [...fires]) {
       if (!t.alive) { fires.delete(t); continue; } const step = Math.min(dt, f.left); f.left -= dt; f.acc += step; if (f.acc < BURN_EVERY && f.left > 0) continue;
-      const info = { amount: f.dps * f.acc, point: at(t, new Vector3()), zone: 'body', weapon: 'burn', team: 'player', source: ctx.player, type: 'fire', impulse: 0.4 }; f.acc = 0;
+      const info = { amount: f.dps * f.acc, point: at(t, new Vector3()), zone: 'body', weapon: 'burn', team: 'player', source: ctx.player, type: 'fire', impulse: 0.4, gun: f.gun }; f.acc = 0;
       // Straight to the robot: the 'hit' event would tick the hit marker three times a second. Only the kill is announced.
       const r = t.onDamage?.(info); if (r?.killed) ctx.events.emit('hit', { target: t, zone: 'body', amount: r.dealt ?? info.amount, killed: true, blocked: false, point: info.point, weapon: 'burn', team: 'player', type: 'fire' }); if (!t.alive || f.left <= 0) fires.delete(t);
     }
@@ -52,23 +54,28 @@ export function create(ctx) {
   });
   on('hit', (e) => {
     const t = e.target; if (e.team !== 'player' || t?.team !== 'enemy' || e.blocked) return;
-    if (e.type === 'bullet' && e.weapon === 'anvil' && n('dragon')) burn(t, N.dragon.dps * n('dragon'), N.dragon.time);
+    if (e.type === 'bullet' && e.weapon === 'anvil' && n('dragon')) burn(t, N.dragon.dps * n('dragon'), N.dragon.time, 0, 'anvil');
     if (e.type === 'explosive' && n('pilot_light')) burn(t, N.pilot.dps, N.pilot.time);
     if (e.type === 'bullet' && e.weapon === 'longbow') { if (n('arc') && !arced && e.amount > 0) { arced = true; arc(t, e); } if (e.killed && n('capacitor')) refund(); }
+    if (e.killed && e.weapon === 'notice' && n('final_demand') && (e.zone === 'head' || e.zone === 'core')) load('notice', N.demand, 'final_demand');
+    if (e.killed && e.weapon === 'splicer' && n('back_feed')) load('splicer', Math.round(N.feed * sizeOf('splicer')), 'back_feed');
     if (e.killed && n('pressure') && (e.zone === 'head' || e.zone === 'core') && (e.type === 'bullet' || e.type === 'melee')) blast(e.point ?? at(t, _v), N.pressure.damage + N.pressure.more * (n('pressure') - 1), N.pressure.radius, 'pressure', 0, t.platform);
     if (e.killed && n('salvage') && e.type === 'melee' && e.weapon === 'melee') { ctx.weapons?.pickups?.spawn?.({ kind: 'ammo', platform: t.platform ?? null, pos: (e.point ?? at(t, _v)).clone() }); trigger('salvage'); }
   });
   /** The first robot a shot hits passes it on, from one to the next. */
   function arc(t, e) { const P = N.arc, amount = Math.min(P.max, e.amount * P.share), from = (e.point ?? at(t, _v)).clone(); let left = P.robots * n('arc'); const seen = new Set([t]);
-    later(0.03, () => { while (left-- > 0) { const o = near(from, P.range).find((x) => !seen.has(x) && ctx.physics.clearLine(from, at(x, _v))); if (!o) return; seen.add(o); const to = at(o, new Vector3()); fx('electric_arc', { from: from.clone(), to: to.clone(), life: 0.22, width: 0.05 }); hurt(o, amount, 'arc', 'shock', from); from.copy(to); } }); }
+    later(0.03, () => { while (left-- > 0) { const o = near(from, P.range).find((x) => !seen.has(x) && ctx.physics.clearLine(from, at(x, _v))); if (!o) return; seen.add(o); const to = at(o, new Vector3()); fx('electric_arc', { from: from.clone(), to: to.clone(), life: 0.22, width: 0.05 }); hurt(o, amount, 'arc', 'shock', from, 'longbow'); from.copy(to); } }); }
   /** One round back per shot, however many it killed. */
-  function refund() { const s = ctx.weapons?.arsenal?.slots?.longbow; if (paid || !s || s.mag >= (s.size ?? s.def.magSize)) return; paid = true; s.mag++; trigger('capacitor'); }
+  function refund() { if (!paid && load('longbow', 1, 'capacitor')) paid = true; }
+  const sizeOf = (gun) => { const s = ctx.weapons?.arsenal?.slots?.[gun]; return s ? s.size ?? s.def.magSize : 0; };
+  /** Rounds straight into the magazine of a gun, from nowhere. */
+  function load(gun, rounds, id) { const s = ctx.weapons?.arsenal?.slots?.[gun], room = sizeOf(gun) - (s?.mag ?? 0); if (!s || room <= 0 || s.out) return false; s.mag += Math.min(room, rounds); trigger(id); return true; }
   on('enemy:death', (e) => {
     const i = e.info, t = e.enemy?.target, f = t && fires.get(t); if (!mine(i)) return; const p = ctx.player;
     if (n('expense') && expenseCd <= 0 && p.dashCharges < p.dashMax) { expenseCd = N.expense.gap; p.dashCharges++; if (p.dashCharges >= p.dashMax) p.dashRecharge = 1; trigger('expense'); }
     if (n('step_change') && p.body && !p.body.grounded && p.move) p.move.airJumps = 0;
     if (n('chain') && i.type === 'explosive' && depth < N.chain.depth && e.pos) blast(e.pos, N.chain.damage, N.chain.radius, 'chain', depth + 1, e.platform);
-    if (n('wildfire') && e.pos && (f || i.type === 'fire')) { const link = (f?.depth ?? 0) + 1, dps = f?.dps ?? N.pilot.dps, pos = e.pos.clone(); if (link <= N.wildfire.depth) later(0.1, () => { for (const o of near(pos, N.wildfire.radius)) if (!fires.has(o)) burn(o, dps, N.dragon.time, link); }); }
+    if (n('wildfire') && e.pos && (f || i.type === 'fire')) { const link = (f?.depth ?? 0) + 1, from = f?.gun ?? i.gun ?? i.weapon, dps = f?.dps ?? N.pilot.dps, pos = e.pos.clone(); if (link <= N.wildfire.depth) later(0.1, () => { for (const o of near(pos, N.wildfire.radius)) if (!fires.has(o)) burn(o, dps, N.dragon.time, link, from); }); }
   });
   on('projectile:hit', ({ p, point }) => {
     if (!n('cluster') || p?.kind !== 'grenade' || p.team !== 'player' || p.bomblet || !point) return; const C = N.cluster, k = C.count * n('cluster'), pos = point.clone(); pos.y += 0.3; const r = ctx.rng, a0 = r.range(0, 6.283), base = ctx.player.body?.platform?.velocityAt?.(pos, new Vector3()) ?? new Vector3();
@@ -102,15 +109,16 @@ export function create(ctx) {
     if (stim > 0 && (stim -= dt) <= 0) { stim = 0; rebuild(); }
     if (slideT > 0 && (slideT -= dt) <= 0 && p.sliding) { if (A?.quickReload?.()) trigger('slide_reload'); }
     if (n('hang_time')) { if (p.body?.grounded) hang = 0; else if (A?.charging && p.alive && !p.mounted && hang < N.hang.budget) { hang += realDt; ctx.game.slowmo(N.hang.scale, 0.05, 14); } }
-    if (n('spare_parts') && p.alive && p.health >= p.maxHealth - 0.5 && A?.slots) for (const id in trickle) { const s = A.slots[id]; if (!s?.owned) continue; trickle[id] += (dt * s.def.magSize * n('spare_parts')) / N.trickle.seconds; if (trickle[id] >= 1) { trickle[id] -= 1; W.addAmmo(id, 1); } }
+    if (n('spare_parts') && p.alive && p.health >= p.maxHealth - 0.5 && A?.slots) for (const id in A.slots) { const s = A.slots[id]; if (!s?.owned) continue; trickle[id] = (trickle[id] ?? 0) + (dt * s.def.magSize * n('spare_parts')) / N.trickle.seconds; if (trickle[id] >= 1) { trickle[id] -= 1; W.addAmmo(id, 1); } }
     ramming(); if (fires.size) burning(dt);
     if (queue.length) { const due = []; let left = N.perTick; const keep = []; for (const q of queue) { q.t -= dt; if (q.t <= 0 && left > 0) { left--; due.push(q); } else keep.push(q); } queue = keep; for (const q of due) q.run(); }
   }
 
   // ── holding and offering
-  const owned = (gun) => { const s = ctx.weapons?.arsenal?.slots?.[gun]; return !s || s.owned; };
+  /** Is this gun carried? Without a real weapons module nobody knows, and everything may be offered. */
+  const carried = (gun) => { const A = ctx.weapons?.arsenal; return !A?.slots || !!A.slots[gun]?.owned; };
   /** Can the player still take it, and would it do anything? */
-  const useful = (d) => n(d.id) < d.max && (!d.gun || owned(d.gun)) && (!d.needs || d.needs.some(n));
+  const useful = (d) => n(d.id) < d.max && (!d.gun || carried(d.gun)) && (!d.needs || d.needs.some(n) || (d.orGun && ctx.weapons?.arsenal?.slots?.[d.orGun]?.owned));
   function add(id) {
     const def = byId.get(id); if (!def || ctx.game.mode !== 'run' || n(id) >= def.max) return false; count[id] = n(id) + 1; const it = list.find((x) => x.def === def); if (it) it.stacks++; else list.push({ def, stacks: 1 });
     if (id === 'second_wind') wind = true; const was = ctx.player.maxHealth; rebuild(); refit(); if (ctx.player.maxHealth > was) ctx.player.heal(ctx.player.maxHealth - was, 'perk'); if (id === 'satchel' && ctx.weapons) ctx.weapons.grenades++;
@@ -127,7 +135,7 @@ export function create(ctx) {
     ctx.events.emit('perk:offer', { offers: out }); return out;
   }
   function reset() {
-    const had = list.length > 0; list.length = 0; for (const k in count) delete count[k]; queue = []; fires.clear(); dashed.clear(); for (const k in trickle) trickle[k] = 0; stim = 0; wind = false; wasDashing = false; slideT = -1; landCd = expenseCd = hang = depth = 0; arced = paid = true; rebuild(); if (had) refit();
+    const had = list.length > 0; list.length = 0; for (const k in count) delete count[k]; queue = []; fires.clear(); dashed.clear(); for (const k in trickle) delete trickle[k]; stim = 0; wind = false; wasDashing = false; slideT = -1; landCd = expenseCd = hang = depth = 0; arced = paid = true; rebuild(); if (had) refit();
   }
 
   return { defs: DEFS, list, stacks: n, has: (id) => n(id) > 0, add, offer, mod, reset, update, catchDeath,

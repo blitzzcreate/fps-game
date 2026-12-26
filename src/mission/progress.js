@@ -11,7 +11,8 @@ export class ShiftBest {
   constructor() { this.key = 'hardpan.shift.v1'; let o = null; try { o = JSON.parse(globalThis.localStorage?.getItem(this.key) ?? 'null'); } catch { /* unreadable: start over */ } this.best = Number.isFinite(o?.round) && Number.isFinite(o?.score) ? { round: o.round, score: o.score } : null; }
   /** Take a run into account. Returns the best there is now. */
   keep({ round, score }) { const b = this.best; if (!b || round > b.round || score > b.score) { this.best = { round: Math.max(round, b?.round ?? 0), score: Math.max(score, b?.score ?? 0) }; try { globalThis.localStorage?.setItem(this.key, JSON.stringify(this.best)); } catch { /* storage blocked */ } } return this.best; }
-  clear() { this.best = null; try { globalThis.localStorage?.removeItem(this.key); } catch { /* storage blocked */ } }
+  /** onClear: a run that is being played is told that it no longer counts (run/index.js). */
+  clear() { this.best = null; this.onClear?.(); try { globalThis.localStorage?.removeItem(this.key); } catch { /* storage blocked */ } }
 }
 export class Progress {
   constructor(order) { this.order = order; /** The endless mode's record. */ this.shift = new ShiftBest(); const o = migrate(read()); /** Last checkpoint of the current run, for "Continue". */ this.last = order.includes(o.last) ? o.last : null; /** Furthest checkpoint ever reached. */ this.furthest = order.includes(o.furthest) ? o.furthest : null; this.finished = !!o.finished; this.best = o.best && typeof o.best === 'object' ? o.best : null; this.run = o.run && typeof o.run === 'object' ? o.run : null; }

@@ -4,6 +4,7 @@ import { bootHeadless, errorsDuring } from './helpers.js';
 import { D } from '../src/world/layout.js';
 import { DEFS, N, tierWeights } from '../src/perks/defs.js';
 import { ICONS } from '../src/perks/icons.js';
+import { STORE } from '../src/armoury/defs.js';
 
 const DT = 1 / 60;
 const drive = (g, s, bot = {}, each) => { let i = 0; g.step(Math.round(s / DT), DT, () => { g.ctx.input.bot = typeof bot === 'function' ? bot(i * DT, i) : bot; each?.(i * DT, i); i++; }); };
@@ -50,7 +51,7 @@ describe('offers', () => {
   it('leave out guns the player does not have, and wildfire without fire', async () => { const g = await boot(); g.W.loadout(['kestrel']); const seen = new Set(); for (let i = 0; i < 500; i++) for (const d of g.P.offer(3, 12)) seen.add(d.id); for (const id of ['dragon', 'arc', 'double_load', 'capacitor', 'hang_time', 'kickback', 'wildfire']) expect(seen.has(id)).toBe(false); expect(seen.has('drum')).toBe(true); g.P.add('pilot_light'); for (let i = 0; i < 300; i++) for (const d of g.P.offer(3, 12)) seen.add(d.id); expect(seen.has('wildfire')).toBe(true); });
   it('get rarer later', async () => { const g = await boot(), share = (r) => { let n = 0; for (let i = 0; i < 400; i++) n += g.P.offer(3, r).filter((d) => d.tier !== 'common').length; return n / 1200; }; expect(share(12)).toBeGreaterThan(share(1) + 0.15); expect(tierWeights(1).prototype).toBeLessThan(tierWeights(12).prototype); });
   it('repeat with the same seed', async () => { const g = await boot(), take = () => { g.ctx.rng.s = 77; return [1, 2, 3, 4, 5].map((r) => g.P.offer(3, r).map((d) => d.id)); }; expect(take()).toEqual(take()); });
-  it('run dry without breaking', async () => { const g = await boot(); let i = 0; for (; i < 200; i++) { const o = g.P.offer(3, 9); if (!o.length) break; g.P.add(o[0].id); } expect(i).toBe(DEFS.reduce((s, d) => s + d.max, 0)); });
+  it('run dry without breaking', async () => { const g = await boot(); let i = 0; for (; i < 200; i++) { const o = g.P.offer(3, 9); if (!o.length) break; g.P.add(o[0].id); } expect(i).toBe(DEFS.reduce((s, d) => s + (STORE.includes(d.gun) ? 0 : d.max), 0)); });
 });
 
 describe('carbine', () => {
@@ -86,6 +87,15 @@ describe('coil rifle', () => {
     const f = (g) => { gun(g, 'longbow'); let low = 1, slow = 0; lift(g, 3, 9); drive(g, 0.6, { down: { fire: true } }, () => { low = Math.min(low, g.ctx.time.scale); if (g.ctx.time.scale < 0.6) slow++; }); return low; }; const [a, b] = await both(['hang_time'], f); expect(a).toBe(1); expect(b).toBeLessThan(0.45);
     const g = await boot(['hang_time']); gun(g, 'longbow'); drive(g, 1, { down: { fire: true } }); expect(g.ctx.time.scale).toBe(1); let slow = 0; drive(g, 8, { down: { fire: true } }, () => { lift(g, 3); g.A.chargeHold = 0; if (g.ctx.time.scale < 0.6) slow++; }); expect(slow / 60).toBeLessThan(N.hang.budget + 0.4); expect(g.ctx.time.scale).toBe(1);
   });
+});
+
+describe('store guns', () => {
+  const slot = (g, id, mag) => { g.W.setLoadout([id]); g.A.slot.mag = mag; return g.A.slot; };
+  it('are offered only while the gun is carried, and wildfire comes with the ladle', async () => { const g = await boot(), ids = (guns) => { g.W.setLoadout(guns); const s = new Set(); for (let i = 0; i < 500; i++) for (const d of g.P.offer(3, 12)) s.add(d.id); return ['piecework', 'long_pour', 'final_demand', 'back_feed', 'wildfire', 'drum'].filter((id) => s.has(id)); }; expect(ids(['kestrel'])).toEqual(['drum']); expect(ids(['riveter', 'notice'])).toEqual(['piecework', 'final_demand']); expect(ids(['ladle', 'splicer'])).toEqual(['long_pour', 'back_feed', 'wildfire']); });
+  it('piecework and long pour: more in the gun', async () => { const g = await boot(['piecework*2', 'long_pour']); const s = g.A.slots; expect(s.riveter.size).toBe(s.riveter.def.magSize + 6); expect(s.ladle.size).toBe(s.ladle.def.magSize * 1.5); expect(g.P.mod('riveter.planted', 6)).toBe(12); });
+  it('final demand: two rounds for a kill to the head, none for the body, never too many', async () => { const f = (g, zone, mag) => { const s = slot(g, 'notice', mag); strike(g, robot(g, 0, 20, 5), { weapon: 'notice', zone }); return s.mag; }; const [a, b] = await both(['final_demand'], (g) => f(g, 'head', 2)); expect([a, b]).toEqual([2, 4]); const g = await boot(['final_demand']); expect(f(g, 'body', 2)).toBe(2); expect(f(g, 'head', 5)).toBe(6); });
+  it('back-feed: a quarter of the cell for every kill', async () => { expect(await both(['back_feed'], (g) => { const s = slot(g, 'splicer', 4); strike(g, robot(g, 0, 20, 5), { weapon: 'splicer', type: 'beam' }); return s.mag; })).toEqual([4, 14]); });
+  it('what an upgrade finishes still says which gun began it', async () => { const g = await boot(['dragon', 'arc']); const e = robot(g, 0, 20, 5), o = robot(g, 2, 19, 5), x = robot(g, -14, 5, 3); strike(g, x, { weapon: 'anvil', amount: 1 }); drive(g, 1); g.ctx.events.emit('weapon:fire', { weapon: 'longbow', team: 'player' }); strike(g, e, { weapon: 'longbow' }); drive(g, 0.3); expect(g.saw('enemy:death').map((d) => [d.info.weapon, d.info.gun ?? null])).toEqual([['burn', 'anvil'], ['longbow', null], ['arc', 'longbow']]); expect(o.alive).toBe(false); });
 });
 
 describe('movement', () => {

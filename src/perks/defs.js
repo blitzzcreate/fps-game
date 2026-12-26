@@ -7,15 +7,15 @@ export const N = {
   capacitor: { charge: 0.6 }, arc: { robots: 2, range: 9, share: 0.5, max: 160 }, hang: { scale: 0.35, budget: 2.5 },
   expense: { gap: 0.4 }, ram: { damage: 60, reach: 1.6, stagger: 1.2 }, slideReload: 0.2, landing: { speed: 6.5, ref: 7.2, damage: 40, radius: 4.5, gap: 0.5 },
   cluster: { count: 3, damage: 55, radius: 3 }, pressure: { damage: 80, more: 50, radius: 4 }, chain: { damage: 70, radius: 4, delay: 0.14, depth: 3 },
-  pilot: { dps: 10, time: 4 }, wildfire: { radius: 5, depth: 3 }, dividend: { shield: 40, charge: 25 }, stim: { time: 10 }, trickle: { seconds: 25 },
+  pilot: { dps: 10, time: 4 }, wildfire: { radius: 5, depth: 3 }, dividend: { shield: 40, charge: 25 }, stim: { time: 10 }, trickle: { seconds: 25 }, /** rounds */ demand: 2, /** share of a cell */ feed: 0.25,
   wind: { health: 0.4, invuln: 1.5, radius: 8, stagger: 1.8 },
   /** Explosions caused by upgrades: at most this many per tick, and this many waiting. */ perTick: 4, waiting: 24,
 };
 
 const D = (id, name, tier, family, max, text, o = {}) => ({ id, name, text, tier, max, icon: ICONS[id], family, ...o });
 /**
- * mods(n) returns [key, multiply, add] for n stacks: value = (base + add) * multiply. `gun`: only offered while that weapon is owned.
- * `needs`: only offered with one of these held.
+ * mods(n) returns [key, multiply, add] for n stacks: value = (base + add) * multiply. `gun`: only offered while that weapon is carried.
+ * `needs`: only offered with one of these held, or with the gun `orGun` carried.
  */
 export const DEFS = [
   // carbine
@@ -29,6 +29,11 @@ export const DEFS = [
   D('capacitor', 'Loose Capacitor', 'common', 'coil', 2, 'The longbow charges 40% faster. A kill puts the round back.', { gun: 'longbow', mods: (n) => [['longbow.charge', N.capacitor.charge ** n, 0]] }),
   D('arc', 'Bad Insulation', 'rare', 'coil', 2, 'Longbow hits arc to two more robots for half the damage.', { gun: 'longbow' }),
   D('hang_time', 'Hang Time', 'prototype', 'air', 1, 'Charge the longbow in the air and time runs at a third.', { gun: 'longbow' }),
+  // from the company store
+  D('piecework', 'Piecework', 'common', 'rivets', 2, 'Three more rivets can be in place at once, and the strip holds them.', { gun: 'riveter', mods: (n) => [['riveter.planted', 1, 3 * n], ['weapon.riveter.magSize', 1, 3 * n]] }),
+  D('long_pour', 'Long Pour', 'common', 'fire', 2, 'The ladle holds 50% more slag, and it burns hotter.', { gun: 'ladle', mods: (n) => [['weapon.ladle.magSize', 1 + 0.5 * n, 0], ['ladle.burn', 1 + 0.35 * n, 0]] }),
+  D('final_demand', 'Final Demand', 'rare', 'revolver', 1, 'A revolver kill to the head or core puts two rounds back.', { gun: 'notice' }),
+  D('back_feed', 'Back-feed', 'rare', 'coil', 1, 'Every robot the splicer kills puts a quarter of the cell back.', { gun: 'splicer' }),
   // movement
   D('expense', 'Travel Expenses', 'common', 'dash', 1, 'A kill refunds a dash.'),
   D('ram', 'Bull Bars', 'rare', 'dash', 2, 'Dash through a robot: 60 damage, and it forgets what it was doing.'),
@@ -42,7 +47,7 @@ export const DEFS = [
   D('chain', 'Chain of Command', 'prototype', 'blast', 1, 'Robots killed by an explosion explode too.'),
   // fire
   D('pilot_light', 'Pilot Light', 'common', 'fire', 1, 'Your explosions set robots on fire. Fire hurts you half as much.', { burns: true, mods: () => [['player.fireTaken', 0.5, 0]] }),
-  D('wildfire', 'Wildfire', 'rare', 'fire', 1, 'A robot that dies burning sets the ones around it alight.', { needs: ['dragon', 'pilot_light'] }),
+  D('wildfire', 'Wildfire', 'rare', 'fire', 1, 'A robot that dies burning sets the ones around it alight.', { needs: ['dragon', 'pilot_light'], orGun: 'ladle' }),
   // survival and supply
   D('ballast', 'Ballast', 'common', 'survival', 3, '40 more health. You run 5% slower.', { mods: (n) => [['player.maxHealth', 1, 40 * n], ['player.speed', 0.95 ** n, 0]] }),
   D('dividend', "Mender's Dividend", 'rare', 'survival', 2, "Healing past full becomes shield, up to 40. A mender's charge always adds 25.", { mods: (n) => [['player.shieldMax', 1, N.dividend.shield * n]] }),

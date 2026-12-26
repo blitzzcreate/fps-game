@@ -14,6 +14,10 @@ C common, R rare, P prototype; "x2" is the number of stacks.
 | `kickback` | Recoil Policy | C | air | shotgun in the air: 8.5 m/s away from the shot |
 | `capacitor` | Loose Capacitor | C x2 | coil | charge time x0.6 a stack; a kill returns the round (one a shot) |
 | `arc` | Bad Insulation | R x2 | coil | first robot a shot hits passes 50% (at most 160) to 2 more a stack, 9 m a link, needs a clear line |
+| `piecework` | Piecework | C x2 | rivets | 3 more rivets in place and 3 more in the magazine a stack |
+| `long_pour` | Long Pour | C x2 | fire | ladle tank +50%, burn damage +35% a stack |
+| `final_demand` | Final Demand | R | revolver | a revolver kill to head or core loads 2 rounds |
+| `back_feed` | Back-feed | R | coil | a splicer kill loads a quarter of the cell |
 | `hang_time` | Hang Time | P | air | charging in the air: time at 0.35, at most 2.5 real seconds until the next landing |
 | `expense` | Travel Expenses | C | dash | a kill gives a dash back, at most every 0.4 s |
 | `ram` | Bull Bars | R x2 | dash | dash through a robot: 60 a stack and 1.2 s stagger, once a dash |
@@ -25,7 +29,7 @@ C common, R rare, P prototype; "x2" is the number of stacks.
 | `pressure` | Pressure Vessel | R x2 | blast | killed by a bullet or melee to head or core: 80 (130) within 4 m |
 | `chain` | Chain of Command | P | blast | killed by an explosion: 70 within 4 m after 0.14 s, at most 3 links |
 | `pilot_light` | Pilot Light | C | fire | own explosions burn: 10/s for 4 s; fire on the player x0.5 |
-| `wildfire` | Wildfire | R | fire | dies burning: robots within 5 m catch fire, at most 3 links. Only offered with `dragon` or `pilot_light` |
+| `wildfire` | Wildfire | R | fire | dies burning: robots within 5 m catch fire, at most 3 links. Only offered with `dragon`, `pilot_light` or the ladle |
 | `ballast` | Ballast | C x3 | survival | +40 health a stack, speed x0.95 |
 | `dividend` | Mender's Dividend | R x2 | survival | healing past full becomes shield, up to 40 a stack; a mender's charge always adds 25 |
 | `stim` | Off-label Use | C x2 | survival | health picked up: 10 s of gun damage +35% a stack, speed x1.15, reload time x0.7 |
@@ -50,7 +54,10 @@ C common, R rare, P prototype; "x2" is the number of stacks.
 | `weapons/arsenal.js` | `weapon.damage`, `weapon.<gun>.damage`, `weapon.<gun>.magSize`, `weapon.reload` (time, base 1), `weapon.spread` (degrees), `weapon.reserve`, `grenade.max`, `grenade.radius`, `grenade.damage`*, `longbow.charge`, `anvil.pellets`, `melee.damage`, `kestrel.tailRate`*, `kestrel.tailDamage`* (base 1) |
 | `weapons/pickups.js` | `pickup.heal`, `pickup.ammo`, `loot.chance` |
 
-\* added here. Value = (base + sum of adds) x product of multipliers; a key nobody changes returns `base` untouched. Wired but not used by an upgrade yet: `dashCooldown, regenCap, spread, <gun>.damage, pickup.*, loot.chance`.
+\* added here. Value = (base + sum of adds) x product of multipliers, then the attachments of the gun (`ctx.armoury.mod`, in the campaign too); a key nobody changes returns `base` untouched. Wired but not used by an upgrade yet: `dashCooldown, regenCap, spread, <gun>.damage, pickup.*, loot.chance`.
+
+## Guns
+Upgrades with a `gun` are offered only while it is carried, and a run starts with one gun, so what is on offer grows with the requisitions. Damage that an upgrade does for a gun carries `info.gun`, so the kill counts for that gun's mastery.
 
 ## Adding one
 A line in `DEFS` (`mods(n)` for numbers, `gun` or `needs` for when it is worth offering), an icon under the same id, and if it acts, a handler in `index.js`: listen with `on(...)`, and put anything that hurts into `later(...)`, never directly into the handler. That queue (4 a tick, 24 waiting) and the depth counter are what stop upgrades from setting each other off for ever. Add a test; the list test checks icon and text length.

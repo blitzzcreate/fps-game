@@ -1,8 +1,8 @@
 // Night Shift, the endless mode: one car after another, more robots every time, an upgrade in between, one life.
 // The campaign's tools do the work (runner, encounters, dialogue); nothing in here runs while the campaign is being played.
 import { Vector3 } from 'three';
-import { clamp } from '../../core/math.js'; import { GUNS } from '../sections/common.js';
-import { ARENAS, Bag, hazards } from './arenas.js'; import { VALUE, breath, budget, crowd, overlap, plan, together, toughness, trickle } from './waves.js';
+import { clamp } from '../../core/math.js'; import { ALL, GUNS, iconOf } from '../../armoury/defs.js';
+import { ARENAS, Bag, hazards } from './arenas.js'; import { VALUE, breath, budget, crowd, overlap, plan, together, toughness, trickle } from './waves.js'; import { CARRY, pay, requisitionDue } from './pay.js';
 
 const TAG = 'shift', FALL = 25, HEAL = 25, MAX_MULT = 5, STEP = 0.25, CHAIN = 5 /* s between kills that still count as quick */, HOLD = 8 /* s until the multiplier starts to run down */;
 /** Seconds without a single hit after which whatever is left is taken away, so that a shift always ends. */ const GIVE_UP = 100;
@@ -17,22 +17,36 @@ export class NightShift {
     on('enemy:spawn', ({ enemy: r }) => { const k = toughness(this.run.round); if (k !== 1 && r.health > 0) { r.health *= k; if (r.maxHealth) r.maxHealth *= k; } });
     on('enemy:death', ({ enemy, type, info }) => { this.idle = 0; if (info?.type !== 'script') this._kill(type ?? enemy?.type); });
     on('hit', (p) => { if (p.team === 'player' && p.target?.team !== 'player') this.idle = 0; });
+    /* The whole game was erased in the middle of a run: nothing is owed for it. */ m.progress.shift.onClear = () => { this.cars = 0; };
     on('player:salt', () => { this.before = this.ctx.player.health; }); on('player:damage', (p) => this._hurt(p));
   }
   /** Back to nothing: no run. The best one so far stays. */
-  clear() { Object.assign(this.run, { active: false, round: 0, car: null, kind: 'shift', score: 0, kills: 0, time: 0, multiplier: 1, picking: false, best: this.m.progress.shift.best }); this.plan = null; this.queue = []; this.recent = []; this.fighting = false; this.idle = 0; this.chain = 99; this.hitAt = -99; this.before = null; this.inspection = null; this.prior = null; }
+  clear() { this._leave(); Object.assign(this.run, { active: false, round: 0, car: null, kind: 'shift', score: 0, kills: 0, time: 0, multiplier: 1, picking: false, scrip: 0, best: this.m.progress.shift.best }); this.plan = null; this.queue = []; this.recent = []; this.fighting = false; this.idle = 0; this.chain = 99; this.hitAt = -99; this.before = null; this.inspection = null; this.prior = null; /** cars cleared */ this.cars = 0; this.called = false; }
 
   /** Begin with round 1. The game has just been reset. */
   begin() {
     const { ctx, m } = this; if (!ctx.headless && !ctx.params?.has?.('seed')) ctx.rng.s = (Math.random() * 2 ** 32) >>> 0; /* no two runs alike */
-    this.clear(); this.prior = this.run.best; this.bag = new Bag(ctx.rng); /** Lark explains it once per visit. */ this.new = !this.told; this.told = true; this.run.active = true; m.owned = new Set(GUNS); m._arm({ weapons: GUNS }); m.runner.go(() => this._loop(), 'night shift');
+    this.clear(); this.prior = this.run.best; this.bag = new Bag(ctx.rng); /** Lark explains it once per visit. */ this.new = !this.told; this.told = true; this.run.active = true; this._equip(); m.runner.go(() => this._loop(), 'night shift');
+  }
+
+  // ── guns
+  /** One gun on the way in. */
+  _equip() {
+    const { ctx, m } = this, W = ctx.weapons, A = ctx.armoury, id = GUNS[A?.start] && A.owned(A.start) ? A.start : 'kestrel'; m.owned = new Set([id]); m._try(() => (W.setLoadout ? W.setLoadout([id]) : W.loadout?.([id])), 'loadout');
+  }
+  /** Ids of the guns carried now. */ get guns() { const c = this.ctx.weapons.carried; return Array.isArray(c) && c.length ? c : [...this.m.owned]; }
+  /** Nothing carried hits what flies or stands far off. */ get short() { return !this.guns.some((id) => GUNS[id]?.reach); }
+  /** The gun on the requisition card of this round, or null. Whoever has only short guns is sent one that reaches further. */
+  _requisition(round) {
+    const { ctx } = this, have = this.guns; if (!requisitionDue(round) || have.length >= CARRY) return null; let left = ALL.filter((id) => ctx.armoury?.owned?.(id) && !have.includes(id)); if (this.short && left.some((id) => GUNS[id].reach)) left = left.filter((id) => GUNS[id].reach);
+    if (!left.length) return null; const gun = ctx.rng.pick(left); return { id: `gun:${gun}`, kind: 'gun', gun, name: ctx.weapons.defs?.[gun]?.name ?? GUNS[gun].name, text: GUNS[gun].card, tier: 'requisition', icon: iconOf(gun), max: 1 };
   }
 
   *_loop() {
     const { m, run, ctx } = this;
     for (let round = 1; ; round++) {
       ctx.ui?.fade?.(1, round === 1 ? 0 : 0.35); if (round > 1) yield 0.4;
-      run.round = round; this.enter(this.bag.next()); if (round === 1) m.go(() => this._leash(), 'leash'); this.plan = plan(round, ctx.rng, { difficulty: ctx.settings.difficulty, arena: ARENAS[run.car], last: this.inspection }); run.kind = this.plan.kind; if (run.kind === 'inspection') this.inspection = this.plan.name;
+      run.round = round; this.enter(this.bag.next()); if (round === 1) m.go(() => this._leash(), 'leash'); this.plan = plan(round, ctx.rng, { difficulty: ctx.settings.difficulty, arena: ARENAS[run.car], last: this.inspection, short: this.short }); run.kind = this.plan.kind; if (run.kind === 'inspection') this.inspection = this.plan.name;
       ctx.events.emit('shift:start', { round, car: run.car, kind: run.kind }); this._opening(round); m.go(function* () { yield 0.15; ctx.ui?.fade?.(0, 0.6); }, 'fade in');
       const t0 = m.now; yield* this._fight(round); this._cleared(round, m.now - t0); yield 2.8;
       yield* this._pick(round); ctx.player.heal?.(HEAL, 'shift'); yield 0.35;
@@ -51,7 +65,7 @@ export class NightShift {
 
   _opening(round) {
     const { m, run } = this, two = ARENAS[run.car].train === 2; this._music(round > 7 || run.kind === 'inspection' ? 'combat_high' : 'combat', two);
-    if (round === 1) { if (this.new) m.say('lark_shift_intro', { delay: 0.8 }); else m.say('pa_shift', { delay: 0.8, priority: 'banter' }); }
+    if (round === 1) { if (this.new) { m.say('lark_shift_intro', { delay: 0.8 }); m.say('lark_loadout', { delay: 1.5, wait: 30 }); } else m.say('pa_shift', { delay: 0.8, priority: 'banter' }); }
     else if (run.kind === 'inspection') m.say('lark_shift_inspection', { delay: 0.5 });
     else if (this.prior?.round > 2 && round === this.prior.round + 1) m.say('lark_shift_record', { delay: 0.6 }); else if (round === 2 && this.new) m.say('pa_shift', { delay: 0.8, priority: 'banter' }); else if (round % 5 === 3) m.say(round % 10 === 3 ? 'lark_shift_next_1' : 'lark_shift_next_2', { delay: 0.6, priority: 'banter' });
   }
@@ -89,16 +103,17 @@ export class NightShift {
     if (m.now - this.hitAt < 0.8) return; this.hitAt = m.now; run.multiplier = Math.max(1, Math.floor((run.multiplier / 2) / STEP) * STEP);
   }
   _cleared(round, seconds) {
-    const { m, run, ctx } = this, twice = run.kind === 'inspection' ? 2 : 1, par = 30 + budget(round, ctx.settings.difficulty) * 1.4, bonus = Math.round(twice * round * 100 * (1 + clamp((1 - seconds / par) * 2, 0, 1))); run.score += bonus;
-    ctx.events.emit('shift:clear', { round, score: run.score, bonus }); m.progress.shift.keep(run); /* whoever quits now has still been here */ this._music('explore'); m.aim('Car clear'); if (round === 1 || round % 3 === 0) m.say(['lark_shift_clear_2', 'lark_shift_clear_1', 'lark_shift_clear_3'][round === 1 ? 1 : (round / 3) % 2 ? 0 : 2], { delay: 0.3, priority: 'banter' });
+    this.cars++; this.card = this._requisition(round); const { m, run, ctx } = this, twice = run.kind === 'inspection' ? 2 : 1, par = 30 + budget(round, ctx.settings.difficulty) * 1.4, bonus = Math.round(twice * round * 100 * (1 + clamp((1 - seconds / par) * 2, 0, 1))); run.score += bonus;
+    ctx.events.emit('shift:clear', { round, score: run.score, bonus }); m.progress.shift.keep(run); /* whoever quits now has still been here */ this._music('explore'); m.aim('Car clear'); if (this.card && !this.called) { this.called = true; m.say('lark_requisition', { delay: 0.3, priority: 'banter' }); } else if (round === 1 || round % 3 === 0) m.say(['lark_shift_clear_2', 'lark_shift_clear_1', 'lark_shift_clear_3'][round === 1 ? 1 : (round / 3) % 2 ? 0 : 2], { delay: 0.3, priority: 'banter' });
   }
 
-  /** Three upgrades, one goes along. The world stands still meanwhile, so this waits on the promise, not on the clock. */
+  /** Three upgrades (or two and a gun), one goes along. The world stands still meanwhile, so this waits on the promise, not on the clock. */
   *_pick(round) {
-    const { m, run, ctx } = this, P = ctx.perks, offers = m._try(() => P?.offer?.(3, round), 'perk offer') ?? []; if (!offers.length) return;
+    const { m, run, ctx } = this, P = ctx.perks, card = this.card, offers = [...(m._try(() => P?.offer?.(card ? 2 : 3, round), 'perk offer') ?? []).slice(0, card ? 2 : 3), ...(card ? [card] : [])]; this.card = null; if (!offers.length) return; if (card) ctx.events.emit('requisition:offer', { gun: card.gun });
     const ask = { done: false, id: null }, end = () => { ask.done = true; if (this.ask === ask) ctx.game.chosen?.(); }; this.ask = ask; run.picking = true;
     try { Promise.resolve(ctx.ui.choosePerk ? ctx.ui.choosePerk(offers) : offers[0].id).then((id) => { ask.id = id; end(); }, (e) => { console.error('[mission] the choice of upgrades failed', e); end(); }); } catch (e) { console.error('[mission] the choice of upgrades failed', e); end(); }
-    try { yield ask; } finally { run.picking = false; if (this.ask === ask) this.ask = null; } if (offers.some((o) => o.id === ask.id)) m._try(() => P.add(ask.id), 'perk');
+    try { yield ask; } finally { run.picking = false; if (this.ask === ask) this.ask = null; } const got = offers.find((o) => o.id === ask.id); if (!got) return;
+    if (got === card) { m._try(() => ctx.weapons.give?.(card.gun, { equip: true }), 'requisition'); m.owned.add(card.gun); ctx.events.emit('requisition', { gun: card.gun }); } else m._try(() => P.add(ask.id), 'perk');
   }
 
   /** The neighbouring cars can be reached with a jump, but nothing happens there. */
@@ -113,9 +128,12 @@ export class NightShift {
     if ((this.idle += dt) > GIVE_UP) { this.idle = 0; m.spawns.dismiss(TAG); for (const e of [...(ctx.enemies.alive ?? [])]) if (e.tag === TAG) ctx.enemies.kill(e, { type: 'script' }); }
   }
 
-  /** The player is dead: write it down and tell everyone. */
+  /** Walking out of a run: the cars that were cleared are paid for. */
+  _leave() { if (!this.run.active || !this.cars) return; const { ctx, run, cars } = this; this.run.active = false; ctx.armoury?.earn?.(pay({ cars, score: run.score, difficulty: ctx.settings.difficulty }), 'left'); }
+  /** The player is dead: write it down, pay, and tell everyone. */
   over() {
     const { run, m, ctx, prior } = this; run.active = false; this.fighting = false; const record = run.score > 0 && (!prior || run.round > prior.round || run.score > prior.score); run.best = m.progress.shift.keep(run);
-    ctx.events.emit('run:over', { round: run.round, score: run.score, kills: run.kills, time: run.time, perks: (ctx.perks?.list ?? []).map(({ def, stacks }) => ({ def, stacks })), best: run.best, record }); m.say(run.round > 5 || record ? 'lark_shift_over_2' : 'lark_shift_over', { delay: 0.8 });
+    run.scrip = pay({ cars: this.cars, score: run.score, record, difficulty: ctx.settings.difficulty }); m._try(() => ctx.armoury?.earn?.(run.scrip, 'run'), 'pay');
+    ctx.events.emit('run:over', { round: run.round, score: run.score, kills: run.kills, time: run.time, perks: (ctx.perks?.list ?? []).map(({ def, stacks }) => ({ def, stacks })), best: run.best, record, scrip: run.scrip }); m.say(run.round > 5 || record ? 'lark_shift_over_2' : 'lark_shift_over', { delay: 0.8 }); if (run.scrip && !this.paid) { /* once per visit */ this.paid = true; m.say('pa_scrip', { delay: 1.6, wait: 20, priority: 'banter' }); }
   }
 }

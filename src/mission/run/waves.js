@@ -19,18 +19,18 @@ export const together = (type, round) => ({ drudge: 2 + Math.floor(round / 2), b
 /** A wave may start while this many of the one before are left. */
 export const overlap = (round) => (round < 6 ? 0 : round < 10 ? 1 : round < 14 ? 2 : 3);
 
-/** core comes first and always; fill repeats until the money is gone; max limits a kind within one wave. */
+/** far: hard to answer without a gun that reaches. core comes first and always; fill repeats until the money is gone; max limits a kind within one wave. */
 export const PROBLEMS = {
   crew: { from: 1, core: ['drudge', 'skitter'], fill: ['drudge', 'skitter', 'drudge'] },
   flood: { from: 2, core: ['skitter', 'skitter', 'skitter'], fill: ['skitter', 'skitter', 'skitter', 'drudge'] },
-  flyby: { from: 2, core: ['wasp', 'drudge', 'wasp'], fill: ['drudge', 'wasp'] },
-  snipers: { from: 3, core: ['lancer', 'skitter', 'skitter'], fill: ['skitter', 'skitter', 'drudge', 'lancer'], max: { lancer: 4 } },
+  flyby: { from: 2, far: true, core: ['wasp', 'drudge', 'wasp'], fill: ['drudge', 'wasp'] },
+  snipers: { from: 3, far: true, core: ['lancer', 'skitter', 'skitter'], fill: ['skitter', 'skitter', 'drudge', 'lancer'], max: { lancer: 4 } },
   burners: { from: 4, core: ['stoker', 'drudge'], fill: ['drudge', 'wasp', 'stoker'] },
   repair: { from: 5, core: ['drudge', 'drudge', 'mender'], fill: ['drudge', 'stoker', 'drudge', 'mender'], max: { mender: 4 } },
   mortars: { from: 6, core: ['thumper', 'drudge', 'skitter'], fill: ['skitter', 'drudge', 'skitter', 'thumper'], max: { thumper: 4 } },
   guard: { from: 7, core: ['bulwark'], fill: ['skitter', 'drudge', 'mender', 'skitter', 'bulwark'], max: { bulwark: 3, mender: 2 } },
   furnace: { from: 8, core: ['stoker', 'thumper'], fill: ['stoker', 'mender', 'thumper', 'stoker'], max: { thumper: 3, mender: 3 } },
-  crossfire: { from: 9, core: ['lancer', 'wasp', 'wasp'], fill: ['wasp', 'stoker', 'lancer', 'wasp'], max: { lancer: 4 } },
+  crossfire: { from: 9, far: true, core: ['lancer', 'wasp', 'wasp'], fill: ['wasp', 'stoker', 'lancer', 'wasp'], max: { lancer: 4 } },
 };
 export const priceOf = (list) => list.reduce((n, t) => n + COST[t], 0);
 const times = (type, n) => Array(Math.max(0, n)).fill(type);
@@ -51,12 +51,14 @@ export const INSPECTIONS = {
 };
 
 /**
- * Everything a shift sends: {kind, name, waves: [{problem, list}]}. arena: the car (for its high ground); last: name of the inspection before this one.
+ * Everything a shift sends: {kind, name, waves: [{problem, list}]}. arena: the car (for its high ground); last: name of the inspection before this one;
+ * short: no gun is carried that reaches far. Then flyers and snipers wait until round 6: by then two guns with more reach have been on offer.
  */
-export function plan(round, rng, { difficulty = 'normal', arena = null, last = null } = {}) {
-  const money = budget(round, difficulty), open = Object.keys(PROBLEMS).filter((k) => PROBLEMS[k].from <= round);
+export function plan(round, rng, { difficulty = 'normal', arena = null, last = null, short = false } = {}) {
+  const far = short && round < 6;
+  const money = budget(round, difficulty), open = Object.keys(PROBLEMS).filter((k) => PROBLEMS[k].from <= round && !(far && PROBLEMS[k].far));
   if (isInspection(round)) {
-    const tier = round / 5, fit = Object.keys(INSPECTIONS).filter((k) => INSPECTIONS[k].from <= tier && (!INSPECTIONS[k].high || arena?.high?.length)), name = rng.pick(fit.filter((k) => k !== last)), waves = INSPECTIONS[name].waves(tier).map((list) => ({ problem: name, list }));
+    const tier = round / 5, fit = Object.keys(INSPECTIONS).filter((k) => INSPECTIONS[k].from <= tier && (!INSPECTIONS[k].high || (arena?.high?.length && !far))), name = rng.pick(fit.filter((k) => k !== last)), waves = INSPECTIONS[name].waves(tier).map((list) => ({ problem: name, list }));
     // Later on the heavies alone are not enough: what is left of the money brings a crew along.
     const rest = money - waves.reduce((n, w) => n + priceOf(w.list), 0); if (rest >= 12) waves.splice(1, 0, { problem: 'crew', list: compose('crew', rest, round) }); return { kind: 'inspection', name, waves };
   }
