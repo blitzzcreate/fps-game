@@ -1,0 +1,64 @@
+// The last HDR step: glare, exposure, filmic grade, tone mapping. Output is display-referred sRGB.
+// Grades are plain numbers and cross-fade. The curve is AgX (keeps bright salt from burning out) with a look applied in its log space.
+import { Vector2, Vector3 } from 'three'; import { Pass } from './fullscreen.js';
+
+/**
+ * exposure: stops. wb: white balance gains. slope/offset/power: CDL per channel in AgX log space. sat: saturation.
+ * lift: colour added to deep shadows, tint: highlight tint, bloom: glare strength, vig: vignette, chroma: lens fringing, grain.
+ */
+const G = (o) => ({ exposure: 0, wb: [1, 1, 1], slope: [1, 1, 1], offset: [0, 0, 0], power: [1.12, 1.12, 1.12], sat: 1.14, shadow: [0, 0, 0], high: [1, 1, 1], bloom: 1, vig: 0.18, chroma: 0.16, grain: 0.5, ...o });
+export const GRADES = {
+  // Sunlit salt lands near 88% of white with its texture intact; deck shade stays around 30%.
+  day: G({ exposure: 0.8, slope: [1.1, 1.1, 1.1], offset: [-0.01, -0.01, -0.01], power: [1.42, 1.42, 1.42], sat: 1.22, shadow: [-0.002, 0.001, 0.005], high: [1.01, 1.0, 0.98], vig: 0.18, chroma: 0.16 }),
+  haze: G({ exposure: 0.74, wb: [1.02, 1.0, 0.94], slope: [1.09, 1.08, 1.06], offset: [-0.01, -0.01, -0.01], power: [1.44, 1.45, 1.46], sat: 1.2, shadow: [0.0, 0.0, 0.003], high: [1.02, 1.0, 0.95], bloom: 1.15, vig: 0.2, chroma: 0.17 }),
+  storm: G({ exposure: 0.42, slope: [1.06, 1.05, 1.03], power: [1.48, 1.5, 1.51], sat: 1.1, high: [1.03, 1.0, 0.94], bloom: 1.25, vig: 0.28, chroma: 0.2, grain: 0.75 }),
+  sunset: G({ exposure: 0.52, slope: [1.07, 1.045, 1.03], power: [1.47, 1.48, 1.5], sat: 1.22, shadow: [-0.001, 0.0, 0.003], high: [1.02, 1.0, 0.94], bloom: 1.25, vig: 0.24, chroma: 0.18 }),
+  cine: G({ exposure: 0.68, wb: [1.01, 1.0, 0.985], slope: [1.1, 1.1, 1.1], offset: [-0.014, -0.014, -0.012], power: [1.48, 1.48, 1.46], sat: 1.18, shadow: [-0.003, 0.001, 0.008], high: [1.015, 1.0, 0.97], bloom: 1.2, vig: 0.28, chroma: 0.22, grain: 0.7 }),
+};
+const KEYS = Object.keys(GRADES.day), flat = (g) => KEYS.flatMap((k) => g[k]), OFF = {}; { let o = 0; for (const k of KEYS) { OFF[k] = o; o += Array.isArray(GRADES.day[k]) ? 3 : 1; } }
+
+const FRAG = /* glsl */`
+varying vec2 vUv;
+uniform sampler2D tHDR, tBloom, tShafts; uniform vec2 uTexel;
+uniform float uExposure, uBloom, uVig, uChroma, uAspect, uSat, uShafts, uDesat, uBlur, uFlash, uFade; uniform vec3 uWB, uSlope, uOffset, uPower, uShadow, uHigh, uFlashCol, uVigCol; uniform vec2 uLens;
+#include <common>
+vec3 agxCurve(vec3 x) { vec3 x2 = x * x, x4 = x2 * x2; return 15.5 * x4 * x2 - 40.14 * x4 * x + 31.96 * x4 - 6.868 * x2 * x + 0.4298 * x2 + 0.1191 * x - 0.00232; }
+vec3 tonemap(vec3 c) {
+  const mat3 IN = mat3(0.856627153315983, 0.137318972929847, 0.11189821299995, 0.0951212405381588, 0.761241990602591, 0.0767994186031903, 0.0482516061458583, 0.101439036467562, 0.811302368396859);
+  const mat3 OUT = mat3(1.1271005818144368, -0.1413297634984383, -0.14132976349843826, -0.11060664309660323, 1.157823702216272, -0.11060664309660294, -0.016493938717834573, -0.016493938717834257, 1.2519364065950405);
+  const mat3 TO2020 = mat3(0.6274, 0.0691, 0.0164, 0.3293, 0.9195, 0.0880, 0.0433, 0.0113, 0.8956), FROM2020 = mat3(1.6605, -0.1246, -0.0182, -0.5876, 1.1329, -0.1006, -0.0728, -0.0083, 1.1187);
+  c = IN * (TO2020 * max(c, 0.0)); c = clamp((log2(max(c, 1e-10)) + 12.47393) / 16.499999, 0.0, 1.0); c = agxCurve(c);
+  c = pow(max(c * uSlope + uOffset, 0.0), uPower); float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = l + (c - l) * uSat;
+  c = OUT * c; c = pow(max(c, 0.0), vec3(2.2)); return clamp(FROM2020 * c, 0.0, 1.0);
+}
+void main() {
+  vec2 d = vUv - uLens; float r2 = dot(vUv - 0.5, vUv - 0.5); vec2 ca = (vUv - 0.5) * r2 * uChroma; vec3 col;
+  if (uBlur > 0.002) { // short radial smear for hits and dashes
+    vec3 s = vec3(0.0); float w = 0.0; float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); for (int i = 0; i < 8; i++) { float t = (float(i) + jit) / 8.0, k = 1.0 - t * 0.6; vec2 o = -d * uBlur * t * smoothstep(0.02, 0.35, length(d)); s += k * vec3(texture2D(tHDR, vUv + o + ca).r, texture2D(tHDR, vUv + o).g, texture2D(tHDR, vUv + o - ca).b); w += k; } col = s / w;
+  } else col = vec3(texture2D(tHDR, vUv + ca).r, texture2D(tHDR, vUv).g, texture2D(tHDR, vUv - ca).b);
+  col += texture2D(tBloom, vUv).rgb * uBloom;
+  #ifdef SHAFTS
+  col += texture2D(tShafts, vUv).rgb * uShafts;
+  #endif
+  col = mix(col, uFlashCol, uFlash);
+  vec2 q = (vUv - 0.5) * vec2(mix(1.0, uAspect, 0.35), 1.0); float vig = 1.0 / (1.0 + uVig * 3.6 * dot(q, q)); vig *= vig;
+  col *= uExposure * uWB * mix(uVigCol, vec3(1.0), clamp(vig, 0.0, 1.0));
+  float y = dot(col, vec3(0.2126, 0.7152, 0.0722)); col = max(col + uShadow * exp(-y * 7.0), 0.0); col *= mix(vec3(1.0), uHigh, smoothstep(0.25, 1.6, y));
+  col = mix(col, vec3(dot(col, vec3(0.2126, 0.7152, 0.0722))), uDesat);
+  col = tonemap(col) * uFade; gl_FragColor = vec4(mix(col * 12.92, 1.055 * pow(max(col, 1e-5), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, col)), dot(col, vec3(0.299, 0.587, 0.114)));
+}`;
+
+export class Grade {
+  constructor() {
+    this.pass = new Pass(FRAG, { tHDR: null, tBloom: null, tShafts: null, uTexel: { value: new Vector2() }, uLens: { value: new Vector2(0.5, 0.5) }, uExposure: 1, uBloom: 1, uVig: 0, uChroma: 0, uAspect: 1.78, uSat: 1, uShafts: 1, uDesat: 0, uBlur: 0, uFlash: 0, uFade: 1, uWB: { value: new Vector3(1, 1, 1) }, uSlope: { value: new Vector3(1, 1, 1) }, uOffset: { value: new Vector3() }, uPower: { value: new Vector3(1, 1, 1) }, uShadow: { value: new Vector3() }, uHigh: { value: new Vector3(1, 1, 1) }, uFlashCol: { value: new Vector3(1.6, 1.45, 1.2) }, uVigCol: { value: new Vector3(0.05, 0.03, 0.03) } });
+    this.name = 'day'; this.cur = flat(GRADES.day); this.from = this.cur.slice(); this.to = this.cur.slice(); this.t = 1; this.dur = 0; /** Extra stops, e.g. from eye adaptation. */ this.bias = 0;
+  }
+  get(k, i = 0) { return this.cur[OFF[k] + i]; }
+  set(name, seconds = 1) { const g = GRADES[name]; if (!g) return console.warn('[render] unknown grade', name); if (name === this.name && this.t >= 1) return; this.name = name; this.from = this.cur.slice(); this.to = flat(g); this.t = seconds > 0 ? 0 : 1; this.dur = seconds; if (this.t === 1) this.cur = this.to.slice(); }
+  update(dt) { if (this.t < 1) { this.t = Math.min(1, this.t + dt / this.dur); const k = this.t * this.t * (3 - 2 * this.t); for (let i = 0; i < this.cur.length; i++) this.cur[i] = this.from[i] + (this.to[i] - this.from[i]) * k; } }
+  /** pulse: {chroma, vignette, desat, blur, flash} current values. */
+  apply(p) {
+    const u = this.pass.u, v = (n, k) => u[n].value.set(this.get(k), this.get(k, 1), this.get(k, 2)); v('uWB', 'wb'); v('uSlope', 'slope'); v('uOffset', 'offset'); v('uPower', 'power'); v('uShadow', 'shadow'); v('uHigh', 'high');
+    u.uExposure.value = 2 ** (this.get('exposure') + this.bias); u.uBloom.value = this.get('bloom'); u.uVig.value = this.get('vig') + p.vignette; u.uChroma.value = (this.get('chroma') + p.chroma * 6) * 0.02; u.uSat.value = this.get('sat'); u.uDesat.value = p.desat; u.uBlur.value = p.blur * 0.35; u.uFlash.value = p.flash;
+  }
+}

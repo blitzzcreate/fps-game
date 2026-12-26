@@ -1,0 +1,99 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { Vector3 } from 'three';
+import { bootHeadless, errorsDuring } from './helpers.js';
+import { D } from '../src/world/layout.js';
+
+const DT = 1 / 60;
+const boot = async () => { const g = await bootHeadless('player', { models: false }); g.start(); g.ctx.enemies.clear(); const log = []; const names = ['player:jump', 'player:land', 'player:slide', 'player:dash', 'player:mantle', 'player:salt', 'player:leap', 'player:step', 'player:damage', 'player:death', 'player:heal', 'player:mount', 'player:dismount']; for (const n of names) g.ctx.events.on(n, (e) => log.push([n, e])); g.log = log; g.saw = (n) => log.filter((l) => l[0] === n); return g; };
+const drive = (g, seconds, bot, each) => { let i = 0; const n = Math.round(seconds / DT); g.step(n, DT, () => { g.ctx.input.bot = typeof bot === 'function' ? bot(i * DT, i) : bot; each?.(i * DT, i); i++; }); };
+const at = (g, platform, x, z, yawDeg = 0, y = D) => { g.teleport(platform, [x, y + 0.02, z], yawDeg); drive(g, 0.2, {}); };
+const open = (g) => { for (const [p, n] of [['refinery', 'shutter_1'], ['crane', 'blast_door']]) g.ctx.convoy.get(p).collider(n).enabled = false; };
+
+describe('running', () => {
+  let g; beforeEach(async () => { g = await boot(); });
+  it('walks, sprints, crouches and stops at about the right speeds', () => {
+    const b = g.ctx.player.body, v = () => Math.hypot(b.vel.x, b.vel.z); at(g, 'gundeck', -4, 26);
+    drive(g, 0.5, { move: { x: 0, y: 1 } }); expect(v()).toBeCloseTo(5.4, 1); drive(g, 0.5, { move: { x: 0, y: 1 }, down: { sprint: true } }); expect(v()).toBeCloseTo(8.2, 1);
+    drive(g, 0.2, {}); expect(v()).toBeLessThan(0.2); drive(g, 0.5, { move: { x: 0, y: 1 }, down: { slide: true } }); expect(v()).toBeCloseTo(2.8, 1); expect(g.ctx.player.crouched).toBe(true); expect(g.saw('player:step').length).toBeGreaterThan(3);
+  });
+  it('reaches walking speed within 0.12 s', () => { const b = g.ctx.player.body; at(g, 'gundeck', -4, 26); drive(g, 0.12, { move: { x: 1, y: 0 } }); expect(Math.hypot(b.vel.x, b.vel.z)).toBeGreaterThan(5); });
+  it('jumps about 1.3 m, with coyote time and buffering', () => {
+    const b = g.ctx.player.body; at(g, 'gundeck', -4, 26); let top = 0; drive(g, 0.9, (t) => ({ down: { jump: t < 0.5 } }), () => { top = Math.max(top, b.pos.y - D); }); expect(top).toBeGreaterThan(1.2); expect(top).toBeLessThan(1.4);
+    // Buffered: press just before landing.
+    g.log.length = 0; drive(g, 1.2, (t) => ({ down: { jump: t < 0.1 || (t > 0.6 && t < 0.9) } })); expect(g.saw('player:jump').length).toBe(2);
+    // Coyote: run off the rear of the gun deck and jump 80 ms later.
+    at(g, 'gundeck', 0, 30, 180); g.log.length = 0; let off = null; drive(g, 1, (t) => { if (off === null && !b.grounded) off = t; return { move: { x: 0, y: 1 }, down: { jump: off !== null && t > off + 0.06 && t < off + 0.2 } }; }); expect(g.saw('player:jump').length).toBe(1);
+  });
+});
+
+describe('slide', () => {
+  it('bursts, passes under the fallen girder and never stands up inside it', async () => {
+    const g = await boot(), p = g.ctx.player, b = p.body; at(g, 'tail', -2.0, 12.2, 0); let max = 0, bad = 0; const P = g.ctx.convoy.get('tail');
+    drive(g, 1.75, (t) => ({ move: { x: 0, y: 1 }, down: { sprint: true, slide: t > 0.45 && t < 0.6 } }), () => { max = Math.max(max, Math.hypot(b.vel.x, b.vel.z)); if (g.ctx.physics.overlapsCapsule(b.pos, b.radius, b.height, 0.05)) bad++; });
+    expect(max).toBeGreaterThan(11); expect(P.toLocal(b.pos).z).toBeLessThan(6.3); expect(bad).toBe(0); expect(b.height).toBe(1.8); const s = g.saw('player:slide'); expect(s[0][1].on).toBe(true); expect(s.at(-1)[1].on).toBe(false);
+  });
+  it('stays low when it stops under the beam, then stands up in the open', async () => {
+    const g = await boot(), p = g.ctx.player, b = p.body, P = g.ctx.convoy.get('tail'); at(g, 'tail', -2.45, 8.6, 0); drive(g, 0.8, { move: { x: 0, y: 1 }, down: { slide: true } }); const l = P.toLocal(b.pos); expect(l.z).toBeLessThan(7.6); expect(l.z).toBeGreaterThan(5.5);
+    b.pos.copy(P.toWorld(new Vector3(-2.45, D + 0.01, 7.2))); drive(g, 0.3, {}); expect(p.crouched).toBe(true); expect(b.height).toBe(0.95); drive(g, 1.2, { move: { x: 0, y: 1 } }); expect(P.toLocal(b.pos).z).toBeLessThan(6.3); expect(p.crouched).toBe(false); expect(b.height).toBe(1.8);
+  });
+  it('chains into a jump that keeps its momentum', async () => {
+    const g = await boot(), b = g.ctx.player.body; at(g, 'gundeck', 0.3, 28); drive(g, 0.5, { move: { x: 0, y: 1 }, down: { sprint: true } }); drive(g, 0.2, { move: { x: 0, y: 1 }, down: { sprint: true, slide: true } }); expect(g.ctx.player.sliding).toBe(true); drive(g, 0.25, { move: { x: 0, y: 1 }, down: { jump: true } }); expect(b.grounded).toBe(false); expect(Math.hypot(b.vel.x, b.vel.z)).toBeGreaterThan(9.5);
+  });
+  it('lasts about 0.9 s on the flat', async () => { const g = await boot(), p = g.ctx.player; at(g, 'gundeck', 0.3, 29); drive(g, 0.5, { move: { x: 0, y: 1 }, down: { sprint: true } }); let t = 0; drive(g, 2, (s) => ({ move: { x: 0, y: 1 }, down: { slide: s < 0.1 } }), () => { if (p.sliding) t += DT; }); expect(t).toBeGreaterThan(0.75); expect(t).toBeLessThan(1.1); });
+});
+
+describe('dash', () => {
+  it('moves about 3 m, is invulnerable for 0.2 s and has two charges', async () => {
+    const g = await boot(), p = g.ctx.player, b = p.body; at(g, 'gundeck', -5, 14); const from = b.pos.clone(); drive(g, 0.05, { move: { x: 1, y: 0 }, down: { dash: true } }); expect(p.dashing).toBe(true); expect(p.dashCharges).toBe(1); p.damage(40, { type: 'bullet' }); expect(p.health).toBe(100);
+    drive(g, 0.2, {}); expect(b.pos.distanceTo(from)).toBeGreaterThan(2.2); expect(b.pos.distanceTo(from)).toBeLessThan(4); p.damage(40, { type: 'bullet' }); expect(p.health).toBeLessThan(100);
+    drive(g, 0.1, { move: { x: -1, y: 0 }, down: { dash: true } }); drive(g, 0.3, {}); expect(p.dashCharges).toBe(0); drive(g, 0.1, { move: { x: -1, y: 0 }, down: { dash: true } }); expect(g.saw('player:dash').length).toBe(2); drive(g, 4.6, {}); expect(p.dashCharges).toBe(2);
+  });
+  it('does not throw you off the edge of a truck', async () => {
+    const g = await boot(), b = g.ctx.player.body; at(g, 'outrider_a', 1.4, 2.5, 0, 6); expect(b.platform.id).toBe('outrider_a'); drive(g, 0.6, (t) => ({ move: { x: t < 0.05 ? 1 : 0, y: 0 }, down: { dash: t < 0.05 } })); expect(b.platform?.id).toBe('outrider_a');
+  });
+});
+
+describe('mantle', () => {
+  it('climbs a cover block when pushed into it and stands on top', async () => { const g = await boot(), b = g.ctx.player.body, P = g.ctx.convoy.get('gundeck'); at(g, 'gundeck', -2.6, 9, 0); drive(g, 1.6, () => ({ move: { x: 0, y: P.toLocal(b.pos).z > 7.1 ? 1 : 0 } })); expect(g.saw('player:mantle').length).toBe(1); expect(b.pos.y).toBeGreaterThan(D + 1.1); });
+  it('does not climb the guard rail', async () => { const g = await boot(), b = g.ctx.player.body; at(g, 'gundeck', 6, 0, -90); drive(g, 1.5, { move: { x: 0, y: 1 }, down: { sprint: true } }); expect(g.saw('player:mantle').length).toBe(0); expect(b.platform.id).toBe('gundeck'); });
+  it('gets out of the broken-deck pit', async () => { const g = await boot(), b = g.ctx.player.body, P = g.ctx.convoy.get('tail'); at(g, 'tail', 0, -4.8, 0, 4.65); expect(b.pos.y).toBeLessThan(5); drive(g, 2.2, (t) => ({ move: { x: 0, y: P.toLocal(b.pos).z > -8.5 ? 1 : 0 }, down: { jump: t > 0.35 && t < 0.6 } })); expect(b.pos.y).toBeGreaterThan(D - 0.1); expect(P.toLocal(b.pos).z).toBeLessThan(-6.8); });
+});
+
+describe('leaping between vehicles', () => {
+  it('crosses the broken deck and the gap to the refinery at a run', async () => {
+    const g = await boot(), b = g.ctx.player.body, T = g.ctx.convoy.get('tail'); open(g); at(g, 'tail', -0.5, 0.6, 0); drive(g, 2, () => ({ move: { x: 0, y: T.toLocal(b.pos).z > -7.6 ? 1 : 0 }, down: { sprint: true, jump: T.toLocal(b.pos).z < -2.4 && T.toLocal(b.pos).z > -3.4 } })); expect(b.pos.y).toBeCloseTo(D, 0); expect(T.toLocal(b.pos).z).toBeLessThan(-7);
+    at(g, 'tail', 0, -18, 0); g.log.length = 0; drive(g, 1.6, () => ({ move: { x: 0, y: 1 }, down: { sprint: true, jump: T.toLocal(b.pos).z < -22.4 } })); expect(b.platform.id).toBe('refinery'); expect(g.saw('player:leap')[0][1]).toMatchObject({ from: 'tail', to: 'refinery' });
+  });
+  it('lands on a moving outrider from the severed refinery car', async () => {
+    const g = await boot(), b = g.ctx.player.body, C = g.ctx.convoy; C.place('outrider_a', 12.2, 6.5); at(g, 'refinery', 1.5, -22.2, -90); C.sever(['tail', 'refinery']); drive(g, 1.2, {}); C.drive('outrider_a', { x: 12.2, z: 4 });
+    const P = C.get('refinery'); let jumped = false; drive(g, 2.6, () => { const l = P.toLocal(b.pos); if (l.x > 6.5) jumped = true; return { move: { x: 0, y: b.platform?.id === 'outrider_a' ? 0 : 1 }, down: { sprint: true, jump: jumped } }; }); expect(b.platform?.id).toBe('outrider_a');
+  });
+  it('a leap that comes up a little short is still caught', async () => {
+    let caught = 0; for (const x of [12.6, 13.2, 13.8]) { const g = await boot(), b = g.ctx.player.body, C = g.ctx.convoy, P = C.get('refinery'); C.place('outrider_a', x, 6.5); at(g, 'refinery', 1.5, -22.2, -90); drive(g, 2.2, () => ({ move: { x: 0, y: b.platform?.id === 'outrider_a' ? 0 : 1 }, down: { sprint: true, jump: P.toLocal(b.pos).x > 6.5 } })); if (b.platform?.id === 'outrider_a') caught++; } expect(caught).toBe(3);
+  });
+});
+
+describe('the salt', () => {
+  it('hurts, tumbles, then puts you back on the deck', async () => {
+    const g = await boot(), p = g.ctx.player, b = p.body; at(g, 'gundeck', -5, 6, 90); drive(g, 0.3, {}); drive(g, 3, (t) => ({ move: { x: 0, y: b.onSalt || g.saw('player:salt').length ? 0 : 1 } })); expect(g.saw('player:salt').length).toBe(1); expect(p.alive).toBe(true); expect(p.health).toBeCloseTo(70, 0); expect(b.platform?.id).toBe('gundeck'); expect(p.tumbling).toBe(false);
+  });
+  it('kills when health runs out or the car is gone', async () => {
+    const g = await boot(), p = g.ctx.player; at(g, 'gundeck', -5, 6, 90); p.health = 20; drive(g, 2.5, { move: { x: 0, y: 1 } }); expect(p.alive).toBe(false); expect(g.state).toBe('dead'); g.respawn(); expect(p.alive).toBe(true); expect(p.health).toBe(100);
+    const h = await boot(), q = h.ctx.player; at(h, 'gundeck', -5, 6, 90); q.lastSafe.platform = h.ctx.convoy.get('outrider_b'); h.ctx.convoy.hide('outrider_b'); q.move._markSafe = () => {}; drive(h, 3.2, { move: { x: 0, y: 1 } }); expect(q.alive).toBe(false);
+  });
+});
+
+describe('health', () => {
+  it('regenerates only to the top of the current segment after 5 s', async () => { const g = await boot(), p = g.ctx.player; at(g, 'gundeck', -4, 20); p.damage(38, { type: 'bullet' }); expect(p.health).toBeCloseTo(62, 5); drive(g, 4.8, {}); expect(p.health).toBeCloseTo(62, 5); drive(g, 2.5, {}); expect(p.health).toBeCloseTo(75, 5); p.heal(50); expect(p.health).toBe(100); });
+  it('scales with difficulty', async () => { const g = await boot(), p = g.ctx.player; g.ctx.settings.difficulty = 'story'; p.damage(20, { type: 'bullet' }); expect(p.health).toBeCloseTo(91, 5); g.ctx.settings.difficulty = 'normal'; });
+});
+
+describe('mounting', () => {
+  it('hands the camera over and gives it back with E', async () => {
+    const g = await boot(), p = g.ctx.player; at(g, 'gundeck', -4, 0, 0); const m = { id: 'test', camera: (o) => { o.pos.set(-6, 9, -86); o.quat.set(0, 0, 0, 1); o.fov = 60; }, exitPos: (o) => o.set(-4, 7.05, -86) }; drive(g, 0.1, { down: { interact: true } }); p.mount(m); drive(g, 0.6, { down: { interact: true } }); expect(p.mounted).toBe(m); expect(g.ctx.camera.position.y).toBeCloseTo(9, 1); drive(g, 0.1, {}); drive(g, 0.1, { down: { interact: true } }); expect(p.mounted).toBe(null); expect(g.saw('player:dismount').length).toBe(1); drive(g, 0.6, {}); expect(p.body.platform.id).toBe('gundeck');
+  });
+});
+
+it('runs a long random session without errors or getting stuck in geometry', async () => {
+  let g; const errs = await errorsDuring(async () => { g = await boot(); open(g); const r = () => Math.random(); let bot = {}; at(g, 'tail', 0, 18, 0); drive(g, 60, (t, i) => { if (i % 20 === 0) bot = { move: { x: r() * 2 - 1, y: r() * 1.6 - 0.4 }, look: { x: (r() - 0.5) * 0.08, y: (r() - 0.5) * 0.01 }, down: { sprint: r() < 0.6, jump: r() < 0.3, slide: r() < 0.3, dash: r() < 0.15 } }; return bot; }, () => { const p = g.ctx.player; if (!p.alive) g.respawn(); expect(Number.isFinite(p.body.pos.x + p.body.pos.y + p.body.pos.z + p.yaw)).toBe(true); }); }); expect(errs).toEqual([]);
+});

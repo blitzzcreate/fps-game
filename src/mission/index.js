@@ -1,0 +1,117 @@
+// The mission: runs the campaign script (sections/*.js) beat by beat and gives it a small vocabulary to work with.
+// Everything a script starts is owned by the runner, so start() and reset() can drop a run at any moment.
+import { Vector3 } from 'three';
+import { CHECKPOINTS, BEATS } from './sections/index.js';
+import { Cinematics } from './cinematics.js';
+import { Dialogue, LINES } from './dialogue.js';
+import { Director } from './director.js';
+import { Encounters } from './encounters.js';
+import { Hints } from './hints.js';
+import { Progress } from './progress.js';
+import { Runner } from './runner.js';
+import { Stage } from './stage.js';
+
+const newStats = () => ({ kills: 0, shots: 0, hits: 0, headshots: 0, time: 0, deaths: 0 });
+const _v = new Vector3();
+
+export class Mission {
+  constructor(ctx) {
+    this.ctx = ctx; this.runner = new Runner(); this.dialogue = new Dialogue(ctx); this.spawns = new Encounters(this); this.stage = new Stage(this); this.dir = new Director(this); this.cine = new Cinematics(this); this.hints = new Hints(this); this.progress = new Progress(CHECKPOINTS.map((c) => c.id));
+    /** Id of the checkpoint a respawn goes back to. */ this.checkpoint = null;
+    /** Current objective text. */ this.objective = '';
+    /** Where the objective is: {platform, pos (platform-local), kind: 'go'|'leap'|'use'|'take', label, use()} or null. The HUD marker and the test bot follow it. */ this.goal = null;
+    this.stats = newStats(); this.checkpoints = CHECKPOINTS; this.beat = null; this.owned = new Set(); this.offers = new Set(); this._respawns = 0; this._hurtAt = -99; this._musicState = null; this._listen();
+  }
+  get now() { return this.runner.now; }
+  get lines() { return LINES; }
+
+  // ── Module interface ──
+  init() { if (this.ctx.game.state === 'menu' || this.ctx.game.state === 'loading') this._menu(); }
+  /** Begin at a checkpoint id (null: from the top, with the opening). */
+  start(checkpoint = null, { respawn = false } = {}) {
+    this._stop(); const i = Math.max(0, BEATS.findIndex((b) => b.id === checkpoint)), beat = BEATS[i]; if (!respawn) { this.stats = newStats(); this.owned.clear(); this._respawns = 0; const run = this.progress.run; if (checkpoint && this.progress.last === beat.id && run) Object.assign(this.stats, run); }
+    const p = this.ctx.params, quick = !p?.has?.('intro') && (p?.has?.('shot') || p?.has?.('at') || p?.has?.('nointro')); const how = { respawn, fresh: true, intro: !respawn && i === 0 && !quick }; this.checkpoint = beat.id; this._try(() => this.ctx.weapons.setHidden?.(false)); this.runner.go(() => this._campaign(i, how), 'campaign');
+  }
+  update(dt, realDt) {
+    const g = this.ctx.game; if (g.state === 'playing' && !g.cinematic) this.stats.time += dt;
+    this.runner.update(dt); this.dialogue.update(dt > 0 ? realDt : 0); this.spawns.update(dt); this.stage.update(dt); this.dir.update(dt); this.cine.update(dt); this.hints.update(dt); this.goal?.track?.(this.goal.pos); this._marker();
+  }
+  reset() { this._stop(); this.objective = ''; }
+  /** Skip the running cutscene, if it can be skipped. */
+  skip() { return this.dir.skip(); }
+
+  _stop() { this.runner.clear(); this.dialogue.clear(); this.spawns.reset(); this.stage.reset(); this.dir.reset(); this.cine.reset(); this.hints.reset(); this._clearOffers(); this.goal = null; this._musicState = null; this.beat = null; }
+  _clearOffers() { for (const h of [...this.offers]) h.remove(); }
+  /** Title screen: the train runs by itself and the camera films it. The player waits out of sight on the last car. */
+  _menu() { this._stop(); this._try(() => { this.put('tail', 'player_start'); this.ctx.weapons.setHidden?.(true); }, 'menu setup'); this.weather('clear', 0); this.grade('day', 0); this.runner.go(() => this.cine.menuLoop(), 'menu'); this.music('menu', 2); }
+  *_campaign(i, how) {
+    this.ctx.ui?.fade?.(1, 0); this._try(() => BEATS[i].setup?.(this, how), `${BEATS[i].id} setup`); this._arm(BEATS[i]); if (how.respawn && !how.intro) { const n = this._respawns++; if (n % 3 !== 2) this.say(n % 2 ? 'lark_respawn_2' : 'lark_respawn_1', { priority: 'banter', delay: 0.9 }); }
+    if (!how.intro) this.go(function* () { yield 0.12; this.ctx.ui?.fade?.(0, 0.7); }.bind(this), 'fade in');
+    for (let k = i; k < BEATS.length; k++) { const b = BEATS[k]; this.beat = b.id; this.dialogue.prune(b.id); if (k > i) { this._clearOffers(); if (b.save !== false) this._save(b.id); } yield this.runner.go(() => b.play(this, k === i ? how : { respawn: false, fresh: false, intro: false }), b.id); }
+  }
+  /** Weapons the player should own at a checkpoint. */
+  _arm(b) { const W = this.ctx.weapons; for (const id of b.weapons ?? []) this.owned.add(id); const list = ['kestrel', 'anvil', 'longbow'].filter((id) => this.owned.has(id)); this._try(() => (W.loadout ? W.loadout(list) : list.forEach((id) => W.give?.(id))), 'loadout'); }
+  _save(id) { this.checkpoint = id; this.progress.reach(id, this.stats); this.ctx.events.emit('checkpoint', { id }); }
+  _try(fn, what = 'call') { try { return fn(); } catch (e) { console.error(`[mission] ${what} failed`, e); return undefined; } }
+
+  _listen() {
+    const { events: e, game } = this.ctx; let counted = true;
+    e.on('state', ({ state, from }) => { if (state === 'menu' && from !== 'loading') this._menu(); });
+    e.on('weapon:fire', (p) => { if (p.team === 'player' && game.state === 'playing') { this.stats.shots++; counted = false; } });
+    e.on('hit', (p) => { if (p.team !== 'player' || p.target?.team === 'player') return; this.spawns.touched(); if (p.type === 'bullet' && !counted) { counted = true; this.stats.hits++; } if (p.killed && p.type === 'bullet' && (p.zone === 'head' || p.zone === 'core')) this.stats.headshots++; });
+    e.on('enemy:death', ({ info }) => { if (info?.type !== 'script') this.stats.kills++; this.spawns.touched(); }); e.on('raider:death', () => this.stats.kills++);
+    e.on('player:death', () => { this.stats.deaths++; this.runner.clear(); this.stage.reset(); this.hints.reset(); this.goal = null; this.dialogue.clear(); this.say('lark_death_1', { delay: 0.7 }); this.music('death', 0.6); });
+    e.on('player:damage', ({ health }) => { const p = this.ctx.player; if (health > 0 && health < p.maxHealth * 0.32 && this.now - this._hurtAt > 45) { this._hurtAt = this.now; this.say('lark_hurt', { priority: 'bark' }); } });
+    e.on('player:salt', () => { if (this.ctx.player.alive) this.say('lark_fall', { priority: 'story', delay: 0.5 }); });
+  }
+
+  // ── Vocabulary for the scripts ──
+  /** Start a script that belongs to the current one and ends with it. */
+  go(script, name) { return this.runner.go(script, name); }
+  /** Start a script that outlives the current beat. */
+  detach(script, name) { return this.runner.go(script, name, { detached: true }); }
+  until(pred, seconds) { return this.runner.until(pred, seconds); }
+  race(entries) { return this.runner.race(entries); }
+  say(id, o) { return this.dialogue.say(id, { beat: this.beat, ...o }); }
+  /** Say lines one after the other. */
+  *talk(...ids) { for (const id of ids) yield this.say(id); }
+
+  /** Player position in the frame of a platform. */
+  local(platform, out = _v) { return this.ctx.convoy.get(platform).toLocal(this.ctx.player.body.pos, out); }
+  /** Condition: the player has moved forward beyond local z of a car. */
+  past(platform, z) { return () => this.ctx.player.alive && this.local(platform).z < z; }
+  /** Condition: the player stands on (or is mounted to something on) a platform. */
+  on(platform) { return () => { const p = this.ctx.player; return p.alive && (p.body.platform?.id === platform || p.mounted?.platform?.id === platform || p.mounted?.platform === platform); }; }
+  /** Condition: within r metres of a marker or platform-local point. */
+  near(platform, at, r = 3) { const P = this.ctx.convoy.get(platform), q = typeof at === 'string' ? P.marker(at).pos : new Vector3(...at); return () => this.ctx.player.alive && this.local(platform).distanceTo(q) < r; }
+  wave(tag, platform, list) { this.spawns.wave(tag, platform, list); }
+  cleared(tag, left) { return this.spawns.cleared(tag, left); }
+  /** Set the objective line. at: [platform, marker | [x,y,z]] shows a marker there; track(pos) keeps it on something that moves (platform-local). */
+  aim(text, at = null, { kind = 'go', label = '', use = null, show = true, gap = null, track = null } = {}) {
+    if (text && text !== this.objective) { this.objective = text; this.ctx.events.emit('objective', { text }); this.ctx.ui?.objective?.(text); }
+    if (at) { const P = this.ctx.convoy.get(at[0]); this.goal = { platform: at[0], pos: typeof at[1] === 'string' ? P.marker(at[1]).pos.clone() : new Vector3(...at[1]), kind, label, use, show, gap, track }; track?.(this.goal.pos); } else this.goal = null; this._shown = undefined;
+  }
+  /** Objective: get on a mounted gun. The marker follows the gun, wherever it was left. */
+  aimGun(text, id) { const T = this.ctx.turrets.get?.(id), P = { battery: 'gundeck', lance: 'gundeck', harpoon: 'outrider_c' }[id]; this.aim(text, [P, id], { kind: 'use', use: () => T?.use?.(), track: T?.local ? (o) => { o.copy(T.local); o.y += id === 'battery' ? 1.05 : 0.9; } : null }); }
+  music(state, seconds = 2) { if (state === this._musicState) return; this._musicState = state; this.ctx.events.emit('music', { state }); this._try(() => this.ctx.audio.music?.(state, seconds), 'music'); }
+  sound(name, o) { return this._try(() => this.ctx.audio.play?.(name, o), `sound ${name}`); }
+  weather(name, seconds) { this._try(() => this.ctx.environment.setWeather?.(name, seconds), 'weather'); }
+  grade(name, seconds) { this._try(() => this.ctx.render.setGrade?.(name, seconds), 'grade'); }
+  door(platform, name, open, seconds = 2) { this._try(() => this.ctx.convoyArt.door?.(platform, name, open, seconds), 'door'); }
+  /** Put the player on a platform. yaw in degrees, 0 looks forward along the train. */
+  put(platform, at, yaw = 0, pitch = 0) { const P = this.ctx.convoy.get(platform), p = this.ctx.player, l = typeof at === 'string' ? P.marker(at).pos.clone() : new Vector3(...at); p.teleport(P.toWorld(l, new Vector3()), (yaw * Math.PI) / 180, (pitch * Math.PI) / 180); if (p.lastSafe) { p.lastSafe.platform = P; if (p.lastSafe.local?.copy) p.lastSafe.local.copy(l); else p.lastSafe.local = l.clone(); } }
+  /** Offer something to pick up or use. Returns a handle: {done, use(), remove()}. Offers that were not taken go away with their beat. */
+  offer({ platform, at, label, hold = 0, radius = 2.4, onUse, enabled }) { const P = this.ctx.convoy.get(platform), l = typeof at === 'string' ? P.marker(at).pos.clone() : new Vector3(...at); l.y += 0.9; const h = { done: false, use: () => { if (h.done) return; h.done = true; h.remove(); onUse?.(); }, remove: () => { off(); this.offers.delete(h); h.gone?.(); } }; const off = this.ctx.interact.add({ label, hold, radius, enabled, pos: (o) => P.toWorld(l, o), onUse: h.use }); this.offers.add(h); return h; }
+
+  /** Kill the player for a reason that is not a bullet ('left_behind', 'tender', ...). */
+  lose(type) { const p = this.ctx.player; p.dismount?.(); for (let i = 0; i < 2 && p.alive; i++) p.damage(9999, { type, team: 'neutral' }); }
+  /** Marker name or [x,y,z] to a new vector (platform-local points only). */
+  _at(at) { return new Vector3(...at); }
+
+  /** Tell the HUD what to point at: the objective, or the last robots of a fight when they are hard to find. */
+  _marker() {
+    const live = this.ctx.game.state === 'playing' && !this.ctx.game.cinematic, g = live && this.goal?.show ? this.goal : null, q = live && !g ? this.spawns.quarry : null, now = g ?? q; if (now === this._shown) return; this._shown = now;
+    this.ctx.ui?.marker?.(g ? { platform: this.ctx.convoy.get(g.platform), pos: g.pos, kind: g.kind, label: g.label, gap: g.gap } : q ? { at: (o) => this.spawns.quarryAt(o), kind: 'hunt' } : null);
+  }
+}
+export function create(ctx) { return new Mission(ctx); }

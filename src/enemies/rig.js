@@ -1,0 +1,60 @@
+// A drawable robot: named joints, one skinned mesh per material, and its own material copies for damage and eye glow.
+// Joints have no rest rotation, so a point in a joint's space becomes a point of the undeformed model by adding rest(name).
+import { Group, Mesh, BoxGeometry, Vector3, Matrix4 } from 'three';
+import { toSkinned, cloneSkinned } from '../core/geometry.js'; import { ensureWearAttributes } from '../render/materials.js';
+import { robotMaterial } from './materials.js'; import JOINTS from './joints.json';
+
+const _d = new Vector3();
+
+const tint = (g, i) => { const a = g.attributes.masks; for (let k = 0; k < a.count; k++) a.setW(k, i / 15); return g; };
+/** Stand-in built from the joint table when a model file is missing: a box per joint. */
+function placeholder(type) {
+  const J = JOINTS[type], root = new Group(), mat = robotMaterial(type), nodes = {}; root.name = `placeholder_${type}`; for (const n in J) { const g = (nodes[n] = new Group()); g.name = n; }
+  for (const n in J) { const [x, y, z, p] = J[n]; if (p) { nodes[n].position.set(x - J[p][0], y - J[p][1], z - J[p][2]); nodes[p].add(nodes[n]); } else { nodes[n].position.set(x, y, z); root.add(nodes[n]); } }
+  const box = (n, a, b, w, d) => { _d.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const L = Math.max(0.06, _d.length()), g = tint(ensureWearAttributes(new BoxGeometry(w, L, d)), /chest|head|pauldron|thigh|body|gun/.test(n) ? 1 : 3); const m = new Mesh(g, mat); m.name = `${n}__mesh`; m.position.copy(_d).multiplyScalar(0.5); if (_d.lengthSq() > 1e-6) m.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), _d.normalize()); nodes[n].add(m); };
+  const W = { chest: 0.55, pelvis: 0.3, body: 0.36, head: 0.24, shield: 1.3, gun: 0.14 };
+  for (const n in J) { if (/muzzle|eye|_ik|tip/.test(n)) continue; const kids = Object.keys(J).filter((k) => J[k][3] === n), a = J[n], k = kids.find((q) => !/pauldron|lid|core|eye|muzzle|_ik|claw/.test(q)) ?? kids[0]; const b = k ? J[k] : [a[0], a[1] + (/head|chest/.test(n) ? 0.18 : -0.06), a[2] - 0.12]; const w = W[n] ?? 0.1; box(n, a, b, w, n === 'shield' ? 0.08 : w * 0.8); }
+  if (nodes.shield) { const g = tint(ensureWearAttributes(new BoxGeometry(1.25, 1.7, 0.07)), 14), m = new Mesh(g, mat); m.name = 'shield__mesh2'; m.position.set(0.3, 0.05, -0.35); nodes.shield.add(m); }
+  return root;
+}
+
+export class RigFactory {
+  constructor(ctx) { this.ctx = ctx; this.base = new Map(); this.pool = new Map(); }
+  load(types) { for (const t of types) this.ctx.assets.loadModel(`robots/${t}`); }
+  _base(type) {
+    let b = this.base.get(type); if (b) return b; const src = this.ctx.assets.instance(`robots/${type}`); let root = src;
+    if (root) { const have = new Set(); root.traverse((o) => have.add(o.name)); const miss = Object.keys(JOINTS[type]).filter((n) => !have.has(n)); if (miss.length) { console.warn(`[enemies] robots/${type}.glb lacks ${miss.join(', ')}; using the placeholder`); root = null; } }
+    const isModel = !!root; root ??= placeholder(type); b = toSkinned(root, { radius: { bulwark: 2.4, lancer: 2.2 }[type] ?? 1.6 }); b.isModel = isModel;
+    const junk = []; b.root.traverse((o) => { if (!o.isMesh && /__mesh/.test(o.name) && !o.children.length) junk.push(o); }); for (const o of junk) { o.removeFromParent(); b.nodes.delete(o.name); }
+    this.base.set(type, b); return b;
+  }
+  get(type) { const p = this.pool.get(type); if (p?.length) return p.pop().rewind(); return new Rig(cloneSkinned(this._base(type)), type); }
+  put(rig) { rig.root.removeFromParent(); let p = this.pool.get(rig.type); if (!p) this.pool.set(rig.type, (p = [])); p.push(rig); }
+  warm(counts) { for (const t in counts) { const a = []; for (let i = 0; i < counts[t]; i++) a.push(this.get(t)); for (const r of a) this.put(r); } }
+}
+
+export class Rig {
+  constructor({ root, skinned, nodes, skeleton }, type) {
+    this.type = type; this.root = root; this.skinned = skinned; this.skeleton = skeleton; this.nodes = nodes; this.list = []; this.restPos = new Map(); this.offs = [];
+    root.position.set(0, 0, 0); root.updateMatrixWorld(true); root.traverse((o) => { if (o.isMesh || o === root) return; this.list.push(o); }); const inv = new Matrix4().copy(root.matrixWorld).invert();
+    for (const o of this.list) { this.offs.push(o.position.clone()); this.restPos.set(o.name, new Vector3().setFromMatrixPosition(o.matrixWorld).applyMatrix4(inv)); o.userData.loose = false; }
+    for (const o of [root, ...this.list]) { o.matrixAutoUpdate = false; o.matrixWorldAutoUpdate = false; }
+    /** Per-robot copy of the shared robot material: soot, bullet marks, eye and lamp brightness. */
+    this.mats = []; for (const m of skinned) if (m.material.isRobotMaterial) { m.material = m.material.instance(); this.mats.push(m.material); } this.look = this.mats[0]?.look ?? null;
+  }
+  node(name) { return this.nodes.get(name); }
+  /** Rest position of a joint in model space (feet at the origin). */
+  rest(name) { return this.restPos.get(name); }
+  /** Back to the state it was built in. */
+  rewind() {
+    for (let i = 0; i < this.list.length; i++) { const o = this.list[i]; o.position.copy(this.offs[i]); o.quaternion.set(0, 0, 0, 1); o.scale.set(1, 1, 1); o.userData.loose = false; }
+    this.root.position.set(0, 0, 0); this.root.quaternion.set(0, 0, 0, 1); this.root.scale.set(1, 1, 1); for (const m of this.mats) m.reset(); this.cull(true); return this;
+  }
+  cull(on) { for (const s of this.skinned) s.frustumCulled = on; }
+  /** World matrices of all joints. Joints marked loose (torn off) are placed by the wreck simulation instead. */
+  fk() {
+    const r = this.root; r.matrix.compose(r.position, r.quaternion, r.scale); r.matrixWorld.multiplyMatrices(r.parent.matrixWorld, r.matrix);
+    for (const o of this.list) { if (o.userData.loose) continue; o.matrix.compose(o.position, o.quaternion, o.scale); o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix); }
+  }
+}
+export { JOINTS };

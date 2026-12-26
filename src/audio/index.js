@@ -1,0 +1,34 @@
+// Everything the player hears. Other modules may call play(), music() and voice(); most sounds follow from events by themselves.
+//   defs.js the mix table    engine.js voices, buses, master    bank.js files    reactions.js events -> sounds
+//   beds.js ambience         music.js + score.js adaptive score    dialogue.js spoken lines
+// Files are rendered by tools/audio (see docs/handoff/audio.md).
+import { Bank } from './bank.js';
+import { Engine, INERT } from './engine.js';
+import { Beds } from './beds.js';
+import { Music } from './music.js';
+import { Speech } from './dialogue.js';
+import { wire } from './reactions.js';
+import durations from './voice-durations.json';
+
+export function create(ctx) {
+  const Ctx = globalThis.AudioContext ?? globalThis.webkitAudioContext; const quiet = { state: 'none' };
+  if (ctx.headless || !Ctx) return { play: () => INERT, music(s) { quiet.state = s; }, get musicState() { return quiet.state; }, voice: (id) => durations[id] ?? 0, stopVoice() {}, unlock() {}, stats: () => ({}), update() {}, lateUpdate() {}, reset() {} };
+  const bank = new Bank(), eng = new Engine(ctx, bank), music = new Music(eng, bank), beds = new Beds(ctx, eng), speech = new Speech(eng, bank), react = wire(ctx, eng, music, beds); let held = false;
+  const api = {
+    /** play(name, {pos | node | platform, volume, rate, loop, delay, bus, fade, low, offset}) -> {stop(fade), set({volume, rate, pos, low}, smoothing)} */
+    play(name, o) { if (!eng.live) return INERT; if (name === 'boss_horn') react.S.hornAt = eng.now; const v = eng.play(name, o); if (v !== INERT && v.spatial && v.dist < 60) eng.judge(v); return v; },
+    music(state, seconds = 2) { music.set(state, seconds); }, get musicState() { return music.want; },
+    /** Speak a line of src/mission/script.json. Returns its length in seconds. */ voice(id) { return speech.say(id); }, stopVoice() { speech.stop(0.08); },
+    /** Call from any user gesture; safe to call often. An AudioContext may be passed in (tests use an OfflineAudioContext). */
+    unlock(given, out) {
+      if (!eng.ac) { try { eng.start(given ?? new Ctx({ latencyHint: 'interactive' }), out); } catch (e) { console.warn('[audio] no sound:', e.message); return; } bank.preloadSounds(); speech.prefetch(0, 6); }
+      if (eng.ac.state === 'suspended' && eng.ac.resume && !given) eng.ac.resume().catch(() => {});
+    },
+    /** Muffled hearing after a blast, 0..1. */ deafen(k) { eng.deafen(k); }, stats: () => eng.stats(), engine: eng, bank, score: music,
+    update(dt, realDt) { if (!eng.live) return; const p = ctx.game.state === 'paused'; if (p !== held) { held = p; eng.setPaused(p); speech.pause(p); } eng.update(dt, realDt); beds.update(dt, realDt); react.update(dt, realDt); music.update(dt, realDt); speech.update(dt, realDt); },
+    reset() { react.reset(); beds.reset(); eng.stopAll((v) => v.bus !== 'ui' && !Object.values(beds.loops).includes(v), 0.25); eng.deaf = 0; speech.stop(); music.heat = 0; },
+  };
+  const wake = () => { api.unlock(); if (eng.ac?.state === 'running') for (const n of ['pointerdown', 'keydown', 'mousedown', 'touchend']) removeEventListener(n, wake, true); }; for (const n of ['pointerdown', 'keydown', 'mousedown', 'touchend']) addEventListener(n, wake, true);
+  document.addEventListener('visibilitychange', () => { if (!eng.ac?.suspend) return; if (document.hidden) eng.ac.suspend().catch(() => {}); else eng.ac.resume().catch(() => {}); });
+  return api;
+}

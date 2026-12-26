@@ -1,0 +1,13 @@
+import { describe, it, expect } from 'vitest'; import fs from 'node:fs'; import path from 'node:path'; import { bootHeadless, errorsDuring } from './helpers.js';
+import manifest from '../src/audio/manifest.json'; import durations from '../src/audio/voice-durations.json'; import script from '../src/mission/script.json'; import { DEFS } from '../src/audio/defs.js'; import { STATES, STEMS } from '../src/audio/score.js';
+const root = path.resolve(import.meta.dirname, '..'), dir = path.join(root, 'public/assets/audio'); const contract = fs.readFileSync(path.join(root, 'docs/ARCHITECTURE.md'), 'utf8').split('## 7. Audio names')[1].split('## 8.')[0];
+const names = [...contract.matchAll(/^- \*\*(?!music)[^*]+\*\* (.+)$/gm)].flatMap((m) => m[1].split(',').map((s) => s.trim())).filter(Boolean), states = contract.match(/\*\*music states:\*\* (.+)/)[1].split(',').map((s) => s.trim());
+describe('audio', () => {
+  it('has a file and a mix entry for every name in the contract', () => { expect(names.length).toBeGreaterThan(120); expect(names.filter((n) => !manifest.sfx[n])).toEqual([]); expect(names.filter((n) => !DEFS[n])).toEqual([]); expect(Object.keys(manifest.sfx).filter((n) => !DEFS[n])).toEqual([]); });
+  it('ships every file the manifest lists, within the size budget', () => { let bytes = 0; for (const s of Object.values(manifest)) for (const e of Object.values(s)) for (const f of e.files) { const p = path.join(dir, f); expect(fs.existsSync(p), f).toBe(true); bytes += fs.statSync(p).size; } expect(bytes / 1e6).toBeLessThan(25); });
+  it('speaks every line and knows how long it takes', () => { for (const l of script.lines) { expect(manifest.voice[l.id], l.id).toBeTruthy(); expect(durations[l.id], l.id).toBeGreaterThan(0.6); } expect(JSON.parse(fs.readFileSync(path.join(dir, 'voice/durations.json'), 'utf8'))).toEqual(durations); });
+  it('has music for every state', () => { for (const s of states) if (s !== 'none') { expect(STATES[s], s).toBeTruthy(); for (const k of [...Object.keys(STATES[s].layers), STATES[s].cue, STATES[s].hit].filter(Boolean)) { expect(manifest.music?.[k], `${s}: ${k}`).toBeTruthy(); expect(STEMS[k], k).toBeTruthy(); } } });
+  it('is inert without a sound device but still tells how long lines are', async () => {
+    let g; const errs = await errorsDuring(async () => { g = await bootHeadless('audio'); g.start(); g.step(60); const h = g.ctx.audio.play('engine_loop', { loop: true }); h.set({ volume: 0.5 }); h.stop(0.1); g.ctx.audio.music('combat', 1); g.ctx.audio.unlock(); g.respawn(); g.step(10); }); expect(errs).toEqual([]); expect(g.using.audio).toBe('real'); expect(g.ctx.audio.voice('lark_intro_1')).toBeCloseTo(durations.lark_intro_1); expect(g.ctx.audio.voice('nope')).toBe(0);
+  });
+});

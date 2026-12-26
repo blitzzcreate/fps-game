@@ -1,0 +1,87 @@
+// Shared services for all robots: what the player is doing, navigation and cover per vehicle, attack tokens, shooting, wrecks.
+import { Vector3, Matrix4 } from 'three';
+import { clamp, clamp01 } from '../core/math.js';
+import { Nav, Sight } from './nav.js'; import { Covers } from './cover.js'; import { Director } from './director.js'; import { Wrecks, wreckDefs } from './wreck.js'; import { RigFactory, JOINTS } from './rig.js'; import { Climb } from './climb.js';
+
+const _a = new Vector3(), _b = new Vector3(), _d = new Vector3(), _u = new Vector3(), _r = new Vector3(), UP = new Vector3(0, 1, 0);
+
+export class System {
+  constructor(ctx) {
+    this.ctx = ctx; this.rng = ctx.rng; this.rigs = new RigFactory(ctx); this.navs = new Map(); this.sight = new Sight(this.navs); this.director = new Director(this); this.wrecks = new Wrecks(this, wreckDefs(JOINTS)); this.climb = new Climb(this); this._covers = new Map(); this._views = new Map(); this.list = []; this.alive = []; this.frame = 0; this.nextId = 1; this.turn = 0;
+    /** Snapshot of the player, world space. vel is measured, so it includes the vehicle's own motion. */
+    this.player = { alive: true, pos: new Vector3(), eye: new Vector3(), chest: new Vector3(), fwd: new Vector3(0, 0, -1), vel: new Vector3(), prev: new Vector3(), speed: 0, sliding: false, dashing: false, grounded: true, platform: null, health: 100, fresh: true };
+  }
+  init() { for (const P of [...this.ctx.convoy.cars, ...this.ctx.convoy.outriders]) this.navs.set(P, new Nav(P)); }
+  nav(P) { let n = this.navs.get(P); if (!n) this.navs.set(P, (n = new Nav(P))); if (!n.grid) n.build(); return n; }
+  covers(P) { let c = this._covers.get(P); if (!c) this._covers.set(P, (c = new Covers(this.nav(P)))); return c; }
+  /** The player in a vehicle's own space: {feet, eye, chest, fwd, vel}. */
+  view(P) { let v = this._views.get(P); if (!v) { this._views.set(P, (v = { P, feet: new Vector3(), eye: new Vector3(), chest: new Vector3(), fwd: new Vector3(), vel: new Vector3() })); this._see(v); } return v; }
+  _see(v) { const p = this.player, P = v.P; P.toLocal(p.pos, v.feet); P.toLocal(p.eye, v.eye); P.toLocal(p.chest, v.chest); P.dirToLocal(p.fwd, v.fwd); v.vel.copy(p.vel); }
+  _snapshot(dt) {
+    const c = this.ctx.player, p = this.player, b = c.body; p.alive = c.alive !== false; p.pos.copy(b.pos); p.eye.copy(c.eyePos); if (c.target?.aimPoint) c.target.aimPoint(p.chest); else p.chest.copy(b.pos).addScaledVector(UP, 1.1); p.fwd.copy(c.forward); p.sliding = !!c.sliding; p.dashing = !!c.dashing; p.grounded = !!b.grounded; p.platform = b.platform; p.health = c.health;
+    _d.subVectors(p.pos, p.prev).multiplyScalar(1 / Math.max(dt, 1e-4)); if (p.fresh || _d.lengthSq() > 45 * 45) _d.set(0, 0, 0); p.fresh = false; p.prev.copy(p.pos); p.vel.lerp(_d, 1 - Math.exp(-20 * dt)); p.speed = Math.hypot(p.vel.x, p.vel.z); for (const v of this._views.values()) this._see(v);
+  }
+  relist() { this.alive = this.list.filter((r) => r.alive); }
+
+  update(dt) {
+    if (dt <= 0) return; this.frame++; this._snapshot(dt); for (const n of this.navs.values()) n.refresh(dt); const L = this.list; if (!L.length && !this.wrecks.list.length) return; this.director.update(dt);
+    const used = (this._used ??= new Set()); used.clear(); for (const r of L) used.add(r.platform); for (const W of this.wrecks.list) used.add(W.P); for (const P of used) P.object3D.matrixWorld.copy(P.matrix); if (this.frame % 10 === 0) for (const P of used) this.navs.get(P)?.sync(); for (const P of used) if (this._covers.has(P)) this._covers.get(P).update(this.view(P), 9);
+    // Two path searches per tick at most; robots take turns.
+    let budget = 2; for (let i = 0; i < this.alive.length && budget; i++) { const r = this.alive[(this.turn + i) % this.alive.length]; if (r.needPath && r.mode === 'live') { this._crowd(r); r.plan(); budget--; this.turn += i + 1; } }
+    this._separate(dt); for (let i = 0; i < L.length; i++) { const r = L[i]; if (r.mode === 'dead') continue; if (!r.platform.enabled) { if (r.alive) r.die({ type: 'lost' }); continue; } r.update(dt); }
+    this.wrecks.update(dt); for (let i = L.length - 1; i >= 0; i--) if (L[i].gone) L.splice(i, 1);
+  }
+  _crowd(me) { const n = me.nav; n.crowdClear(); for (const r of this.alive) if (r !== me && r.platform === me.platform && r.mode === 'live' && r.real.lengthSq() < 0.5) n.crowdAdd(r.pos.x, r.pos.y, r.pos.z, 0.55 + r.def.gap * 0.5); }
+  /** Keep robots out of each other. The one that is on its way gives way less than the one standing around. */
+  _separate(dt) {
+    const L = this.alive; for (const r of L) r.push.set(0, 0, 0); for (let i = 0; i < L.length; i++) { const a = L[i]; if (a.mode !== 'live' || a.hop) continue; for (let j = i + 1; j < L.length; j++) { const b = L[j]; if (b.mode !== 'live' || b.platform !== a.platform || b.hop) continue; const dx = b.pos.x - a.pos.x, dy = b.pos.y - a.pos.y, dz = b.pos.z - a.pos.z, m = a.def.gap + b.def.gap, d2 = dx * dx + dz * dz; if (d2 > m * m || Math.abs(dy) > 1.4) continue; const d = Math.sqrt(d2) || 0.01, k = ((m - d) / m) * 5.5, wa = b.def.mass / (a.def.mass + b.def.mass), nx = d2 > 1e-4 ? dx / d : Math.sin(a.id), nz = d2 > 1e-4 ? dz / d : Math.cos(a.id), s = (a.id < b.id ? 1 : -1) * 0.35; a.push.x -= (nx + nz * s) * k * wa; a.push.z -= (nz - nx * s) * k * wa; b.push.x += (nx + nz * s) * k * (1 - wa); b.push.z += (nz - nx * s) * k * (1 - wa); } }
+    // The player is solid too.
+    const p = this.player; if (p.alive) for (const r of L) { if (r.mode !== 'live' || r.hop || r.def.gap >= 1.5) continue; const f = r.T.feet, dx = r.pos.x - f.x, dz = r.pos.z - f.z, d = Math.hypot(dx, dz), m = 0.45 + r.def.gap * 0.6; if (d < m && Math.abs(r.pos.y - f.y) < 1.5) { const k = ((m - d) / m) * 6; r.push.x += (dx / (d || 1)) * k; r.push.z += (dz / (d || 1)) * k; } }
+  }
+
+  // ── group behaviour
+  spread(from, radius) { for (const r of this.alive) if (r !== from && !r.aware && r.platform === from.platform && r.pos.distanceTo(from.pos) < radius && r.mode === 'live') { r.wake(true); r.react += this.rng.range(0.15, 0.7); } }
+  mates(me) { let n = 0; for (const r of this.alive) if (r !== me && r.platform === me.platform && r.mode === 'live') n++; return n; }
+  flankers(me) { let n = 0; for (const r of this.alive) if (r !== me && r.platform === me.platform && r.purpose === 'flank') n++; return n; }
+  /** A robot fell: those near it flinch, take cover a little longer, and the sleeping ones wake up. */
+  mourn(dead) { for (const r of this.alive) { if (r.platform !== dead.platform || r.mode !== 'live') continue; const d = r.pos.distanceTo(dead.pos); if (d > 9) continue; r.wake(true); r.scare = Math.max(r.scare, 1.1 - d * 0.08); r.onLoss?.(dead, d); } }
+  noise(pos, radius) { for (const r of this.alive) if (!r.aware && r.mode === 'live' && r.centre(_a).distanceTo(pos) < radius) { r.wake(true); r.react += this.rng.range(0.1, 0.6); } }
+  /** A live grenade of the player's within reach, or null. */
+  danger(r, radius) { const L = this.ctx.combat.projectiles; for (let i = 0; i < L.length; i++) { const p = L[i]; if (p.alive && p.team === 'player' && (p.kind === 'grenade' || p.fuse !== undefined) && r.centre(_a).distanceTo(p.pos) < radius) return p; } return null; }
+  /** A hanging load that is about to sweep over this robot, or null. secs: how far ahead to look. */
+  load(r, secs = 0.8) { for (const s of r.nav.dyn) { if (s.kind !== 'load' || !s.on) continue; const v = s.vz || 0, dz = r.pos.z - s.cz, gap = Math.abs(dz) - (s.z1 - s.z0) / 2; if (Math.abs(r.pos.x - s.cx) > (s.x1 - s.x0) / 2 + 0.6 || Math.abs(v) < 0.35 || s.y0 > r.pos.y + r.def.height + 0.3) continue; if (gap < 0.55 || (dz * v > 0 && gap < Math.abs(v) * secs + 0.55)) return s; } return null; }
+  /** Can this robot walk to (near) a point of its own vehicle? */
+  reach(r, p, slack = 2) { if (this.player.platform && this.player.platform !== r.platform) return false; const n = r.nav, a = n.nearest(r.cls, r.pos.x, r.pos.y, r.pos.z, 1.5); return a >= 0 && n.nearest(r.cls, p.x, p.y, p.z, slack, n.comp[r.cls][a]) >= 0; }
+
+  // ── attacks
+  /**
+   * Shoot at the player (or where they were last seen) with human-like error: worse at range, against fast targets, while the player
+   * slides or dashes, and right after spotting them. Returns the projectile.
+   */
+  fireAt(r, { muzzle, kind, speed, damage, spread, lead = 0.8, weapon, splash, radius = 0.07, gravity = 0, at = null, life = 4, walk = null }) {
+    const p = this.player, from = new Vector3().setFromMatrixPosition(muzzle.matrixWorld); if (at) _a.copy(at); else if (r.canSee || r.lostT < 0.35) _a.copy(p.chest); else { r.platform.toWorld(r.last, _a); _a.y += 1.1; _a.x += this.rng.range(-0.6, 0.6); } const dist = _a.distanceTo(from), t = dist / speed; if (!at) _a.addScaledVector(p.vel, t * lead); if (walk) _a.add(walk); if (gravity) _a.y += 0.5 * gravity * t * t;
+    const dir = _d.subVectors(_a, from).normalize().clone(); let err = spread; if (!at || at.fuzzy) { const lat = Math.sqrt(Math.max(0, p.vel.lengthSq() - p.vel.dot(dir) ** 2)); err *= (0.7 + dist / 48) * (1 + Math.min(lat, 9) * 0.06 + (p.sliding ? 0.6 : 0) + (p.dashing ? 1.6 : 0)) * (r.seeT < 0.9 ? 1.5 : 1); } err = (err / this.ctx.difficulty.accuracy) * (Math.PI / 180); _r.crossVectors(dir, UP).normalize(); _u.crossVectors(_r, dir); const g = () => this.rng.next() + this.rng.next() - 1; dir.addScaledVector(_r, g() * err * 1.6).addScaledVector(_u, g() * err * 1.1).normalize();
+    // Never shoot through the thing the barrel is poking into.
+    r.fireFrom(_b); if (!this.sight.clear(_b, from, true)) from.copy(_b); const s = this.ctx.combat.spawnProjectile({ kind, pos: from, vel: dir.clone().multiplyScalar(speed), team: 'enemy', damage, radius, life, source: r, splash, gravity }); this.ctx.events.emit('enemy:fire', { enemy: r, weapon, muzzle: from.clone(), dir: dir.clone() }); return s;
+  }
+  /** A burst starts off target and walks onto it: the first bolts whizz past, which is all the warning a player needs. k: how far off, metres. */
+  walkIn(r, k, out) { const p = this.player, d = _d.subVectors(p.chest, r.centre(_b)).setY(0).normalize(), s = this.rng.sign(); return out.set(-d.z * s, 0, d.x * s).multiplyScalar(k * this.rng.range(0.7, 1.3)).setY(k * this.rng.range(-0.15, 0.55)); }
+  /** Contact attack on the player. Returns true if it connected. */
+  strike(r, { range, arc = Math.PI, amount, knock = 0, weapon, up = 1.2, tall = 1.5 }) {
+    const p = this.player; if (!p.alive) return false; const T = r.T, dx = T.feet.x - r.pos.x, dz = T.feet.z - r.pos.z, d = Math.hypot(dx, dz); if (d > range || Math.abs(T.feet.y - r.pos.y) > tall) return false; const f = Math.abs(((Math.atan2(-dx, -dz) - r.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI); if (f > arc && d > 0.7) return false; if (!this.sight.clear(r.eyeAt(_a), p.chest, true)) return false;
+    const dir = r.platform.dirToWorld(_d.set(dx / (d || 1), 0, dz / (d || 1)), new Vector3()); this.hitPlayer(r, amount, dir, weapon, 'melee'); if (knock) this.ctx.player.knockback?.(dir.clone().multiplyScalar(knock).setY(up)); return true;
+  }
+  hitPlayer(r, amount, dir, weapon, type) { this.ctx.combat.damage(this.ctx.player.target, { amount, point: this.player.chest.clone(), normal: dir.clone().negate(), dir: dir.clone(), zone: 'body', weapon, team: 'enemy', source: r, type, impulse: 2, origin: r.centre(new Vector3()) }); }
+
+  // ── feedback for other modules
+  step(r, pos, weight) { const w = new Vector3().copy(pos).applyMatrix4(r.platform.matrix); this.ctx.events.emit('enemy:step', { enemy: r, pos: w, weight: clamp01(weight), surface: r.nav.surface(pos.x, pos.z, pos.y) }); }
+  /** Something heavy came down. k: 0..1 */
+  impact(r, k) { const w = r.platform.toWorld(r.pos, new Vector3()); this.ctx.events.emit('enemy:step', { enemy: r, pos: w, weight: clamp(0.4 + k * 0.6, 0, 1), surface: r.nav.surface(r.pos.x, r.pos.z, r.pos.y) }); if (k > 0.5) { this.fx('dust_land', { pos: w, normal: new Vector3(0, 1, 0), scale: 0.6 + k * 0.7 * (r.def.mass > 800 ? 1.8 : 1), platform: r.platform }); this.ctx.cameraRig.shake(0.22 * k * (r.def.mass > 800 ? 2 : 1), { pos: w, radius: 24 }); } }
+  fx(name, o) { try { return this.ctx.fx?.spawn?.(name, o) ?? NOFX; } catch (e) { if (!this._fxErr) { this._fxErr = true; console.error('[enemies] fx.spawn failed', name, e); } return NOFX; } }
+  sound(name, o) { try { return this.ctx.audio?.play?.(name, o) ?? NOFX; } catch { return NOFX; } }
+
+  // ── book-keeping
+  retire(r) { if (r.gone) return; r.gone = true; r.mode = 'dead'; this.wrecks.drop(r); this.rigs.put(r.rig); }
+  clear() { for (const r of this.list) { if (r.alive) { r.alive = r.target.alive = false; this.ctx.combat.unregister(r.target); r.cleanup(); } if (r.spot) r.spot.claim = null; if (!r.gone) { r.gone = true; r.mode = 'dead'; this.rigs.put(r.rig); } } this.wrecks.list.length = 0; this.list.length = 0; this.alive = []; this.director.reset(); for (const c of this._covers.values()) c.clear(); this.player.fresh = true; }
+}
+const NOFX = { stop() {}, set() {} };

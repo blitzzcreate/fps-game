@@ -1,0 +1,22 @@
+"""Interface and radio. Everything sounds like a switch, relay or lamp on this machine; no synth beeps floating in space."""
+from parts import *
+from sfx_guns import jit
+def tone(f, dur, tau, partials=((1, 1), (2.76, 0.28), (5.4, 0.10)), att=0.002): return sum(sine(f * k, dur) * a * dec(dur, tau / k ** 0.6, att) for k, a in partials)
+@sfx('radio_on', 2)
+def _(r, i): return finish(mix((clack(r, 2600 * jit(r), 0.02, 0.0002, 500, 0.3, 0.2, 0.06), 0.8), (bp(white(0.16, r), 700, 3800) * curve(0.16, (0, 0), (0.01, 1), (0.05, 0.4), (0.16, 0.0)), 0.30, 0.012), (sine(1180, 0.05) * dec(0.05, 0.02, 0.003), 0.18, 0.05)), 1.3)
+@sfx('radio_off', 2)
+def _(r, i): return finish(mix((bp(white(0.15, r), 600, 3600) * curve(0.15, (0, 0), (0.008, 0.9), (0.11, 0.8), (0.15, 0)), 0.32), (clack(r, 1900 * jit(r), 0.02, 0.0002, 420, 0.4, 0.2, 0.06), 0.8, 0.145)), 1.3)
+@sfx('ui_hover', 2, peak=-8)
+def _(r, i): return finish(mix((clack(r, 3300 * jit(r), 0.016, 0.00025, 700, 0.25, 0.05, 0.05), 1),), 1.0, -8)
+@sfx('ui_click', 2, peak=-3)
+def _(r, i): return finish(mix((clack(r, 1700 * jit(r), 0.035, 0.0003, 210, 1.0, 0.2, 0.12), 1), (clack(r, 2600 * jit(r), 0.02, 0.0002, 400, 0.4, 0.1, 0.06), 0.5, 0.045), (thump(0.08, 160, 90, 0.008, 0.02), 0.5)), 1.3, -3)
+@sfx('ui_back', 2, peak=-4)
+def _(r, i): return finish(mix((clack(r, 1150 * jit(r), 0.035, 0.0005, 170, 1.0, 0.1, 0.12), 1), (clack(r, 800 * jit(r), 0.03, 0.0006, 140, 0.9, 0.05, 0.1), 0.5, 0.05)), 1.2, -4)
+@sfx('objective', 1)
+def _(r, i): return finish(space(mix((tone(329.6, 1.0, 0.24), 0.6), (tone(493.9, 1.2, 0.34), 0.7, 0.13), (clack(r, 1500, 0.04, 0.0004, 230, 0.7, 0.1, 0.12), 0.4), (tone(164.8, 1.0, 0.3, ((1, 1), (2, 0.4))), 0.45)), steelroom(0.9, 6, 200, 2), 0.18, 200), 1.1, end=-52, fade=0.3)
+@sfx('checkpoint', 1)
+def _(r, i): return finish(space(mix((tone(246.9, 1.4, 0.40), 0.5), (tone(329.6, 1.4, 0.45), 0.55, 0.11), (tone(493.9, 1.6, 0.55), 0.6, 0.22), (thump(0.3, 90, 55, 0.03, 0.08), 0.5)), steelroom(1.2, 7, 160, 2), 0.2, 150), 1.05, end=-52, fade=0.4)
+@sfx('warning', 1)
+def _(r, i): b = lambda f: sat(pulse(np.full(N(0.12), f), width=0.3) * curve(0.12, (0, 0), (0.004, 1), (0.1, 0.9), (0.12, 0)), 1.8); return finish(peak(lp(hp(mix((b(622.3), 0.8), (b(466.2), 0.8, 0.16), (b(622.3), 0.8, 0.32), (b(466.2), 0.8, 0.48), dur=0.7), 300), 4200), 1500, 5, 2), 1.2)
+@sfx('low_ammo', 2, peak=-5)
+def _(r, i): return finish(mix((clack(r, 2900 * jit(r), 0.03, 0.0002, 480, 0.4, 0.1, 0.07), 1), (modal(0.12, [1975, 2960], [0.5, 0.3], [0.07, 0.05]), 0.4)), 1.2, -5)

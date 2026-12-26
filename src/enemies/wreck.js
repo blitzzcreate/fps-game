@@ -1,0 +1,121 @@
+// What is left of a robot. After death (or when an arm is shot off) its joints are handed to a small position-based rigid-body
+// solver: parts are boxes joined by ball joints with friction and limits, joints can be broken, contacts use the platform's
+// navigation shapes. The same skinned mesh keeps drawing it, so a robot in twelve pieces still costs what a whole one does.
+// Simulated in platform space; light parts are caught by the wind, slide off towards +Z and are gone.
+import { Vector3, Quaternion, Matrix4 } from 'three';
+import { clamp, smoothstep } from '../core/math.js';
+
+// Part: [name, joints that move with it (first one carries the frame), box centre, box size, mass]. Joint: [part, part, pivot joint, limit in radians].
+const limb = (s, k, z) => z.map(([n, js, c, d, m]) => [`${n}_${s}`, js.map((j) => (j.endsWith('!') ? j.slice(0, -1) : `${j}_${s}`)), [c[0] * k, c[1], c[2]], d, m]);
+const BIPED = {
+  drudge: {
+    parts: [['pelvis', ['pelvis'], [0, 0.96, 0.03], [0.32, 0.2, 0.24], 30], ['chest', ['chest', 'spine', 'pauldron_l', 'pauldron_r'], [0, 1.46, 0.02], [0.6, 0.46, 0.42], 95], ['head', ['neck', 'head', 'eye'], [0, 1.76, -0.24], [0.24, 0.24, 0.3], 14],
+      ...['l', 'r'].flatMap((s) => limb(s, s === 'l' ? -1 : 1, [['upperarm', ['upperarm'], [0.41, 1.37, 0.03], [0.14, 0.34, 0.14], 11], ['forearm', s === 'l' ? ['forearm', 'hand', 'claw_a!', 'claw_b!'] : ['forearm', 'hand', 'rifle!', 'muzzle!', 'hand_ik!'], s === 'l' ? [0.45, 1.04, 0.0] : [0.44, 1.02, -0.2], s === 'l' ? [0.16, 0.36, 0.2] : [0.14, 0.3, 0.8], 16], ['thigh', ['thigh'], [0.17, 0.78, -0.07], [0.15, 0.36, 0.2], 15], ['shin', ['shin'], [0.18, 0.48, 0], [0.13, 0.34, 0.32], 11], ['foot', ['foot', 'toe'], [0.18, 0.17, 0.05], [0.18, 0.3, 0.32], 9]]))],
+    joints: [['pelvis', 'chest', 'spine', 0.75], ['chest', 'head', 'neck', 0.9], ...['l', 'r'].flatMap((s) => [['chest', `upperarm_${s}`, `upperarm_${s}`, 1.7], [`upperarm_${s}`, `forearm_${s}`, `forearm_${s}`, 1.5], ['pelvis', `thigh_${s}`, `thigh_${s}`, 1.1], [`thigh_${s}`, `shin_${s}`, `shin_${s}`, 1.1], [`shin_${s}`, `foot_${s}`, `foot_${s}`, 0.9]])],
+    apart: [['head', 'pelvis', 0.56], ['thigh_l', 'thigh_r', 0.2], ['shin_l', 'shin_r', 0.17], ['foot_l', 'foot_r', 0.22], ...['l', 'r'].flatMap((s) => [['chest', `foot_${s}`, 0.62], ['chest', `shin_${s}`, 0.5], ['chest', `thigh_${s}`, 0.4], ['chest', `forearm_${s}`, 0.36], ['pelvis', `forearm_${s}`, 0.27], ['head', `forearm_${s}`, 0.24], ['pelvis', `foot_${s}`, 0.3], ['head', `thigh_${s}`, 0.34], ['head', `shin_${s}`, 0.3]])],
+  },
+  bulwark: {
+    parts: [['pelvis', ['pelvis'], [0, 1.1, 0.06], [0.62, 0.36, 0.5], 260], ['chest', ['chest', 'spine', 'neck', 'head', 'eye', 'pauldron_l', 'pauldron_r', 'lid_l', 'lid_r', 'core'], [0, 1.95, 0.05], [1.2, 0.85, 0.95], 700],
+      ...['l', 'r'].flatMap((s) => limb(s, s === 'l' ? -1 : 1, [['upperarm', ['upperarm'], [0.78, 1.76, 0.05], [0.3, 0.5, 0.32], 90], ['forearm', s === 'l' ? ['forearm', 'hand'] : ['forearm', 'hand', 'muzzle!'], s === 'l' ? [0.85, 1.34, -0.05] : [0.86, 1.28, -0.35], s === 'l' ? [0.28, 0.45, 0.45] : [0.34, 0.42, 1.2], 130], ['thigh', ['thigh'], [0.32, 0.84, -0.02], [0.32, 0.46, 0.36], 110], ['shin', ['shin', 'foot'], [0.35, 0.3, 0.0], [0.42, 0.56, 0.6], 120]])), ['shield', ['shield'], [-0.5, 1.22, -0.62], [1.3, 1.75, 0.14], 190]],
+    joints: [['pelvis', 'chest', 'spine', 0.5], ...['l', 'r'].flatMap((s) => [['chest', `upperarm_${s}`, `upperarm_${s}`, 1.3], [`upperarm_${s}`, `forearm_${s}`, `forearm_${s}`, 1.2], ['pelvis', `thigh_${s}`, `thigh_${s}`, 0.9], [`thigh_${s}`, `shin_${s}`, `shin_${s}`, 1.0]]), ['forearm_l', 'shield', 'shield', 0.5]],
+    apart: [['thigh_l', 'thigh_r', 0.42], ['shin_l', 'shin_r', 0.46], ['chest', 'shield', 0.72], ['pelvis', 'shield', 0.5], ...['l', 'r'].flatMap((s) => [['chest', `shin_${s}`, 1.0], ['chest', `thigh_${s}`, 0.72], ['chest', `forearm_${s}`, 0.78], ['pelvis', `forearm_${s}`, 0.6], ['pelvis', `shin_${s}`, 0.55]])],
+  },
+};
+const mid = (J, a, b, t = 0.5) => [0, 1, 2].map((k) => J[a][k] * (1 - t) + J[b][k] * t);
+const span = (J, a, b) => Math.hypot(J[a][0] - J[b][0], J[a][1] - J[b][1], J[a][2] - J[b][2]);
+/** Parts of a many-legged robot, measured from its joint table. */
+function crawler(J, core, ids, m1, m2, limits) {
+  const parts = [...core], joints = []; for (const i of ids) { const f = `femur_${i}`, t = `tibia_${i}`, p = `tip_${i}`; parts.push([f, [f, `coxa_${i}`], mid(J, f, t), [0.09, span(J, f, t) * 0.7, 0.09], m1], [t, [t, p], mid(J, t, p, 0.45), [0.08, span(J, t, p) * 0.8, 0.08], m2]); joints.push([core[0][0], f, `coxa_${i}`, limits[0]], [f, t, t, limits[1]]); } return { parts, joints };
+}
+export function wreckDefs(J) {
+  const sk = crawler(J.skitter, [['body', ['body', 'tail'], [0, 0.38, 0.08], [0.4, 0.2, 0.62], 24], ['head', ['head', 'eye', 'mandible_l', 'mandible_r'], [0, 0.35, -0.38], [0.26, 0.16, 0.26], 8]], ['fl', 'fr', 'bl', 'br'], 2.4, 2.6, [1.2, 1.2]); sk.joints.unshift(['body', 'head', 'head', 0.6]);
+  const la = crawler(J.lancer, [['body', ['body'], [0, 1.32, 0], [0.34, 0.22, 0.34], 40], ['gun', ['gun', 'turret', 'muzzle', 'eye', 'cell'], [0, 1.72, -0.2], [0.34, 0.36, 1.5], 45]], ['a', 'b', 'c'], 7, 11, [1.1, 1.3]); la.joints.unshift(['body', 'gun', 'turret', 0.5]);
+  const wa = { parts: [['body', ['body', 'gun', 'muzzle'], [0, -0.02, 0], [0.3, 0.26, 0.5], 26], ['head', ['head', 'eye'], [0, -0.02, -0.34], [0.2, 0.2, 0.2], 6], ['duct_l', ['duct_l', 'fan_l'], [-0.36, 0.05, 0], [0.4, 0.14, 0.42], 9], ['duct_r', ['duct_r', 'fan_r'], [0.36, 0.05, 0], [0.4, 0.14, 0.42], 9], ['tail', ['tail', 'fan_t'], [0, 0.05, 0.42], [0.2, 0.18, 0.4], 6]], joints: [['body', 'head', 'head', 0.4], ['body', 'duct_l', 'duct_l', 0.3], ['body', 'duct_r', 'duct_r', 0.3], ['body', 'tail', 'tail', 0.3]] };
+  return { ...BIPED, skitter: sk, lancer: la, wasp: wa };
+}
+
+const G = -17, MU = 0.75, SUB = 3, WIND = 26, ONE = new Vector3(1, 1, 1);
+const _v = new Vector3(), _r = new Vector3(), _ra = new Vector3(), _rb = new Vector3(), _n = new Vector3(), _c = new Vector3(), _x = new Vector3(), _d = new Vector3(), _q = new Quaternion(), _q2 = new Quaternion(), _m = new Matrix4(), _m2 = new Matrix4();
+/** Rotate q by the small rotation (x,y,z)*2k. */
+const spin = (q, x, y, z, k) => { const a = x * k, b = y * k, c = z * k, qx = q.x, qy = q.y, qz = q.z, qw = q.w; q.set(qx + a * qw + b * qz - c * qy, qy + b * qw + c * qx - a * qz, qz + c * qw + a * qy - b * qx, qw - a * qx - b * qy - c * qz).normalize(); };
+
+class Part {
+  constructor([name, js, c, s, m], rig) {
+    this.name = name; this.base = rig.node(js[0]); const o = rig.rest(js[0]); this.off = new Vector3(c[0] - o.x, c[1] - o.y, c[2] - o.z); this.m = m; this.im = 1 / m; const R = (this.R = Math.hypot(...s) / 2); this.ii = 1 / (0.45 * m * R * R); this.area = Math.max(s[0] * s[1], s[1] * s[2], s[0] * s[2]);
+    this.p = new Vector3(); this.q = new Quaternion(); this.v = new Vector3(); this.w = new Vector3(); this.pp = new Vector3(); this.pq = new Quaternion(); this.nodes = []; const hx = s[0] / 2, hy = s[1] / 2, hz = s[2] / 2, r = (this.rad = Math.min(hx, hy, hz) * 0.7);
+    this.pts = []; for (let i = 0; i < 8; i++) this.pts.push(new Vector3((i & 1 ? 1 : -1) * (hx - r), (i & 2 ? 1 : -1) * (hy - r), (i & 4 ? 1 : -1) * (hz - r))); this.hitN = new Vector3(); this.hitV = 0; this.touch = false; /** seconds spent on the salt */ this.salt = 0; this.gone = false; /** not attached to anything */ this.alone = false;
+  }
+}
+
+export class Wrecks {
+  constructor(sys, defs) { this.sys = sys; this.defs = defs; this.list = []; this.noise = 0; }
+  /**
+   * Hand a robot (or only the named parts of one that is still standing) to the simulation.
+   * breaks: 'all' or the names of parts that come off. impulse: {at, dir, k} in platform space, k in kg m/s. burst: {at, k, up}.
+   * topple: {x, z, k} makes the whole body fall over in that direction, turning about its feet at k rad/s.
+   */
+  add(robot, { only = null, breaks = [], impulse = null, burst = null, topple = null, stiff = 0.4, limp = false } = {}) {
+    const rig = robot.rig, def = this.defs[rig.type], P = robot.platform, parts = [], by = {}, owner = new Map();
+    for (const d of def.parts) { if (only && !only.includes(d[0])) continue; const base = rig.node(d[1][0]); if (!base || base.userData.loose) continue; const p = new Part(d, rig); parts.push(p); by[p.name] = p; for (const j of d[1]) if (rig.node(j)) owner.set(rig.node(j), p); }
+    if (!parts.length) return null; const W = { robot, rig, P, nav: this.sys.nav(P), parts, joints: [], t: 0, still: 0, asleep: false, stiff, limp, fade: 0, whole: !only, done: false };
+    for (const o of rig.list) { if (o.userData.loose) continue; let a = o; while (a !== rig.root && !owner.has(a)) a = a.parent; const p = owner.get(a); if (p) p.nodes.push({ o, rel: new Matrix4() }); }
+    for (const p of parts) { _m.multiplyMatrices(P.inv, p.base.matrixWorld).decompose(p.p, p.q, _v); p.p.add(_v.copy(p.off).applyQuaternion(p.q)); _m2.compose(p.p, p.q, ONE).invert(); for (const n of p.nodes) { n.rel.multiplyMatrices(P.inv, n.o.matrixWorld).premultiply(_m2); n.o.userData.loose = true; } p.v.set(robot.vel.x, robot.vy ?? 0, robot.vel.z); }
+    for (const [a, b, piv, max] of def.joints) { const A = by[a], B = by[b], N = rig.node(piv); if (!A || !B || !N || breaks === 'all' || breaks.includes(b)) continue; _x.setFromMatrixPosition(N.matrixWorld).applyMatrix4(P.inv); const j = { a: A, b: B, ra: _x.clone().sub(A.p).applyQuaternion(_q.copy(A.q).conjugate()), rb: _x.clone().sub(B.p).applyQuaternion(_q2.copy(B.q).conjugate()), max }; _q.copy(A.q).conjugate().multiply(B.q); j.max = Math.max(max, 2 * Math.acos(Math.min(1, Math.abs(_q.w))) + 0.05); W.joints.push(j); }
+    for (const p of parts) p.alone = !W.joints.some((j) => j.a === p || j.b === p); W.apart = (def.apart ?? []).filter(([a, b]) => by[a] && by[b]).map(([a, b, d]) => ({ a: by[a], b: by[b], d }));
+    if (topple) { const l = Math.hypot(topple.x, topple.z) || 1, x = topple.x / l, z = topple.z / l; _n.set(z, 0, -x).multiplyScalar(topple.k); for (const p of parts) { _r.set(p.p.x - robot.pos.x, p.p.y - robot.pos.y, p.p.z - robot.pos.z); p.v.add(_c.crossVectors(_n, _r)); p.w.add(_n); } } if (burst) this._burst(W, burst); if (impulse) this._push(W, impulse); rig.cull(false); this.list.push(W); this._place(W); return W;
+  }
+  _push(W, { at, dir, k }) { let best = null, bd = 9; for (const p of W.parts) { const d = p.p.distanceTo(at) - p.R * 0.6; if (d < bd) { bd = d; best = p; } } if (!best) return; const dv = Math.min(k * best.im, 9); best.v.addScaledVector(dir, dv); best.w.add(_r.subVectors(at, best.p).cross(_v.copy(dir).multiplyScalar(dv * 2.2 / (best.R * best.R + 0.05)))).clampLength(0, 18); for (const p of W.parts) if (p !== best) p.v.addScaledVector(dir, Math.min(2.2, k * 0.012)); }
+  _burst(W, { at, k, up = 2.5 }) { const R = Math.random; for (const p of W.parts) { _d.subVectors(p.p, at); const d = Math.max(0.35, _d.length()); _d.multiplyScalar(1 / d); p.v.addScaledVector(_d, (k * (0.7 + R() * 0.6)) / (1 + d * 0.8) / Math.cbrt(p.m / 20)); p.v.y += up * (0.5 + R()) / Math.cbrt(p.m / 20); const s = 14 / Math.cbrt(p.m / 12); p.w.set((R() - 0.5) * s, (R() - 0.5) * s, (R() - 0.5) * s); } }
+  /** Forget everything that uses this robot's joints. */
+  drop(robot) { this.list = this.list.filter((W) => W.robot !== robot); }
+
+  update(dt) {
+    this.noise = Math.max(0, this.noise - dt); let bodies = 0; for (const W of this.list) if (W.whole) bodies++;
+    for (const W of this.list) {
+      W.t += dt; if (!W.asleep) { const h = Math.min(dt, 1 / 30) / SUB; if (h > 1e-6) for (let i = 0; i < SUB; i++) this._step(W, h); this._rest(W, dt); }
+      // Wrecks lie around for a while. The oldest go first, then those far from the player.
+      const far = this.sys.player.pos.distanceTo(_v.copy(W.parts[0].p).applyMatrix4(W.P.matrix)) > 55; if (W.fade > 0 || (W.whole ? W.t > 26 || (bodies > 7 && W.t > 5) || (far && W.t > 4) || !W.P.enabled : W.t > 14)) { if (!W.fade && W.whole) bodies--; W.fade += dt / 0.9; if (W.whole) for (const m of W.rig.mats) m.fade = clamp(W.fade, 0, 1); }
+      let all = true; for (const p of W.parts) { if (p.salt > 1.6 || p.p.y < -W.P.position.y - 4) p.gone = true; all &&= p.gone; } this._place(W); if (W.fade >= 1 || all) W.done = true;
+    }
+    for (let i = this.list.length - 1; i >= 0; i--) { const W = this.list[i]; if (!W?.done) continue; this.list.splice(i, 1); if (W.whole) this.sys.retire(W.robot); else for (const p of W.parts) for (const n of p.nodes) n.o.matrixWorld.makeScale(0, 0, 0); }
+  }
+  _step(W, h) {
+    const { parts, joints, nav, P } = W, deck = P.size[1], salt = -P.position.y, inv = 1 / h;
+    for (const p of parts) {
+      if (p.gone) continue; const hgt = p.p.y - deck, air = p.touch ? 0.25 : smoothstep(-0.4, 1.2, hgt), late = p.alone && p.m < 40 ? smoothstep(3.5, 7, W.t) : 0; p.v.y += G * h; if (hgt > -1) p.v.z += Math.min(9, 340 * p.area * p.im * air + late * 9) * h; p.v.multiplyScalar(1 - 0.12 * h); p.w.multiplyScalar(1 - 0.5 * h).clampLength(0, 26);
+      p.pp.copy(p.p); p.pq.copy(p.q); p.p.addScaledVector(p.v, h); spin(p.q, p.w.x, p.w.y, p.w.z, 0.5 * h); p.touch = false; p.hitV = 0;
+    }
+    for (const j of joints) this._joint(j);
+    for (const { a, b, d } of W.apart) { _d.subVectors(a.p, b.p); const l2 = _d.lengthSq(); if (l2 >= d * d || l2 < 1e-8) continue; const l = Math.sqrt(l2), k = ((d - l) / l / (a.im + b.im)) * 0.35; a.p.addScaledVector(_d, k * a.im); a.pp.addScaledVector(_d, k * a.im * 0.9); b.p.addScaledVector(_d, -k * b.im); b.pp.addScaledVector(_d, -k * b.im * 0.9); /* moves them apart without throwing them */ }
+    for (const p of parts) if (!p.gone) this._contacts(p, nav, salt, h);
+    for (const p of parts) {
+      if (p.gone) continue; p.v.subVectors(p.p, p.pp).multiplyScalar(inv); _q.copy(p.q).multiply(_q2.copy(p.pq).conjugate()); const s = (_q.w < 0 ? -2 : 2) * inv; p.w.set(_q.x * s, _q.y * s, _q.z * s);
+      if (p.hitV < -1.6) { const vn = p.v.dot(p.hitN), want = -p.hitV * 0.26; if (vn < want) p.v.addScaledVector(p.hitN, want - vn); if (p.hitV < -3) this._clang(W, p); }
+    }
+    // Joint friction: seized servos at first, loose ones later.
+    const k = Math.min(1, (W.t < W.stiff ? 26 : W.limp ? 2.2 : 5) * h); for (const j of joints) { const A = j.a, B = j.b; _v.subVectors(B.w, A.w).multiplyScalar(k / (A.ii + B.ii)); A.w.addScaledVector(_v, A.ii); B.w.addScaledVector(_v, -B.ii); }
+  }
+  _joint(j) {
+    const A = j.a, B = j.b; _ra.copy(j.ra).applyQuaternion(A.q); _rb.copy(j.rb).applyQuaternion(B.q); _d.set(A.p.x + _ra.x - B.p.x - _rb.x, A.p.y + _ra.y - B.p.y - _rb.y, A.p.z + _ra.z - B.p.z - _rb.z); const c = _d.length();
+    if (c > 1e-6) { _n.copy(_d).multiplyScalar(1 / c); const wa = A.im + A.ii * _c.crossVectors(_ra, _n).lengthSq(), wb = B.im + B.ii * _c.crossVectors(_rb, _n).lengthSq(), l = -c / (wa + wb); A.p.addScaledVector(_n, l * A.im); B.p.addScaledVector(_n, -l * B.im); _c.crossVectors(_ra, _n); spin(A.q, _c.x, _c.y, _c.z, 0.5 * l * A.ii); _c.crossVectors(_rb, _n); spin(B.q, _c.x, _c.y, _c.z, -0.5 * l * B.ii); }
+    _q.copy(B.q).multiply(_q2.copy(A.q).conjugate()); if (_q.w < 0) _q.set(-_q.x, -_q.y, -_q.z, -_q.w); const a = 2 * Math.acos(Math.min(1, _q.w));
+    if (a > j.max) { const s = Math.sqrt(Math.max(1e-9, 1 - _q.w * _q.w)), k = ((a - j.max) * 0.6) / (A.ii + B.ii) / s, x = _q.x, y = _q.y, z = _q.z; spin(A.q, x, y, z, 0.5 * k * A.ii); spin(B.q, x, y, z, -0.5 * k * B.ii); }
+  }
+  _contacts(p, nav, salt, h) {
+    for (const o of p.pts) {
+      _r.copy(o).applyQuaternion(p.q); const x = p.p.x + _r.x, y = p.p.y + _r.y, z = p.p.z + _r.z; let d = salt + p.rad - y; if (d > 0) { _n.set(0, 1, 0); p.salt += h / 8; p.pp.z -= (WIND - p.v.z) * h * 0.12; } else { d = nav.contact(x, y, z, p.rad, p.pp.y, _n); if (d <= 0) continue; }
+      if (d > 0.03) { const x = (d - 0.03) * 0.5; p.p.addScaledVector(_n, x); p.pp.addScaledVector(_n, x); d -= x; } // started inside something: ease it out instead of firing it out
+      _r.addScaledVector(_n, -p.rad); const vn = p.v.dot(_n) + _c.crossVectors(p.w, _r).dot(_n), w = p.im + p.ii * _c.crossVectors(_r, _n).lengthSq(), l = (d / w) * 0.85; p.p.addScaledVector(_n, l * p.im); _c.crossVectors(_r, _n); spin(p.q, _c.x, _c.y, _c.z, 0.5 * l * p.ii); if (!p.touch || vn < p.hitV) { p.hitV = vn; p.hitN.copy(_n); } p.touch = true;
+      // Friction: undo sideways travel of the contact point, up to a share of the push.
+      _x.copy(o).applyQuaternion(p.pq).addScaledVector(_n, -p.rad); _d.set(p.p.x + _r.x - p.pp.x - _x.x, p.p.y + _r.y - p.pp.y - _x.y, p.p.z + _r.z - p.pp.z - _x.z); _d.addScaledVector(_n, -_d.dot(_n)); const s = _d.length();
+      if (s > 1e-6) { _d.multiplyScalar(1 / s); const f = Math.min(s, MU * d * 1.2 + 0.0004) / (p.im + p.ii * _c.crossVectors(_r, _d).lengthSq()); p.p.addScaledVector(_d, -f * p.im); _c.crossVectors(_r, _d); spin(p.q, _c.x, _c.y, _c.z, -0.5 * f * p.ii); }
+    }
+  }
+  _clang(W, p) {
+    if (this.noise > 0 || W.t < 0.05) return; this.noise = 0.09; const k = clamp(-p.hitV / 9, 0.15, 1) * clamp(p.m / 60, 0.35, 1), at = p.p.clone().addScaledVector(p.hitN, -p.R * 0.6).applyMatrix4(W.P.matrix);
+    this.sys.fx('sparks', { pos: at, normal: p.hitN.clone().transformDirection(W.P.matrix), scale: 0.4 + k * 0.6, platform: W.P }); this.sys.sound('debris', { pos: at, volume: 0.35 + 0.6 * k, rate: 1.25 - 0.5 * clamp(p.m / 200, 0, 1) }); if (p.m > 300) this.sys.ctx.cameraRig.shake(0.35 * k, { pos: at, radius: 22 });
+  }
+  _rest(W, dt) { let e = 0, windy = false; for (const p of W.parts) if (!p.gone) { e = Math.max(e, p.v.lengthSq() + p.w.lengthSq() * p.R * p.R); windy ||= p.alone && p.m < 40; } W.still = e < 0.03 ? W.still + dt : 0; if (W.still > 0.5 && (!windy || W.t > 14)) W.asleep = true; }
+  _place(W) { for (const p of W.parts) { if (p.gone) { for (const n of p.nodes) n.o.matrixWorld.makeScale(0, 0, 0); continue; } _m.compose(p.p, p.q, ONE).premultiply(W.P.matrix); for (const n of p.nodes) n.o.matrixWorld.multiplyMatrices(_m, n.rel); } }
+  clear() { for (const W of [...this.list]) if (W.whole) this.sys.retire(W.robot); this.list.length = 0; }
+}

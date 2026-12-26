@@ -1,0 +1,56 @@
+// Waves of enemies by tag. Keeps spawns fair: nobody appears in the player's face, never more than MAX_ALIVE at once,
+// and stragglers that got lost can not hold up the mission.
+import { Vector3 } from 'three';
+
+export const MAX_ALIVE = 12;
+const LEVEL = { story: 0, normal: 1, hard: 2 };
+const MIN_DIST = { stand: 6.5, drop: 5, climb: 3.5, fly: 8 };
+const _w = new Vector3(), _d = new Vector3();
+
+export class Encounters {
+  constructor(m) { this.m = m; this.ctx = m.ctx; this.pending = []; this.t = 0; this.quiet = 0; this.lookT = 0; this.woken = false; this.quarry = null; /** Seconds since each of the last robots was in view. */ this.lost = new Map(); }
+  get level() { return LEVEL[this.ctx.settings.difficulty] ?? 1; }
+  /**
+   * wave('tail_b', 'tail', [[type, marker, {intro, delay, ry, min}], ...])
+   * min: lowest difficulty that gets this enemy (0 story, 1 normal, 2 hard).
+   */
+  wave(tag, platform, list) { for (const [type, marker, o = {}] of list) { if ((o.min ?? 0) > this.level) continue; this.pending.push({ tag, type, platform, marker, intro: o.intro ?? DEFAULT_INTRO[type] ?? 'stand', ry: o.ry, at: this.t + (o.delay ?? 0), waited: 0 }); } this._flush(0); }
+  /** Enemies of a wave that are alive or still to come. */
+  left(tag) { let n = 0; for (const p of this.pending) if (p.tag === tag) n++; try { n += this.ctx.enemies.count(tag) || 0; } catch { /* module missing */ } return n; }
+  cleared(tag, left = 0) { return () => this.left(tag) <= left; }
+  /** Remove a wave without a fuss (the player has moved on). */
+  dismiss(tag) { this.pending = this.pending.filter((p) => p.tag !== tag); this.ctx.enemies.killAll?.(tag); }
+
+  update(dt) { if (dt <= 0) return; this.t += dt; this._flush(dt); this._unstick(dt); }
+  _flush(dt) {
+    if (!this.pending.length) return; const E = this.ctx.enemies; let alive = E.alive?.length ?? 0;
+    for (const p of this.pending) {
+      if (p.at > this.t || alive >= MAX_ALIVE) continue; const P = this.ctx.convoy.get(p.platform); if (!P?.enabled) { p.done = true; continue; }
+      const mk = this._place(P, p); if (!mk && (p.waited += dt) < (p.type === 'bulwark' ? 9 : 3)) continue; // too close to the player: wait for a better moment, then spawn anyway
+      p.done = true; alive++; try { E.spawn(p.type, { platform: p.platform, marker: mk ?? p.marker, ry: p.ry, tag: p.tag, intro: p.intro }); } catch (e) { console.error(`[mission] could not spawn ${p.type}`, e); }
+    }
+    if (this.pending.some((p) => p.done)) this.pending = this.pending.filter((p) => !p.done);
+  }
+  /** The marker itself, or the nearest free one of the same kind and height when the player is standing on it. Heavy machines only fit their own. */
+  _place(P, p) {
+    const min = MIN_DIST[p.intro] ?? 6, own = P.markers.get(p.marker); if (!own) return p.marker; if (this._clear(P, own, min)) return p.marker; if (p.type === 'bulwark') return null;
+    let best = null, bd = 14; for (const m of P.markers.values()) { if (m.type !== own.type || m === own || Math.abs(m.pos.y - own.pos.y) > 0.6 || /heavy|sniper/.test(m.name) || !this._clear(P, m, min + 1.5)) continue; const d = m.pos.distanceTo(own.pos); if (d < bd) { bd = d; best = m.name; } } return best;
+  }
+  _clear(P, mk, min) { P.toWorld(mk.pos, _w); if (_w.distanceTo(this.ctx.player.body.pos) < min) return false; for (const e of this.ctx.enemies.alive ?? []) { if (e.platform !== P || !e.root) continue; if (_d.setFromMatrixPosition(e.root.matrixWorld).distanceTo(_w) < 1.3) return false; } return true; }
+  /**
+   * The last one or two robots of a fight, and nothing happening: first they are told where the player is, then a marker points at them.
+   * One that nobody has seen for a very long time (fallen behind a tank, stuck in a corner) is removed so that it can not block the mission.
+   */
+  _unstick(dt) {
+    const alive = this.ctx.enemies.alive ?? [], calm = !alive.length || alive.length > 2 || this.pending.length > 0 || this.ctx.game.cinematic; if (calm) { this.quiet = 0; this.woken = false; this.quarry = null; this.lost.clear(); return; }
+    this.quiet = (this.quiet ?? 0) + dt; if (this.quiet > 12 && !this.woken) { this.woken = true; this.ctx.enemies.alert?.(); } if ((this.lookT -= dt) > 0) return; this.lookT = 0.5; const eye = this.ctx.player.eyePos; let near = null, nd = 1e9;
+    for (const e of [...alive]) { const at = this._at(e, _d), d = at.distanceTo(eye), seen = d < 70 && this.ctx.physics.clearLine(eye, at); const t = seen ? 0 : (this.lost.get(e) ?? 0) + 0.5; this.lost.set(e, t); if (t > 55 && this.quiet > 30) { this.ctx.enemies.kill?.(e, { type: 'script' }); continue; } if (d < nd) { nd = d; near = e; } } this.quarry = this.quiet > 8 ? near : null;
+  }
+  _at(e, out) { return e.target?.aimPoint ? e.target.aimPoint(out) : out.setFromMatrixPosition(e.root.matrixWorld); }
+  /** World position of the robot the marker should point at, or null. */
+  quarryAt(out) { return this.quarry?.alive ? this._at(this.quarry, out) : null; }
+  /** Any hit on an enemy means the fight is still going on. */
+  touched() { this.quiet = 0; this.quarry = null; }
+  reset() { this.pending.length = 0; this.quiet = 0; this.woken = false; this.t = 0; this.quarry = null; this.lost.clear(); }
+}
+const DEFAULT_INTRO = { skitter: 'climb', wasp: 'fly' };

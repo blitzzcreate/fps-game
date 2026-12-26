@@ -1,0 +1,155 @@
+// Sun shadows and ground bounce, shared by every lit material through three.js shader chunks. Import before materials compile.
+//
+// Shadows: one DirectionalLight whose map is an atlas of two tiles: a crisp one around the player and a wide one ahead.
+// Both share the light's orientation, so the wide tile's coordinates are a scale and offset of the first tile's.
+// Bounce: the environment map has bright salt below the horizon. On the deck that light is blocked by the car, and on the
+// side away from the sun the salt lies in the convoy's own shadow; hpBounce() estimates how much really arrives.
+import { DoubleSide, Frustum, LightShadow, Matrix4, Object3D, OrthographicCamera, ShaderChunk, ShaderLib, Vector3, Vector4 } from 'three';
+
+const N = 8;
+const L = new Float32Array(N * 4);
+export const lightUniforms = { uHpLight: { value: L } };
+
+export const SHADOW_GLSL = /* glsl */`
+#ifndef HP_LIGHT_U
+#define HP_LIGHT_U
+// 0: cascade 1 from cascade 0: scale x, offset x, offset y, valid   1: scale z, offset z, normal offset 0 (tile uv), normal offset 1
+// 2: light right (world), filter quality   3: light up (world), 1/range 0   4: salt radiance in the environment, forced bounce (<0: compute)
+// 5: deck height, half width, z front, z rear   6: shaded-side factor, deck factor, sun side sign, below-deck factor
+uniform vec4 uHpLight[${N}];
+#endif
+`;
+
+const PCF = /* glsl */`
+${SHADOW_GLSL}
+/** Tent-filtered lookups (after Castano, "Shadow Mapping Summary"): smooth, stable, no noise. p in tile uv, tile 0 or 1. */
+float hpTap(sampler2DShadow m, vec2 b, vec2 o, float z, float tile, vec2 inv) { vec2 uv = clamp((b + o) * inv, inv * 1.5, 1.0 - inv * 1.5); return texture(m, vec3((uv.x + tile) * 0.5, uv.y, z)); }
+float hpPcf3(sampler2DShadow m, vec3 p, float tile, vec2 size) {
+  vec2 uv = p.xy * size, b = floor(uv + 0.5), f = uv + 0.5 - b, inv = 1.0 / size; b -= 0.5;
+  vec2 w0 = 3.0 - 2.0 * f, w1 = 1.0 + 2.0 * f, o0 = (2.0 - f) / w0 - 1.0, o1 = f / w1 + 1.0;
+  return (w0.x * w0.y * hpTap(m, b, o0, p.z, tile, inv) + w1.x * w0.y * hpTap(m, b, vec2(o1.x, o0.y), p.z, tile, inv) + w0.x * w1.y * hpTap(m, b, vec2(o0.x, o1.y), p.z, tile, inv) + w1.x * w1.y * hpTap(m, b, o1, p.z, tile, inv)) / 16.0;
+}
+float hpPcf5(sampler2DShadow m, vec3 p, float tile, vec2 size) {
+  vec2 uv = p.xy * size, b = floor(uv + 0.5), f = uv + 0.5 - b, inv = 1.0 / size; b -= 0.5;
+  vec2 w0 = 4.0 - 3.0 * f, w2 = 1.0 + 3.0 * f, o0 = (3.0 - 2.0 * f) / w0 - 2.0, o1 = (3.0 + f) / 7.0, o2 = f / w2 + 2.0;
+  float s = w0.x * w0.y * hpTap(m, b, o0, p.z, tile, inv) + 7.0 * w0.y * hpTap(m, b, vec2(o1.x, o0.y), p.z, tile, inv) + w2.x * w0.y * hpTap(m, b, vec2(o2.x, o0.y), p.z, tile, inv);
+  s += w0.x * 7.0 * hpTap(m, b, vec2(o0.x, o1.y), p.z, tile, inv) + 49.0 * hpTap(m, b, o1, p.z, tile, inv) + w2.x * 7.0 * hpTap(m, b, vec2(o2.x, o1.y), p.z, tile, inv);
+  s += w0.x * w2.y * hpTap(m, b, vec2(o0.x, o2.y), p.z, tile, inv) + 7.0 * w2.y * hpTap(m, b, vec2(o1.x, o2.y), p.z, tile, inv) + w2.x * w2.y * hpTap(m, b, o2, p.z, tile, inv);
+  return s / 144.0;
+}
+/** x: sunlight 0..1, y: how much the map knows about this point (0 outside both tiles). c0 is the first tile's coordinate, n the world normal. */
+vec2 hpSunShadow2(sampler2DShadow m, vec2 size, vec3 c0, vec3 n) {
+  size = max(size, vec2(1.0)); vec2 e = abs(c0.xy - 0.5); float k0 = smoothstep(0.455, 0.49, max(e.x, e.y)), s = 1.0, know = 1.0; vec2 nl = vec2(dot(n, uHpLight[2].xyz), dot(n, uHpLight[3].xyz));
+  if (k0 < 1.0) { vec3 p = c0; p.xy += nl * uHpLight[1].z; p.z -= uHpLight[3].w; s = uHpLight[2].w > 1.5 ? hpPcf5(m, p, 0.0, size) : hpPcf3(m, p, 0.0, size); }
+  if (k0 > 0.0) {
+    vec3 p = vec3(c0.xy * uHpLight[0].x + uHpLight[0].yz, c0.z * uHpLight[1].x + uHpLight[1].y); vec2 e1 = abs(p.xy - 0.5); float k1 = max(smoothstep(0.44, 0.495, max(e1.x, e1.y)), 1.0 - uHpLight[0].w);
+    p.xy += nl * uHpLight[1].w; p.z -= uHpLight[3].w * 2.6; float s1 = k1 < 1.0 ? hpPcf3(m, p, 1.0, size) : 1.0; s = mix(s, mix(s1, 1.0, k1), k0); know = 1.0 - k0 * k1;
+  }
+  return vec2(s, know);
+}
+`;
+
+export const BOUNCE_GLSL = /* glsl */`
+${SHADOW_GLSL}
+/** Fraction of the open salt's upward light that reaches a world point: 1 out on the flats, about 0.3 in the middle of a deck. */
+float hpBounce(vec3 p) {
+  if (uHpLight[4].w >= 0.0) return uHpLight[4].w;
+  float W = uHpLight[5].y, h = p.y - uHpLight[5].x, inZ = smoothstep(uHpLight[5].z - 3.0, uHpLight[5].z + 1.0, p.z) * (1.0 - smoothstep(uHpLight[5].w - 1.0, uHpLight[5].w + 3.0, p.z)); if (inZ <= 0.0) return 1.0;
+  float a = W + p.x, b = W - p.x, hh = max(h, 0.05); hh *= hh; float sl = 0.5 - 0.5 * a * inversesqrt(a * a + hh), sr = 0.5 - 0.5 * b * inversesqrt(b * b + hh); // open salt seen past each edge
+  float shade = mix(uHpLight[6].x, 1.0, clamp(abs(p.x * 0.055) - 0.4, 0.0, 1.0)); // the far side of the convoy's shadow is lit again
+  if (uHpLight[6].z < 0.0) sr *= shade; else sl *= shade;
+  float above = sl + sr + (1.0 - sl - sr) * uHpLight[6].y, side = p.x * uHpLight[6].z, below = side > 0.0 ? mix(uHpLight[6].w, 1.0, smoothstep(W - 3.0, W + 1.0, side)) : mix(uHpLight[6].w, shade, smoothstep(W - 3.0, W + 1.0, -side));
+  return mix(1.0, mix(below, above, smoothstep(-0.9, 0.15, h)), inZ);
+}
+`;
+
+// ── Chunk overrides.
+const must = (chunk, from, to) => { if (!ShaderChunk[chunk].includes(from)) { console.warn(`[lighting] ${chunk}: three.js changed, patch skipped`); return; } ShaderChunk[chunk] = ShaderChunk[chunk].replace(from, to); };
+let patched = false;
+function patch() {
+  if (patched) return; patched = true;
+  // Shadow maps take both faces. Back faces only (three's default) leaks a bright line where a box meets the deck and loses single-sided sheets.
+  Object3D.prototype.onBeforeShadow = function (r, o, c, sc, g, depthMaterial) { depthMaterial.side = DoubleSide; };
+  // Shadow lookup for directional lights. The function goes after three's own helpers; the unrolled loop calls it for light 0.
+  ShaderChunk.shadowmap_pars_fragment += /* glsl */`
+#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0 && defined( SHADOWMAP_TYPE_PCF )
+${PCF}
+#define HP_SUN_SHADOW
+#endif
+`;
+  must('lights_fragment_begin', 'directionalLightShadow = directionalLightShadows[ i ];', /* glsl */`directionalLightShadow = directionalLightShadows[ i ];
+		#ifdef HP_SUN_SHADOW
+		if ( directLight.visible && receiveShadow ) { vec3 hpN = normalize( ( vec4( hpGeoNormal, 0.0 ) * viewMatrix ).xyz ); directLight.color *= hpSunShadow2( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, vDirectionalShadowCoord[ i ].xyz, hpN ).x; }
+		#else`);
+  must('lights_fragment_begin', 'directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;', 'directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;\n\t\t#endif');
+  // Geometry normal for the shadow offset (the shading normal is too noisy).
+  must('lights_fragment_begin', 'vec3 geometryPosition = - vViewPosition;', /* glsl */`vec3 geometryPosition = - vViewPosition;
+#if defined( FLAT_SHADED ) || defined( HP_FLAT_NORMAL )
+vec3 hpGeoNormal = normal;
+#else
+vec3 hpGeoNormal = normalize( vNormal ) * ( gl_FrontFacing ? 1.0 : - 1.0 );
+#endif`);
+  // Ground bounce.
+  must('envmap_physical_pars_fragment', 'vec3 getIBLIrradiance( const in vec3 normal ) {', /* glsl */`${BOUNCE_GLSL}
+	float hpBounceHere = 1.0;
+	#ifdef STANDARD
+	vec3 hpWorldPos() { return cameraPosition + ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz; }
+	#else
+	vec3 hpWorldPos() { return vec3( 0.0, 0.0, 1e6 ); }
+	#endif
+	vec3 getIBLIrradiance( const in vec3 normal ) {`);
+  must('envmap_physical_pars_fragment', 'vec4 envMapColor = textureLod( envMap, envMapRotation * worldNormal, ENVMAP_MAX_LOD );', /* glsl */`vec3 hpDir = envMapRotation * worldNormal; vec4 envMapColor = textureLod( envMap, hpDir, ENVMAP_MAX_LOD );
+			hpBounceHere = hpBounce( hpWorldPos() );
+			envMapColor.rgb = max( envMapColor.rgb - uHpLight[4].rgb * ( 0.5 - 0.5 * hpDir.y ) * ( 1.0 - hpBounceHere ), vec3( 0.0 ) );`);
+  must('envmap_physical_pars_fragment', 'vec4 envMapColor = textureLod( envMap, envMapRotation * reflectVec, roughnessToMip( roughness ) );', /* glsl */`vec3 hpDir = envMapRotation * reflectVec; vec4 envMapColor = textureLod( envMap, hpDir, roughnessToMip( roughness ) );
+			{ float hpW = 0.03 + 0.9 * roughness * roughness, hpLow = 1.0 - smoothstep( - hpW, hpW, hpDir.y ); envMapColor.rgb = max( envMapColor.rgb - uHpLight[4].rgb * hpLow * ( 1.0 - hpBounceHere ), vec3( 0.0 ) ); }`);
+  for (const k in ShaderLib) if (ShaderLib[k].uniforms?.directionalLights || ShaderLib[k].uniforms?.envMap) ShaderLib[k].uniforms.uHpLight = lightUniforms.uHpLight;
+}
+patch();
+
+const _r = new Vector3(), _u = new Vector3(), _c = new Vector3(), _f = new Vector3(), _t = new Vector3(), _up = new Vector3(0, 1, 0);
+
+/** Two-tile sun shadow. Assign to a DirectionalLight: light.shadow = new SunShadow(). */
+export class SunShadow extends LightShadow {
+  constructor() {
+    super(new OrthographicCamera(-5, 5, 5, -5, 0.5, 500)); this.isDirectionalLightShadow = this.isSunShadow = true; this._viewportCount = 2; this._frameExtents.set(2, 1); this._viewports = [new Vector4(0, 0, 1, 1), new Vector4(1, 0, 1, 1)];
+    this.cams = [this.camera, new OrthographicCamera()]; this.frustums = [this._frustum, new Frustum()]; this.range = 340; this.back = 190; this.normalBias = 0; this.bias = 0; this.radius = 1;
+    /** Width of each tile in metres. */ this.near = 28; this.far = 132; this.filter = 2; this.focus = null; this.wide = 1; /** Redraw the wide tile every n frames; it holds distant, mostly static things. */ this.farEvery = 1; this.n = 0; this.last = null;
+  }
+  /** Call once per frame before rendering: decides whether the wide tile is redrawn. A cut, a fast turn or a new map forces it. */
+  step(view) {
+    const p = view.position, d = _f.set(0, 0, -1).applyQuaternion(view.quaternion), l = this.last, jump = !l || !this.map || this.map.width !== this.mapSize.x * 2 || (p.x - l[0]) ** 2 + (p.y - l[1]) ** 2 + (p.z - l[2]) ** 2 > 9 || d.x * l[3] + d.y * l[4] + d.z * l[5] < 0.985 || this.wide !== l[6];
+    const far = jump || ++this.n >= this.farEvery; if (far) { this.n = 0; this.last = [p.x, p.y, p.z, d.x, d.y, d.z, this.wide]; } this._viewportCount = far ? 2 : 1;
+  }
+  getCamera(i) { return this.cams[i]; }
+  getFrustum(i) { return this.frustums[i]; }
+  /** sunDir points towards the sun. Called by three.js while it renders the map. */
+  updateMatrices(light, view) {
+    if (!view) return; const d = _t.copy(light.position).sub(light.target.position).normalize(); _r.crossVectors(_up, d).normalize(); _u.crossVectors(d, _r);
+    _f.set(0, 0, -1).applyQuaternion(view.quaternion); const fl = Math.hypot(_f.x, _f.z), fx = _f.x, fz = _f.z, looking = Math.max(fl, 0.25); const px = this.mapSize.x, far = this.far * this.wide, sizes = [this.near * Math.min(this.wide, 2.2), far], ahead = [sizes[0] * 0.34, sizes[1] * 0.36];
+    const count = this._viewportCount; if (this.map) { this.map.scissorTest = count === 1; this.map.scissor.set(0, 0, px, px); } // clearing one tile must not touch the other
+    for (let i = 0; i < count; i++) {
+      const S = sizes[i], cam = this.cams[i], texel = S / px; _c.copy(view.position); _c.x += (fx / looking) * ahead[i] * Math.min(1, fl * 1.4); _c.z += (fz / looking) * ahead[i] * Math.min(1, fl * 1.4); if (this.focus) _c.lerp(this.focus, i ? this.focusWeight ?? 0 : 0);
+      _c.y = Math.min(_c.y, 9 + (view.position.y - 9) * 0.25); // stay near the deck when the camera flies high
+      const a = Math.round(_c.dot(_r) / texel) * texel, b = Math.round(_c.dot(_u) / texel) * texel, c = Math.round(_c.dot(d) / 4) * 4; // snap to whole texels: edges stay still while the camera moves
+      cam.left = cam.bottom = -S / 2; cam.right = cam.top = S / 2; cam.near = 0; cam.far = this.range; cam.position.set(0, 0, 0).addScaledVector(_r, a).addScaledVector(_u, b).addScaledVector(d, c + this.back); cam.up.copy(_up); cam.quaternion.setFromRotationMatrix(_basis(cam.matrix, _r, _u, d)); cam._reversedDepth = this.camera._reversedDepth; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+      this._updateMatrix(cam, i ? _scratch : this.matrix, this.frustums[i]); this[i ? 'c1' : 'c0'] = { a, b, c, S };
+    }
+    const { c0, c1 } = this, s = c0.S / c1.S; // p1 = p0 * s + offset, both in [0,1] tile space; z shares the range
+    L[0] = s; L[1] = 0.5 - 0.5 * s + (c0.a - c1.a) / c1.S; L[2] = 0.5 - 0.5 * s + (c0.b - c1.b) / c1.S; L[3] = 1; L[4] = 1; L[5] = (c1.c - c0.c) / this.range; L[6] = (1.7 * c0.S) / px / c0.S; L[7] = (1.9 * c1.S) / px / c1.S;
+    L[8] = _r.x; L[9] = _r.y; L[10] = _r.z; L[11] = this.filter; L[12] = _u.x; L[13] = _u.y; L[14] = _u.z; L[15] = (0.012 + 1.1 * (c0.S / px)) / this.range;
+  }
+}
+const _scratch = new Matrix4(); const _basis = (m, x, y, z) => m.makeBasis(x, y, z);
+
+/** Bounce parameters. salt: linear radiance of the ground half of the environment map. */
+export function setBounce({ salt, deckY = 7, halfWidth = 7, zFront = -178, zRear = 104, shaded = 0.42, deck = 0.3, sunSide = -1, below = 0.2, force = -1 } = {}) {
+  if (salt) { L[16] = salt.r; L[17] = salt.g; L[18] = salt.b; } L[19] = force; L[20] = deckY; L[21] = halfWidth; L[22] = zFront; L[23] = zRear; L[24] = shaded; L[25] = deck; L[26] = sunSide; L[27] = below;
+}
+/** Use one fixed bounce value for the next draw (the first-person weapon), or -1 to compute it per pixel. */
+export function forceBounce(v) { L[19] = v; }
+/** CPU version of hpBounce(), for the weapon in the player's hands. */
+export function bounceAt(p) {
+  const W = L[21], h = p.y - L[20]; if (p.z < L[22] || p.z > L[23]) return 1; const a = W + p.x, b = W - p.x, hh = Math.max(h, 0.05) ** 2; let sl = 0.5 - (0.5 * a) / Math.sqrt(a * a + hh), sr = 0.5 - (0.5 * b) / Math.sqrt(b * b + hh); if (L[26] < 0) sr *= L[24]; else sl *= L[24]; return h > -0.5 ? sl + sr + (1 - sl - sr) * L[25] : 0.6;
+}
+setBounce({});

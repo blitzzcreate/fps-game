@@ -1,0 +1,22 @@
+// Control hints. Each is offered when it matters and never again once the player has done the thing by themselves.
+const HINTS = {
+  move: { keys: ['W', 'A', 'S', 'D'], text: 'Move' }, sprint: { keys: ['Shift'], text: 'Sprint' }, slide: { keys: ['C'], text: 'Slide while running' }, jump: { keys: ['Space'], text: 'Jump' }, dash: { keys: ['Q'], text: 'Dash out of the way' },
+  ads: { keys: ['RMB'], text: 'Aim down the sights' }, reload: { keys: ['R'], text: 'Reload' }, grenade: { keys: ['G'], text: 'Throw a grenade' }, melee: { keys: ['V'], text: 'Melee' }, switch: { keys: ['1', '2', '3'], text: 'Change weapon' }, charge: { keys: ['LMB'], text: 'Hold to charge, release to fire' },
+  carriage: { keys: ['A', 'D'], text: 'Slide the gun along its rail' }, lance: { keys: ['LMB'], text: 'Hold to charge the lance' }, leave: { keys: ['E'], text: 'Leave the gun' },
+};
+export class Hints {
+  constructor(m) {
+    this.m = m; this.ctx = m.ctx; this.learned = new Set(); this.current = null; this.moved = 0; const e = this.ctx.events; const on = (name, id, test) => e.on(name, (p) => { if (!test || test(p)) this.learn(id); });
+    on('player:slide', 'slide', (p) => p.on); on('player:jump', 'jump'); on('player:dash', 'dash'); on('weapon:reload', 'reload', (p) => p.stage === 'start'); on('grenade:throw', 'grenade'); on('weapon:melee', 'melee'); on('weapon:switch', 'switch', (p) => p.from && p.to); on('weapon:ads', 'ads', (p) => p.on); on('turret:charge', 'lance', (p) => p.charge > 0.5); on('weapon:fire', 'charge', (p) => p.weapon === 'longbow');
+  }
+  learn(id) { if (this.learned.has(id)) return; this.learned.add(id); if (this.current?.id === id) this._hide(0.35); }
+  /** Offer a hint for up to `seconds`, optionally only while when() is true. */
+  offer(id, { seconds = 7, when = null, text = null } = {}) { if (this.learned.has(id) || !HINTS[id]) return; if (this.current?.id === id) { this.current.left = seconds; return; } this.current = { id, left: seconds, when, shown: false, text }; }
+  drop(id) { if (this.current?.id === id) this._hide(0); }
+  _hide(delay) { const c = this.current; this.current = null; if (c?.shown) this.ctx.ui?.hint?.(null, { done: this.learned.has(c.id), delay }); }
+  update(dt) {
+    if (dt <= 0) return; const p = this.ctx.player, v = p?.body?.vel; if (v && this.ctx.input.enabled) { const sp = Math.hypot(v.x, v.z); this.moved += sp * dt; if (this.moved > 4) this.learn('move'); if (sp > 7 && this.ctx.input.down('sprint')) this.learn('sprint'); if (p.mounted && Math.abs(this.ctx.input.move.x) > 0.4) this.learn('carriage'); }
+    const c = this.current; if (!c) return; const show = !this.ctx.game.cinematic && this.ctx.game.state === 'playing' && (!c.when || c.when()); if (show !== c.shown) { c.shown = show; this.ctx.ui?.hint?.(show ? { ...HINTS[c.id], ...(c.text ? { text: c.text } : {}) } : null); } if (show && (c.left -= dt) <= 0) this._hide(0);
+  }
+  reset() { this._hide(0); }
+}

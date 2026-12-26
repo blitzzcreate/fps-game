@@ -1,0 +1,89 @@
+// Everything that proves the convoy is moving: heaps, stakes, pylons, wrecks and old rails streaming past; hazy ranges on the horizon that
+// barely move; other haulers far out with their dust. All instanced, all recycled, nothing standing inside |x| < 31 where outriders drive.
+import { BufferAttribute, BufferGeometry, Color, CustomBlending, DoubleSide, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, MinEquation, OneFactor, PlaneGeometry, Quaternion, ShaderMaterial, Vector3, Vector4 } from 'three';
+import { ATMO_GLSL, atmoUniforms } from '../render/atmosphere.js'; import { getMaterial } from '../render/materials.js'; import { RNG, clamp, lerp } from '../core/math.js';
+import { WIRES, haulerSilhouette, locomotive, marker, mound, pylon, slab, sleeper, stake, tankWagon, truck } from './shapes.js';
+
+const LOOP = 4200, AHEAD = -980, BEHIND = 460; // metres: length of the repeating strip, visible window
+const _m = new Matrix4(), _p = new Vector3(), _q = new Quaternion(), _s = new Vector3(), UP = new Vector3(0, 1, 0);
+const mod = (a, b) => ((a % b) + b) % b;
+
+/** Flat shadow of an instanced prop on the salt: vertices pushed along the sunlight to the ground, drawn with MIN so overlaps never double. */
+const shadowMat = (u) => new ShaderMaterial({ uniforms: { ...atmoUniforms, ...u }, side: DoubleSide, transparent: true, depthWrite: false, blending: CustomBlending, blendEquation: MinEquation, blendSrc: OneFactor, blendDst: OneFactor, fog: false,
+  vertexShader: `${ATMO_GLSL} varying vec3 vRay; void main() { vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vec3 L = uAtmo[2].xyz; w.xz -= L.xz / max(L.y, 0.06) * w.y; w.y = 0.02 + length(w.xyz - cameraPosition) * 0.0004; vRay = w.xyz - cameraPosition; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: `${ATMO_GLSL} varying vec3 vRay; uniform vec3 uShade; void main() { gl_FragColor = vec4(atmoApply(uShade, vRay), 1.0); }` });
+
+export class Scatter {
+  constructor(ctx, group) {
+    this.ctx = ctx; this.group = group; this.kinds = []; this.shade = { uShade: { value: new Color(0.2, 0.22, 0.27) } }; this.sm = shadowMat(this.shade); const r = new RNG(4711);
+    const saltMat = new MeshStandardMaterial({ color: new Color(0.80, 0.785, 0.755), roughness: 0.95 }), paint = new MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), rust = getMaterial('M_rust'), steel = getMaterial('M_steel'); this.saltMat = saltMat;
+    const side = () => (r.next() < 0.5 ? -1 : 1), K = (n, geo, mat, items) => this.add(n, geo, mat, items);
+
+    // Harvest fields: rows of heaps, some fields huge, some a few strays.
+    const heaps = []; for (let f = 0; f < 17; f++) { const s = side(), x0 = r.range(34, 58), z0 = r.range(0, LOOP), rows = r.int(2, 6), cols = r.int(6, 22), gx = r.range(4.6, 6.5), gz = r.range(4.4, 6.5), sc = r.range(0.85, 1.35); for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) { if (r.next() < 0.12) continue; heaps.push({ x: s * (x0 + i * gx + r.range(-0.6, 0.6)), z: z0 + j * gz + r.range(-0.7, 0.7), ry: r.range(0, 6.28), s: [sc * r.range(1.1, 1.5), sc * r.range(0.95, 1.35), sc * r.range(1.1, 1.5)] }); } }
+    K('mound_a', mound(1), saltMat, heaps.filter((_, i) => i % 2)); K('mound_b', mound(8), saltMat, heaps.filter((_, i) => !(i % 2)));
+    // Stakes keep a beat; markers count kilometres.
+    const st = []; for (let z = 0; z < LOOP; z += 42) for (const s of [-1, 1]) if (r.next() < 0.9) st.push({ x: s * (32.5 + r.range(-0.4, 0.4)), z: z + r.range(-1.5, 1.5) + (s > 0 ? 21 : 0), ry: r.range(-0.5, 0.5), rz: r.range(-0.09, 0.09), s: [1, r.range(0.85, 1.05), 1] }); K('stake', stake(), paint, st);
+    K('marker', marker(), paint, Array.from({ length: 9 }, (_, i) => ({ x: i % 2 ? 36 : -36, z: (i * LOOP) / 9 + 30, ry: i % 2 ? 0 : Math.PI, s: [1, 1, 1] })));
+    // A dead power line on the right, 100 m spans, two towers missing.
+    this.span = 100; const py = []; for (let i = 0; i < LOOP / this.span; i++) if (i !== 11 && i !== 27) py.push({ x: 92 + 5 * Math.sin(i * 0.15), z: i * this.span, ry: 0, rz: i === 12 || i === 26 ? 0.16 : 0, s: [1, 1, 1], i }); this.pylons = py; K('pylon', pylon(), steel, py); this._wires();
+    // Wrecks, scattered; a graveyard once per loop.
+    const w = { loco: [], tank: [], truck: [] }; const put = (k, x, z) => w[k].push({ x, z, ry: r.range(0, 6.28), rz: r.range(-0.12, 0.12), y: -r.range(0.05, 0.45), s: [1, 1, 1] }); for (let i = 0; i < 9; i++) put(r.pick(['tank', 'truck', 'truck', 'loco']), side() * r.range(38, 88), (i + r.range(0.1, 0.9)) * (LOOP / 9)); for (let i = 0; i < 10; i++) put(i % 3 ? 'tank' : 'loco', -(40 + (i % 2) * 7 + r.range(-1, 1)), 1900 + i * 12.5); w.loco.slice(-4).concat(w.tank.slice(-6)).forEach((o) => { o.ry = r.range(-0.18, 0.18); }); K('loco', locomotive(), rust, w.loco); K('tank', tankWagon(), rust, w.tank); K('truck', truck(), rust, w.truck);
+    // Broken stretches of the old line beside the graveyard and elsewhere.
+    const sl = []; for (const [x, z0, n] of [[-40, 1850, 190], [-47, 1870, 150], [44, 600, 130], [38, 3300, 110]]) for (let i = 0; i < n; i++) if (r.next() < 0.86) sl.push({ x: x + r.range(-0.12, 0.12), z: z0 + i * 0.95, ry: r.range(-0.06, 0.06), y: -r.range(0, 0.07), s: [1, 1, 1] }); K('sleeper', sleeper(), paint, sl);
+    // Loose slabs of crust.
+    const sb = []; for (let i = 0; i < 420; i++) { const f = r.next(); sb.push({ x: side() * lerp(31.5, 120, f * f), z: r.range(0, LOOP), ry: r.range(0, 6.28), s: Array(3).fill(r.range(0.3, 1.25)) }); } K('slab', slab(3), saltMat, sb);
+    this.count = 0; this.density = 1;
+  }
+  add(name, geo, mat, items) { const n = Math.min(items.length, 900), mk = (m) => { const x = new InstancedMesh(geo, m, n); x.frustumCulled = false; x.castShadow = false; x.name = `env_${name}`; x.count = 0; this.group.add(x); return x; }; const mesh = mk(mat), flat = mk(this.sm); mesh.receiveShadow = true; flat.name += '_shadow'; flat.renderOrder = 5; flat.instanceMatrix = mesh.instanceMatrix; for (const o of items) { o.z = mod(o.z, LOOP); o.q = new Quaternion().setFromAxisAngle(UP, o.ry ?? 0); if (o.rz) o.q.multiply(_q.setFromAxisAngle(_p.set(0, 0, 1), o.rz)); } items.sort((a, b) => a.z - b.z); this.kinds.push({ name, mesh, flat, items, n }); }
+  /** Sagging wires between neighbouring pylons: camera-facing ribbons never thinner than a pixel, fading instead. */
+  _wires() {
+    const seg = 14, P = [], S = [], I = []; for (let w = 0; w < WIRES.length; w++) for (let k = 0; k <= seg; k++) for (const e of [-1, 1]) { const t = k / seg, sag = 4.2 * 4 * t * (1 - t); P.push(WIRES[w][0], WIRES[w][1] - sag, t * this.span); S.push(e); } for (let w = 0; w < WIRES.length; w++) for (let k = 0; k < seg; k++) { const a = (w * (seg + 1) + k) * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(P), 3)); g.setAttribute('side', new BufferAttribute(new Float32Array(S), 1)); g.setIndex(I); this.wireU = { uPx: { value: 0.001 } };
+    const m = new ShaderMaterial({ uniforms: { ...atmoUniforms, ...this.wireU }, transparent: true, depthWrite: false, side: DoubleSide, fog: false, vertexShader: `${ATMO_GLSL} attribute float side; uniform float uPx; varying vec3 vRay; varying float vA; void main() { vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vec3 r = w.xyz - cameraPosition; float d = length(r), rad = 0.035, need = d * uPx * 0.7; vec3 s = normalize(cross(vec3(0.0, 0.0, 1.0), r)); w.xyz += s * side * max(rad, need); vA = min(1.0, rad / need); vRay = w.xyz - cameraPosition; gl_Position = projectionMatrix * viewMatrix * w; }`, fragmentShader: `${ATMO_GLSL} varying vec3 vRay; varying float vA; void main() { gl_FragColor = vec4(atmoApply(vec3(0.035, 0.034, 0.033), vRay), vA); }` });
+    this.wires = new InstancedMesh(g, m, 18); this.wires.frustumCulled = false; this.wires.name = 'env_wires'; this.group.add(this.wires);
+  }
+  update(dist, cam, height) {
+    let total = 0; const d = mod(dist, LOOP); for (const k of this.kinds) {
+      let i = 0; const cap = this.density < 1 && /slab|sleeper/.test(k.name) ? Math.floor(k.n * this.density) : k.n;
+      for (const o of k.items) { const z = mod(o.z + d - AHEAD, LOOP) + AHEAD; if (z > BEHIND || i >= cap) continue; const small = o.s[1] < 1.4 && k.name !== 'pylon'; if (small && Math.abs(z - cam.z) > 620) continue; _p.set(o.x, o.y ?? 0, z); _s.set(o.s[0], o.s[1], o.s[2]); k.mesh.setMatrixAt(i++, _m.compose(_p, o.q, _s)); }
+      k.mesh.count = k.flat.count = i; k.mesh.visible = k.flat.visible = i > 0; if (i) k.mesh.instanceMatrix.needsUpdate = true; total += i;
+    }
+    let w = 0; for (let j = 0; j < this.pylons.length; j++) { const a = this.pylons[j], b = this.pylons[(j + 1) % this.pylons.length]; if (mod(b.i - a.i, LOOP / this.span) !== 1) continue; const z = mod(a.z + d - AHEAD, LOOP) + AHEAD; if (z > BEHIND || w >= 18) continue; const dx = b.x - a.x; _m.set(1, 0, dx / this.span, a.x, 0, 1, 0, 0, 0, 0, 1, z, 0, 0, 0, 1); this.wires.setMatrixAt(w++, _m); } this.wires.count = w; this.wires.instanceMatrix.needsUpdate = true; this.wireU.uPx.value = (2 * Math.tan((this.ctx.camera.fov * Math.PI) / 360)) / Math.max(height, 200); this.count = total;
+  }
+}
+
+// ── Ranges on the horizon.
+const RANGE_VERT = /* glsl */`${ATMO_GLSL} attribute vec4 iPos; attribute vec4 iDim; uniform float uTravel; varying vec3 vRay, vN; varying float vH; varying vec2 vQ;
+void main() { float L = 5600.0, z = mod(iPos.y + uTravel * iPos.w + L, 2.0 * L) - L; vec3 p = vec3(iPos.x + position.x * iDim.x * iPos.z, position.y * iDim.y - 14.0, z + position.z * iDim.z); vH = position.y * iDim.y; vN = normalize(vec3(normal.x * iPos.z / iDim.x, normal.y / iDim.y, normal.z / iDim.z)); vQ = position.xz * 7.0; vRay = p + vec3(cameraPosition.x, 0.0, cameraPosition.z) - cameraPosition; float edge = smoothstep(L, L * 0.86, abs(z)); vRay.y -= (1.0 - edge) * 500.0; gl_Position = projectionMatrix * viewMatrix * vec4(vRay + cameraPosition, 1.0); }`;
+const RANGE_FRAG = /* glsl */`${ATMO_GLSL} varying vec3 vRay, vN; varying float vH; varying vec2 vQ; uniform vec3 uSunCol, uSkyE; uniform float uFar;
+void main() { vec3 N = normalize(vN), alb = mix(vec3(0.20, 0.155, 0.12), vec3(0.30, 0.255, 0.215), smoothstep(0.55, 0.95, N.y)); vec3 c = alb * 0.3183 * (uSunCol * max(dot(N, uAtmo[2].xyz), 0.0) + uSkyE * (0.55 + 0.45 * N.y));
+  float t = pow(atmoTransmittance(vRay), uFar) * smoothstep(-10.0, 150.0, vH); gl_FragColor = vec4(mix(atmoInscatter(normalize(vRay)), c, t), 1.0); }`;
+export class Ranges {
+  constructor(group, light) {
+    const nx = 14, nz = 72, r = new RNG(99), pos = [], idx = []; const h2 = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }, vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return lerp(lerp(h2(i, j), h2(i + 1, j), u), lerp(h2(i, j + 1), h2(i + 1, j + 1), u), v); };
+    for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) { const x = (i / nx) * 2 - 1, z = (j / nz) * 2 - 1; let h = 0, a = 0.6, f = 1.7; for (let o = 0; o < 5; o++) { const q = 1 - Math.abs(vn(x * f * 0.8 + 31 * o, z * f * 1.9 + 7 * o) * 2 - 1); h += a * q * q; a *= 0.42; f *= 2.03; } const env = Math.max(0, 1 - x * x) ** 0.8 * Math.max(0, 1 - Math.abs(z) ** 2.6) * (0.55 + 0.6 * vn(z * 2.4 + 5, 3)); pos.push(x, Math.max(0, h * env * 0.95 - 0.02), z); }
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const a = i * (nz + 1) + j, b = a + 1, c = a + nz + 1, d = c + 1; idx.push(a, b, c, b, d, c); } const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); g.setIndex(idx); g.computeVertexNormals();
+    const N = 30, A = new Float32Array(N * 4), D = new Float32Array(N * 4); for (let i = 0; i < N; i++) { const far = i < 16, s = i & 1 ? 1 : -1, n = far ? 8 : 7, k = (i >> 1) % n; A.set([s * (far ? r.range(4300, 5000) : r.range(2700, 3500)), -5600 + ((k + r.range(0.1, 0.9)) / n) * 11200, r.sign(), far ? 0.10 : 0.16], i * 4); D.set([far ? 800 : 480, far ? r.range(330, 660) : r.range(90, 230), far ? r.range(1100, 1700) : r.range(600, 1300), 0], i * 4); }
+    this.u = { ...light, uTravel: { value: 0 }, uFar: { value: 1.8 } }; const m = new ShaderMaterial({ uniforms: { ...atmoUniforms, ...this.u }, vertexShader: RANGE_VERT, fragmentShader: RANGE_FRAG, side: DoubleSide, fog: false }); this.mesh = new InstancedMesh(g, m, N); this.mesh.frustumCulled = false; this.mesh.renderOrder = 950; this.mesh.name = 'env_ranges'; g.setAttribute('iPos', new InstancedBufferAttribute(A, 4)); g.setAttribute('iDim', new InstancedBufferAttribute(D, 4)); group.add(this.mesh);
+  }
+  update(dist) { this.u.uTravel.value = dist % 112000; }
+}
+
+
+// ── Other trains, far out.
+const TRAIL_VERT = /* glsl */`${ATMO_GLSL} varying vec2 vUv; varying vec3 vRay; uniform vec3 uSize; void main() { vec3 c = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; float t = uv.x; float hgt = uSize.y * (0.25 + 0.75 * pow(t, 0.6)); vec3 w = c + vec3(0.0, uv.y * hgt - 1.0, t * uSize.x); vUv = uv; vRay = w - cameraPosition; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`;
+const TRAIL_FRAG = /* glsl */`${ATMO_GLSL} varying vec2 vUv; varying vec3 vRay; uniform sampler2D tDust; uniform float uT, uSeed; uniform vec3 uSunCol, uSkyE, uSize;
+void main() {
+  float t = clamp(vUv.x, 0.0, 1.0), y = clamp(vUv.y, 0.0, 1.0), tall = uSize.y * (0.25 + 0.75 * pow(t, 0.6)); vec2 p = vec2(t * uSize.x / 240.0 - uT * 0.10, y * tall / 130.0 - uT * 0.02 + uSeed); vec4 D = texture2D(tDust, p); vec2 n = D.gb * 2.0 - 1.0; vec3 V = normalize(vRay), S = normalize(vec3(-V.z, 0.0, V.x)), N = normalize(S * n.x + vec3(0.0, n.y + 0.25, 0.0) - V * 0.7); float H = D.r, ao = smoothstep(0.1, 0.8, H), sun = max(dot(N, uAtmo[2].xyz) * 0.7 + 0.3, 0.0), fwd = pow(max(dot(V, uAtmo[2].xyz), 0.0), 5.0);
+  float a = smoothstep(0.0, 0.34, 1.0 - y + (H - 0.62) * 0.75) * smoothstep(0.0, 0.03, t) * pow(1.0 - t, 1.2) * smoothstep(-0.05, 0.5, H + 0.45 * (1.0 - y)); vec3 c = vec3(0.60, 0.51, 0.42) * 0.3183 * (uSunCol * (sun * ao * 0.85 + 1.1 * fwd) + uSkyE * (0.30 + 0.45 * ao)); gl_FragColor = vec4(atmoApply(c, vRay), a * 0.94);
+}`;
+export class FarHaulers {
+  constructor(ctx, group, dust, light) {
+    this.ctx = ctx; this.list = []; const mat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), geo = haulerSilhouette(), quad = new PlaneGeometry(1, 1, 24, 1); this.u = { ...light, tDust: { value: dust } };
+    for (const [x, z, v, s] of [[-760, -420, 1.1, 1], [980, -900, -0.7, 1.15], [-1500, 300, 0.6, 1.1]]) { const g = new Mesh(geo, mat); g.name = 'env_hauler'; g.scale.setScalar(s); const u = { ...atmoUniforms, ...this.u, uT: { value: 0 }, uSeed: { value: x * 0.013 }, uSize: { value: new Vector3(700, 46 * s, 0) } }; const t = new Mesh(quad, new ShaderMaterial({ uniforms: u, vertexShader: TRAIL_VERT, fragmentShader: TRAIL_FRAG, transparent: true, depthWrite: false, side: DoubleSide, fog: false })); t.frustumCulled = false; t.renderOrder = 960; g.position.set(x, 0, z); t.position.set(x + 4, 0, z + 60); group.add(g, t); this.list.push({ g, t, u, x, z0: z, v, ph: x }); }
+  }
+  /** Use the delivered model once it exists. */
+  useModel(scene) { if (!scene) return; for (const h of this.list) { h.g.geometry = new BufferGeometry(); const m = scene.clone(true); m.traverse((o) => { if (o.isMesh) o.castShadow = false; }); h.g.add(m); } }
+  update(t, dist) { for (const h of this.list) { const z = clamp(h.z0 + Math.sin(t * 0.011 * h.v + h.ph) * 260, -1800, 900); h.g.position.set(h.x, Math.sin(t * 1.3 + h.ph) * 0.05, z); h.t.position.set(h.x + 3, 0, z + 70); h.u.uT.value = t; } }
+}

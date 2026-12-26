@@ -1,0 +1,110 @@
+// Robot paint. One material covers a whole robot: every vertex carries a surface index (see palette.json) in the alpha of its
+// masks, so paint, cast steel, chrome, rubber, glass, eyes and lamps cost a single draw call. On top of the shared wear look
+// (AO, edge wear, grime and dust from src/render/materials.js) it adds primer rings around paint chips, oil around the joints,
+// soot that grows with damage, and up to eight bullet marks per robot that glow and cool down.
+import { Color, MeshStandardMaterial, Vector3, Vector4 } from 'three';
+import { defineMaterial, sharedTexture, wearGlobals } from '../render/materials.js';
+import PAL from './palette.json';
+
+const MARKS = 8;
+/** rough, metal, chips, rust per surface. Colours of paint, dark, accent and hull come from the scheme. */
+const SURF = {
+  dark: [0x24282b, 0.52, 0.1, 0.75, 0.22], paint: [0xc4500f, 0.44, 0.0, 0.95, 0.3], accent: [0xd09a12, 0.46, 0.0, 0.9, 0.3], steel: [0x85817a, 0.4, 0.95, 0.35, 0.22], cast: [0x35332f, 0.5, 0.85, 0.65, 0.2], chrome: [0xcfccc6, 0.13, 1.0, 0.0, 0.0], rubber: [0x141516, 0.84, 0.0, 0.0, 0.0], brass: [0xa8743c, 0.32, 1.0, 0.2, 0.0],
+  glass: [0x05080a, 0.06, 0.1, 0.0, 0.0], eye: [0x120201, 0.25, 0.0, 0.0, 0.0], lamp: [0x2a2620, 0.25, 0.0, 0.0, 0.0], core: [0x1a0a02, 0.4, 0.0, 0.0, 0.0], heat: [0x5a4a40, 0.42, 0.9, 0.2, 0.55], blade: [0xa8a6a0, 0.24, 1.0, 0.25, 0.12], hull: [0xc4beb0, 0.52, 0.0, 0.8, 0.45], warn: [0x7d1a12, 0.48, 0.0, 0.85, 0.35],
+};
+/** Paint schemes. Each cast member has its own colour so types can be told apart before the shape is readable. */
+export const SCHEMES = {
+  drudge: { paint: 0xc65a0e, dark: 0x23272a, accent: 0xcf9712, wear: 0.95, grime: 0.8, dust: 0.3 },
+  skitter: { paint: 0xd39a10, dark: 0x1c1e20, accent: 0xc4500f, wear: 1.1, grime: 0.85, dust: 0.28 },
+  bulwark: { paint: 0x74261a, dark: 0x23272a, accent: 0xcf9712, wear: 1.0, grime: 0.85, dust: 0.35 },
+  wasp: { paint: 0x343a3f, dark: 0x17191b, accent: 0xc4500f, wear: 0.8, grime: 0.55, dust: 0.15 },
+  lancer: { paint: 0x2c5f5d, dark: 0x22272a, accent: 0xc9c2b2, wear: 0.9, grime: 0.7, dust: 0.3 },
+};
+const EYE = new Color(1.0, 0.045, 0.004), LAMP = new Color(1.0, 0.86, 0.66), CORE = new Color(1.0, 0.3, 0.03);
+
+const VERT = /* glsl */`
+attribute vec4 masks; varying vec4 vMasks; varying vec2 vWearUv; varying vec3 vWearWorld; varying vec3 vRest;
+`;
+const FRAG = /* glsl */`
+varying vec4 vMasks; varying vec2 vWearUv; varying vec3 vWearWorld; varying vec3 vRest;
+uniform sampler2D tDetail, tMicro, tRustA, tRustNR; uniform vec3 uSaltColor; uniform float uDustBoost, uWet;
+uniform vec3 uPalC[16]; uniform vec4 uPalP[16]; uniform vec4 uAge; // wear, grime, dust, texture offset
+uniform vec4 uState; uniform float uFade; // soot, eye, lamp, core
+uniform vec3 uEyeC, uLampC, uCoreC; uniform vec4 uMark[${MARKS}]; uniform float uHeat[${MARKS}];
+float wRough, wMetal, wAO; vec2 wN; vec3 wEmit;
+`;
+const MAP = /* glsl */`
+{
+  if (uFade > 0.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < uFade) discard;
+  vec2 uv = vWearUv + uAge.w; vec4 d1 = texture2D(tDetail, uv * 0.9), d2 = texture2D(tDetail, uv * 0.23 + vec2(0.37, 0.61)); vec3 mic = texture2D(tMicro, uv * 1.6).xyz; vec4 M = vMasks; int pi = int(M.a * 15.0 + 0.5);
+  vec3 paint = uPalC[pi]; vec4 P = uPalP[pi]; float cav = 1.0 - M.r, painted = step(P.y, 0.5) * step(0.2, P.x); wEmit = vec3(0.0);
+  float n = clamp(mix(d1.g, d2.g, 0.35) + (d1.r - 0.5) * 0.25, 0.0, 1.0);
+  // Chips: bare metal in the middle, a thin rim of dark primer around it.
+  float cover = uAge.x * P.z * (0.03 + 0.07 * d2.b + 0.66 * M.g * (0.45 + 0.9 * d2.g)), chip = smoothstep(1.0 - cover - 0.03, 1.0 - cover + 0.03, n) * step(0.001, cover), prim = smoothstep(1.0 - cover - 0.13, 1.0 - cover - 0.05, n) * step(0.001, cover) * painted;
+  paint *= 0.84 + 0.32 * d2.b; paint = mix(paint, vec3(dot(paint, vec3(0.33))) * 1.15, 0.16 * d2.r * painted);
+  wRough = clamp(P.x + (mic.z - 0.5) * 0.5 * step(0.1, P.x) + (d1.b - 0.5) * 0.1, 0.04, 1.0); wMetal = P.y; wAO = pow(clamp(M.r, 0.0, 1.0), 1.25); wN = (mic.xy * 2.0 - 1.0) * mix(0.10, 0.32, painted) * step(0.1, P.x);
+  vec3 col = mix(paint, vec3(0.10, 0.045, 0.03), prim * 0.75); col = mix(col, vec3(0.42, 0.40, 0.37) * (0.75 + 0.5 * d1.r), chip); wMetal = mix(wMetal, 0.95, chip); wRough = mix(wRough, 0.3 + 0.25 * mic.z, chip);
+  // Rust bleeds from chips and creases.
+  float rc = P.w * (0.06 + 0.5 * M.g + 0.45 * M.b + 0.4 * cav + 0.3 * smoothstep(0.55, 1.0, d2.b)), rk = smoothstep(1.0 - rc - 0.16, 1.0 - rc + 0.10, clamp(mix(d1.g, d1.a, 0.35) * 0.8 + d2.r * 0.2, 0.0, 1.0)) * step(0.001, rc) * (1.0 - 0.6 * chip * M.g);
+  vec4 rnr = texture2D(tRustNR, uv * 0.8); col = mix(col, texture2D(tRustA, uv * 0.8).rgb * 0.95, rk); wMetal = mix(wMetal, 0.12, rk); wRough = mix(wRough, clamp(rnr.z + 0.1, 0.0, 1.0), rk); wN = mix(wN, (rnr.xy * 2.0 - 1.0) * 0.9, rk * 0.8);
+  // Years of grime, with streaks running down, and glossy oil in the tightest creases.
+  float streak = texture2D(tDetail, vec2(uv.x * 2.3, uv.y * 0.16)).g, matte = step(0.1, P.x); float gr = clamp(uAge.y * (0.75 * cav + 0.6 * M.b * (0.4 + 0.6 * d1.a) + 0.34 * smoothstep(0.52, 0.95, streak) * (0.4 + 0.6 * M.r) + 0.18 * smoothstep(0.45, 0.95, d2.a)), 0.0, 1.0) * matte; float oil = smoothstep(0.62, 0.95, cav) * matte;
+  col *= mix(vec3(1.0), vec3(0.27, 0.225, 0.185), gr); wRough = mix(wRough, 0.86, gr * 0.65); wMetal *= 1.0 - 0.45 * gr; col = mix(col, vec3(0.012, 0.010, 0.008), oil * 0.6); wRough = mix(wRough, 0.24, oil * 0.6);
+  // Salt dust on upward faces and low down.
+  vec3 wn = inverseTransformDirection(normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0), viewMatrix); float up = smoothstep(0.35, 0.95, wn.y), low = smoothstep(0.42, 0.0, vRest.y);
+  float dc = clamp((uAge.z + uDustBoost * 0.35) * (0.5 * up + 0.5 * low + 0.3 * cav * up), 0.0, 0.95) * matte, dn = clamp(d2.b * 0.42 + d1.r * 0.26 + d1.g * 0.20 + (mic.z - 0.5) * 0.9 + 0.06, 0.0, 1.0), du = smoothstep(1.0 - dc - 0.10, 1.0 - dc + 0.16, dn) * step(0.01, dc);
+  col = mix(col, uSaltColor * (0.8 + 0.2 * d1.r), du * 0.85); wRough = mix(wRough, 0.93, du); wMetal *= 1.0 - du; wN *= 1.0 - 0.5 * du;
+  // Damage: soot creeping over the body, and scorched bullet marks.
+  float so = uState.x * (0.35 + 0.9 * d2.g + 0.35 * cav), sk = smoothstep(0.55, 0.95, so) * matte; col = mix(col, vec3(0.018, 0.016, 0.015), sk * 0.88); wRough = mix(wRough, 0.92, sk * 0.8); wMetal *= 1.0 - 0.7 * sk;
+  for (int i = 0; i < ${MARKS}; i++) { vec4 q = uMark[i]; if (q.w <= 0.0) continue; float r = distance(vRest, q.xyz) / q.w * (0.82 + 0.5 * d1.g); if (r > 1.6) continue; float burn = smoothstep(1.5, 0.35, r), pit = smoothstep(0.42, 0.24, r); col = mix(col, vec3(0.014, 0.012, 0.011), burn * 0.9); wRough = mix(wRough, 0.9, burn); wMetal *= 1.0 - burn; col = mix(col, vec3(0.3, 0.28, 0.26), pit * 0.75); wMetal = mix(wMetal, 0.9, pit); wRough = mix(wRough, 0.35, pit); wEmit += vec3(1.0, 0.24, 0.03) * (uHeat[i] * (exp(-r * r * 7.0) * 9.0)); }
+  wRough = mix(wRough, wRough * 0.35, uWet * up);
+  if (pi == 9) wEmit += uEyeC * uState.y; else if (pi == 10) wEmit += uLampC * uState.z; else if (pi == 11) wEmit += uCoreC * uState.w * (0.65 + 0.7 * d1.g);
+  diffuseColor.rgb = col;
+}
+`;
+const NORMAL = /* glsl */`
+{
+  vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 st0 = dFdx(vWearUv), st1 = dFdy(vWearUv); vec3 q1p = cross(q1, normal), q0p = cross(normal, q0);
+  vec3 T = q1p * st0.x + q0p * st1.x, B = q1p * st0.y + q0p * st1.y; float det = max(dot(T, T), dot(B, B)), sc = det == 0.0 ? 0.0 : inversesqrt(det); normal = normalize(normal + (T * sc) * wN.x - (B * sc) * wN.y);
+}
+`;
+
+/** Live state of one robot's paint. */
+class Look {
+  constructor() { this.state = new Vector4(0, 2, 1.6, 2); this.marks = Array.from({ length: MARKS }, () => new Vector4(0, 0, 0, 0)); this.heat = new Float32Array(MARKS); this.next = 0; }
+  reset() { this.state.set(0, 2, 1.6, 2); for (const m of this.marks) m.set(0, 0, 0, 0); this.heat.fill(0); this.next = 0; }
+  get soot() { return this.state.x; } set soot(v) { this.state.x = v; } get eye() { return this.state.y; } set eye(v) { this.state.y = v; } get lamp() { return this.state.z; } set lamp(v) { this.state.z = v; } get core() { return this.state.w; } set core(v) { this.state.w = v; }
+  /** Burn a mark at a point of the undeformed model. */
+  mark(p, radius = 0.05, heat = 1) { const i = this.next; this.next = (i + 1) % MARKS; this.marks[i].set(p.x, p.y, p.z, radius); this.heat[i] = heat; }
+  cool(dt) { const k = Math.exp(-2.4 * dt); for (let i = 0; i < MARKS; i++) this.heat[i] = this.heat[i] > 0.004 ? this.heat[i] * k : 0; }
+}
+
+export class RobotMaterial extends MeshStandardMaterial {
+  constructor(type, scheme = SCHEMES[type]) {
+    super({ color: 0xffffff, roughness: 1, metalness: 1 }); this.isWearMaterial = true; this.isRobotMaterial = true; this.robot = type; this.scheme = scheme; this.look = new Look();
+    const own = { dark: scheme.dark, paint: scheme.paint, accent: scheme.accent }, c = [], p = []; for (const s of PAL.surfaces) { const d = SURF[s]; c.push(new Color(own[s] ?? d[0])); p.push(new Vector4(d[1], d[2], d[3], d[4])); }
+    this.uniforms_ = { tDetail: { value: sharedTexture('wear_detail') }, tMicro: { value: sharedTexture('micro_nr') }, tRustA: { value: sharedTexture('rust_a', true) }, tRustNR: { value: sharedTexture('rust_nr') }, uPalC: { value: c.map((x) => new Vector3(x.r, x.g, x.b)) }, uPalP: { value: p }, uAge: { value: new Vector4(scheme.wear, scheme.grime, scheme.dust, 0) }, uState: { value: this.look.state }, uFade: { value: 0 }, uMark: { value: this.look.marks }, uHeat: { value: this.look.heat }, uEyeC: { value: EYE }, uLampC: { value: LAMP }, uCoreC: { value: CORE }, ...wearGlobals };
+  }
+  /** Own copy for one robot: no two have aged in quite the same way. */
+  instance() { const m = new RobotMaterial(this.robot, this.scheme); m.name = this.name; m.vary(); return m; }
+  vary() { const s = this.scheme, r = Math.random; this.uniforms_.uAge.value.set(s.wear * (0.85 + 0.35 * r()), s.grime * (0.8 + 0.4 * r()), s.dust * (0.8 + 0.5 * r()), Math.floor(r() * 7) * 0.37); }
+  reset() { this.look.reset(); this.fade = 0; this.vary(); }
+  /** 0 solid .. 1 gone (dithered). */
+  get fade() { return this.uniforms_.uFade.value; } set fade(v) { this.uniforms_.uFade.value = v; }
+  onBeforeCompile(s) {
+    Object.assign(s.uniforms, this.uniforms_);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT).replace('#include <project_vertex>', '#include <project_vertex>\n vMasks = masks; vWearUv = uv; vRest = position; vWearWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAG).replace('#include <map_fragment>', MAP).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = wRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = wMetal;').replace('#include <normal_fragment_maps>', NORMAL).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += wEmit;')
+      .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= wAO; reflectedLight.directDiffuse *= mix(1.0, wAO, 0.3);
+      #if defined( USE_ENVMAP ) && defined( STANDARD )
+      { float dNV = saturate(dot(geometryNormal, geometryViewDir)); reflectedLight.indirectSpecular *= saturate(pow(dNV + wAO, exp2(-16.0 * material.roughness - 1.0)) - 1.0 + wAO); }
+      #endif`);
+  }
+  customProgramCacheKey() { return 'robot'; }
+  clone() { return this.instance(); }
+}
+
+const shared = new Map();
+/** The shared material of a robot type. Rigs copy it with instance(). */
+export function robotMaterial(type) { let m = shared.get(type); if (!m) { m = new RobotMaterial(type); m.name = `M_robot_${type}`; shared.set(type, m); } return m; }
+for (const t in SCHEMES) defineMaterial(`M_robot_${t}`, () => robotMaterial(t));

@@ -1,0 +1,36 @@
+{
+  "drudge": {
+    "pelvis": [0, 0.97, 0.03, null], "spine": [0, 1.07, 0.05, "pelvis"], "chest": [0, 1.22, 0.03, "spine"], "neck": [0, 1.62, -0.13, "chest"], "head": [0, 1.70, -0.21, "neck"],
+    "pauldron_l": [-0.38, 1.53, -0.01, "chest"], "upperarm_l": [-0.38, 1.53, -0.01, "chest"], "forearm_l": [-0.45, 1.20, 0.07, "upperarm_l"], "hand_l": [-0.45, 0.91, -0.05, "forearm_l"], "claw_a": [-0.40, 0.84, -0.10, "hand_l"], "claw_b": [-0.50, 0.84, -0.10, "hand_l"],
+    "pauldron_r": [0.37, 1.53, -0.01, "chest"], "upperarm_r": [0.37, 1.53, -0.01, "chest"], "forearm_r": [0.44, 1.21, 0.07, "upperarm_r"], "hand_r": [0.44, 0.93, -0.05, "forearm_r"], "rifle": [0.44, 0.93, -0.05, "hand_r"], "muzzle": [0.44, 0.985, -0.72, "rifle"], "hand_ik": [0.44, 0.90, -0.40, "rifle"],
+    "thigh_l": [-0.16, 0.93, 0.02, "pelvis"], "shin_l": [-0.18, 0.62, -0.17, "thigh_l"], "foot_l": [-0.18, 0.33, 0.16, "shin_l"], "toe_l": [-0.18, 0.06, -0.02, "foot_l"],
+    "thigh_r": [0.16, 0.93, 0.02, "pelvis"], "shin_r": [0.18, 0.62, -0.17, "thigh_r"], "foot_r": [0.18, 0.33, 0.16, "shin_r"], "toe_r": [0.18, 0.06, -0.02, "foot_r"],
+    "eye": [0.05, 1.76, -0.40, "head"]
+  },
+  "bulwark": {
+    "pelvis": [0, 1.12, 0.06, null], "spine": [0, 1.28, 0.08, "pelvis"], "chest": [0, 1.46, 0.06, "spine"], "neck": [0, 2.02, -0.36, "chest"], "head": [0, 2.06, -0.44, "neck"],
+    "pauldron_l": [-0.70, 1.98, 0.0, "chest"], "upperarm_l": [-0.70, 1.98, 0.0, "chest"], "forearm_l": [-0.86, 1.52, 0.12, "upperarm_l"], "hand_l": [-0.84, 1.16, -0.22, "forearm_l"], "shield": [-0.84, 1.16, -0.22, "hand_l"],
+    "pauldron_r": [0.70, 1.98, 0.0, "chest"], "upperarm_r": [0.70, 1.98, 0.0, "chest"], "forearm_r": [0.86, 1.52, 0.12, "upperarm_r"], "hand_r": [0.86, 1.18, -0.18, "forearm_r"], "muzzle": [0.86, 1.18, -1.12, "hand_r"],
+    "thigh_l": [-0.30, 1.05, 0.04, "pelvis"], "shin_l": [-0.35, 0.62, -0.10, "thigh_l"], "foot_l": [-0.35, 0.17, 0.08, "shin_l"],
+    "thigh_r": [0.30, 1.05, 0.04, "pelvis"], "shin_r": [0.35, 0.62, -0.10, "thigh_r"], "foot_r": [0.35, 0.17, 0.08, "shin_r"],
+    "lid_l": [-0.24, 1.72, 0.56, "chest"], "lid_r": [0.24, 1.72, 0.56, "chest"], "core": [0, 1.72, 0.50, "chest"], "eye": [0.08, 2.08, -0.66, "head"]
+  },
+  "skitter": {
+    "body": [0, 0.36, 0.04, null], "head": [0, 0.35, -0.26, "body"], "mandible_l": [-0.085, 0.33, -0.42, "head"], "mandible_r": [0.085, 0.33, -0.42, "head"], "tail": [0, 0.40, 0.34, "body"],
+    "coxa_fl": [-0.19, 0.36, -0.17, "body"], "femur_fl": [-0.27, 0.38, -0.23, "coxa_fl"], "tibia_fl": [-0.44, 0.55, -0.36, "femur_fl"], "tip_fl": [-0.55, 0, -0.46, "tibia_fl"],
+    "coxa_fr": [0.19, 0.36, -0.17, "body"], "femur_fr": [0.27, 0.38, -0.23, "coxa_fr"], "tibia_fr": [0.44, 0.55, -0.36, "femur_fr"], "tip_fr": [0.55, 0, -0.46, "tibia_fr"],
+    "coxa_bl": [-0.19, 0.36, 0.23, "body"], "femur_bl": [-0.27, 0.38, 0.29, "coxa_bl"], "tibia_bl": [-0.44, 0.55, 0.42, "femur_bl"], "tip_bl": [-0.55, 0, 0.52, "tibia_bl"],
+    "coxa_br": [0.19, 0.36, 0.23, "body"], "femur_br": [0.27, 0.38, 0.29, "coxa_br"], "tibia_br": [0.44, 0.55, 0.42, "femur_br"], "tip_br": [0.55, 0, 0.52, "tibia_br"],
+    "eye": [0, 0.40, -0.44, "head"]
+  },
+  "lancer": {
+    "body": [0, 1.30, 0, null], "turret": [0, 1.42, 0, "body"], "gun": [0, 1.70, 0.02, "turret"], "muzzle": [0, 1.70, -1.28, "gun"], "eye": [0, 1.86, -0.34, "gun"], "cell": [0, 1.70, 0.40, "gun"],
+    "coxa_a": [-0.10, 1.30, -0.08, "body"], "femur_a": [-0.165, 1.31, -0.13, "coxa_a"], "tibia_a": [-0.41, 1.55, -0.32, "femur_a"], "tip_a": [-0.56, 0, -0.44, "tibia_a"],
+    "coxa_b": [0.10, 1.30, -0.08, "body"], "femur_b": [0.165, 1.31, -0.13, "coxa_b"], "tibia_b": [0.41, 1.55, -0.32, "femur_b"], "tip_b": [0.56, 0, -0.44, "tibia_b"],
+    "coxa_c": [0, 1.30, 0.13, "body"], "femur_c": [0, 1.31, 0.21, "coxa_c"], "tibia_c": [0, 1.55, 0.52, "femur_c"], "tip_c": [0, 0, 0.71, "tibia_c"]
+  },
+  "wasp": {
+    "body": [0, 0, 0, null], "head": [0, -0.02, -0.27, "body"], "eye": [0, -0.03, -0.40, "head"], "gun": [0, -0.17, 0.02, "body"], "muzzle": [0, -0.19, -0.42, "gun"],
+    "duct_l": [-0.20, 0.05, 0.0, "body"], "fan_l": [-0.355, 0.05, 0.0, "duct_l"], "duct_r": [0.20, 0.05, 0.0, "body"], "fan_r": [0.355, 0.05, 0.0, "duct_r"], "tail": [0, 0.03, 0.24, "body"], "fan_t": [0, 0.09, 0.50, "tail"]
+  }
+}

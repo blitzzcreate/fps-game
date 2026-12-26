@@ -1,0 +1,18 @@
+// Tiny DOM helpers. el('div.row.big', {onclick}, 'text', child) and svg('path', {d}).
+const NS = 'http://www.w3.org/2000/svg';
+function build(node, props, kids) {
+  for (const k in props ?? {}) { const v = props[k]; if (v === undefined || v === null || v === false) continue; if (k.startsWith('on') && typeof v === 'function') node.addEventListener(k.slice(2), v); else if (k === 'style' && typeof v === 'object') Object.assign(node.style, v); else if (k === 'text') node.textContent = v; else if (k in node && typeof v !== 'string' && node.namespaceURI !== NS) node[k] = v; else node.setAttribute(k, v === true ? '' : v); }
+  for (const c of kids.flat(3)) if (c !== null && c !== undefined && c !== false) node.append(c); return node;
+}
+export function el(sel, props, ...kids) { if (props && (typeof props !== 'object' || props.nodeType || Array.isArray(props))) { kids.unshift(props); props = null; } const [tag, ...cls] = sel.split('.'); const n = document.createElement(tag || 'div'); if (cls.length) n.className = cls.join(' '); return build(n, props, kids); }
+export function svg(tag, props, ...kids) { if (props && (typeof props !== 'object' || props.nodeType || Array.isArray(props))) { kids.unshift(props); props = null; } const [t, ...cls] = tag.split('.'); const n = document.createElementNS(NS, t); if (cls.length) n.setAttribute('class', cls.join(' ')); return build(n, props, kids); }
+/** Text that is only written when it changes. */
+export const setText = (n, t) => { if (n._t !== t) { n._t = t; n.textContent = t; } };
+export const toggle = (n, c, on) => { const k = `_c_${c}`; if (n[k] !== !!on) { n[k] = !!on; n.classList.toggle(c, !!on); } };
+/** Style property that is only written when it changes. */
+export const setStyle = (n, p, v) => { const k = `_s_${p}`; if (n[k] !== v) { n[k] = v; n.style[p] = v; } };
+/** Restart a CSS animation class. */
+export const replay = (n, c) => { n.classList.remove(c); void n.offsetWidth; n.classList.add(c); };
+/** A key cap, or a mouse with one button lit for LMB / RMB. */
+export function key(k) { if (k === 'LMB' || k === 'RMB' || k === 'MMB') return svg('svg.mouse', { viewBox: '0 0 18 26', 'aria-label': { LMB: 'Left mouse button', RMB: 'Right mouse button', MMB: 'Mouse wheel' }[k] }, svg('rect', { x: 1, y: 1, width: 16, height: 24, rx: 8, class: 'body' }), k === 'MMB' ? svg('rect', { x: 7.4, y: 5, width: 3.2, height: 7, rx: 1.6, class: 'hot' }) : svg('path', { d: k === 'LMB' ? 'M1 11V9a8 8 0 0 1 7.2-7.96V11Z' : 'M17 11V9A8 8 0 0 0 9.8 1.04V11Z', class: 'hot' }), svg('path', { d: 'M1 11h16M9 1v10', class: 'line' })); return el(k.length > 2 ? 'kbd.wide' : 'kbd', k); }
+export const clock = (s) => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, p = (v) => String(v).padStart(2, '0'); return h ? `${h}:${p(m)}:${p(s % 60)}` : `${m}:${p(s % 60)}`; };

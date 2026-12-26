@@ -1,0 +1,9 @@
+{
+  "note": "Surface index is stored in the alpha of the vertex masks (index / 15). tools/blender/robots/robo.py maps material names to these entries.",
+  "surfaces": ["dark", "paint", "accent", "steel", "cast", "chrome", "rubber", "brass", "glass", "eye", "lamp", "core", "heat", "blade", "hull", "warn"],
+  "from": {
+    "M_paint_dark": "dark", "M_dark": "glass", "M_paint_orange": "paint", "M_paint_yellow": "accent", "M_paint_grey": "cast", "M_steel": "steel", "M_steel_dark": "cast", "M_steel_clean": "chrome", "M_gun_metal": "cast", "M_armor": "dark",
+    "M_rubber": "rubber", "M_plastic": "rubber", "M_fabric": "rubber", "M_brass": "brass", "M_copper": "brass", "M_glass": "glass", "M_lens": "glass", "M_glow_red": "eye", "M_glow_white": "lamp", "M_glow_amber": "lamp", "M_glow_orange": "core",
+    "M_rust": "heat", "M_tread": "blade", "M_paint_white": "hull", "M_paint_red": "warn"
+  }
+}

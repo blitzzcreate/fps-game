@@ -1,0 +1,45 @@
+// Turns body state into the gameplay camera: eye height, head bob, leans, landing dips, field of view, death.
+import { Vector3, Quaternion, Euler } from 'three';
+import { CONFIG } from '../core/config.js';
+import { Spring, clamp, clamp01, damp, ease, lerp, noise1 } from '../core/math.js';
+
+const _e = new Euler(0, 0, 0, 'YXZ'), _u = new Vector3(), _q = new Quaternion();
+
+export class CameraFeel {
+  constructor(ctx, p, move) {
+    this.ctx = ctx; this.p = p; this.move = move; this.land = new Spring(190, 17); this.landPitch = new Spring(150, 15); this.from = { pos: new Vector3(), quat: new Quaternion(), fov: 70 }; this.mounted = { pos: new Vector3(), quat: new Quaternion(), fov: 70 }; this.blend = 1; this.blendT = 0.3; this.reset();
+  }
+  reset() { this.eye = CONFIG.eyeStand; this.step = 0; this.bob = 0; this.roll = 0; this.lean = 0; this.fov = 0; this.sway = 0; this.t = 0; this.slideSide = 1; this.climb = 0; this.land.reset(); this.landPitch.reset(); this.blend = 1; this.bobX = this.bobY = 0; }
+  /** Start a short blend from wherever the camera is now (entering or leaving a turret). */
+  startBlend(seconds = 0.3) { const b = this.ctx.cameraRig.base; this.from.pos.copy(b.pos); this.from.quat.copy(b.quat); this.from.fov = b.fov; this.blend = 0; this.blendT = seconds; }
+  onLand(v) { const k = Math.min(v, 15); this.land.kick(-k * 0.27); this.landPitch.kick(-k * 0.03); if (v > 9) this.ctx.cameraRig.shake(clamp((v - 9) * 0.05, 0.05, 0.3)); }
+
+  /** Eye position; runs before anything reads player.eyePos this tick. */
+  eyes(dt) {
+    const { p, move } = this, b = p.body, dead = !p.alive; let h = p.sliding ? 0.68 : p.crouched ? CONFIG.eyeCrouch : CONFIG.eyeStand, k = p.sliding ? 17 : 13; if (p.tumbling) { h = 0.55; k = 20; } else if (p.mantling) { h = CONFIG.eyeCrouch + 0.25; k = 12; } if (dead) { h = 0.3; k = 5.5; }
+    this.eye = damp(this.eye, h, k, dt); this.step = damp(this.step + b.stepOffset, 0, 13, dt); this.step = clamp(this.step, -0.6, 0.6); this.land.update(dt); this.landPitch.update(dt);
+    p.eyePos.copy(b.pos); p.eyePos.y += Math.max(0.18, this.eye - this.step + clamp(this.land.x, -0.32, 0.1)); return move;
+  }
+
+  update(dt) {
+    const { ctx, p, move } = this, b = p.body, S = ctx.settings, base = ctx.cameraRig.base, bobK = S.headBob ?? 1, shake = S.shake ?? 1; this.t += dt;
+    const ads = ctx.weapons?.current?.ads ?? 0, sp = Math.hypot(b.vel.x, b.vel.z), ground = b.grounded && !p.sliding && !p.dashing && !p.mounted; const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw), right = b.vel.x * cy - b.vel.z * sy;
+    // Head bob follows the footsteps: down on each footfall, side to side over two.
+    this.bob = damp(this.bob, ground && p.alive ? clamp01(sp / 8.2) : 0, 9, dt); const ph = move.phase, amp = this.bob * bobK * (1 - 0.72 * ads); this.bobY = -Math.abs(Math.cos(ph)) * 0.052 * amp + 0.026 * amp; this.bobX = Math.sin(ph) * 0.03 * amp;
+    // Leans
+    let lean = 0; if (p.sliding) { if (move.slideT < 0.05) this.slideSide = Math.abs(right) > 1.5 ? Math.sign(right) : ctx.input.move.x ? Math.sign(ctx.input.move.x) : -1; lean = 0.062 * this.slideSide; } else if (p.mantling) lean = -0.05; else if (p.dashing) lean = clamp(-right * 0.004, -0.06, 0.06); else lean = clamp(-right * 0.0026, -0.022, 0.022) * (1 - 0.6 * ads);
+    this.lean = damp(this.lean, lean * shake, p.sliding || p.dashing ? 12 : 8, dt); if (b.platform) { _u.set(0, 1, 0).applyQuaternion(b.platform.quaternion); this.sway = damp(this.sway, -Math.asin(clamp(_u.x * cy - _u.z * sy, -1, 1)) * 0.65, 6, dt); } else this.sway = damp(this.sway, 0, 3, dt);
+    let roll = this.lean + this.sway + Math.sin(ph) * 0.0042 * amp, pitchAdd = this.landPitch.x * shake;
+    // Field of view kicks
+    const want = (p.dashing ? 8 : p.sliding ? 7.5 : p.sprinting && sp > 6 ? 4.5 : 0) + (!b.grounded && sp > 8.6 ? 2.5 : 0); this.fov = damp(this.fov, want * clamp(shake, 0, 1) * (1 - ads), p.dashing ? 26 : want > this.fov ? 9 : 6, dt);
+
+    _e.set(p.viewPitch + pitchAdd, p.viewYaw, roll);
+    if (p.tumbling || (!p.alive && move.tumble)) { const m = move.tumble, t = m.t; _e.z += Math.sin(t * 6.1 + m.seed) * 0.5 + t * 2.4; _e.x += Math.sin(t * 7.7) * 0.45 - 0.2; _e.y += noise1(t * 3, 3) * 0.7; }
+    else if (!p.alive) { const t = p.vitals.deadT, f = ease.outCubic(clamp01(t / 0.9)), hit = Math.max(0, 1 - Math.abs(t - 0.62) * 9) * 0.05; _e.z += (this.deathSide ??= Math.random() < 0.5 ? -1 : 1) * 1.18 * f + hit; _e.x = lerp(_e.x, 0.12, f) + noise1(t * 0.6, 2) * 0.03; _e.y += 0.25 * f * this.deathSide; } else this.deathSide = undefined;
+    const mag = ctx.weapons?.magnification ?? 1, fov = S.fov + this.fov; const out = p.mounted ? this.mounted : base;
+    if (p.mounted) { out.fov = S.fov; p.mounted.camera?.(out); }
+    else { base.quat.setFromEuler(_e); base.pos.copy(p.eyePos); base.pos.x += this.bobX * cy; base.pos.z += -this.bobX * sy; base.pos.y += this.bobY; base.fov = mag > 1.001 ? (2 * Math.atan(Math.tan((fov * Math.PI) / 360) / mag) * 180) / Math.PI : fov; }
+    if (this.blend < 1) { this.blend = Math.min(1, this.blend + dt / this.blendT); const k = ease.inOutCubic(this.blend), f = this.from; _q.copy(f.quat).slerp(out.quat, k); base.pos.set(lerp(f.pos.x, out.pos.x, k), lerp(f.pos.y, out.pos.y, k), lerp(f.pos.z, out.pos.z, k)); base.quat.copy(_q); base.fov = lerp(f.fov, out.fov, k); }
+    else if (p.mounted) { base.pos.copy(out.pos); base.quat.copy(out.quat); base.fov = out.fov; }
+  }
+}

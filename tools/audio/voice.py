@@ -1,0 +1,109 @@
+"""Radio dialogue. Speaks every line of src/mission/script.json with Kokoro (Apache-2.0), then builds the three characters:
+  LARK     dry and quick, over a hand-held radio: band limit, clipping, squelch, cockpit noise, small dropouts
+  FOREMAN  calm and corporate over the train's speakers; from foreman_boss_1 on it is the excavator talking
+  PA       recorded announcement through a horn speaker, after a chime
+Usage: python voice.py [id ...]   Raw takes are cached in $HP_AUDIO_TMP/raw. Writes public/assets/audio/voice/*.mp3 and durations.json."""
+import hashlib, json, sys
+import numpy as np
+from dsp import *
+
+MODELS = Path(os.environ.get('HP_VOICE_MODELS', '/home/user/.toolchain/voice-models')); RAW = TMP / 'raw'; RAW.mkdir(exist_ok=True)
+SCRIPT = json.loads((ROOT / 'src/mission/script.json').read_text())['lines']
+# Direction per line: speed, urgency 0..1 (level, pitch, radio overload), pause range in seconds, optional respelling for the voice model.
+D = lambda speed=1.1, u=0.0, gap=(0.16, 0.34), say=None: dict(speed=speed, u=u, gap=gap, say=say)
+LARK = dict(
+    lark_intro_1=D(1.02, 0, (0.24, 0.5)), lark_intro_2=D(1.06, 0.05, (0.2, 0.36)), lark_intro_3=D(1.08, 0, (0.2, 0.55)), lark_drop=D(1.1, 0.1, (0.2, 0.36)), lark_move=D(1.1, 0, (0.22, 0.4)),
+    lark_slide=D(1.15, 0.25), lark_contact=D(1.12, 0.15, (0.18, 0.36)), lark_gap=D(1.18, 0.45), lark_wasps=D(1.18, 0.4), lark_tail_clear=D(1.1, 0), lark_shutter=D(1.22, 0.95, (0.1, 0.18)), lark_steam=D(1.12, 0.1), lark_skitters=D(1.08, 0.25, (0.2, 0.36)),
+    lark_bulwark=D(1.15, 0.3), lark_sever=D(1.24, 1.0, (0.1, 0.18)), lark_sever_hurry=D(1.24, 1.0, (0.1, 0.18)), lark_onboard=D(1.14, 0.35), lark_second=D(1.12, 0.1), lark_crane_ahead=D(1.12, 0.25), lark_crane=D(1.12, 0.1), lark_lancers=D(1.15, 0.3), lark_door=D(1.06, 0, (0.2, 0.4)),
+    lark_battery=D(1.2, 0.7, (0.12, 0.22)), lark_battery_move=D(1.2, 0.6, (0.12, 0.22)), lark_raiders_done=D(1.04, 0.05, (0.26, 0.55)), lark_storm=D(1.1, 0.45, (0.16, 0.42)), lark_boss=D(1.08, 0.5, (0.18, 0.4)), lark_boss_battery=D(1.18, 0.55, (0.12, 0.24)),
+    lark_phase2=D(1.22, 0.9, (0.1, 0.2)), lark_harpoon=D(1.18, 0.55, (0.12, 0.22)), lark_tender_go=D(1.24, 1.0, (0.09, 0.17)), lark_phase3=D(1.2, 0.85, (0.1, 0.2)), lark_lance=D(1.14, 0.6, (0.14, 0.26)), lark_win_1=D(1.12, 0.8, (0.14, 0.3)), lark_win_2=D(0.98, 0, (0.24, 0.4)),
+    lark_end=D(1.03, 0, (0.24, 0.46)), lark_hurt=D(1.18, 0.5), lark_fall=D(1.18, 0.55, (0.12, 0.24)), lark_death_1=D(1.05, 0.9, (0.3, 0.5)), lark_respawn_1=D(1.08, 0, (0.24, 0.4)), lark_respawn_2=D(1.08, 0, (0.2, 0.36)))
+FORE = dict(foreman_hello=D(0.96, 0, (0.34, 0.5)), foreman_refinery=D(0.97, 0, (0.34, 0.5)), foreman_sever=D(0.96, 0, (0.4, 0.6)), foreman_trucks=D(0.94), foreman_crane=D(0.96, 0, (0.4, 0.62)), foreman_gundeck=D(0.97),
+    foreman_boss_1=D(0.95), foreman_boss_2=D(0.8), foreman_p1_a=D(0.97), foreman_p1_b=D(0.97, 0, (0.32, 0.5)), foreman_arm=D(0.95), foreman_p3=D(0.95), foreman_die=D(0.86, 0, (0.5, 0.7)))
+BOSS = [l['id'] for l in SCRIPT if l['speaker'] == 'FOREMAN']; BOSS = set(BOSS[BOSS.index('foreman_boss_1'):]) if 'foreman_boss_1' in BOSS else set()
+
+_k = None
+def speak(text, voice, speed, lang):
+    """Cached raw take at 44.1 kHz. voice: {name: weight}."""
+    global _k; key = hashlib.sha1(json.dumps([text, voice, round(speed, 3), lang]).encode()).hexdigest()[:14]; f = RAW / f'{key}.wav'
+    if not f.exists():
+        if _k is None: from kokoro_onnx import Kokoro; _k = Kokoro(str(MODELS / 'kokoro.onnx'), str(MODELS / 'voices.bin'))
+        v = sum(w * _k.voices[n] for n, w in voice.items()); s, sr = _k.create(text, voice=v.astype(np.float32), speed=speed, lang=lang); import soundfile as sf; sf.write(str(f), s, sr, subtype='FLOAT')
+    x = read_wav(f); return x / max(np.percentile(np.abs(x), 99.5), 1e-6) * 0.5
+def pauses(x, lo, hi):
+    """Trim the ends and pull every pause longer than 110 ms into lo..hi seconds. Timing is most of a dry delivery."""
+    w = N(0.01); m = len(x) // w; e = np.sqrt((x[:m * w].reshape(m, w) ** 2).mean(1)); th = np.percentile(e, 92) * db(-34); on = e > th; i = np.nonzero(on)[0]; a, b = max(0, i[0] - 2), min(m, i[-1] + 6); out = []; k = a; s = a
+    while k < b:
+        if not on[k]:
+            j = k
+            while j < b and not on[j]: j += 1
+            if j - k >= 11 and j < b:
+                want = min(max((j - k) * 0.01, lo), hi); keep = N(min(want / 2, (j - k) * 0.005)); out.append(fades(x[s * w:k * w + keep], 0.002 if out else 0.004, 0.015)); out.append(np.zeros(max(0, N(want) - 2 * keep))); s = j - keep // w
+            k = j
+        else: k += 1
+    out.append(fades(x[max(0, s) * w:b * w], 0.004, 0.03)); return np.concatenate(out)
+
+def vocode(x, carrier, bands=20, lo=110, hi=7600):
+    e = np.geomspace(lo, hi, bands + 1); return sum(unit(bp(carrier, a, b, 2)) * smooth(follow(bp(x, a, b, 2), 0.004, 0.02), 0.006) for a, b in zip(e[:-1], e[1:]))
+
+def lark(x, d, r):
+    u = d['u']; x = comp(hp(x, 140), -24, 5, 0.004, 0.09); x = rubber(x, 0.7 * u, 1, True) if u > 0.3 else x; x = peak(peak(x, 2300, 5, 0.8), 380, -2, 1); x = lp(hp(x, 330, 4), 3700, 6); x = x / np.percentile(np.abs(x), 99.7)
+    x = sat(x, 1.5 + 1.3 * u, 0.18); x = lp(hp(x, 280, 2), 3900, 6); x = unit(x) * 0.2 * db(1.5 * u)
+    pre, post = 0.13, 0.2; n = N(pre) + len(x) + N(post); t = np.arange(n) / SR; key = curve(n / SR, (0, 0), (0.012, 0), (0.016, 1), (n / SR - 0.075, 1), (n / SR - 0.072, 0)); sp = np.zeros(n); add(sp, x, pre)
+    # Cockpit: hiss, a small turbine whining behind the microphone, wind buffeting; louder while nobody talks (the radio's automatic gain).
+    agc = 1 - 0.55 * smooth(np.minimum(follow(sp, 0.01, 0.25) * 4, 1), 0.02); hiss = bp(white(n / SR, r), 500, 3600, 2) * 0.012; w = 1 + 0.006 * wander(n / SR, 3, r); tur = (sine(742 * w) + 0.6 * sine(1484 * w) + 0.35 * sine(2230 * w)) * 0.0035; buf = bp(brown(n / SR, r), 280, 900) * (0.55 + 0.45 * wander(n / SR, 7, r)) * 0.010
+    crack = np.zeros(n); ev = scatter(n / SR, 9 + 10 * u, r).astype(int); crack[ev] = r.normal(0, 0.10, len(ev)); crack = bp(crack, 700, 3500); bed = (hiss * 1.4 + tur + buf + crack) * agc
+    # Dropouts: a few short fades where the voice is loud and sustained, never through a consonant onset.
+    g = np.ones(n); e = follow(sp, 0.02, 0.05)
+    for _ in range(r.poisson(0.32 * n / SR)):
+        c = int(r.uniform(0.2, 0.9) * n); L = r.uniform(0.03, 0.07); i = np.arange(max(0, c - N(L)), min(n, c + N(L)))
+        if e[i].min() > 0.05: g[i] *= 1 - r.uniform(0.35, 0.6) * (0.5 + 0.5 * np.cos(np.pi * (i - c) / N(L)))
+    y = (sp * g + bed * (1 + 1.6 * (1 - g))) * key
+    sq = bp(white(0.11, r), 900, 3800) * dec(0.11, 0.028, 0.002) * 0.20; add(y, sq, 0.016); y[N(0.016)] += 0.35; e2 = n / SR - 0.075 - 0.095; add(y, bp(white(0.095, r), 700, 3800) * curve(0.095, (0, 0), (0.006, 1), (0.07, 0.8), (0.094, 0.5), (0.095, 0)) * 0.13, e2); add(y, bp(hitpulse(N(0.05), 0, 0.0004, 1.0), 400, 3500) * 0.9, e2 + 0.095)
+    return limit(hp(lp(y, 4600, 4), 210, 2), -1.0)
+
+def speaker(x, lo, hi, horn=()):
+    x = lp(hp(x, lo, 3), hi, 4)
+    for f, g, q in horn: x = peak(x, f, g, q)
+    return x
+def foreman(x, d, r):
+    """Clean first; the machine is a monotone twin underneath and a short steel comb."""
+    x = comp(hp(x, 70), -24, 3, 0.006, 0.12); n = len(x); car = saw(82.4 * (1 + 0.002 * wander(n / SR, 2, r))) + 0.7 * saw(123.6, n / SR) + 0.25 * white(n / SR, r); v = unit(lp(vocode(x, car), 5200)) * rms(x); m = x + 0.34 * v; k = N(0.0073); m[k:] += 0.24 * hp(x, 500)[:-k]
+    m = sat(m / np.percentile(np.abs(m), 99.8), 1.1, 0.1); m = speaker(m, 105, 7200, ((210, 2.5, 0.9), (1500, 2, 1.0), (3400, 3, 1.2))); m = np.concatenate([np.zeros(N(0.03)), m, np.zeros(N(0.55))]); ir = decay_ir(0.5, [(250, 0.35, 0.8), (1000, 0.42, 1), (4000, 0.25, 0.7)], r, 1, 0.012); wet = conv(m, ir)[:len(m)]; wet = unit(wet) * rms(m); y = m + 0.13 * wet
+    add(y, lp(m, 2600), 0.083, 0.13); add(y, lp(m, 1700), 0.171, 0.07); y += 0.0016 * bp(sine(50, len(y) / SR) + 0.6 * sine(150, len(y) / SR) + 0.3 * sine(250, len(y) / SR), 40, 400) * curve(len(y) / SR, (0, 0), (0.05, 1), (len(y) / SR - 0.3, 1), (len(y) / SR, 0)); return limit(hp(tail(y, -52), 45, 2), -1.0)
+def foreman_boss(x, d, r):
+    """The excavator speaks. The words live in a clean band above 1 kHz that nothing else touches; size comes from an octave-down twin,
+    a growling chord and hull resonance below it, and from steel and echoes that swell only where he pauses."""
+    x = comp(hp(x, 60), -26, 5, 0.004, 0.10); x = rate(x, 2 ** (BOSS_DROP / 12)); n = len(x); dur = n / SR; e = smooth(np.minimum(follow(x, 0.01, 0.12) / np.percentile(np.abs(x), 97), 1), 0.03)
+    low = fit(rubber(x, -12), n); low = lp(sat(unit(lp(low, 700)) * 0.6, 1.8, 0.2), 620, 3); growl = 1 - 0.38 * (0.5 + 0.5 * np.sin(phase(31 * (1 + 0.1 * wander(dur, 4, r))))); car = saw(41.2 * (1 + 0.004 * wander(dur, 3, r))) + 0.8 * saw(43.65, dur) + 0.5 * saw(61.7, dur); voc = lp(vocode(x, car, 16, 80, 1500), 1300, 3)
+    clear = peak(peak(hp(x, 700, 2), 2600, 6, 0.8), 4800, 4, 1.0); y = unit(x) * 0.8 + unit(clear) * 0.75 + unit(low) * growl * 0.75 + unit(voc) * 0.34; y = sat(y * 0.36, 1.35, 0.1); y = lowshelf(y, 130, 4); post = np.zeros(N(2.4)); pre = np.zeros(N(BOSS_PRE)); y = np.concatenate([pre, y, post]); gap = 1 - 0.72 * np.concatenate([pre, e, post])
+    modes = join(bar(97, r, 1.1, 900, ratios=DISC), bar(163, r, 0.9, 1200, ratios=DISC), bar(271, r, 0.7, 1500, ratios=DISC)); steel = unit(lp(ring(hp(y, 80), modes), 2200)) * rms(y); hall = decay_ir(2.2, [(125, 2.0, 0.8), (500, 1.8, 1), (2000, 1.0, 0.5), (6000, 0.4, 0.2)], r, 1, 0.07, 0.04); wet = unit(conv(y, hall)[:len(y)]) * rms(y); w = 0.34 * steel + 0.42 * wet
+    for t, g, f in ((0.31, 0.42, 2200), (0.56, 0.28, 1500), (0.93, 0.16, 1000)): add(w, lp(y, f), t, g)
+    return limit(hp(tail(lp(y + w * gap * 0.62, 10000), -46, 0.4), 38, 2), -1.0)
+BOSS_DROP, BOSS_PRE = -2.6, 0.04
+def chime(r):
+    """Two-tone vibraphone bar, falling a fourth, as every airport and factory has."""
+    out = np.zeros(N(1.5))
+    for f, t in ((783.99, 0.0), (587.33, 0.42)): add(out, modal(1.1, np.array([1, 1.002, 3.98, 9.6]) * f, [0.6, 0.4, 0.22, 0.06], [1.9, 1.7, 0.5, 0.12]), t)
+    return out
+def pa(x, d, r):
+    x = comp(hp(x, 150), -24, 4, 0.004, 0.1); x = x / np.percentile(np.abs(x), 99.7); c = norm(chime(r), -5); dry = np.concatenate([c[:N(1.02)] * curve(1.02, (0, 1), (0.8, 1), (1.02, 0.25)), x, np.zeros(N(0.75))]); y = sat(dry, 1.3, 0.15); y = speaker(y, 340, 5000, ((880, 4, 2.2), (1750, 3, 1.6), (2900, 6, 1.2)))
+    y = y + ring(y, bar(612, r, 0.12, 2500, ratios=DISC[:6])) * 0.025; out = y.copy()
+    for t, g, f in ((0.047, 0.09, 3000), (0.118, 0.075, 2400), (0.203, 0.055, 1900), (0.33, 0.035, 1500)): add(out, lp(y, f), t, g)
+    hum = bp(sine(100, len(y) / SR) + 0.5 * sine(300, len(y) / SR) + 0.4 * sine(700, len(y) / SR), 90, 2000) * 0.0011; out += hum * curve(len(y) / SR, (0, 0), (0.01, 1), (len(y) / SR - 0.4, 1), (len(y) / SR, 0)); return limit(hp(tail(out, -50), 60, 2), -1.0)
+
+def render(l):
+    i, who = l['id'], l['speaker']; r = rng('voice', i); d = (LARK if who == 'LARK' else FORE).get(i) or D(1.1 if who == 'LARK' else 0.96); text = d['say'] or l['text']
+    if who == 'LARK': raw = speak(text, {'af_heart': 1.0}, d['speed'], 'en-us'); return raw, lark(pauses(raw, *d['gap']), d, r)
+    if who == 'PA': raw = speak(text, {'bf_emma': 1.0}, 1.0, 'en-gb'); return raw, pa(pauses(raw, 0.3, 0.45), d, r)
+    v = {'bm_george': 0.55, 'am_onyx': 0.45}
+    if i in BOSS: raw = speak(text, v, d['speed'] * 1.12, 'en-gb'); return raw, foreman_boss(pauses(raw, *d['gap']), d, r)
+    raw = speak(text, v, d['speed'], 'en-gb'); return raw, foreman(pauses(raw, *d['gap']), d, r)
+
+if __name__ == '__main__':
+    only = set(sys.argv[1:]); f = OUT / 'voice/durations.json'; f.parent.mkdir(parents=True, exist_ok=True); durs = json.loads(f.read_text()) if f.exists() else {}; tot = 0; import dsp
+    for l in SCRIPT:
+        if only and l['id'] not in only: continue
+        raw, y = render(l); e = export(l['id'], y, folder='voice', kbps=64); p = OUT / 'voice' / f"{l['id']}_1.mp3"; q = OUT / 'voice' / f"{l['id']}.mp3"; p.replace(q); e['files'] = [f"voice/{l['id']}.mp3"]; durs[l['id']] = round(len(y) / SR, 2); tot += len(y) / SR
+        print(f"{l['id']:20s} raw {len(raw) / SR:5.2f}  out {len(y) / SR:5.2f}  loud {e['loud'][0]:6.1f}  lufs {lufs(y):6.1f}", flush=True)
+    keep = {l['id'] for l in SCRIPT}; durs = {k: v for k, v in durs.items() if k in keep}; s = json.dumps(durs, indent=1) + '\n'; f.write_text(s); (ROOT / 'src/audio').mkdir(exist_ok=True); (ROOT / 'src/audio/voice-durations.json').write_text(s); dsp.flush('voice'); print(len(durs), 'lines', round(tot, 1), 's')

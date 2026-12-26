@@ -1,0 +1,20 @@
+// Radio, Foreman and deck announcements: one line at a time, everything else steps back while someone talks.
+import durations from './voice-durations.json';
+const ORDER = Object.keys(durations);
+export class Speech {
+  constructor(eng, bank) { this.eng = eng; this.bank = bank; this.cur = null; }
+  duration(id) { return durations[id] ?? 0; }
+  file(id) { return this.bank.voices[id]?.files?.[0] ?? null; }
+  prefetch(from = 0, n = 7) { for (let i = from; i < Math.min(ORDER.length, from + n); i++) { const f = this.file(ORDER[i]); if (f) this.bank.load(f, 45); } }
+  /** Start a line; returns its length in seconds even when there is no sound yet. */
+  say(id) {
+    const d = this.duration(id), f = this.file(id); if (!this.eng.live || !f) return d; this.stop(0.05); const c = (this.cur = { id, left: d + 0.05, src: null, g: null, at: 0 });
+    this.bank.load(f, 99).then((e) => { if (this.cur !== c || !e.buffer) return; const ac = this.eng.ac; c.g = ac.createGain(); const m = this.bank.voices[id]; c.g.gain.value = 10 ** ((LEVEL[id.split('_')[0]] ?? -15.5) / 20 - (m.loud?.[0] ?? -8) / 20); c.g.connect(this.eng.bus.voice); c.src = ac.createBufferSource(); c.src.buffer = e.buffer; c.src.connect(c.g); if (LEVEL_VERB[id.split('_')[0]]) { c.s = ac.createGain(); c.s.gain.value = LEVEL_VERB[id.split('_')[0]]; c.src.connect(c.s); c.s.connect(this.eng.send); } c.src.start(0, this.bank.lead(e.buffer, m.dur[0])); c.src.onended = () => { c.g.disconnect(); c.s?.disconnect(); }; });
+    this.prefetch(ORDER.indexOf(id) + 1); return d;
+  }
+  stop(fade = 0.08) { const c = this.cur; this.cur = null; if (!c?.src) return; const t = this.eng.now; c.g.gain.setTargetAtTime(0, t, fade / 3); c.s?.gain.setTargetAtTime(0, t, fade / 3); try { c.src.stop(t + fade * 1.5); } catch { /* ended */ } }
+  /** A paused game holds the line where it is. */
+  pause(on) { const c = this.cur; if (c?.src) c.src.playbackRate.setValueAtTime(on ? 0 : 1, this.eng.now); if (c?.g) { if (on) c.lvl = c.g.gain.value; c.g.gain.setTargetAtTime(on ? 0 : c.lvl, this.eng.now, 0.015); } this.held = on; }
+  update(dt, realDt) { const c = this.cur; if (c && !this.held) { c.left -= realDt; if (c.left <= 0) this.cur = null; } this.eng.speaking = !!this.cur; }
+}
+const LEVEL = { lark: -12.5, foreman: -12, pa: -14 }, LEVEL_VERB = { foreman: 0.05, pa: 0.10 };

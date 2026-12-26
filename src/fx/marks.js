@@ -1,0 +1,75 @@
+// Things painted on surfaces: bullet holes and scorch marks (lit, in the world layer) and attack telegraphs (glowing, in the FX layer).
+import { AddEquation, BufferAttribute, CustomBlending, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, InstancedInterleavedBuffer, InstancedMesh, InterleavedBufferAttribute, Matrix4, Mesh, MeshStandardMaterial, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, Quaternion, ShaderMaterial, Vector3 } from 'three';
+import { DEPTH } from './shaders.js';
+import { perp, rnd } from './util.js';
+
+const _m = new Matrix4(), _w = new Matrix4(), _x = new Vector3(), _y = new Vector3(), _z = new Vector3(), _p = new Vector3(), _s = new Vector3();
+/** Atlas cells, 4 x 4. */
+export const DECAL = { metal: 0, armor: 4, salt: 8, glass: 10, scorch: 12, soot: 14 };
+export class Decals {
+  constructor({ cap = 192, map = null, nrm = null }) {
+    this.cap = cap; this.head = 0; this.used = 0; const g = new PlaneGeometry(1, 1); this.uv = new InstancedBufferAttribute(new Float32Array(cap * 4), 4); this.uv.setUsage(DynamicDrawUsage); g.setAttribute('iCell', this.uv);
+    const mat = (this.material = new MeshStandardMaterial({ name: 'fx_decals', color: 0xffffff, map, normalMap: nrm, roughness: 1, metalness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); mat.userData.noAO = true;
+    mat.onBeforeCompile = (s) => {
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iCell; varying float vFade;').replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv = uv * 0.25 + iCell.xy;\n#endif\n#ifdef USE_NORMALMAP\nvNormalMapUv = uv * 0.25 + iCell.xy;\n#endif\nvFade = iCell.z;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFade; vec4 dNR;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a *= vFade; if (diffuseColor.a < 0.01) discard;\n#ifdef USE_NORMALMAP\ndNR = texture2D(normalMap, vNormalMapUv);\n#else\ndNR = vec4(0.5, 0.5, 0.6, 0.0);\n#endif')
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = dNR.b;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = dNR.a;').replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', 'vec3 mapN = vec3(dNR.xy * 2.0 - 1.0, 0.0); mapN.z = sqrt(max(0.05, 1.0 - dot(mapN.xy, mapN.xy)));');
+      s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', '#ifdef USE_NORMALMAP\n{ vec3 mapN = vec3(dNR.xy * 2.0 - 1.0, 0.0); mapN.z = sqrt(max(0.05, 1.0 - dot(mapN.xy, mapN.xy))); normal = normalize(tbn * mapN); }\n#endif');
+    };
+    this.mesh = new InstancedMesh(g, mat, cap); this.mesh.name = 'fx_decals'; this.mesh.frustumCulled = false; this.mesh.instanceMatrix.setUsage(DynamicDrawUsage); this.mesh.castShadow = false; this.mesh.receiveShadow = true; this.mesh.count = 0; this.mesh.visible = false;
+    this.local = Array.from({ length: cap }, () => new Matrix4()); this.plat = new Array(cap).fill(null); this.ground = new Float32Array(cap); this.t = new Float32Array(cap); this.life = new Float32Array(cap); this.a = new Float32Array(cap);
+  }
+  clear() { this.used = this.head = 0; this.mesh.count = 0; this.mesh.visible = false; this.life.fill(0); }
+  /** Stamp a decal. platform null means the salt, which scrolls away. */
+  add(cell, cells, pos, normal, size, platform, { alpha = 1, life = 40, distance = 0, rot = rnd() * 6.2832, aspect = 1 } = {}) {
+    const i = this.head; this.head = (this.head + 1) % this.cap; this.used = Math.max(this.used, i + 1); _z.copy(normal); perp(_z, _x); _y.crossVectors(_z, _x); const c = Math.cos(rot), s = Math.sin(rot); _p.copy(_x); _x.multiplyScalar(c).addScaledVector(_y, s); _y.multiplyScalar(c).addScaledVector(_p, -s);
+    _m.makeBasis(_x, _y, _z).scale(_s.set(size * aspect, size, 1)).setPosition(pos.x + normal.x * 0.006, pos.y + normal.y * 0.006, pos.z + normal.z * 0.006); if (platform) this.local[i].multiplyMatrices(platform.inv, _m); else this.local[i].copy(_m); this.plat[i] = platform; this.ground[i] = distance; this.t[i] = 0; this.life[i] = life; this.a[i] = alpha;
+    const k = cell + ((rnd() * cells) | 0); this.uv.array[i * 4] = (k % 4) * 0.25; this.uv.array[i * 4 + 1] = (3 - Math.floor(k / 4)) * 0.25; this.uv.array[i * 4 + 2] = alpha; this.uv.needsUpdate = true;
+  }
+  update(dt, distance) {
+    if (!this.used) return; const M = this.mesh.instanceMatrix, arr = M.array; let any = false;
+    for (let i = 0; i < this.used; i++) {
+      if (this.life[i] <= 0) { arr.fill(0, i * 16, i * 16 + 16); continue; } this.t[i] += dt; const left = this.life[i] - this.t[i]; const P = this.plat[i]; if (left <= 0 || (P && !P.enabled)) { this.life[i] = 0; arr.fill(0, i * 16, i * 16 + 16); continue; } any = true;
+      if (P) _w.multiplyMatrices(P.matrix, this.local[i]); else { _w.copy(this.local[i]); _w.elements[14] += distance - this.ground[i]; if (_w.elements[14] > 260) this.life[i] = 0; } _w.toArray(arr, i * 16); this.uv.array[i * 4 + 2] = this.a[i] * Math.min(1, left / 3);
+    }
+    if (!any) { this.clear(); return; } M.clearUpdateRanges(); M.addUpdateRange(0, this.used * 16); M.needsUpdate = true; this.uv.needsUpdate = true; this.mesh.count = this.used; this.mesh.visible = true;
+  }
+}
+
+const TVERT = /* glsl */`
+attribute vec4 iA, iB, iC, iD; // centre,halfW | x axis,halfL | y axis,type | colour,progress
+varying vec2 vP; varying float vZ; flat varying vec4 vC; flat varying vec3 vS; varying vec4 vHaze;
+void main() { vec3 w = iA.xyz + iB.xyz * (position.x * iA.w) + iC.xyz * (position.y * iB.w); vP = position.xy; vC = iD; vS = vec3(iA.w, iB.w, iC.w); vec4 mv = viewMatrix * vec4(w, 1.0); gl_Position = projectionMatrix * mv; gl_Position.z -= 0.0006 * gl_Position.w * (1.0 / max(1.0, -mv.z * 0.2)); vZ = -mv.z; vHaze = fxHaze(w, cameraPosition); }`;
+const TFRAG = /* glsl */`
+uniform float uTime; uniform sampler2D tNoise; varying vec2 vP; varying float vZ; flat varying vec4 vC; flat varying vec3 vS; varying vec4 vHaze;
+float band(float x, float w, float aa) { return 1.0 - smoothstep(w - aa, w + aa, abs(x)); }
+void main() {
+  float t = clamp(vC.w, 0.0, 1.0), a = 0.0, e = 0.0; // a darkens the floor, e glows
+  float blink = 0.72 + 0.28 * sin(uTime * mix(9.0, 34.0, t * t));
+  if (vS.z < 0.5) {
+    float r = length(vP), R = vS.x, m = r * R, aa = max(fwidth(m), 0.004); if (r > 1.0) discard; float ang = atan(vP.y, vP.x);
+    float rim = band(m - (R - 0.10), 0.085, aa), rim2 = band(m - (R - 0.34), 0.025, aa); float dash = step(0.42, fract(ang * 12.0 / 6.28318 + uTime * 0.25)) * band(m - (R - 0.52), 0.07, aa);
+    float fill = 1.0 - smoothstep(t * R - 0.02, t * R + aa, m), edge = band(m - t * R, 0.05, aa); float hatch = smoothstep(0.45, 0.55, abs(fract((vP.x + vP.y) * R * 0.9 - uTime * 0.6) - 0.5) * 2.0);
+    a = 0.42 + 0.22 * fill + 0.36 * max(rim, dash); e = rim * 1.0 + rim2 * 0.7 + dash * 0.85 + edge * 0.9 + fill * (0.10 + 0.12 * hatch) + 0.03 * hatch; float cross = max(band(vP.x * R, 0.03, aa), band(vP.y * R, 0.03, aa)) * smoothstep(0.32, 0.30, r) * step(0.10, r); e += cross * 0.9;
+  } else {
+    vec2 m = vP * vS.xy; float aa = max(fwidth(m.x) + fwidth(m.y), 0.005); float side = band(abs(m.x) - (vS.x - 0.08), 0.06, aa), ends = band(abs(m.y) - (vS.y - 0.08), 0.06, aa);
+    float u = vP.y * 0.5 + 0.5; float ch = fract((m.y - abs(m.x) * 0.8) / 1.6 - uTime * mix(1.2, 3.2, t)); float chev = smoothstep(0.0, aa / 1.6 + 0.02, ch) * (1.0 - smoothstep(0.36, 0.38 + aa, ch)); float fill = 1.0 - smoothstep(t - 0.004, t + 0.004, u);
+    a = 0.42 + 0.22 * fill + 0.36 * max(side, ends); e = max(side, ends) + chev * (0.20 + 0.62 * fill) + fill * 0.08 + band((u - t) * vS.y * 2.0, 0.06, aa) * 0.9;
+  }
+  float vis = uHasDepth > 0.5 ? smoothstep(-0.45, -0.25, sceneZ() - vZ) : 1.0; float in_ = smoothstep(0.0, 0.08, t + 0.02); a *= vis * in_; e *= vis * in_ * blink;
+  vec2 nu = vP * vS.xy; float grit = texture2D(tNoise, nu * 0.21).g * 0.6 + texture2D(tNoise, nu * 0.83).b * 0.4; e *= 0.62 + 0.62 * grit; // looks painted on by light, not printed
+  float hot = smoothstep(0.55, 1.1, e); vec3 c = (vC.rgb * e * 2.3 + vec3(1.0, 0.42, 0.10) * hot * e * 1.5 * max(vC.r, max(vC.g, vC.b))) + vC.rgb * vec3(0.04) * a; c = mix(c, vHaze.rgb * a, vHaze.a * 0.4); gl_FragColor = vec4(c, clamp(a, 0.0, 0.92));
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+/** Ground warnings. One draw call for all of them. */
+export class Telegraphs {
+  constructor({ cap = 20, uniforms, haze }) {
+    this.cap = cap; const g = (this.geometry = new InstancedBufferGeometry()); g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); this.ib = new InstancedInterleavedBuffer(new Float32Array(cap * 16), 16); this.ib.setUsage(DynamicDrawUsage); ['iA', 'iB', 'iC', 'iD'].forEach((n, i) => g.setAttribute(n, new InterleavedBufferAttribute(this.ib, 4, i * 4))); g.instanceCount = 0; this.n = 0;
+    this.material = new ShaderMaterial({ name: 'fx_telegraph', uniforms, vertexShader: haze + TVERT, fragmentShader: DEPTH + TFRAG, transparent: true, depthWrite: false, side: DoubleSide, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor }); this.mesh = new Mesh(g, this.material); this.mesh.name = 'fx_telegraph'; this.mesh.frustumCulled = false; this.mesh.visible = false;
+  }
+  begin() { this.n = 0; }
+  add(type, c, x, y, hw, hl, col, t) { if (this.n >= this.cap) return; const a = this.ib.array, o = this.n++ * 16; a[o] = c.x; a[o + 1] = c.y; a[o + 2] = c.z; a[o + 3] = hw; a[o + 4] = x.x; a[o + 5] = x.y; a[o + 6] = x.z; a[o + 7] = hl; a[o + 8] = y.x; a[o + 9] = y.y; a[o + 10] = y.z; a[o + 11] = type; a[o + 12] = col[0]; a[o + 13] = col[1]; a[o + 14] = col[2]; a[o + 15] = t; }
+  end() { this.geometry.instanceCount = this.n; this.mesh.visible = this.n > 0; if (this.n) this.ib.needsUpdate = true; }
+}
+export const _quat = new Quaternion();

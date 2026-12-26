@@ -1,0 +1,37 @@
+// Files on demand: fetch and decode in the background, a few at a time, most wanted first. Nothing here ever throws into the game;
+// a missing file is a silent sound and one warning.
+import manifest from './manifest.json';
+import { FIRST } from './defs.js';
+
+const BASE = 'assets/audio/';
+const LANES = 4;
+
+export class Bank {
+  constructor() {
+    this.sfx = manifest.sfx ?? {}; this.voices = manifest.voice ?? {}; this.stems = manifest.music ?? {}; this.irs = manifest.ir ?? {};
+    /** file -> {buffer, promise, uses, last} */ this.files = new Map(); this.queue = []; this.busy = 0; this.decoder = null; this.failed = new Set(); this.bytes = 0;
+  }
+  /** Decode with the running context, or with a throwaway offline one before the first click (no autoplay warnings). */
+  get dec() { return this.decoder ?? (this._off ??= new OfflineAudioContext(1, 1, 48000)); }
+  ready(file) { const e = this.files.get(file); return e?.buffer ?? null; }
+  /** Resolves to an entry with .buffer (null if the file cannot be used). prio: higher first. */
+  load(file, prio = 0) {
+    let e = this.files.get(file); if (e) { if (!e.buffer && e.prio < prio) { e.prio = prio; this.queue.sort(byPrio); } return e.promise; }
+    e = { file, prio, buffer: null, skip: 0 }; e.promise = new Promise((r) => (e.done = r)); this.files.set(file, e); this.queue.push(e); this.queue.sort(byPrio); this._pump(); return e.promise;
+  }
+  _pump() { while (this.busy < LANES && this.queue.length) { const e = this.queue.shift(); this.busy++; this._fetch(e).finally(() => { this.busy--; e.done(e); this._pump(); }); } }
+  async _fetch(e) {
+    try { const r = await fetch(BASE + e.file); if (!r.ok) throw new Error(`${r.status}`); const raw = await r.arrayBuffer(); const b = await this.dec.decodeAudioData(raw); e.buffer = b; this.bytes += b.length * b.numberOfChannels * 4; }
+    catch (err) { this.failed.add(e.file); console.warn(`[audio] ${e.file} unavailable: ${err.message ?? err}`); }
+  }
+  /** Forget a decoded file (long music stems that are not coming back soon). */
+  drop(file) { const e = this.files.get(file); if (!e?.buffer) return; this.bytes -= e.buffer.length * e.buffer.numberOfChannels * 4; this.files.delete(file); }
+  /** Seconds to skip at the start when a decoder leaves the MP3 encoder's delay in place. */
+  lead(buffer, seconds) { return buffer.duration - seconds > 0.018 ? Math.min(0.0251, buffer.duration - seconds) : 0; }
+  preloadSounds() {
+    const names = Object.keys(this.sfx), seen = new Set(), order = []; const take = (n) => { if (!seen.has(n)) { seen.add(n); order.push(n); } };
+    for (const p of FIRST) { if (p.endsWith('*')) { const k = p.slice(0, -1); for (const n of names) if (n.startsWith(k)) take(n); } else if (this.sfx[p]) take(p); }
+    names.forEach(take); order.forEach((n, i) => { for (const f of this.sfx[n].files) this.load(f, 50 - i * 0.1); });
+  }
+}
+const byPrio = (a, b) => b.prio - a.prio;

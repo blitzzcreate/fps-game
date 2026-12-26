@@ -1,0 +1,74 @@
+// Solid bits: brass, wreckage and the bodies of projectiles. One InstancedMesh per shape, drawn only while in use, simulated on the CPU.
+import { BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DynamicDrawUsage, InstancedMesh, LatheGeometry, Matrix4, MeshStandardMaterial, Quaternion, SphereGeometry, TorusGeometry, Vector2, Vector3 } from 'three';
+import { floorUnder, pick, rnd, rr } from './util.js';
+
+/** Merge simple geometries into one with colour, metalness, roughness and glow per vertex. part: [geometry, {c, m, r, g, at, rot, s}] */
+function build(parts) {
+  let nv = 0; const L = parts.map(([geo, o]) => { let g = geo.index ? geo.toNonIndexed() : geo; const e = new Matrix4(), q = new Quaternion(); if (o.rot) { const v = new Vector3(...o.rot); q.setFromAxisAngle(v.clone().normalize(), v.length()); } e.compose(new Vector3(...(o.at ?? [0, 0, 0])), q, new Vector3(...(o.s ?? [1, 1, 1]))); g.applyMatrix4(e); if (o.flat) g.computeVertexNormals(); nv += g.attributes.position.count; return [g, o]; });
+  const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), C = new Float32Array(nv * 3), M = new Float32Array(nv * 3), c = new Color(); let v = 0; for (const [g, o] of L) { const n = g.attributes.position.count; P.set(g.attributes.position.array.subarray(0, n * 3), v * 3); N.set(g.attributes.normal.array.subarray(0, n * 3), v * 3); c.set(o.c ?? 0x888888); for (let i = 0; i < n; i++) { C[(v + i) * 3] = c.r; C[(v + i) * 3 + 1] = c.g; C[(v + i) * 3 + 2] = c.b; M[(v + i) * 3] = o.m ?? 0.8; M[(v + i) * 3 + 1] = o.r ?? 0.45; M[(v + i) * 3 + 2] = o.g ?? 0; } v += n; }
+  const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(P, 3)); g.setAttribute('normal', new BufferAttribute(N, 3)); g.setAttribute('color', new BufferAttribute(C, 3)); g.setAttribute('aMr', new BufferAttribute(M, 3)); g.computeBoundingSphere(); return g;
+}
+const lathe = (pts, seg = 10) => new LatheGeometry(pts.map(([x, y]) => new Vector2(x, y)), seg);
+const X90 = [Math.PI / 2, 0, 0];
+/** A torn, bent plate: a jagged fan with thickness. */
+function shard(seed, bend, n = 8) {
+  let s = seed; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; const top = [], out = []; for (let i = 0; i < n; i++) { const a = (i / n) * 6.283, q = 0.3 + 0.2 * r() + (i % 2 ? 0.07 : 0); const x = Math.cos(a) * q * 1.25, z = Math.sin(a) * q * 0.85; top.push([x, bend * (x * x) + (r() - 0.5) * 0.09, z]); } const t = 0.03, c = [0, 0.02, 0];
+  const tri = (a, b, d) => out.push(...a, ...b, ...d), lo = (p) => [p[0], p[1] - t, p[2]]; for (let i = 0; i < n; i++) { const a = top[i], b = top[(i + 1) % n]; tri(c, b, a); tri(lo(c), lo(a), lo(b)); tri(a, b, lo(b)); tri(a, lo(b), lo(a)); } const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(out), 3)); g.computeVertexNormals(); return g;
+}
+const SHAPES = {
+  // Casings lie along +Y (mouth up); a little larger than life so they read.
+  brass: () => build([[lathe([[0, 0], [0.0062, 0], [0.0062, 0.0014], [0.005, 0.002], [0.0062, 0.0034], [0.006, 0.036], [0.0042, 0.041], [0.0041, 0.049], [0.0034, 0.049], [0.0034, 0.03]]), { c: 0xc8923a, m: 1, r: 0.26 }]]),
+  hull: () => build([[lathe([[0.0125, 0.016], [0.0125, 0.068], [0.0115, 0.071], [0.0095, 0.071], [0.0095, 0.03]]), { c: 0x9c1710, m: 0, r: 0.4 }], [lathe([[0, 0], [0.0145, 0], [0.0145, 0.002], [0.0129, 0.003], [0.0129, 0.018], [0.0125, 0.0185]]), { c: 0xc8923a, m: 1, r: 0.28 }]]),
+  case40: () => build([[lathe([[0, 0], [0.036, 0], [0.036, 0.008], [0.03, 0.011], [0.0345, 0.018], [0.032, 0.2], [0.0245, 0.225], [0.0245, 0.27], [0.021, 0.27], [0.021, 0.2]], 14), { c: 0xb8862f, m: 1, r: 0.32 }]]),
+  plate: () => build([[shard(3, 0.5), { c: 0xffffff, m: 0.55, r: 0.5 }]]), plate2: () => build([[shard(11, -0.8, 7), { c: 0xffffff, m: 0.55, r: 0.5 }]]),
+  strut: () => build([[new BoxGeometry(0.1, 0.02, 0.9), { c: 0xffffff, m: 0.6, r: 0.5, at: [0, -0.04, 0] }], [new BoxGeometry(0.02, 0.1, 0.84), { c: 0xffffff, m: 0.6, r: 0.5, at: [0.04, 0, 0.02] }], [new CylinderGeometry(0.03, 0.03, 0.34, 7), { c: 0x33302c, m: 0.9, r: 0.4, at: [-0.03, 0.02, 0.2], rot: [1.3, 0.2, 0] }]]),
+  lump: () => build([[new CylinderGeometry(0.2, 0.23, 0.2, 9), { c: 0x3a3835, m: 0.9, r: 0.42 }], [new CylinderGeometry(0.1, 0.1, 0.32, 8), { c: 0x9a958c, m: 1, r: 0.25 }], [new BoxGeometry(0.34, 0.1, 0.16), { c: 0xffffff, m: 0.5, r: 0.5, at: [0.1, 0.06, 0.04], rot: [0, 0.5, 0.3] }], [new TorusGeometry(0.2, 0.025, 5, 12, 4), { c: 0x141414, m: 0, r: 0.8, rot: [1.2, 0.3, 0] }]]),
+  grenade: () => build([[lathe([[0, -0.062], [0.026, -0.058], [0.036, -0.04], [0.037, 0.03], [0.03, 0.044], [0.016, 0.05], [0.016, 0.07], [0, 0.07]], 12), { c: 0x3c4038, m: 0.4, r: 0.5 }], [new CylinderGeometry(0.0385, 0.0385, 0.012, 12), { c: 0xff7a18, m: 0, r: 0.5, g: 5, at: [0, 0.006, 0] }], [new BoxGeometry(0.012, 0.075, 0.018), { c: 0xb0aba0, m: 1, r: 0.3, at: [0.028, 0.044, 0], rot: [0, 0, -0.35] }]]),
+  // Missiles, rockets, shells and harpoons point along -Z.
+  missile: () => build([[lathe([[0, 0.62], [0.045, 0.55], [0.085, 0.42], [0.095, 0.3], [0.095, -0.5], [0.07, -0.56], [0.05, -0.62], [0, -0.62]], 12), { c: 0xb8b0a0, m: 0.3, r: 0.45, rot: [-Math.PI / 2, 0, 0] }], [new CylinderGeometry(0.098, 0.098, 0.09, 12), { c: 0xc4350c, m: 0.2, r: 0.5, at: [0, 0, -0.24], rot: X90 }], ...[0, 1, 2, 3].map((i) => [new BoxGeometry(0.012, 0.17, 0.26), { c: 0x2b2a28, m: 0.6, r: 0.5, at: [Math.cos(i * 1.5708 + 0.785) * 0.15, Math.sin(i * 1.5708 + 0.785) * 0.15, 0.42], rot: [0, 0, i * 1.5708 - 0.785] }]), [new CylinderGeometry(0.05, 0.062, 0.05, 10), { c: 0xffa040, m: 0, r: 1, g: 14, at: [0, 0, 0.625], rot: X90 }]]),
+  shell: () => build([[lathe([[0, 0.2], [0.03, 0.14], [0.05, 0.04], [0.05, -0.16], [0, -0.16]], 10), { c: 0xffb060, m: 0.3, r: 0.4, g: 9, rot: [-Math.PI / 2, 0, 0] }]]),
+  harpoon: () => build([[new CylinderGeometry(0.055, 0.055, 2.0, 10), { c: 0x8b8880, m: 1, r: 0.32, rot: X90 }], [new ConeGeometry(0.13, 0.5, 4), { c: 0xb9b6ae, m: 1, r: 0.22, at: [0, 0, -1.2], rot: [-Math.PI / 2, 0, 0], flat: true }], ...[0, 1, 2].map((i) => [new BoxGeometry(0.03, 0.1, 0.42), { c: 0x9c988f, m: 1, r: 0.3, at: [Math.cos(i * 2.094) * 0.13, Math.sin(i * 2.094) * 0.13, -0.82], rot: [0, 0, i * 2.094 + 1.57] }]), [new TorusGeometry(0.09, 0.022, 6, 12), { c: 0xd09a12, m: 0.3, r: 0.5, at: [0, 0, 1.0] }], [new CylinderGeometry(0.075, 0.075, 0.24, 10), { c: 0xc4500f, m: 0.2, r: 0.5, at: [0, 0, 0.6], rot: X90 }]]),
+};
+/** cap, mass-like settle behaviour, whether it casts shadows. */
+const KIND = { brass: { cap: 96, r: 0.006, life: 9 }, hull: { cap: 24, r: 0.013, life: 12 }, case40: { cap: 28, r: 0.035, life: 14, sh: true }, plate: { cap: 64, r: 0.05, life: 14, sh: true }, plate2: { cap: 48, r: 0.05, life: 14, sh: true }, strut: { cap: 40, r: 0.06, life: 14, sh: true }, lump: { cap: 48, r: 0.16, life: 14, sh: true }, grenade: { cap: 8 }, missile: { cap: 24, sh: true }, shell: { cap: 8 }, harpoon: { cap: 2, sh: true } };
+export const CHUNKS = ['plate', 'strut', 'lump', 'plate2'];
+
+const _q = new Quaternion(), _q2 = new Quaternion(), _s = new Vector3(), _p = new Vector3(), _ax = new Vector3(), _m = new Matrix4(), _inv = new Matrix4();
+export class Debris {
+  constructor(ctx, { cap = 260 } = {}) {
+    this.ctx = ctx; const mat = (this.material = new MeshStandardMaterial({ name: 'fx_props', vertexColors: true, metalness: 1, roughness: 1 }));
+    mat.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aMr; varying vec3 vMr;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMr = aMr;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMr;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vMr.y;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMr.x;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor.rgb * vMr.z;'); };
+    this.meshes = {}; this.group = []; for (const k in SHAPES) { const m = new InstancedMesh(SHAPES[k](), mat, KIND[k].cap); m.name = `fx_${k}`; m.instanceMatrix.setUsage(DynamicDrawUsage); m.setColorAt(0, new Color(1, 1, 1)); m.instanceColor.array.fill(1); m.frustumCulled = false; m.count = 0; m.visible = false; m.castShadow = !!KIND[k].sh; m.receiveShadow = true; this.meshes[k] = m; this.group.push(m); }
+    this.items = Array.from({ length: cap }, () => ({ on: false, kind: '', p: new Vector3(), v: new Vector3(), q: new Quaternion(), w: new Vector3(), r: 1, g: 1, b: 1, s: 1, t: 0, life: 1, floor: 0, plat: null, rest: false, chk: 0, edge: 9, trail: null, smoke: 0, snd: false })); this.cur = 0; this.onBounce = null; this.live = 0;
+  }
+  clear() { for (const i of this.items) { i.on = false; i.trail = null; } for (const m of this.group) { m.count = 0; m.visible = false; } this.live = 0; }
+  spawn(kind, pos, vel, { platform = null, size = 1, spin = 12, color = null, life = 0, quat = null } = {}) {
+    let it = null; for (let k = 0; k < this.items.length; k++) { const x = this.items[(this.cur + k) % this.items.length]; if (!x.on) { it = x; this.cur = (this.cur + k + 1) % this.items.length; break; } } if (!it) { it = this.items[this.cur]; this.cur = (this.cur + 1) % this.items.length; }
+    it.on = true; it.kind = kind; it.p.copy(pos); it.v.copy(vel); if (quat) it.q.copy(quat); else it.q.set(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize(); it.w.set(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).multiplyScalar(2 * spin); it.s = size; it.t = 0; it.life = life || KIND[kind].life * rr(0.8, 1.2); it.plat = platform; it.rest = false; it.chk = 0; it.trail = null; it.smoke = 0; it.snd = false; if (color) { it.r = color[0]; it.g = color[1]; it.b = color[2]; } else it.r = it.g = it.b = 1;
+    const f = floorUnder(this.ctx.physics, pos); it.floor = f.y; it.plat = f.platform ?? platform; it.edge = f.edge; return it;
+  }
+  update(dt) {
+    if (dt <= 0) return; const phys = this.ctx.physics, sp = this.ctx.convoy.speed, wind = this.wind; let live = 0;
+    for (const it of this.items) {
+      if (!it.on) continue; it.t += dt; if (it.t > it.life || it.p.z > 320) { it.on = false; continue; } live++; const K = KIND[it.kind], rad = K.r * it.s;
+      if (it.plat) { if (!it.plat.enabled) { it.on = false; continue; } it.p.applyMatrix4(it.plat.delta); it.floor = it.floor + it.plat.delta.elements[13]; }
+      if (it.rest) { if (!it.plat) it.p.z += sp * dt; continue; }
+      it.v.y -= 16 * dt; if (wind) { const k = 0.25 * dt / Math.max(0.3, it.s); it.v.x += (wind.x - it.v.x) * k; it.v.z += (wind.z - it.v.z) * k; } it.p.addScaledVector(it.v, dt); const wl = it.w.length(); if (wl > 0.01) { _q2.setFromAxisAngle(_ax.copy(it.w).multiplyScalar(1 / wl), wl * dt); it.q.premultiply(_q2); }
+      if ((it.chk -= dt) <= 0) { it.chk = 0.12; const f = floorUnder(phys, _p.copy(it.p).setY(it.p.y + 0.2)); it.floor = f.y; it.plat = f.platform; }
+      if (it.p.y - rad < it.floor && it.v.y < 0) {
+        const vy = -it.v.y; it.p.y = it.floor + rad; const e = it.kind === 'brass' || it.kind === 'hull' ? 0.42 : 0.3; it.v.y = vy * e; it.v.x *= 0.62; it.v.z *= 0.62; it.w.multiplyScalar(0.6); it.w.x += (rnd() - 0.5) * vy * 3; it.w.z += (rnd() - 0.5) * vy * 3; if (!it.plat) { it.v.z += (sp - it.v.z) * 0.7; } if (vy > 1 && this.onBounce) this.onBounce(it, vy);
+        if (vy < 1.1) { it.rest = true; it.v.set(0, 0, 0); this._settle(it); }
+      }
+    }
+    this.live = live;
+  }
+  /** Lay it flat: casings on their side, plates on their face. */
+  _settle(it) { const up = it.kind === 'plate' || it.kind === 'plate2' || it.kind === 'lump'; _ax.set(0, 1, 0).applyQuaternion(it.q); if (up) { _p.set(0, _ax.y < 0 ? -1 : 1, 0); } else if (it.kind === 'strut') { _ax.set(1, 0, 0).applyQuaternion(it.q); _p.set(_ax.x, 0, _ax.z); } else _p.set(_ax.x, 0, _ax.z); if (_p.lengthSq() < 1e-4) _p.set(1, 0, 0); _q2.setFromUnitVectors(_ax, _p.normalize()); it.q.premultiply(_q2); }
+  /** Per frame: begin(), then the simulated items, then any projectile bodies through put(), then end(). */
+  begin() { for (const m of this.group) m.count = 0; for (const it of this.items) if (it.on) { const left = it.life - it.t, k = Math.min(1, left / 0.6) * it.s; this._put(it.kind, it.p, it.q, k, it.r, it.g, it.b); } }
+  _put(kind, p, q, s, r, g, b) { const m = this.meshes[kind]; if (m.count >= KIND[kind].cap) return; _m.compose(p, q, _s.set(s, s, s)); const i = m.count++; _m.toArray(m.instanceMatrix.array, i * 16); const c = m.instanceColor.array; c[i * 3] = r; c[i * 3 + 1] = g; c[i * 3 + 2] = b; }
+  /** Draw a projectile body this frame, pointing along dir. */
+  put(kind, pos, dir, size = 1, roll = 0) { _q.setFromUnitVectors(_ax.set(0, 0, -1), dir); if (roll) _q.multiply(_q2.setFromAxisAngle(_ax.set(0, 0, 1), roll)); this._put(kind, pos, _q, size, 1, 1, 1); }
+  end() { for (const m of this.group) { m.visible = m.count > 0; if (m.count) { m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, m.count * 16); m.instanceMatrix.needsUpdate = true; m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, m.count * 3); m.instanceColor.needsUpdate = true; } } }
+}
+export { pick, _inv, SphereGeometry };

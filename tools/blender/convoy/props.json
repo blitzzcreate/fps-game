@@ -1,0 +1,18 @@
+{ "size": 2048, "tile": 512, "props": [
+  {"name": "barrel_a", "asset": "Barrel_02", "tris": 700, "sat": 0.55, "gain": 0.62},
+  {"name": "barrel_b", "asset": "barrel_03", "tris": 700, "sat": 0.5, "gain": 0.68},
+  {"name": "propane", "asset": "propane_tank", "tris": 800, "sat": 0.75, "gain": 0.85},
+  {"name": "toolbox", "asset": "metal_toolbox", "tris": 1100},
+  {"name": "toolchest", "asset": "metal_tool_chest", "tris": 1300, "sat": 0.75, "gain": 0.85},
+  {"name": "toolcart", "asset": "tool_cart", "tris": 1800, "sat": 0.6, "gain": 0.85},
+  {"name": "genset", "asset": "portable_generator", "tris": 1900},
+  {"name": "compressor", "asset": "old_military_compressor", "tris": 2400},
+  {"name": "breaker_box", "asset": "utility_box_01", "tris": 700, "sat": 0.6, "gain": 0.85},
+  {"name": "breaker_wide", "asset": "utility_box_02", "tris": 800, "sat": 0.6, "gain": 0.85},
+  {"name": "extinguisher", "asset": "korean_fire_extinguisher_01", "tris": 900},
+  {"name": "handtruck", "asset": "hand_truck", "tris": 1200, "sat": 0.7, "gain": 0.85},
+  {"name": "jerrycan", "asset": "metal_jerrycan", "tris": 700, "sat": 0.75, "gain": 0.85},
+  {"name": "weldcart", "asset": "portable_welding_cart", "tris": 2200, "sat": 0.8, "gain": 0.9},
+  {"name": "rack", "asset": "worn_metal_rack", "tris": 900},
+  {"name": "ammocrate", "asset": "wooden_military_crate", "tris": 1100, "sat": 0.8, "gain": 0.95}
+] }

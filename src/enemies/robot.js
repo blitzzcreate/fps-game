@@ -1,0 +1,125 @@
+// What every robot shares: arriving, sensing the player, finding its way, moving without skating or leaving the deck, getting hurt
+// and dying. Subclasses add a brain (think), a body (animate) and weapons (late). Positions are platform-local throughout.
+import { Vector3, Matrix4 } from 'three';
+import { clamp, damp, smoothstep, wrapPi, noise1 } from '../core/math.js';
+import { TYPES } from './types.js'; import { Path } from './nav.js';
+
+const _v = new Vector3(), _w = new Vector3(), _d = new Vector3(), _m = new Matrix4();
+
+export class Robot {
+  constructor(sys, type, o) {
+    this.sys = sys; this.ctx = sys.ctx; this.type = type; this.def = TYPES[type]; this.tag = o.tag ?? null; this.platform = o.P; this.nav = sys.nav(o.P); this.cls = this.def.cls; this.rng = sys.rng; this.id = sys.nextId++;
+    this.maxHealth = this.health = this.def.health * this.ctx.difficulty.health; this.alive = true; /** wait (not here yet), intro, live, dying (dead but still on its feet), dead */ this.mode = 'wait'; this.wait = o.delay ?? 0; this.introKind = o.intro; this.marker = o.marker ?? null;
+    this.pos = o.pos.clone(); this.vel = new Vector3(); this.vy = 0; this.yaw = o.ry ?? 0; this.yawRate = 0; this.home = this.pos.clone(); this.t = this.rng.range(0, 10); this.st = 'idle'; this.stT = 0;
+    // Senses.
+    this.T = sys.view(o.P); this.dist = 99; this.bearing = 0; this.canSee = false; this.canHit = false; this.seeT = 0; this.lostT = 9; this.senseT = this.rng.range(0, 0.12); this.aware = false; this.notice = 0; this.onScreen = false; this.last = new Vector3().copy(this.T.feet); this.react = 0; this.scare = 0;
+    // Movement.
+    this.path = new Path(); this.dest = new Vector3(); this.going = false; this.needPath = false; this.pathWait = 0; this.speed = 0; this.push = new Vector3(); this.knock = new Vector3(); this.real = new Vector3(); this.stuckT = 0; this.stuckN = 0; this.stuckAt = this.pos.clone(); this.hop = null; this.face = null; this.moveT = 0;
+    this.stun = 0; this.tokenKind = 'rifle'; this.hurtT = 9; this.recent = 0; this.fxT = 0; this.flick = 1; this.eyeBoost = 0; this.dieT = 0;
+    this.rig = sys.rigs.get(o.rig ?? type); this.root = this.rig.root; this.build(); this.target = { team: 'enemy', alive: false, root: this.root, platform: o.P, radius: this.def.bounds.r, center: new Vector3(0, this.def.bounds.y, 0), blastRadius: this.def.bounds.r * 0.45, hitboxes: this.hitboxes(), enemy: this, aimPoint: (out) => this.centre(out), velocity: (out) => o.P.dirToWorld(this.real, out).multiplyScalar(this.real.length()), onDamage: (i) => this.damage(i) };
+    if (this.pos.y > -90) { const f = this.nav.floor(this.pos.x, this.pos.z, this.pos.y, 0.5, 1.2); if (f === f && this.introKind !== 'fly' && this.introKind !== 'climb') this.pos.y = f; } this.root.matrixWorld.makeTranslation(this.pos.x, this.pos.y, this.pos.z).premultiply(o.P.matrix);
+  }
+  // ── to be filled in by each type
+  build() {} hitboxes() { return []; } think() {} animate() {} late() {} flinch() {} startIntro() { return false; } intro() { return true; } cleanup() {} onAware() {}
+  /** Return a fraction of damage let through, or null when it is blocked entirely. */
+  armour() { return 1; }
+
+  // ── arriving
+  appear() {
+    this.platform.object3D.add(this.root); this.platform.object3D.matrixWorld.copy(this.platform.matrix); this.target.alive = true; this.ctx.combat.register(this.target); this.mode = this.startIntro(this.introKind) ? 'intro' : 'live'; this.pose0?.(); this.rig.fk(); this.ctx.events.emit('enemy:spawn', { enemy: this });
+  }
+  update(dt) {
+    if (this.mode === 'wait') { this.wait -= dt; if (this.wait > 0) return; this.appear(); }
+    this.t += dt; this.stT += dt; this.hurtT += dt; this.scare = Math.max(0, this.scare - dt); this.recent = Math.max(0, this.recent - dt * 30); this.eyeBoost = Math.max(0, this.eyeBoost - dt * 3);
+    if (this.mode === 'dying') { this.dieT -= dt; this.vel.multiplyScalar(Math.exp(-5 * dt)); if (this.dieT <= 0) return this.collapse(); }
+    else if (this.mode === 'intro') { this.sense(dt); if (this.intro(dt)) { this.mode = 'live'; this.wake(true); } }
+    else { this.sense(dt); if (this.stun > 0) { this.stun -= dt; this.speed = 0; if (this.stun <= 0) this.recovered?.(); } else this.think(dt); }
+    if (!this.alive && this.mode !== 'dying') return; if (this.mode !== 'intro') this.locomote(dt); this.animate(dt); this.rig.fk(); if (this.alive) this.late(dt); this.glow(dt);
+  }
+
+  // ── senses
+  /** World position of the eyes. */
+  eyeAt(out) { return out.set(this.pos.x, this.pos.y + this.def.eye, this.pos.z).applyMatrix4(this.platform.matrix); }
+  centre(out) { return out.set(this.pos.x, this.pos.y + this.def.bounds.y, this.pos.z).applyMatrix4(this.platform.matrix); }
+  sense(dt) {
+    const T = this.T, p = this.sys.player, dx = T.feet.x - this.pos.x, dz = T.feet.z - this.pos.z; this.dist = Math.hypot(dx, dz); this.bearing = Math.atan2(-dx, -dz);
+    if ((this.senseT -= dt) <= 0) {
+      this.senseT = 0.1 + this.rng.next() * 0.05; const e = this.eyeAt(_v); let s = p.alive && this.dist < this.def.sight; if (s && !this.aware && this.dist > 5) s = Math.cos(wrapPi(this.bearing - this.yaw)) > -0.1; s = s && (this.sys.sight.clear(e, p.eye) || this.sys.sight.clear(e, p.chest)); this.canSee = s; this.canHit = s && this.sys.sight.clear(this.fireFrom(_w), p.chest, true);
+      _d.subVectors(e, p.eye); const l = _d.length(); this.onScreen = l < 70 && _d.dot(p.fwd) > l * 0.6;
+    }
+    if (this.canSee) { this.seeT += dt; this.lostT = 0; this.last.copy(T.feet); } else { this.lostT += dt; this.seeT = 0; }
+    if (!this.aware) { if (this.canSee) { this.notice += dt * (this.dist < 14 ? 2 : 1); if (this.notice > 0.45 / this.ctx.difficulty.tempo) this.wake(); } else this.notice = Math.max(0, this.notice - dt * 0.5); }
+  }
+  fireFrom(out) { return this.eyeAt(out); }
+  /** Notice the player. quiet: no alert call to the others. */
+  wake(quiet = false) { if (this.aware || !this.alive) return; this.aware = true; this.react = this.rng.range(0.25, 0.6) / this.ctx.difficulty.tempo; this.ctx.events.emit('enemy:alert', { enemy: this }); this.onAware(); if (!quiet) this.sys.spread(this, 15); }
+
+  // ── getting around
+  go(x, y, z, speed) { if (!this.going || Math.hypot(x - this.dest.x, z - this.dest.z) > 0.3 || Math.abs(y - this.dest.y) > 0.5) { this.dest.set(x, y, z); this.needPath = true; this.pathWait = 0; } this.going = true; this.speed = speed; }
+  halt() { this.going = false; this.needPath = false; this.speed = 0; this.path.clear(); }
+  /** Called by the system when it is this robot's turn to plan. */
+  plan() { this.needPath = false; const p = this.pos; if (this.hop) { this.needPath = true; return; } if (!this.nav.path(this.cls, p.x, p.y, p.z, this.dest.x, this.dest.y, this.dest.z, this.path)) { this.path.clear(); this.going = false; this.blocked?.(); } this.stuckAt.copy(p); this.stuckT = 0; }
+  _follow(out) {
+    out.set(0, 0, 0); const P = this.path; if (!this.going || !P.n) return; if (P.done) { this.going = false; return; } const p = this.pos;
+    for (;;) { const k = P.i * 3, x = P.p[k], y = P.p[k + 1], z = P.p[k + 2], dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz); if (P.hop[P.i]) { this.startHop(x, y, z); P.i++; return; } const lastOne = P.i === P.n - 1, near = lastOne ? 0.1 : P.hop[P.i + 1] ? 0.16 : 0.38; if (d < near) { P.i++; if (P.done) { this.going = false; return; } continue; } const s = lastOne || P.hop[P.i + 1] ? this.speed * clamp(d / 0.55, 0.22, 1) : this.speed; out.set((dx / d) * s, 0, (dz / d) * s); return; }
+  }
+  startHop(x, y, z) { const p = this.pos, far = Math.hypot(x - p.x, z - p.z), rise = Math.max(0, y - p.y), peak = Math.max(p.y, y) + 0.22 + (this._over(p, x, z) - Math.max(p.y, y)); this.hop = { t: 0, pre: this.def.hopPre ?? 0.16, T: clamp(0.34 + far * 0.075 + rise * 0.12, 0.4, 0.85), from: p.clone(), to: new Vector3(x, y, z), h: Math.max(0.25, peak - (p.y + y) / 2), yaw: Math.atan2(-(x - p.x), -(z - p.z)) }; this.vel.set(0, 0, 0); }
+  /** Highest thing between here and there. */
+  _over(p, x, z) { let top = p.y; const n = Math.ceil(Math.hypot(x - p.x, z - p.z) / 0.25); for (let i = 1; i < n; i++) { const f = this.nav.floor(p.x + ((x - p.x) * i) / n, p.z + ((z - p.z) * i) / n, p.y, 1.5, 0.2); if (f === f && f > top) top = f; } return top; }
+  _hopping(dt) {
+    const h = this.hop; if (h.pre > 0) { h.pre -= dt; this.yaw += clamp(wrapPi(h.yaw - this.yaw), -9 * dt, 9 * dt); this.real.set(0, 0, 0); return; }
+    h.t += dt / h.T; const t = Math.min(1, h.t), x = this.pos.x, y = this.pos.y, z = this.pos.z; this.pos.set(h.from.x + (h.to.x - h.from.x) * t, h.from.y + (h.to.y - h.from.y) * t + 4 * h.h * t * (1 - t), h.from.z + (h.to.z - h.from.z) * t); if (dt > 1e-5) { this.real.set((this.pos.x - x) / dt, 0, (this.pos.z - z) / dt); this.vy = (this.pos.y - y) / dt; }
+    if (h.t >= 1) { this.pos.copy(h.to); this.hop = null; this.vy = 0; this.vel.copy(this.real).multiplyScalar(0.5); this.landed?.(); }
+  }
+  get airborne() { return !!this.hop && this.hop.pre <= 0; }
+  /** Yaw to turn towards this tick. null keeps the current heading. */
+  heading() { return this.face ?? (this.vel.lengthSq() > 0.2 ? Math.atan2(-this.vel.x, -this.vel.z) : null); }
+  locomote(dt) {
+    if (dt <= 0) return; if (this.hop) return this._hopping(dt); const d = this.def; this._follow(_w); this.steer?.(_w, dt); if (this.hop) return; const dead = !this.alive;
+    const ax = _w.x - this.vel.x, az = _w.z - this.vel.z, al = Math.hypot(ax, az), max = d.accel * dt * (al > 0 && this.vel.x * _w.x + this.vel.z * _w.z < 0 ? 1.5 : 1); if (!dead) { if (al > max) { this.vel.x += (ax / al) * max; this.vel.z += (az / al) * max; } else { this.vel.x = _w.x; this.vel.z = _w.z; } }
+    const p = this.pos, x = p.x, z = p.z, mx = (this.vel.x + this.push.x + this.knock.x) * dt, mz = (this.vel.z + this.push.z + this.knock.z) * dt; let hit = null; if (Math.abs(mx) + Math.abs(mz) > 1e-6) hit = this.nav.move(this.cls, p, mx, mz); else if ((this.id + this.sys.frame) % 12 === 0) this.nav.resolve(this.cls, p); this.knock.multiplyScalar(Math.exp(-7 * dt)); if (this.knock.lengthSq() < 0.01) this.knock.set(0, 0, 0);
+    const rx = (p.x - x) / dt, rz = (p.z - z) / dt, k = 1 - Math.exp(-22 * dt); this.real.x += (rx - this.real.x) * k; this.real.z += (rz - this.real.z) * k; if (hit) this.bumped?.(hit); this._unstick(dt);
+    const f = this.heading(); let want = 0; if (f !== null && !dead) { const e = wrapPi(f - this.yaw); want = clamp(e * 7, -this.turnRate(), this.turnRate()); } this.yawRate = damp(this.yawRate, want, 13, dt); this.yaw = wrapPi(this.yaw + this.yawRate * dt);
+  }
+  turnRate() { return this.def.turn; }
+  /** Wants to move but does not get anywhere: plan again, then sidestep, and as a last resort step onto the nearest free cell. */
+  _unstick(dt) {
+    if (!this.going || this.speed < 0.4 || !this.path.n) { this.stuckT = 0; this.stuckAt.copy(this.pos); return; } this.stuckT += dt; if (this.stuckT < 0.8) return; const moved = Math.hypot(this.pos.x - this.stuckAt.x, this.pos.z - this.stuckAt.z); this.stuckT = 0; this.stuckAt.copy(this.pos); if (moved > Math.min(0.3, this.speed * 0.2)) { this.stuckN = 0; return; }
+    this.stuckN++; this.needPath = true; if (this.stuckN === 2) { const n = this.nav.nearest(this.cls, this.pos.x, this.pos.y, this.pos.z, 1.5); if (n >= 0) { this.nav.nodePos(n, _v); this.knock.set((_v.x - this.pos.x) * 4, 0, (_v.z - this.pos.z) * 4); } } else if (this.stuckN > 3) { this.stuckN = 0; this.halt(); this.blocked?.(); }
+  }
+  /** Give this robot a shove, m/s in platform space. */
+  shove(x, z, k) { this.knock.x += x * k; this.knock.z += z * k; }
+
+  // ── damage
+  damage(info) {
+    if (!this.alive || this.mode === 'wait') return { dealt: 0 }; const pass = this.armour(info); if (pass === null) { this.ctx.events.emit('enemy:shield', { enemy: this, point: info.point }); this.wake(); return { dealt: 0, killed: false, blocked: true }; }
+    const a = info.amount * pass; this.health -= a; this.recent += a; this.hurtT = 0; const node = info.hitbox?.node; if (info.point && this.rig.look) { const n = node ?? this.root; _v.copy(info.point).applyMatrix4(_m.copy(n.matrixWorld).invert()); if (node?.name && this.rig.rest(node.name)) _v.add(this.rig.rest(node.name)); if (info.type !== 'explosive') this.rig.look.mark(_v, clamp(0.03 + a * 0.0012, 0.035, 0.11), clamp(a / 25, 0.4, 2)); }
+    if (!this.aware) { this.last.copy(this.T.feet); this.wake(); } this.scare = Math.max(this.scare, clamp(a / 30, 0.3, 1.5));
+    const dead = this.health <= 0; if (!dead) { this.ctx.events.emit('enemy:hurt', { enemy: this, zone: info.zone, point: info.point ?? this.centre(new Vector3()) }); if (info.dir) { this.platform.dirToLocal(info.dir, _d); const c = Math.cos(this.yaw), s = Math.sin(this.yaw); _w.set(_d.x * c - _d.z * s, _d.y, _d.x * s + _d.z * c); this.flinch(_w, a, info); } } else this.die(info); return { dealt: a, killed: dead, blocked: false };
+  }
+  /** Freeze the brain for a moment; the body reacts in animate(). */
+  stagger(time) { if (this.mode !== 'live') return; this.stun = Math.max(this.stun, time); this.halt(); this.sys.director.release(this); this.cancel?.(); }
+
+  // ── the end
+  die(info = {}) {
+    if (!this.alive) return; this.alive = false; this.target.alive = false; this.ctx.combat.unregister(this.target); this.sys.director.forget(this); this.sys.relist(); if (this.spot) { this.spot.claim = null; this.spot = null; } this.cleanup(); const pos = this.centre(new Vector3()), waiting = this.mode === 'wait'; this.info = info; if (waiting) { this.mode = 'dead'; this.sys.retire(this); }
+    else { this.mode = 'dying'; this.dieT = this.deathDelay(info); if (this.dieT <= 0 || this.airborne) this.collapse(); } this.ctx.events.emit('enemy:death', { enemy: this, type: this.type, pos, platform: this.platform, info }); if (!waiting) this.sys.mourn(this);
+  }
+  /** Seconds the body keeps standing after the lights go out. */
+  deathDelay() { return 0; }
+  /** Hand the body to the wreck simulation. */
+  collapse() {
+    this.mode = 'dead'; const i = this.info ?? {}, o = this.wreckage(i); if (i.dir && i.point && !o.burst) o.impulse ??= { at: this.platform.toLocal(i.point), dir: this.platform.dirToLocal(i.dir), k: clamp((i.amount ?? 20) * (i.impulse ?? 1) * 1.6, 20, 320) }; if (this.real.lengthSq() > this.vel.lengthSq()) this.vel.copy(this.real); if (!this.sys.wrecks.add(this, o)) this.sys.retire(this);
+  }
+  /** Options for Wrecks.add: which joints break and how hard it is thrown. */
+  wreckage(i) { const blast = i.type === 'explosive', over = -this.health / this.maxHealth; if (blast || over > 0.7) return { breaks: 'all', burst: { at: i.origin ? this.platform.toLocal(i.origin) : this.platform.toLocal(this.centre(_w)).add(_d.set(0, -0.3, 0)), k: blast ? 9 : 5 }, limp: true };
+    // Fall the way the shot pushed, or simply forwards.
+    let x = -Math.sin(this.yaw), z = -Math.cos(this.yaw); if (i.dir && this.rng.chance(0.75)) { this.platform.dirToLocal(i.dir, _d); x = _d.x; z = _d.z; } const a = this.rng.range(-0.5, 0.5), c = Math.cos(a), s = Math.sin(a); return { breaks: [], topple: { x: x * c - z * s, z: x * s + z * c, k: this.rng.range(1.5, 2.6) } }; }
+
+  // ── looks
+  glow(dt) {
+    const L = this.rig.look; if (!L) return; L.cool(dt); const f = clamp(this.health / this.maxHealth, 0, 1), hurt = this.alive ? smoothstep(0.75, 0.1, f) : 1; L.soot = damp(L.soot, hurt * 0.85, 4, dt); let e = (this.aware ? 5 : 2.5) * (1 + 1.4 * smoothstep(12, 40, this.dist)); if (this.alive && f < 0.4) e *= 0.35 + 0.65 * (noise1(this.t * 14, this.id) > -0.25 ? 1 : 0.1); if (this.mode === 'dying') e *= Math.max(0, noise1(this.t * 26, this.id) + 0.4) * clamp(this.dieT * 2.5, 0, 1); else if (!this.alive) e = 0;
+    L.eye = damp(L.eye, e + this.eyeBoost * 9, this.eyeBoost > 0 ? 30 : 22, dt); L.lamp = this.alive ? (f < 0.4 ? 2.4 * (noise1(this.t * 9, this.id + 3) > 0 ? 1 : 0.15) : 2.4) : damp(L.lamp, 0, 6, dt);
+    if (this.alive && f < 0.42 && (this.fxT -= dt) <= 0) { this.fxT = this.rng.range(0.35, 1.3) * (0.4 + f * 1.6); this.centre(_v); _v.x += (Math.random() - 0.5) * 0.3; _v.y += (Math.random() - 0.2) * 0.4; this.sys.fx(Math.random() < 0.6 ? 'sparks' : 'smoke_puff', { pos: _v.clone(), normal: new Vector3(Math.random() - 0.5, 0.8, Math.random() - 0.5).normalize(), scale: 0.5, platform: this.platform }); }
+  }
+}

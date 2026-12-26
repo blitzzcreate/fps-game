@@ -1,0 +1,56 @@
+"""Turns Poly Haven sky HDRIs into the game's two-layer skies (run with the shared bpy Python).
+  hdri/<name>_lo.hdr   512x128, upper hemisphere, sun removed: smooth light and colour, also used for the environment map
+  hdri/<name>_hi.webp  4096x1024, detail relative to the low layer: 0.5 + log2(sky / lo) / 4
+The picture is turned so the sun's azimuth sits at u = 0.5; the runtime rotates that to the game's sun. Rows run from the zenith (top) to the horizon.
+"""
+import numpy as np, os, sys
+from PIL import Image
+from scipy import ndimage as nd
+sys.path.insert(0, os.path.dirname(__file__)); from ph_fetch import hdri
+OUT = os.path.join(os.path.dirname(__file__), '../../public/assets/hdri'); os.makedirs(OUT, exist_ok=True)
+lum = lambda a: a @ np.array([.2126, .7152, .0722], np.float32)
+
+def read_hdr(path):
+    data = open(path, 'rb').read(); i = data.index(b'\n\n') + 2; j = data.index(b'\n', i); d = data[i:j].split(); h, w = int(d[1]), int(d[3]); p = j + 1; b = np.frombuffer(data, np.uint8); o = np.zeros((h, w, 4), np.uint8)
+    for y in range(h):
+        p += 4
+        for c in range(4):
+            x = 0
+            while x < w:
+                n = int(b[p]); p += 1
+                if n > 128: o[y, x:x + n - 128, c] = b[p]; p += 1; x += n - 128
+                else: o[y, x:x + n, c] = b[p:p + n]; p += n; x += n
+    return o[..., :3].astype(np.float32) * np.where(o[..., 3] > 0, np.ldexp(1.0, o[..., 3].astype(np.int32) - 136), 0).astype(np.float32)[..., None]
+def write_hdr(path, a):
+    h, w = a.shape[:2]; m = a.max(-1); fr, ex = np.frexp(m); s = np.where(m > 1e-32, fr * 256 / np.maximum(m, 1e-32), 0); o = np.zeros((h, w, 4), np.uint8); o[..., :3] = np.clip(a * s[..., None], 0, 255); o[..., 3] = np.where(m > 1e-32, ex + 128, 0)
+    with open(path, 'wb') as f:
+        f.write(b'#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n' + f'-Y {h} +X {w}\n'.encode())
+        for y in range(h):
+            f.write(bytes([2, 2, w >> 8, w & 255]))
+            for c in range(4):
+                for x in range(0, w, 128): r = o[y, x:x + 128, c]; f.write(bytes([len(r)]) + r.tobytes())
+def up(a, W, H):
+    """Bilinear upsample exactly as the GPU does it: texel centres, wrap in u, clamp in v."""
+    h, w = a.shape[:2]; x = (np.arange(W) + .5) / W * w - .5; y = np.clip((np.arange(H) + .5) / H * h - .5, 0, h - 1); x0 = np.floor(x).astype(int); y0 = np.floor(y).astype(int); y1 = np.minimum(y0 + 1, h - 1); fx = (x - x0)[None, :, None]; fy = (y - y0)[:, None, None]
+    r = lambda yy: a[yy][:, x0 % w] * (1 - fx) + a[yy][:, (x0 + 1) % w] * fx; return (r(y0) * (1 - fy) + r(y1) * fy).astype(np.float32)
+def find_sun(a):
+    h, w = a.shape[:2]; L = lum(a[:h // 2 + 4]); m = L >= max(L.max() * .5, np.percentile(L, 99.97)); ys, xs = np.nonzero(m); t = L[m]; an = (xs + .5) / w * 2 * np.pi; return (np.arctan2((np.sin(an) * t).sum(), (np.cos(an) * t).sum()) / (2 * np.pi)) % 1, 90 - ((ys + .5) * t).sum() / t.sum() / h * 180
+
+def build(name, asset, res='4k', knee=(6.0, 14.0), warp=None, fix=None, sat=1.0, q=88):
+    """knee: radiance (in units of the sky's median) above which the sun's glow is compressed. warp(e): source elevation for each output elevation, degrees. fix(img): retouching."""
+    a = read_hdr(hdri(asset, res)); H, W = a.shape[:2]; u, el = find_sun(a); a = np.roll(a, int(round((0.5 - u) * W)), 1); med = float(np.median(lum(a[:H // 2]))); a /= med; print(asset, 'sun elevation %.1f' % el, 'median', med, 'max', a.max())
+    if fix: a = fix(a, el)
+    L = lum(a); k0, k1 = knee; c = np.where(L > k0, k0 + (k1 - k0) * (1 - np.exp(-(L - k0) / (k1 - k0))), L); a *= (c / np.maximum(L, 1e-6))[..., None]; hot = nd.gaussian_filter(a, (3, 3, 0), mode=('nearest', 'wrap', 'nearest')); w = np.clip((L - k0) / k0, 0, 1)[..., None]; a = a * (1 - w) + hot * w
+    if sat != 1: l = lum(a)[..., None]; a = np.maximum(l + (a - l) * sat, 0)
+    ow, oh = 4096, 1024; e = 90 - (np.arange(oh) + .5) / oh * 90; se = warp(e) if warp else e; y = (90 - se) / 180 * H - .5; x = (np.arange(ow) + .5) / ow * W - .5
+    s = np.dstack([nd.map_coordinates(np.concatenate([a[..., c], a[:, :2, c]], 1), np.meshgrid(y, np.maximum(x, 0), indexing='ij'), order=1, mode='nearest') for c in range(3)]).astype(np.float32); s = np.maximum(s, 1e-3)
+    b = nd.gaussian_filter(np.log(s), (5, 5, 0), mode=('nearest', 'wrap', 'nearest')); lo = np.exp(b.reshape(128, oh // 128, 512, ow // 512, 3).mean((1, 3))).astype(np.float32); write_hdr(f'{OUT}/{name}_lo.hdr', lo)
+    o = np.zeros((128, 512, 4)); r = s / np.maximum(up(lo, ow, oh), 1e-4); hi = 0.5 + np.log2(np.maximum(r, 1e-3)) / 4; print('detail clipped: %.4f%%' % (100 * ((hi < 0) | (hi > 1)).mean()))
+    Image.fromarray((np.clip(hi, 0, 1) * 255 + .5).astype(np.uint8)).save(f'{OUT}/{name}_hi.webp', quality=q, method=6)
+    cosw = np.sin(np.radians(90 - (np.arange(128) + .5) / 128 * 90)); da = np.cos(np.radians(90 - (np.arange(128) + .5) / 128 * 90)); E = (lo * (cosw * da)[:, None, None]).sum((0, 1)) * (np.pi / 2 / 128) * (2 * np.pi / 512); print(name, 'irradiance', E, 'mean horizon', lo[-6:].mean((0, 1)), [os.path.getsize(f'{OUT}/{name}{x}') // 1024 for x in ('_lo.hdr', '_hi.webp')], 'KB')
+    return s
+
+if __name__ == '__main__':
+    which = sys.argv[1:] or ['day', 'sunset']
+    if 'day' in which: build('sky_day', 'kloofendal_48d_partly_cloudy_puresky', warp=lambda e: np.where(e < 26, e / 26 * 38, 38 + (e - 26) / 64 * 52))
+    if 'sunset' in which: build('sky_sunset', 'citrus_orchard_road_puresky')
