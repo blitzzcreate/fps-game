@@ -9,7 +9,7 @@ export const DIFFICULTY = { story: { damage: 0.45, health: 0.8, accuracy: 0.65, 
 /** Creation and tick order. ctx.<key> holds what the module's create() returned. */
 export const MODULES = [['render', 'render'], ['environment', 'environment'], ['convoy', 'convoyArt'], ['player', 'player'], ['weapons', 'weapons'], ['enemies', 'enemies'], ['turrets', 'turrets'], ['boss', 'boss'], ['fx', 'fx'], ['audio', 'audio'], ['mission', 'mission'], ['ui', 'ui']];
 const REAL = import.meta.glob(['../render/index.js', '../environment/index.js', '../convoy/index.js', '../player/index.js', '../weapons/index.js', '../enemies/index.js', '../turrets/index.js', '../boss/index.js', '../fx/index.js', '../audio/index.js', '../mission/index.js', '../ui/index.js']);
-const STUB = import.meta.glob('../stubs/*.js');
+const STUB = import.meta.env?.PROD ? {} : import.meta.glob('../stubs/*.js'); // stand-ins are for development only
 /** Import a module's entry, or null if it does not exist. The dev server caches the glob above, so in development ask for the file itself. */
 async function importReal(dir) {
   if (import.meta.env?.DEV && typeof window !== 'undefined') { const here = import.meta.url, url = new URL('../' + dir + '/index.js', here).href; /* kept in two steps: Vite rewrites new URL(template, import.meta.url) */ if (!/javascript/.test((await fetch(url, { method: 'HEAD' })).headers.get('content-type') ?? '')) return null; /* a missing file comes back as index.html */ return import(/* @vite-ignore */ url); }
@@ -43,8 +43,8 @@ export class Game {
     for (const [dir, key] of MODULES) {
       const sp = `../stubs/${dir}.js`; let mod = null, kind = 'real';
       if (wantReal(dir)) { try { mod = await importReal(dir); } catch (e) { console.error(`[game] module "${dir}" failed to load, using stub`, e); } }
-      if (!mod) { mod = await STUB[sp](); kind = 'stub'; }
-      let inst; try { inst = await mod.create(this.ctx); } catch (e) { console.error(`[game] module "${dir}" failed to create, using stub`, e); inst = await (await STUB[sp]()).create(this.ctx); kind = 'stub'; }
+      if (!mod) { if (!STUB[sp]) throw new Error(`the "${dir}" part of the game did not load`); mod = await STUB[sp](); kind = 'stub'; }
+      let inst; try { inst = await mod.create(this.ctx); } catch (e) { if (!STUB[sp]) throw e; console.error(`[game] module "${dir}" failed to create, using stub`, e); inst = await (await STUB[sp]()).create(this.ctx); kind = 'stub'; }
       this.ctx[key] = inst; this.using[dir] = kind; this.list.push({ dir, key, inst });
     }
     if (!this.opts.headless || this.ctx.assets.reader) await this.ctx.assets.ready();

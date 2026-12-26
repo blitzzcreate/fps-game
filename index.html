@@ -9,6 +9,7 @@ html,body{margin:0;height:100%;background:#0b0a09;overflow:hidden;color:#e9e2d4;
 #game{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}#ui{position:fixed;inset:0;pointer-events:none}
 #boot{position:fixed;inset:0;display:grid;place-content:center;gap:18px;background:#0b0a09;transition:opacity .8s;z-index:50}#boot.done{opacity:0;pointer-events:none}
 #boot b{font-family:'Saira Stencil One',system-ui,sans-serif;letter-spacing:.32em;font-weight:400;font-size:40px;padding-left:.32em;text-align:center}#boot i{display:block;width:320px;height:2px;background:#ffffff1c}#boot-bar{display:block;height:100%;background:#e8762b;transform-origin:left;transform:scaleX(0);transition:transform .2s}
+#boot p.fail{max-width:34em;margin:0 auto;text-align:center;line-height:1.5;color:#b9b0a0}
 </style>
 </head>
 <body><canvas id="game" tabindex="0"></canvas><div id="ui"></div><div id="boot"><b>HARDPAN</b><i><span id="boot-bar"></span></i></div><script type="module" src="./src/main.js"></script></body>

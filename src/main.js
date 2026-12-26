@@ -2,9 +2,12 @@ import { Game } from './core/game.js'; import { prewarm } from './core/prewarm.j
 const params = new URLSearchParams(location.search), shot = params.has('shot');
 window.__booting = true;
 const canvas = document.getElementById('game'), uiRoot = document.getElementById('ui'), bar = document.getElementById('boot-bar'), boot = document.getElementById('boot');
+/** Say what is wrong instead of leaving a frozen loading screen. */
+const fail = (title, text) => { if (!boot) return; boot.classList.remove('done'); boot.replaceChildren(Object.assign(document.createElement('b'), { textContent: title }), Object.assign(document.createElement('p'), { textContent: text, className: 'fail' })); throw new Error(`${title}: ${text}`); };
+if (!shot && !document.createElement('canvas').getContext('webgl2')) fail('No WebGL 2', 'HARDPAN needs a desktop browser with WebGL 2 and hardware acceleration switched on. A current Chrome, Edge or Firefox will do.');
 const game = (window.__game = new Game({ canvas, uiRoot, params })); game.ctx.input.attach(canvas);
 const show = (f) => { if (bar) bar.style.transform = `scaleX(${f})`; };
-await game.boot((f) => show(f * 0.86));
+await game.boot((f) => show(f * 0.86)).catch((e) => { console.error(e); fail('Stopped short', `Something did not load (${e.message}). Check the connection and reload the page.`); });
 if (!shot || params.has('prewarm')) window.__warm = await prewarm(game, (f) => show(0.86 + 0.14 * f)).catch((e) => console.error('[prewarm]', e));
 boot?.classList.add('done'); setTimeout(() => boot?.remove(), 900);
 // Dev shortcuts: ?play or ?at=<platform>:<marker>[&yaw=&pitch=] skip the menu; ?cp=<checkpoint> starts there.
