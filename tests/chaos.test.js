@@ -3,6 +3,9 @@
 import { describe, it, expect } from 'vitest'; import { bootHeadless, errorsDuring } from './helpers.js'; import { Pilot } from './mission.pilot.js'; import { RNG } from '../src/core/math.js';
 const ROUNDS = +(process.env.HP_CHAOS ?? 34);
 describe('chaos', () => {
+  it('waits on the title for minutes and then starts', async () => {
+    let state; const errs = await errorsDuring(async () => { const g = await bootHeadless('all'); expect(g.state).toBe('menu'); for (let i = 0; i < 300; i++) { g.step(60); if (g.state !== 'menu') break; } state = g.state; g.start(); g.step(60); expect(g.state).toBe('playing'); expect(g.ctx.player.alive).toBe(true); }); expect(state).toBe('menu'); expect(errs).toEqual([]);
+  });
   it('always recovers', async () => {
     const trail = [], wrong = []; const errs = await errorsDuring(async () => {
       const g = await bootHeadless('all'); const c = g.ctx, r = new RNG(+(process.env.HP_SEED ?? 4)), cps = c.mission.checkpoints.map((x) => x.id ?? x); let pilot = new Pilot(g, { skill: 1 });

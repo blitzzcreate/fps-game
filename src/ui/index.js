@@ -10,7 +10,7 @@ export function create(ctx) {
   if (ctx.headless || !ctx.uiRoot || typeof document === 'undefined') return headlessUi();
   schematicBoot(ctx); const root = el('div.hp'); ctx.uiRoot.append(root); const hud = new Hud(ctx, root);
   const veil = el('div.layer.veil'), bars = el('div.layer.bars', el('i'), el('i')), fadeEl = el('div.layer.fade'), cap = el('div.cap', { style: 'opacity:0' }, el('b'), el('span')), card = el('div.card', el('h2'), el('div.rule'), el('p')), skipBar = el('i'), skip = el('div.skip', { style: 'opacity:0' }, el('span', 'Hold'), caps('Space'), el('span', 'to skip'), el('div.t', skipBar));
-  root.prepend(veil); root.insertBefore(bars, hud.subs); root.insertBefore(cap, hud.subs); root.insertBefore(card, hud.subs); root.insertBefore(fadeEl, hud.subs); root.append(skip);
+  root.prepend(veil); root.insertBefore(cap, hud.subs); root.insertBefore(card, hud.subs); root.insertBefore(fadeEl, hud.subs); root.insertBefore(bars, hud.subs); /* bars stay black over a white fade */ root.append(skip);
   const wait = el('div.waiting', { style: 'display:none' }, 'One moment, the browser is handing the mouse back'); let pending = null; const flow = new Flow(ctx, { waiting: (on) => { wait.style.display = on ? '' : 'none'; }, blocked: () => { if (pending) menus.open('relock', pending); } }); const menus = new Menus(ctx, root, flow); root.append(wait);
   const play = menus._play.bind(menus); menus._play = (fn) => { pending = fn; play(fn); };
 

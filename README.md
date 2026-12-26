@@ -83,3 +83,9 @@ npm run build
 ```
 
 writes a static site to `dist/` that works from any folder on any web server.
+
+```bash
+node tools/build-artifact.mjs
+```
+
+turns that into `dist-artifact/` for hosts that refuse binary files, such as claude.ai artifacts: models, skies and sound packs travel as compressed text.
