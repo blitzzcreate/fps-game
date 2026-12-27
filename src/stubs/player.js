@@ -7,7 +7,7 @@ export function create(ctx) {
     target: { id: 'player', team: 'player', alive: true, root, radius: 2, center: new Vector3(0, 0.9, 0), hitboxes: [{ node: root, type: 'capsule', c: [0, 0.9, 0], r: 0.38, h: 1.8, zone: 'body', mult: 1 }], aimPoint: (o) => o.copy(body.pos).setY(body.pos.y + 1.2), velocity: (o) => o.copy(body.vel), onDamage: (i) => { p.damage(i.amount, i); return { dealt: i.amount, killed: !p.alive }; } },
     damage(a, info) { if (!p.alive || ctx.game.cinematic) return; p.health -= a; ctx.events.emit('player:damage', { amount: a, info, health: p.health }); if (p.health <= 0) { p.alive = p.target.alive = false; ctx.events.emit('player:death', { info }); ctx.game.setState('dead'); } },
     heal(a) { p.health = Math.min(p.maxHealth, p.health + a); }, teleport(pos, yaw = 0, pitch = 0) { body.pos.copy(pos); body.vel.set(0, 0, 0); body.platform = null; body.grounded = false; p.yaw = yaw; p.pitch = pitch; },
-    mount(m) { p.mounted = m; ctx.events.emit('player:mount', { mount: m }); }, dismount(pos) { const m = p.mounted; p.mounted = null; if (pos) body.pos.copy(pos); ctx.events.emit('player:dismount', { mount: m }); }, knockback(v) { body.vel.add(v); body.grounded = false; },
+    mount(m) { p.mounted = m; ctx.events.emit('player:mount', { mount: m }); }, dismount(pos) { const m = p.mounted; p.mounted = null; if (pos) body.pos.copy(pos); ctx.events.emit('player:dismount', { mount: m }); }, tether() { return { release() {} }; }, tethered: false, knockback(v) { body.vel.add(v); body.grounded = false; },
     update(dt) {
       const I = ctx.input; if (p.alive && !p.mounted) { p.yaw += I.look.x; p.pitch = clamp(p.pitch + I.look.y, -1.52, 1.52); }
       e.set(p.pitch, p.yaw, 0); p.forward.set(0, 0, -1).applyEuler(e);

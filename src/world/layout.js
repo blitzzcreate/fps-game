@@ -315,15 +315,192 @@ const vesper = () => {
   };
 };
 
+// ═════════════════════════════ "TRAIN" 3: the TERMINUS, the company's marshalling yard at the edge of town (chapter 3). It stands still.
+// Four sections of ground, joined end to end without a gap, walled in. The floor is ballast 0.6 m above the hardpan (YD), so nobody ever touches "the salt".
+// New collider kinds: 'yardwall' (precast wall, 4.5 m), 'sleepers' (stack of sleepers, cover height), 'railstack' (low stack of rails, 0.7 m: jump it),
+// 'cabledrum', 'parked' (a wagon that never moves; `wagon`: 'van' | 'flat'), 'buffer' (buffer stop at the end of a spur), 'dock' (loading platform, 1.2 m),
+// 'roof', 'live' (non-solid strip of live rail: hurts while energised), 'lever' (points lever with its amber plate), 'wagon' (dynamic, pooled: a rolling wagon,
+// driven by convoyArt.wagons), 'relay' (relay cabinet behind a buffer: Dispatch's weak points), 'mast' (catenary mast), 'towerleg'.
+// New marker types: 'lever' (`points`: the id it throws), 'portal' (a track passes through the wall here).
+// Each section also has `tracks` and `points`, in the same local frame (x, z on the floor):
+//   tracks: {id, pts: [[x, z], ...], enter?: true (wagons start at pts[0], outside the wall), end: 'points' | 'exit' | 'buffer'}
+//   points: {id, at: [x, z], from: track, routes: [main, spur], lever: marker, set: 0}   set 0 = main (the wagon leaves the yard), 1 = spur (it runs into the buffer)
+// A wagon needs a corridor 3.5 m wide (TRACK_HALF either side of the line). Nothing solid stands in one except what is meant to be hit.
+export const YD = 0.6;   // yard floor height
+export const TRACK_HALF = 1.75;
+const WALL = 4.5;
+const yon = (name, kind, x, z, w, h, d, o = {}) => on(name, kind, x, z, w, h, d, { y0: YD, ...o });
+const sleepers = (name, x, z, o = {}) => { const { turn, ...rest } = o; return yon(name, 'sleepers', x, z, turn ? 1.2 : 2.6, 1.15, turn ? 2.6 : 1.2, { surface: 'concrete', ...rest }); };
+const railstack = (name, x, z, o = {}) => yon(name, 'railstack', x, z, 6, 0.7, 1.3, o);
+const drum = (name, x, z, o = {}) => cyl(name, 'cabledrum', x, z, 0.9, 1.3, { y0: YD, surface: 'concrete', ...o });
+const parked = (name, wagon, x, z, o = {}) => yon(name, 'parked', x, z, 3.0, wagon === 'flat' ? 1.25 : 3.3, 6.4, { wagon, ...o });
+const ycrate = (name, x, z, s = 1.3, o = {}) => yon(name, 'crate', x, z, s, s, s, o);
+const lever = (name, x, z) => yon(name, 'lever', x, z, 0.5, 1.3, 0.5, { surface: 'armor' });
+const buffer = (name, x, z, alongX = false) => yon(name, 'buffer', x, z, alongX ? 1.2 : 2.6, 1.4, alongX ? 2.6 : 1.2, { surface: 'armor' });
+const live = (name, x0, x1, z0, z1, y = YD) => span(name, 'live', x0, x1, y, y + 0.25, z0, z1, { solid: false });
+const wagonPool = (n) => Array.from({ length: n }, (_, i) => span(`wagon_${i + 1}`, 'wagon', -1.5, 1.5, YD + 0.2, YD + 3.3, -3.2, 3.2, dyn({ enabled: false })));
+/** Floor, side walls and the front wall with its gate. A rear wall only where nothing joins on. */
+const ground = (W, L, { gate = null, rear = false } = {}) => {
+  const x = W / 2, z = L / 2, y1 = YD + WALL, c = { surface: 'concrete' }, out = [
+    span('floor', 'deck', -x, x, 0, YD, -z, z, { surface: 'gravel' }), span('wall_l', 'yardwall', -x, -x + 0.4, YD, y1, -z, z, c), span('wall_r', 'yardwall', x - 0.4, x, YD, y1, -z, z, c),
+  ];
+  if (rear) out.push(span('wall_rear', 'yardwall', -x + 0.4, x - 0.4, YD, y1, z - 0.4, z, c));
+  if (!gate) out.push(span('wall_front', 'yardwall', -x + 0.4, x - 0.4, YD, y1, -z, -z + 0.4, c));
+  else { const [name, g0, g1, h] = gate; out.push(span('wall_front_l', 'yardwall', -x + 0.4, g0, YD, y1, -z, -z + 0.4, c), span('wall_front_r', 'yardwall', g1, x - 0.4, YD, y1, -z, -z + 0.4, c), span('wall_front_top', 'yardwall', g0, g1, YD + h, y1, -z, -z + 0.4, c), span(name, 'door', g0, g1, YD, YD + h, -z + 0.05, -z + 0.35, dyn({ surface: 'armor' }))); }
+  return out;
+};
+const ymk = (name, type, x, z, ry = 0, extra = {}) => mk(name, type, x, YD, z, ry, extra);
+const pickups = (id, ammo, health) => [...ammo.map(([x, z, y = YD], i) => mk(`ammo_${id}${i + 1}`, 'ammo', x, y, z, x < 0 ? 90 : -90)), ...health.map(([x, z, y = YD], i) => mk(`health_${id}${i + 1}`, 'health', x, y, z, x < 0 ? 90 : -90))];
+const foes = (id, list) => list.map(([x, z, y = YD], i) => mk(`${id}_${i + 1}`, 'enemy', x, y, z, 180));
+const overWall = (id, list) => list.map(([x, z], i) => mk(`${id}_wall_${i + 1}`, 'climb', x, YD, z, x < 0 ? 90 : -90));
+
+// ───────────────────────────── THROAT: where the skiff sets you down. One road across, one set of points: the lesson.
+const throat = () => {
+  const L = 48, W = 30;
+  return {
+    id: 'throat', name: 'Yard Throat', size: [W, YD, L],
+    tracks: [
+      { id: 'a', pts: [[-17, 3], [-5, 3]], enter: true, end: 'points' }, { id: 'a_main', pts: [[-5, 3], [17, 3]], end: 'exit' },
+      { id: 'a_spur', pts: [[-5, 3], [0, 1.6], [5, -2.5], [8.5, -8], [9.5, -13], [9.5, -16]], end: 'buffer' },
+    ],
+    points: [{ id: 'pa', at: [-5, 3], from: 'a', routes: ['a_main', 'a_spur'], lever: 'lever_a', set: 0 }],
+    colliders: [
+      ...ground(W, L, { gate: ['gate', -2.2, 2.2, 3.2], rear: true }), ...wagonPool(2),
+      yon('hut_t', 'cabin', -10.6, 19, 4, 2.9, 3.4, { surface: 'armor' }), sleepers('sl_t1', 4, 16), railstack('rs_t1', -2, 11.2), sleepers('sl_t2', 7.6, 9.4), drum('cd_t1', -9.6, 9), parked('parked_t1', 'flat', 11.6, 17),
+      lever('lever_a', -6.4, 6.6), buffer('buffer_a', 9.5, -17.3),
+      sleepers('sl_t3', -3, -4.2), sleepers('sl_t4', 2.6, -9.6), sleepers('sl_t5', -9, -9, { turn: true }), railstack('rs_t2', -4.2, -13.6), parked('parked_t2', 'van', -11.6, -15.4), drum('cd_t2', 3.6, -16.2), sleepers('sl_t6', -1, -19.6),
+      ycrate('crate_t1', 12.8, -6), ycrate('crate_t2', 13.2, -20.4),
+    ],
+    markers: [
+      ymk('yard_start', 'spawn', 0, 21), ymk('cp_throat', 'checkpoint', 0, 21), ymk('cp_throat_mid', 'checkpoint', -6.4, -1.6), ymk('lever_a', 'lever', -6.4, 6.6, 0, { points: 'pa' }), ymk('gate_throat', 'objective', 0, -22.4),
+      ymk('portal_a_in', 'portal', -15, 3, 90), ymk('portal_a_out', 'portal', 15, 3, -90),
+      ...foes('thr', [[3, 12.6], [-5.4, 9.2], [9.4, 6.4], [6, -4], [8.8, -10], [-5.6, -7.4], [-2, -16.4], [5.6, -19.6]]), ymk('thr_heavy', 'enemy', 9.5, -14.4, 180),
+      ...overWall('thr', [[-14.2, -4], [14.2, 10.6], [14.2, -12]]), mk('thr_air_1', 'air', -20, YD + 8, 6), mk('thr_air_2', 'air', 20, YD + 9, -10),
+      ymk('barrel_th1', 'barrel', -7.4, 13.4), ymk('barrel_th2', 'barrel', 11.4, -2.2), ymk('barrel_th3', 'barrel', 1.2, -13.2),
+      ...pickups('th', [[-14.2, 14], [14.2, -21.6]], [[14.2, 21], [-14.2, -21]]),
+    ],
+  };
+};
+
+// ───────────────────────────── SORTING: the sidings. Three roads across, three sets of points, a footbridge to see it all from.
+const sorting = () => {
+  const L = 72, W = 30, C = YD + 3.9;
+  return {
+    id: 'sorting', name: 'Sorting Sidings', size: [W, YD, L],
+    tracks: [
+      { id: 'b', pts: [[-17, 27], [-6, 27]], enter: true, end: 'points' }, { id: 'b_main', pts: [[-6, 27], [17, 27]], end: 'exit' }, { id: 'b_spur', pts: [[-6, 27], [-1, 25.6], [4, 21.5], [6.5, 16], [7, 11], [7, 8.6]], end: 'buffer' },
+      { id: 'c', pts: [[17, 4], [6, 4]], enter: true, end: 'points' }, { id: 'c_main', pts: [[6, 4], [-17, 4]], end: 'exit' }, { id: 'c_spur', pts: [[6, 4], [1, 2.6], [-4, -1.5], [-6.5, -7], [-7, -11], [-7, -13.5]], end: 'buffer' },
+      { id: 'd', pts: [[-17, -18], [-4, -18]], enter: true, end: 'points' }, { id: 'd_main', pts: [[-4, -18], [17, -18]], end: 'exit' }, { id: 'd_spur', pts: [[-4, -18], [1, -19.4], [6, -23.5], [8.5, -28], [9, -31]], end: 'buffer' },
+    ],
+    points: [
+      { id: 'pb', at: [-6, 27], from: 'b', routes: ['b_main', 'b_spur'], lever: 'lever_b', set: 0 }, { id: 'pc', at: [6, 4], from: 'c', routes: ['c_main', 'c_spur'], lever: 'lever_c', set: 0 }, { id: 'pd', at: [-4, -18], from: 'd', routes: ['d_main', 'd_spur'], lever: 'lever_d', set: 0 },
+    ],
+    colliders: [
+      ...ground(W, L, { gate: ['gate', -2.2, 2.2, 3.2] }), ...wagonPool(4),
+      lever('lever_b', -7.4, 31), lever('lever_c', 10.6, 7.6), lever('lever_d', -2.6, -14.4), buffer('buffer_b', 7, 7.3), buffer('buffer_c', -7, -14.8), buffer('buffer_d', 9, -32.3),
+      // Footbridge: the high ground, and the place to throw the points from with a rifle.
+      span('catwalk_x', 'catwalk', -14.3, 14.3, C - 0.2, C, 13, 15, { surface: 'grate' }), slope('stairs_l', 'stairs', -13.4, 1.7, 22.4, YD, 15, C, { surface: 'grate' }), slope('stairs_r', 'stairs', 13.4, 1.7, 22.4, YD, 15, C, { surface: 'grate' }),
+      span('cat_rail_1', 'rail', -12.4, -1.4, C, C + 1.0, 14.9, 15), span('cat_rail_2', 'rail', 1.4, 12.4, C, C + 1.0, 14.9, 15), span('cat_rail_3', 'rail', -14.2, -5, C, C + 1.0, 13, 13.1), span('cat_rail_4', 'rail', 5, 14.2, C, C + 1.0, 13, 13.1),
+      ...[-11.5, -3, 2.4, 11.5].map((x, i) => span(`post_${i}`, 'pillar', x - 0.12, x + 0.12, YD, C - 0.2, 13.88, 14.12)),
+      sleepers('sl_s1', -4, 32.4), sleepers('sl_s2', 5, 33), drum('cd_s1', 11, 31.6),
+      parked('parked_s1', 'van', -10, 18.5), sleepers('sl_s3', 0.6, 18.6), railstack('rs_s1', -4, 21.6),
+      sleepers('sl_s4', -8, 10), sleepers('sl_s5', 0, 9.5), ycrate('crate_s3a', 12.6, 11), parked('parked_s2', 'flat', -12.6, 9.6),
+      sleepers('sl_s6', 4, -2), sleepers('sl_s7', 9.6, -6.6, { turn: true }), sleepers('sl_s8', -12, -4), sleepers('sl_s9', 0.6, -13.4), railstack('rs_s2', 6.4, -12.8), parked('parked_s3', 'van', 12.6, -9.6), drum('cd_s2', -1.6, -6),
+      sleepers('sl_s10', -8, -23), sleepers('sl_s11', -2, -27.6), sleepers('sl_s12', 3, -31.4), parked('parked_s4', 'van', -12.6, -28), drum('cd_s3', 12.4, -28.8), ycrate('crate_s3b', 12.6, -33), ycrate('crate_s3c', -4.6, -33.6, 1.1),
+    ],
+    markers: [
+      ymk('cp_sorting', 'checkpoint', 0, 34), ymk('cp_sorting_mid', 'checkpoint', 3.2, 10.6), ymk('cp_sorting_big', 'checkpoint', -1.2, -22.4), ymk('gate_sorting', 'objective', 0, -34.4),
+      ymk('lever_b', 'lever', -7.4, 31, 0, { points: 'pb' }), ymk('lever_c', 'lever', 10.6, 7.6, 0, { points: 'pc' }), ymk('lever_d', 'lever', -2.6, -14.4, 0, { points: 'pd' }),
+      ymk('portal_b_in', 'portal', -15, 27, 90), ymk('portal_b_out', 'portal', 15, 27, -90), ymk('portal_c_in', 'portal', 15, 4, -90), ymk('portal_c_out', 'portal', -15, 4, 90), ymk('portal_d_in', 'portal', -15, -18, 90), ymk('portal_d_out', 'portal', 15, -18, -90),
+      ...foes('sort', [[-3, 30.4], [6.4, 30.6], [5.3, 19], [7, 12.4], [-6, 19.6], [-6, 14, C], [6, 14, C], [-4, 7.6], [9, -2.4], [-5.6, -5], [-7, -11.4], [5, -9], [-11, -13], [5, -22.7], [8.8, -29.6], [-5.4, -30.4], [0.6, -33.6]]),
+      ymk('sort_heavy', 'enemy', 8.3, -27.4, 180), ymk('sort_heavy_2', 'enemy', -6.8, -9, 180),
+      ...overWall('sort', [[-14.2, 31.6], [14.2, -1], [-14.2, -9.6], [14.2, -30]]), mk('sort_air_1', 'air', -20, YD + 9, 16), mk('sort_air_2', 'air', 20, YD + 9, -6), mk('sort_air_3', 'air', 0, YD + 11, -30),
+      ymk('barrel_so1', 'barrel', 9.4, 22.6), ymk('barrel_so2', 'barrel', -3.4, 12), ymk('barrel_so3', 'barrel', 2.4, -6.4), ymk('barrel_so4', 'barrel', -9.6, -20.6), ymk('barrel_so5', 'barrel', 5.4, -28.6),
+      ...pickups('so', [[14.2, 33], [-14.2, -1.4], [14.2, -25]], [[-14.2, 34], [14.2, 9.4], [-14.2, -33]]),
+    ],
+  };
+};
+
+// ───────────────────────────── DEPOT: the transfer shed. Roofed and tight: loading docks either side, one road down the left, live rail across the floor.
+const depot = () => {
+  const L = 52, W = 30, K = YD + 1.2;
+  return {
+    id: 'depot', name: 'Transfer Shed', size: [W, YD, L],
+    tracks: [
+      { id: 'e', pts: [[-17, 21], [-11, 21], [-7.6, 19.6], [-6, 16], [-6, -4]], enter: true, end: 'points' },
+      { id: 'e_main', pts: [[-6, -4], [-6, -16], [-7.6, -20.4], [-11, -22.5], [-17, -22.5]], end: 'exit' }, { id: 'e_spur', pts: [[-6, -4], [-4.8, -8], [-1.5, -12], [3, -15.5], [5.4, -18], [6, -20.5], [6, -21.5]], end: 'buffer' },
+    ],
+    points: [{ id: 'pe', at: [-6, -4], from: 'e', routes: ['e_main', 'e_spur'], lever: 'lever_e', set: 0 }],
+    colliders: [
+      ...ground(W, L, { gate: ['shed_door', -2.2, 2.2, 3.6] }), ...wagonPool(2), span('roof', 'roof', -15, 15, YD + 8.6, YD + 9, -26, 26, { surface: 'metal' }),
+      span('dock_l', 'dock', -14.6, -9, YD, K, -14, 13, { surface: 'concrete' }), slope('ramp_l', 'ramp', -11.9, 5.4, 18, YD, 13, K, { surface: 'concrete' }), slope('ramp_l2', 'ramp', -11.9, 5.4, -14, K, -18.6, YD, { surface: 'concrete' }),
+      span('dock_r', 'dock', 9, 14.6, YD, K, -12, 12, { surface: 'concrete' }), slope('ramp_r', 'ramp', 11.8, 5.6, 17, YD, 12, K, { surface: 'concrete' }), slope('ramp_r2', 'ramp', 11.8, 5.6, -12, K, -17, YD, { surface: 'concrete' }),
+      parked('parked_d1', 'van', 6, 13), parked('parked_d2', 'flat', 6, 4.6), lever('lever_e', -2.6, -1.4), buffer('buffer_e', 6, -22.8),
+      live('live_1', -4.2, 9, 9.6, 11.8), live('live_2', -4.2, 9, -2.9, -0.7), live('live_3', -14.6, -9, 3, 5.2, K), live('live_4', 9, 14.6, -6.2, -4, K),
+      sleepers('sl_d1', 0, 17.6), sleepers('sl_d2', -1, 5.6), sleepers('sl_d3', 1.6, -8.4), drum('cd_d1', 2.6, 14.2), sleepers('sl_d4', 11, -18, { turn: true }), sleepers('sl_d5', -1.4, -20.4), ycrate('crate_d5', 12.8, -22.4),
+      ycrate('crate_d1', -12.6, 9, 1.3, { y0: K }), ycrate('crate_d2', -11, -2, 1.3, { y0: K }), ycrate('crate_d3', 12, 7, 1.3, { y0: K }), ycrate('crate_d4', 11.6, -9, 1.3, { y0: K }),
+    ],
+    markers: [
+      ymk('cp_depot', 'checkpoint', 0, 23.6), ymk('cp_depot_mid', 'checkpoint', 1, 2.4), ymk('gate_depot', 'objective', 0, -24.4), ymk('lever_e', 'lever', -2.6, -1.4, 0, { points: 'pe' }),
+      ymk('portal_e_in', 'portal', -15, 21, 90), ymk('portal_e_out', 'portal', -15, -22.5, 90),
+      ...foes('dep', [[-2, 14], [2.6, 7.4], [-12, 10.6, K], [12, 9.6, K], [-12, -8, K], [12, -2, K], [-1, -6.6], [-3, -10.4], [2, -14.8], [8.2, -16.4], [-2, -23.4], [2.6, 20.6]]), ymk('dep_heavy', 'enemy', 6, -19.4, 180),
+      mk('dep_air_1', 'air', 0, YD + 6, 12), mk('dep_air_2', 'air', 3, YD + 6.4, -12),
+      ymk('barrel_d1', 'barrel', 3.4, 19.4), ymk('barrel_d2', 'barrel', -2.6, 1.2), ymk('barrel_d3', 'barrel', 8, -16.6),
+      ...pickups('d', [[14.2, 0, K], [14.2, -21]], [[-14.2, -10, K], [14.2, 21], [-14.2, 24.6]]),
+    ],
+  };
+};
+
+// ───────────────────────────── TOWER: Dispatch's arena. 40 m wide. Three roads across, each with a spur that ends at a relay cabinet;
+// catenary masts down both walls carry the wire and the runway of the yard crane; the signal tower stands at the front with the master points at its foot.
+const tower = () => {
+  const L = 76, W = 40;
+  const relay = (name, x, z) => yon(name, 'relay', x, z, 1.8, 2.6, 3, { surface: 'armor' });
+  return {
+    id: 'tower', name: 'Dispatch', size: [W, YD, L],
+    tracks: [
+      { id: 'g', pts: [[-22, 22], [-8, 22]], enter: true, end: 'points' }, { id: 'g_main', pts: [[-8, 22], [22, 22]], end: 'exit' }, { id: 'g_spur', pts: [[-8, 22], [-3, 20.6], [4, 16], [9, 12], [13, 10.5], [15.4, 10.5]], end: 'buffer', relay: 'relay_1' },
+      { id: 'h', pts: [[22, 2], [8, 2]], enter: true, end: 'points' }, { id: 'h_main', pts: [[8, 2], [-22, 2]], end: 'exit' }, { id: 'h_spur', pts: [[8, 2], [3, 0.6], [-4, -4], [-9, -8], [-13, -9.5], [-15.4, -9.5]], end: 'buffer', relay: 'relay_2' },
+      { id: 'j', pts: [[-22, -14], [-9, -14]], enter: true, end: 'points' }, { id: 'j_main', pts: [[-9, -14], [22, -14]], end: 'exit' }, { id: 'j_spur', pts: [[-9, -14], [-4, -15.4], [3, -19.5], [9, -22.5], [13, -23.5], [15.4, -23.5]], end: 'buffer', relay: 'relay_3' },
+    ],
+    points: [
+      { id: 'pg', at: [-8, 22], from: 'g', routes: ['g_main', 'g_spur'], lever: 'lever_g', set: 0 }, { id: 'ph', at: [8, 2], from: 'h', routes: ['h_main', 'h_spur'], lever: 'lever_h', set: 0 }, { id: 'pj', at: [-9, -14], from: 'j', routes: ['j_main', 'j_spur'], lever: 'lever_j', set: 0 },
+    ],
+    colliders: [
+      ...ground(W, L), ...wagonPool(6),
+      lever('lever_g', -9.6, 25.8), lever('lever_h', 9.6, 5.8), lever('lever_j', -6, -10.4),
+      buffer('buffer_g', 16.7, 10.5, true), relay('relay_1', 18.3, 10.5), buffer('buffer_h', -16.7, -9.5, true), relay('relay_2', -18.3, -9.5), buffer('buffer_j', 16.7, -23.5, true), relay('relay_3', 18.3, -23.5),
+      ...[32, 16, -5, -19, -31].flatMap((z, i) => [yon(`mast_l${i + 1}`, 'mast', -18.6, z, 0.7, 10, 0.7), yon(`mast_r${i + 1}`, 'mast', 18.6, z, 0.7, 10, 0.7)]),
+      ...[[-3.4, -27.2], [3.4, -27.2], [-3.4, -33.6], [3.4, -33.6]].map(([x, z], i) => yon(`tower_leg_${i + 1}`, 'towerleg', x, z, 1.3, 14, 1.3, { surface: 'armor' })), yon('master_console', 'console', 0, -24.6, 2.2, 1.25, 0.9, { surface: 'armor' }),
+      // Nothing taller than 1.2 m: the wire comes down to head height.
+      sleepers('sl_w1', -12, 31), sleepers('sl_w2', 0, 30), sleepers('sl_w3', 12, 30.6), sleepers('sl_w4', -13.6, 14), sleepers('sl_w5', -3, 11), sleepers('sl_w6', 13, 17.6, { turn: true }), sleepers('sl_w7', 2.4, 7.6),
+      sleepers('sl_w8', -11, -2), sleepers('sl_w9', 12, -5), sleepers('sl_w10', 1, -8.6), sleepers('sl_w11', 10, -17.8), sleepers('sl_w12', -13, -19.6), sleepers('sl_w13', -6, -22.4), sleepers('sl_w14', 8.6, -29), sleepers('sl_w15', -10, -29.4),
+    ],
+    markers: [
+      ymk('cp_tower', 'checkpoint', 0, 35.6), ymk('cp_dispatch', 'checkpoint', 3.6, 27), ymk('master', 'objective', 0, -23.4),
+      ymk('lever_g', 'lever', -9.6, 25.8, 0, { points: 'pg' }), ymk('lever_h', 'lever', 9.6, 5.8, 0, { points: 'ph' }), ymk('lever_j', 'lever', -6, -10.4, 0, { points: 'pj' }),
+      ymk('portal_g_in', 'portal', -20, 22, 90), ymk('portal_g_out', 'portal', 20, 22, -90), ymk('portal_h_in', 'portal', 20, 2, -90), ymk('portal_h_out', 'portal', -20, 2, 90), ymk('portal_j_in', 'portal', -20, -14, 90), ymk('portal_j_out', 'portal', 20, -14, -90),
+      ymk('dispatch_home', 'rail', 0, -30.4), mk('dispatch_eye', 'camera', 0, YD + 15, -30.4), mk('crane_rail_a', 'rail', 0, YD + 10.5, 33), mk('crane_rail_b', 'rail', 0, YD + 10.5, -21),
+      // The main line runs outside the right wall, towards +Z (out to the stalled trains). The Matins stands on it; the master points send it into the sand drag.
+      mk('matins_home', 'rail', 34, 0, -14), mk('matins_points', 'rail', 34, 0, 150), mk('sand_drag', 'rail', 52, 0, 260),
+      ...foes('twr', [[-8, 30], [7, 27.4], [-13, 18], [6, 15], [12, 8], [-6, 5.6], [0, -4], [-10, -6.4], [8, -9], [5, -20.6], [-12, -24], [12, -28.6]]), ymk('twr_heavy', 'enemy', 0, -12, 180),
+      ...overWall('twr', [[-19.2, 28], [19.2, 27], [-19.2, 9], [19.2, -2], [-19.2, -24], [19.2, -30]]), mk('twr_air_1', 'air', -24, YD + 9, 14), mk('twr_air_2', 'air', 24, YD + 9, -8), mk('twr_air_3', 'air', 0, YD + 12, 30),
+      ...pickups('w', [[19.2, 34], [-19.2, -3], [19.2, -34]], [[-19.2, 35], [19.2, 5.6], [-19.2, -34]]),
+    ],
+  };
+};
+
 const GAP = 3.5;
 /** Line cars up nose to tail from z = 104 forwards. Both trains use the same stretch of the world; only one is on stage at a time (ctx.convoy.setTrain). */
-const lineUp = (cars, train) => { let z = 104; return cars.map((c) => { const L = c.size[2]; const at = z - L / 2; z -= L + GAP; return { ...c, train, at: [0, 0, at] }; }); };
+const lineUp = (cars, train, gap = GAP) => { let z = 104; return cars.map((c) => { const L = c.size[2]; const at = z - L / 2; z -= L + gap; return { ...c, train, at: [0, 0, at] }; }); };
 export const CARS = lineUp([tail(), refinery(), crane(), gundeck(), engine()], 1);
 /** The Vesper (chapter 2). */
 export const CARS2 = lineUp([slagcar(), foundry(), casthouse(), vesper()], 2);
+/** The Terminus (chapter 3): four sections of yard, end to end. It is handled like a train that stands still. */
+export const CARS3 = lineUp([throat(), sorting(), depot(), tower()], 3, 0);
 export const OUTRIDERS = [
   { ...outrider('outrider_a', 'cargo'), at: [60, 0, 60] },
   { ...outrider('outrider_b', 'gunner'), at: [70, 0, 40] },
   { ...outrider('outrider_c', 'harpoon'), at: [-70, 0, -80] },
 ];
-export const LAYOUT = { deckY: D, outriderDeckY: OD, gap: GAP, cars: CARS, cars2: CARS2, outriders: OUTRIDERS };
+export const LAYOUT = { deckY: D, outriderDeckY: OD, yardY: YD, trackHalf: TRACK_HALF, gap: GAP, cars: CARS, cars2: CARS2, cars3: CARS3, outriders: OUTRIDERS };

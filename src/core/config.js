@@ -18,6 +18,6 @@ export const CONFIG = {
 };
 
 /** Physical surface types. Used by impacts, footsteps, audio and FX. */
-export const SURFACES = ['metal', 'grate', 'salt', 'rubber', 'glass', 'robot', 'armor', 'shield', 'concrete', 'slag', 'brick'];
+export const SURFACES = ['metal', 'grate', 'salt', 'rubber', 'glass', 'robot', 'armor', 'shield', 'concrete', 'slag', 'brick', 'gravel'];
 
 export const TEAM = { PLAYER: 'player', ENEMY: 'enemy', NEUTRAL: 'neutral' };

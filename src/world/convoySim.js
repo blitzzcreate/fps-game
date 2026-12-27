@@ -3,7 +3,7 @@ import { Vector3, Euler } from 'three';
 import { CONFIG } from '../core/config.js';
 import { Platform } from '../core/physics.js';
 import { Spring, clamp, damp, noise1 } from '../core/math.js';
-import { CARS, CARS2, OUTRIDERS } from './layout.js';
+import { CARS, CARS2, CARS3, OUTRIDERS } from './layout.js';
 
 const _e = new Euler(0, 0, 0, 'YXZ');
 
@@ -21,19 +21,20 @@ export class ConvoySim {
     this.ctx = ctx; this.vehicles = new Map(); this.t = 0;
     /** Metres travelled across the desert; drives ground scrolling, wheels and dust. */ this.distance = 0;
     /** Current ground speed, m/s. */ this.speed = CONFIG.speed; this.targetSpeed = CONFIG.speed;
-    CARS.forEach((d, i) => this._add(new Vehicle(d, true, i))); OUTRIDERS.forEach((d, i) => this._add(new Vehicle(d, false, i + 5))); CARS2.forEach((d, i) => this._add(new Vehicle(d, true, i + 8)));
-    /** Which train is on stage: 1 the Meridian, 2 the Vesper. Both stand on the same stretch of the world; the other one is hidden and has no collision. */ this.train = 1; this.setTrain(1, true);
+    CARS.forEach((d, i) => this._add(new Vehicle(d, true, i))); OUTRIDERS.forEach((d, i) => this._add(new Vehicle(d, false, i + 5))); CARS2.forEach((d, i) => this._add(new Vehicle(d, true, i + 8))); CARS3.forEach((d, i) => this._add(new Vehicle(d, true, i + 12)));
+    /** Which train is on stage: 1 the Meridian, 2 the Vesper, 3 the Terminus (the yard: it stands still). They share one stretch of the world; the others are hidden and have no collision. */ this.train = 1; this.setTrain(1, true);
   }
   /** Put a train on stage and take the other one off (hidden, no collision). Outriders are not touched. Emits `convoy:train {train}`. reset() goes back to train 1. */
   setTrain(n, quiet = false) {
-    this.train = n; for (const v of this.vehicles.values()) { if (!v.isCar) continue; if (v.def.train === n) this.place(v.id, v.home.x, v.home.z); else this.hide(v.id); }
+    this.train = n; /** True on the Terminus: nothing moves, the ground does not scroll. */ this.still = n === 3; if (this.still) this.speed = this.targetSpeed = 0;
+    for (const v of this.vehicles.values()) { if (!v.isCar) continue; if (v.def.train === n) this.place(v.id, v.home.x, v.home.z); else this.hide(v.id); }
     if (!quiet) this.ctx.events.emit('convoy:train', { train: n });
   }
   /** Cars of one train, rear to front (default: the one on stage). `cars` lists both trains. */
   trainCars(n = this.train) { return [...this.vehicles.values()].filter((v) => v.isCar && v.def.train === n).map((v) => v.platform); }
   _add(v) { this.vehicles.set(v.id, v); this.ctx.physics.addPlatform(v.platform); this.ctx.scene?.add(v.platform.object3D); }
   vehicle(id) { return this.vehicles.get(id); }
-  /** Platform by id: 'tail','refinery','crane','gundeck','engine','outrider_a','outrider_b','outrider_c', train 2: 'slagcar','foundry','casthouse','vesper'. */
+  /** Platform by id: 'tail','refinery','crane','gundeck','engine','outrider_a','outrider_b','outrider_c', train 2: 'slagcar','foundry','casthouse','vesper', train 3: 'throat','sorting','depot','tower'. */
   get(id) { return this.vehicles.get(id)?.platform; }
   get cars() { return [...this.vehicles.values()].filter((v) => v.isCar).map((v) => v.platform); }
   get outriders() { return [...this.vehicles.values()].filter((v) => !v.isCar).map((v) => v.platform); }

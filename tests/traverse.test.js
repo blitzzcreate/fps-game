@@ -1,7 +1,7 @@
 // Proves the level can be crossed on foot: a scripted walker follows waypoints through every car using the real physics.
 import { describe, it, expect } from 'vitest';
 import { Vector3 } from 'three';
-import { Physics, makeBody } from '../src/core/physics.js'; import { ConvoySim } from '../src/world/convoySim.js'; import { Events } from '../src/core/events.js'; import { D, OD } from '../src/world/layout.js';
+import { Physics, makeBody } from '../src/core/physics.js'; import { ConvoySim } from '../src/world/convoySim.js'; import { Events } from '../src/core/events.js'; import { D, OD, YD, TRACK_HALF } from '../src/world/layout.js';
 
 const world = () => { const ctx = { events: new Events() }; ctx.physics = new Physics(ctx.events); ctx.convoy = new ConvoySim(ctx); return ctx; };
 /** steps: [platform, x, z, mode?] mode: 'crouch' | 'jump' (jump when within 0.5 m of the previous waypoint's exit) */
@@ -59,4 +59,30 @@ describe('level traversal', () => {
   });
   it('cast house: the length of the arena, then across to the brake on the Vesper', () => { const c = world2(); const r = walk(c, ['casthouse', 0, 29.4], [['casthouse', 0.2, 22], ['casthouse', -1.5, 16], ['casthouse', -1.5, 5], ['casthouse', 0.5, -3], ['casthouse', -0.5, -10], ['casthouse', 1.2, -20], ['casthouse', 0.8, -30.6], ['vesper', 0, 25.6, 'jump'], ['vesper', 0, 21]]); expect(r.why ?? '').toBe(''); });
   it('cast house: the crane rails keep you on the deck but can be jumped', () => { const c = world2(); const r = walk(c, ['casthouse', 5, 0], [['casthouse', 9.5, 0]], { limit: 2 }); expect(r.ok).toBe(false); expect(r.why).toMatch(/stuck/); });
+  // ── "Train" 3: the Terminus. It stands still, and its four sections join without a gap.
+  const world3 = () => { const c = world(); c.convoy.setTrain(3); for (const [p, n] of [['throat', 'gate'], ['sorting', 'gate'], ['depot', 'shed_door']]) c.convoy.get(p).collider(n).enabled = false; return c; };
+  const Y = (z = 0) => ['throat', 0, z, YD];
+  it('the yard stands still and only it is on stage', () => { const c = world(); c.convoy.setTrain(3); expect(c.convoy.speed).toBe(0); expect(c.convoy.still).toBe(true); expect(c.convoy.trainCars().map((p) => p.id)).toEqual(['throat', 'sorting', 'depot', 'tower']); expect(c.convoy.get('tail').enabled).toBe(false); expect(c.convoy.get('slagcar').enabled).toBe(false); const z0 = c.convoy.get('sorting').position.z; for (let i = 0; i < 120; i++) c.convoy.update(1 / 60); expect(c.convoy.distance).toBe(0); expect(c.convoy.get('sorting').position.z).toBe(z0); expect(c.convoy.get('sorting').position.y).toBe(0); c.convoy.reset(); expect(c.convoy.train).toBe(1); expect(c.convoy.speed).toBeGreaterThan(20); expect(c.convoy.get('throat').enabled).toBe(false); });
+  it('yard: on foot from where the skiff sets you down to the master points, through all three gates', () => {
+    const c = world3(); const r = walk(c, Y(21), [['throat', 0.6, 13.6], ['throat', -6, 8.2], ['throat', -7, 0], ['throat', -6.4, -6], ['throat', 0.6, -12], ['throat', 1.5, -19.4], ['throat', 0, -22.2],
+      ['sorting', 0, 34], ['sorting', -1, 28], ['sorting', -7.75, 23.6], ['sorting', -7.75, 14], ['sorting', -5, 12], ['sorting', -1.6, 6.6], ['sorting', 0, 1], ['sorting', 2, -5], ['sorting', 2.65, -11], ['sorting', 2.65, -15.6], ['sorting', -1.2, -22.4], ['sorting', 0.6, -29.6], ['sorting', 0, -34.6],
+      ['depot', 0, 23.6], ['depot', -2, 14], ['depot', 1.6, 2.4], ['depot', 0.2, -4], ['depot', -1, -13], ['depot', 0, -24.6],
+      ['tower', 0, 35.6], ['tower', 3.6, 27], ['tower', 6, 9], ['tower', 0, 0], ['tower', -4, -12], ['tower', -1.6, -22], ['tower', 0, -23.4]], { limit: 12 });
+    expect(r.why ?? '').toBe(''); expect(r.body.pos.y).toBeCloseTo(YD, 1);
+  });
+  it('yard: the gates and the walls hold, the footbridge and the docks can be reached', () => {
+    for (const [p, z] of [['throat', -22], ['sorting', -34]]) { const c = world(); c.convoy.setTrain(3); const r = walk(c, [p, 0, z + 3, YD], [[p, 0, z - 6]], { limit: 2 }); expect(r.ok, p).toBe(false); expect(r.why).toMatch(/stuck/); }
+    const c = world3(); for (const x of [-18, 18]) { const r = walk(c, ['sorting', x * 0.6, 0, YD], [['sorting', x, 0]], { limit: 3 }); expect(r.ok).toBe(false); expect(r.why).toMatch(/stuck/); }
+    const up = walk(c, ['sorting', -13.4, 24, YD], [['sorting', -13.4, 14], ['sorting', 13.4, 14], ['sorting', 13.4, 23.4]]); expect(up.why ?? '').toBe('');
+    const dock = walk(c, ['depot', -11.9, 19.6, YD], [['depot', -10, 11], ['depot', -10, 5], ['depot', -13.4, -2], ['depot', -11.9, -12], ['depot', -11.9, -19.6]]); expect(dock.why ?? '').toBe(''); const d2 = walk(c, ['depot', 11.8, 18.6, YD], [['depot', 13.7, 10], ['depot', 13.7, 0], ['depot', 13.6, -10], ['depot', 11.8, -18]]); expect(d2.why ?? '').toBe('');
+  });
+  it('yard: every track has a clear corridor, every set of points its lever, every spur its buffer', () => {
+    const c = world(); c.convoy.setTrain(3); const seg = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); return [a[0] + t * dx, a[1] + t * dz]; };
+    for (const P of c.convoy.trainCars(3)) {
+      const def = P.def, byId = new Map(def.tracks.map((t) => [t.id, t])); expect(def.tracks.filter((t) => t.enter).length).toBe(def.points.length);
+      for (const p of def.points) { const from = byId.get(p.from), [m, s] = p.routes.map((id) => byId.get(id)); expect(from.pts.at(-1)).toEqual(p.at); expect(m.pts[0]).toEqual(p.at); expect(s.pts[0]).toEqual(p.at); expect(m.end).toBe('exit'); expect(s.end).toBe('buffer'); expect(P.marker(p.lever).points).toBe(p.id); expect(P.collider(p.lever).kind).toBe('lever'); expect(Math.abs(from.pts[0][0])).toBeGreaterThan(def.size[0] / 2); expect(Math.abs(m.pts.at(-1)[0])).toBeGreaterThan(def.size[0] / 2); const e = s.pts.at(-1), b = P.colliders.find((k) => k.kind === 'buffer' && Math.hypot(k.center.x - e[0], k.center.z - e[1]) < 2); expect(b, `${P.id}:${s.id} has no buffer`).toBeTruthy(); }
+      for (const t of def.tracks) for (const k of P.colliders) { if (!k.solid || k.tags.includes('dynamic') || ['deck', 'roof', 'yardwall', 'buffer', 'relay', 'catwalk', 'rail'].includes(k.kind) || k.aabb.min.y > YD + 3.4) continue; for (let i = 0; i < t.pts.length - 1; i++) { const [x, z] = seg(k.center.x, k.center.z, t.pts[i], t.pts[i + 1]); const dx = Math.max(Math.abs(x - k.center.x) - k.half.x, 0), dz = Math.max(Math.abs(z - k.center.z) - k.half.z, 0); expect(Math.hypot(dx, dz), `${P.id}: ${k.name} stands in the way of ${t.id}`).toBeGreaterThan(TRACK_HALF - 0.01); } }
+      for (const m of P.markers.values()) if (['checkpoint', 'spawn', 'ammo', 'health', 'barrel', 'lever', 'objective'].includes(m.type)) for (const t of def.tracks) for (let i = 0; i < t.pts.length - 1; i++) { const [x, z] = seg(m.pos.x, m.pos.z, t.pts[i], t.pts[i + 1]); expect(Math.hypot(x - m.pos.x, z - m.pos.z), `${P.id}: ${m.name} is on ${t.id}`).toBeGreaterThan(TRACK_HALF + 0.25); }
+    }
+  });
 });
