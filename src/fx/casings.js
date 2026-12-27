@@ -27,9 +27,9 @@ export class Casings {
     // Tumbles end over end: the axis lies across the case.
     _ax.set(rnd() - 0.5, (rnd() - 0.5) * 0.25, rnd() - 0.5).normalize().applyQuaternion(it.q); it.w.copy(_ax).multiplyScalar(spin * rr(0.7, 1.3)); it.s = size; it.t = 0; it.chk = 0; it.hits = 0; it.spin = 0; it.plat = platform; this._floor(it); if (!it.plat) it.plat = platform; if (it.i >= this.used[k]) this.used[k] = it.i + 1; return it;
   }
-  _floor(it) { const f = floorUnder(this.ctx.physics, _p.copy(it.p).setY(it.p.y + 0.12), 30); it.floor = f.y; it.plat = f.platform; it.grate = f.surface === 'grate'; it.chk = 0.1; }
+  _floor(it) { const f = floorUnder(this.ctx.physics, _p.copy(it.p).setY(it.p.y + 0.12), 30); it.floor = f.y; it.plat = f.platform; it.grate = f.surface === 'grate'; it.soft = f.surface === 'gravel'; it.chk = 0.1; }
   _ring(it, vy) {
-    if (vy < 0.9 || it.hits > 3 || this.ringT > 0) return; const cam = this.ctx.camera.position; if (cam.distanceToSquared(it.p) > 150) return; this.ringT = 0.035; this.ctx.audio?.play?.(it.plat && it.grate ? 'casing_grate' : 'casing_deck', { pos: it.p, platform: it.plat ?? undefined, volume: it.C.loud * clamp(vy / 4, 0.25, 1) * (it.plat ? 1 : 0.4), rate: it.C.ring * rr(0.94, 1.08) });
+    if (vy < 0.9 || it.hits > (it.soft ? 1 : 3) || this.ringT > 0) return; const cam = this.ctx.camera.position; if (cam.distanceToSquared(it.p) > 150) return; this.ringT = 0.035; this.ctx.audio?.play?.(it.plat && it.grate ? 'casing_grate' : 'casing_deck', { pos: it.p, platform: it.plat ?? undefined, volume: it.C.loud * clamp(vy / 4, 0.25, 1) * (it.soft ? 0.25 : it.plat ? 1 : 0.4), rate: it.C.ring * rr(0.94, 1.08) });
   }
   update(dt) {
     if (dt <= 0) return; this.ringT -= dt; const A = this.awake;
@@ -42,13 +42,13 @@ export class Casings {
       it.v.y -= G * dt; const wl = it.w.length(); if (wl > 0.01) it.q.premultiply(_q.setFromAxisAngle(_ax.copy(it.w).multiplyScalar(1 / wl), wl * dt)); it.p.addScaledVector(it.v, dt); if ((it.chk -= dt) <= 0) this._floor(it); if (it.p.y - rad > it.floor || it.v.y > 0) return;
       const vy = -it.v.y; it.p.y = it.floor + rad; it.hits++; this._ring(it, vy); if (!it.plat) { it.v.z += (this.ctx.convoy.speed - it.v.z) * 0.8; if (it.hits > 2 || it.t > 4) { it.st = EMPTY; return; } }
       // A case never lands flat: some of the fall turns into spin and a skip to the side.
-      if (vy > 1.0 && it.hits < 7) { it.v.y = vy * rr(0.3, 0.48); it.v.x = it.v.x * 0.66 + (rnd() - 0.5) * vy * 0.22; it.v.z = it.v.z * 0.66 + (rnd() - 0.5) * vy * 0.22; it.w.multiplyScalar(0.55); it.w.x += (rnd() - 0.5) * vy * 9; it.w.z += (rnd() - 0.5) * vy * 9; return; }
+      if (vy > (it.soft ? 1.8 : 1) && it.hits < 7) { const e = it.soft ? 0.45 : 1; /* ballast swallows it */ it.v.x *= e; it.v.z *= e; it.v.y = vy * rr(0.3, 0.48) * e; it.v.x = it.v.x * 0.66 + (rnd() - 0.5) * vy * 0.22; it.v.z = it.v.z * 0.66 + (rnd() - 0.5) * vy * 0.22; it.w.multiplyScalar(0.55); it.w.x += (rnd() - 0.5) * vy * 9; it.w.z += (rnd() - 0.5) * vy * 9; return; }
       it.v.y = 0; it.st = SETTLE; it.ease = 0.14; _ax.set(0, 1, 0).applyQuaternion(it.q); _p.set(_ax.x, 0, _ax.z); if (_p.lengthSq() < 1e-3) _p.set(rnd() - 0.5, 0, rnd() - 0.5); it.qt.copy(it.q).premultiply(_q.setFromUnitVectors(_ax, _p.normalize())); return;
     }
     if (!it.plat) { it.st = EMPTY; return; }
     if (it.st === SETTLE) { it.ease -= dt; it.q.slerp(it.qt, Math.min(1, dt * 22)); if (it.ease <= 0) { it.q.copy(it.qt); _ax.set(0, 1, 0).applyQuaternion(it.q); _r.set(_ax.z, 0, -_ax.x).normalize(); it.spin = clamp(it.v.dot(_r) * 0.8 + (rnd() - 0.5) * 0.35, -1.4, 1.4); it.st = ROLL; it.t = 0; } it.p.y = it.floor + rad; return; }
     // Rolling across its axis; a leaning car lets it run on for longer.
-    _ax.set(0, 1, 0).applyQuaternion(it.q); _r.set(_ax.z, 0, -_ax.x).normalize(); const e = P.matrix.elements, lean = e[4] * _r.x + e[6] * _r.z; it.spin += lean * G * 0.5 * dt; it.spin *= Math.exp(-(it.grate ? 2.8 : 1.6) * dt); it.p.addScaledVector(_r, it.spin * dt); it.q.premultiply(_q.setFromAxisAngle(_p.set(_r.z, 0, -_r.x), it.spin * dt / rad)); it.p.y = it.floor + rad;
+    _ax.set(0, 1, 0).applyQuaternion(it.q); _r.set(_ax.z, 0, -_ax.x).normalize(); const e = P.matrix.elements, lean = e[4] * _r.x + e[6] * _r.z; it.spin += lean * G * 0.5 * dt; it.spin *= Math.exp(-(it.soft ? 14 : it.grate ? 2.8 : 1.6) * dt); it.p.addScaledVector(_r, it.spin * dt); it.q.premultiply(_q.setFromAxisAngle(_p.set(_r.z, 0, -_r.x), it.spin * dt / rad)); it.p.y = it.floor + rad;
     if ((it.chk -= dt) <= 0) { const was = it.floor; this._floor(it); if (it.floor < was - 0.03) { it.st = FLY; it.hits = 1; it.v.copy(_r).multiplyScalar(it.spin); return; } if (it.floor > was + 0.02) { it.floor = was; it.plat = P; it.p.addScaledVector(_r, -it.spin * 0.12); it.spin *= -0.3; } } if (Math.abs(it.spin) < 0.035 || it.t > 3) it.st = SLEEP;
   }
   _write(it) {

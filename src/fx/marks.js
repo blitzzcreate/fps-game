@@ -45,13 +45,22 @@ export class Decals {
 const TVERT = /* glsl */`
 attribute vec4 iA, iB, iC, iD; // centre,halfW | x axis,halfL | y axis,type | colour,progress
 varying vec2 vP; varying float vZ; flat varying vec4 vC; flat varying vec3 vS; varying vec4 vHaze;
-void main() { vec3 w = iA.xyz + iB.xyz * (position.x * iA.w) + iC.xyz * (position.y * iB.w); vP = position.xy; vC = iD; vS = vec3(iA.w, iB.w, iC.w); vec4 mv = viewMatrix * vec4(w, 1.0); gl_Position = projectionMatrix * mv; gl_Position.z -= 0.0006 * gl_Position.w * (1.0 / max(1.0, -mv.z * 0.2)); vZ = -mv.z; vHaze = fxHaze(w, cameraPosition); }`;
+void main() { vec3 w = iA.xyz + iB.xyz * (position.x * iA.w) + iC.xyz * (position.y * iB.w); vP = position.xy; vC = iD; vS = vec3(iA.w, iB.w, iC.w);
+  if (iC.w > 3.5 && iC.w < 4.5) { // 4: a length of road from iA to iB with mitred ends. iB.w metres so far, iC: angle of the cross line at both ends, length of the whole road
+    float u = position.y * 0.5 + 0.5, h = u < 0.5 ? iC.x : iC.y; vec3 d = iB.xyz - iA.xyz, m = vec3(cos(h), 0.0, sin(h)); float L = max(length(d), 1e-4), k = 1.0 / max(0.4, dot(m, normalize(vec3(-d.z, 0.0, d.x)))); w = iA.xyz + d * u + m * (position.x * iA.w * k); vP = vec2(position.x, iB.w + u * L); vS = vec3(iA.w, iC.z, 4.0); } vec4 mv = viewMatrix * vec4(w, 1.0); gl_Position = projectionMatrix * mv; gl_Position.z -= 0.0006 * gl_Position.w * (1.0 / max(1.0, -mv.z * 0.2)); vZ = -mv.z; vHaze = fxHaze(w, cameraPosition); }`;
 const TFRAG = SLAG_RAMP + /* glsl */`
 uniform float uTime, uHot; uniform sampler2D tNoise; varying vec2 vP; varying float vZ; flat varying vec4 vC; flat varying vec3 vS; varying vec4 vHaze;
 float band(float x, float w, float aa) { return 1.0 - smoothstep(w - aa, w + aa, abs(x)); }
 void main() {
   float t = clamp(vC.w, 0.0, 1.0), a = 0.0, e = 0.0; // a darkens the floor, e glows
-  if (vS.z > 1.5) { // 2: molten pool, 3: burning floor. vC = heat, seed, opacity, age in seconds
+  if (vS.z > 4.5) { // 5: live rail. Everything between the rails is charged: a thin sheen with veins that jump about
+    vec2 m = vP * vS.xy, q = m * 0.42; float j = floor(uTime * 17.0); vec2 o = vec2(fract(j * 0.371), fract(j * 0.713)); float n1 = texture2D(tNoise, q + o).r - 0.5, n2 = texture2D(tNoise, q * 2.3 - o * 1.7).g - 0.5; float vein = pow(clamp(1.0 - abs(n1 * 0.7 + n2 * 0.5) * 9.0, 0.0, 1.0), 3.0), edge = smoothstep(1.0, 0.9, abs(vP.x)) * smoothstep(1.0, 0.97, abs(vP.y)), rail = exp(-pow((abs(vP.x) - 0.72) * vS.x * 7.0, 2.0));
+    float vis = (uHasDepth > 0.5 ? smoothstep(-0.45, -0.25, sceneZ() - vZ) : 1.0) * edge * vC.z; float al = 0.30 * vis; vec3 c = (vec3(0.50, 0.34, 1.0) * (0.10 + 1.7 * vein + 1.5 * rail * (0.6 + 0.4 * sin(uTime * 61.0 + m.y * 3.0))) + vec3(0.9, 0.85, 1.0) * vein * vein * 1.6) * vis * uHot; c = mix(c, vHaze.rgb * al, vHaze.a * 0.5); if (al < 0.004) discard; gl_FragColor = vec4(c, al);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    return;
+  }
+  if (vS.z > 1.5 && vS.z < 3.5) { // 2: molten pool, 3: burning floor. vC = heat, seed, opacity, age in seconds
     vec2 m = vP * vS.xy; float R = min(vS.x, vS.y); vec2 q = abs(m) - (vS.xy - R); float r = (length(max(q, 0.0)) + min(max(q.x, q.y), 0.0)) / R, h = vC.x; vec2 s = m + vC.y * 17.3;
     vec4 n1 = texture2D(tNoise, s * 0.19 + uTime * 0.006 * h), n2 = texture2D(tNoise, s * 0.61 - uTime * 0.012 * h); float rag = r + (n1.r - 0.5) * 0.42 + (n2.g - 0.5) * 0.20; float vz = smoothstep(-0.10 - 0.012 * vZ, -0.02, uHasDepth > 0.5 ? sceneZ() - vZ : 1.0); vec3 c; float al;
     if (vS.z < 2.5) { // skin forms in plates; the cracks between them stay bright longest
@@ -70,6 +79,9 @@ void main() {
     float rim = band(m - (R - 0.10), 0.085, aa), rim2 = band(m - (R - 0.34), 0.025, aa); float dash = step(0.42, fract(ang * 12.0 / 6.28318 + uTime * 0.25)) * band(m - (R - 0.52), 0.07, aa);
     float fill = 1.0 - smoothstep(t * R - 0.02, t * R + aa, m), edge = band(m - t * R, 0.05, aa); float hatch = smoothstep(0.45, 0.55, abs(fract((vP.x + vP.y) * R * 0.9 - uTime * 0.6) - 0.5) * 2.0);
     a = 0.42 + 0.22 * fill + 0.36 * max(rim, dash); e = rim * 1.0 + rim2 * 0.7 + dash * 0.85 + edge * 0.9 + fill * (0.10 + 0.12 * hatch) + 0.03 * hatch; float cross = max(band(vP.x * R, 0.03, aa), band(vP.y * R, 0.03, aa)) * smoothstep(0.32, 0.30, r) * step(0.10, r); e += cross * 0.9;
+  } else if (vS.z > 3.5) { // a road: chevrons run the way the wagon will, a bright front fills it from the gate as the time runs out
+    float x = vP.x * vS.x, s = vP.y, L = vS.y, aa = max(fwidth(x) + fwidth(s), 0.006), front = t * L; float side = band(abs(x) - (vS.x - 0.11), 0.09, aa), end = band(s - (L - 0.16), 0.13, aa); float c1 = fract((s - abs(x) * 0.95) / 2.4 - uTime * mix(1.7, 3.4, t)), w = aa / 2.4; float chev = smoothstep(0.0, w + 0.03, c1) * (1.0 - smoothstep(0.40, 0.42 + w, c1)) * smoothstep(vS.x, vS.x - 0.3, abs(x)); float fill = 1.0 - smoothstep(front - 0.05, front + 0.05 + aa, s), head = exp(-pow((s - front) * 0.9, 2.0));
+    a = 0.58 + 0.16 * fill + 0.30 * max(side, end); e = max(side, end) * 1.05 + chev * (0.42 + 0.60 * fill) + fill * 0.12 + head * 0.55;
   } else {
     vec2 m = vP * vS.xy; float aa = max(fwidth(m.x) + fwidth(m.y), 0.005); float side = band(abs(m.x) - (vS.x - 0.08), 0.06, aa), ends = band(abs(m.y) - (vS.y - 0.08), 0.06, aa);
     float u = vP.y * 0.5 + 0.5; float ch = fract((m.y - abs(m.x) * 0.8) / 1.6 - uTime * mix(1.2, 3.2, t)); float chev = smoothstep(0.0, aa / 1.6 + 0.02, ch) * (1.0 - smoothstep(0.36, 0.38 + aa, ch)); float fill = 1.0 - smoothstep(t - 0.004, t + 0.004, u);
@@ -77,17 +89,19 @@ void main() {
   }
   float vis = uHasDepth > 0.5 ? smoothstep(-0.45, -0.25, sceneZ() - vZ) : 1.0; float in_ = smoothstep(0.0, 0.08, t + 0.02); a *= vis * in_; e *= vis * in_ * blink * mix(uHot, 1.0, 0.35);
   vec2 nu = vP * vS.xy; float grit = texture2D(tNoise, nu * 0.21).g * 0.6 + texture2D(tNoise, nu * 0.83).b * 0.4; e *= 0.62 + 0.62 * grit; // looks painted on by light, not printed
-  float hot = smoothstep(0.55, 1.1, e); vec3 c = (vC.rgb * e * 2.3 + vec3(1.0, 0.42, 0.10) * hot * e * 1.5 * max(vC.r, max(vC.g, vC.b))) + vC.rgb * vec3(0.04) * a; c = mix(c, vHaze.rgb * a, vHaze.a * 0.4); gl_FragColor = vec4(c, clamp(a, 0.0, 0.92));
+  float hot = smoothstep(0.55, 1.1, e) * (vS.z > 3.5 ? 0.25 : 1.0); vec3 c = (vC.rgb * e * 2.3 + vec3(1.0, 0.42, 0.10) * hot * e * 1.5 * max(vC.r, max(vC.g, vC.b))) + vC.rgb * vec3(0.04) * a; c = mix(c, vHaze.rgb * a, vHaze.a * 0.4); gl_FragColor = vec4(c, clamp(a, 0.0, 0.92));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
 /** Ground warnings. One draw call for all of them. */
 export class Telegraphs {
-  constructor({ cap = 64, uniforms, haze }) {
+  constructor({ cap = 320, uniforms, haze }) {
     this.cap = cap; const g = (this.geometry = new InstancedBufferGeometry()); g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); this.ib = new InstancedInterleavedBuffer(new Float32Array(cap * 16), 16); this.ib.setUsage(DynamicDrawUsage); ['iA', 'iB', 'iC', 'iD'].forEach((n, i) => g.setAttribute(n, new InterleavedBufferAttribute(this.ib, 4, i * 4))); g.instanceCount = 0; this.n = 0;
     this.material = new ShaderMaterial({ name: 'fx_telegraph', uniforms, vertexShader: haze + TVERT, fragmentShader: DEPTH + TFRAG, transparent: true, depthWrite: false, side: DoubleSide, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor }); this.mesh = new Mesh(g, this.material); this.mesh.name = 'fx_telegraph'; this.mesh.frustumCulled = false; this.mesh.visible = false;
   }
   begin() { this.n = 0; }
   add(type, c, x, y, hw, hl, col, t) { if (this.n >= this.cap) return; const a = this.ib.array, o = this.n++ * 16; a[o] = c.x; a[o + 1] = c.y; a[o + 2] = c.z; a[o + 3] = hw; a[o + 4] = x.x; a[o + 5] = x.y; a[o + 6] = x.z; a[o + 7] = hl; a[o + 8] = y.x; a[o + 9] = y.y; a[o + 10] = y.z; a[o + 11] = type; a[o + 12] = col[0]; a[o + 13] = col[1]; a[o + 14] = col[2]; a[o + 15] = t; }
-  end() { this.geometry.instanceCount = this.n; this.mesh.visible = this.n > 0; if (this.n) this.ib.needsUpdate = true; }
+  /** One length of a road: a to b, half width, metres before a, angles of the cross lines at a and b, length of the whole road. */
+  road(a, b, hw, s, ha, hb, total, col, t) { if (this.n >= this.cap) return; const d = this.ib.array, o = this.n++ * 16; d[o] = a.x; d[o + 1] = a.y; d[o + 2] = a.z; d[o + 3] = hw; d[o + 4] = b.x; d[o + 5] = b.y; d[o + 6] = b.z; d[o + 7] = s; d[o + 8] = ha; d[o + 9] = hb; d[o + 10] = total; d[o + 11] = 4; d[o + 12] = col[0]; d[o + 13] = col[1]; d[o + 14] = col[2]; d[o + 15] = t; }
+  end() { this.geometry.instanceCount = this.n; this.mesh.visible = this.n > 0; if (this.n) { this.ib.clearUpdateRanges(); this.ib.addUpdateRange(0, this.n * 16); this.ib.needsUpdate = true; } }
 }

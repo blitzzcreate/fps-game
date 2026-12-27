@@ -42,19 +42,20 @@ Object.assign(K, {
 });
 
 // ── the ground under everything
-const LIGHT = { salt: [0.86, 0.81, 0.74], spray: [0.95, 0.91, 0.85], grit: [0.95, 0.91, 0.85] }, DARK = { salt: ASH, spray: [0.075, 0.072, 0.075], grit: [0.04, 0.038, 0.04] };
+const LIGHT = { salt: [0.86, 0.81, 0.74], spray: [0.95, 0.91, 0.85], grit: [0.95, 0.91, 0.85] }, DARK = { salt: ASH, spray: [0.075, 0.072, 0.075], grit: [0.04, 0.038, 0.04] }, /** Ballast: grey dust with a little rust in it, darker stones. */ YARD = { salt: [0.215, 0.19, 0.165], spray: [0.25, 0.23, 0.208], grit: [0.16, 0.147, 0.135] };
 /** Smoke of explosions: blacker at night, where the long exposure would turn it milky. */
 const BLACK = { smoke: [...T.smokeBig.tint], blast: [...T.blast.tint], pop: [...T.pop.tint] };
-/** 0 = white salt, 1 = black grit and grey ash. The templates share these colour arrays, so writing them once recolours every effect. */
-export function tintGround(k) { for (let i = 0; i < 3; i++) { SALT[i] = LIGHT.salt[i] + (DARK.salt[i] - LIGHT.salt[i]) * k; SPRAY[i] = LIGHT.spray[i] + (DARK.spray[i] - LIGHT.spray[i]) * k; GRIT[i] = LIGHT.grit[i] + (DARK.grit[i] - LIGHT.grit[i]) * k; const q = 1 - 0.5 * k; T.smokeBig.tint[i] = BLACK.smoke[i] * q; T.blast.tint[i] = BLACK.blast[i] * q; T.pop.tint[i] = BLACK.pop[i] * q; } }
+const mix3 = (n, i, k, y) => { const g = LIGHT[n][i] + (DARK[n][i] - LIGHT[n][i]) * k; return g + (YARD[n][i] - g) * y; };
+/** k: 0 = white salt, 1 = black grit and grey ash; y: 1 = the grey ballast of the yard. The templates share these colour arrays, so writing them once recolours every effect. */
+export function tintGround(k, y = 0) { for (let i = 0; i < 3; i++) { SALT[i] = mix3('salt', i, k, y); SPRAY[i] = mix3('spray', i, k, y); GRIT[i] = mix3('grit', i, k, y); const q = 1 - 0.5 * k; T.smokeBig.tint[i] = BLACK.smoke[i] * q; T.blast.tint[i] = BLACK.blast[i] * q; T.pop.tint[i] = BLACK.pop[i] * q; } }
 
 /** A light that belongs to an emitter for as long as nothing stronger needs the slot. Asks again twice a second. */
 const _lo = { color: FIRE, peak: 10, radius: 6, hold: true, flick: 0.4, platform: null };
-function keepLight(fx, e, p, color, peak, radius, flick) {
+export function keepLight(fx, e, p, color, peak, radius, flick) {
   if (e.light && !fx.lights.owns(e.light, e.lightId)) e.light = null; if (e.light) { fx.lights.move(e.light, e.lightId, p); e.light.peak = peak; return; }
   if (e.t < (e.lightT ?? 0)) return; e.lightT = e.t + 0.5; for (const s of fx.lights.slots) if (s.on && s.hold && s.l.position.distanceToSquared(p) < 9) return; /* one lamp per blaze */ _lo.color = color; _lo.peak = peak; _lo.radius = radius; _lo.flick = flick; e.light = fx.light(p, _lo); e.lightId = e.light?.id;
 }
-const dropLight = (fx, e, t) => { fx.lights.release(e.light, e.lightId, t); e.light = null; };
+export const dropLight = (fx, e, t) => { fx.lights.release(e.light, e.lightId, t); e.light = null; };
 /** Hot air over p. Costs a scene lookup per pixel, so only a few and only near. */
 const haze = (fx, p, v, k, strength = 0.07) => { if (!fx.canHaze || fx.ctx.camera.position.distanceToSquared(p) > 900) return; const o = puff(fx, T.haze, p, v, k); if (o >= 0) fx.puffs.d[o + O.EMIT] = strength; };
 const crown = (fx, p, n, k, v0, v1) => { cone(n, 0.1, _v); _d.copy(_v).multiplyScalar(rr(v0, v1)); const s = k * rr(0.8, 1.25), o = puff(fx, T.crown, _w.copy(p).addScaledVector(_v, 0.3 * s), _d, s); fx.puffs.axis(o, _v.x, _v.y, _v.z); };
@@ -179,7 +180,7 @@ export class Streams {
   clear() { for (const s of this.list) this.free.push(s); this.list.length = 0; }
 }
 
-/** Glowing things on floors: puddles of slag (2) and burning ground (3). Drawn together with the telegraphs, underneath them. */
+/** Glowing things on floors: puddles of slag (2), burning ground (3) and live rail (5). Drawn together with the telegraphs, underneath them. */
 export class Floors {
   constructor(fx, n = 40) { this.fx = fx; this.uid = 0; this.slots = Array.from({ length: n }, () => ({ id: 0, type: 2, c: new Vector3(), x: new Vector3(), y: new Vector3(), lc: new Vector3(), lx: new Vector3(), ly: new Vector3(), platform: null, r0: 1, r1: 1, hl: 1, t: 0, life: 1, grow: 0.3, seed: 0, fed: false, /** whoever owns it writes t and r itself */ held: false })); this.col = [0, 0, 0]; }
   add(type, pos, platform, r0, r1, hl, dir, life, grow) {
@@ -191,7 +192,7 @@ export class Floors {
   draw(tele) {
     for (const s of this.slots) {
       if (!s.id) continue; const P = s.platform; if (P) { P.toWorld(s.lc, s.c); P.dirToWorld(s.lx, s.x); P.dirToWorld(s.ly, s.y); } const u = s.t / s.life, g = Math.min(1, s.t / Math.max(0.01, s.grow)), r = s.r0 + (s.r1 - s.r0) * (1 - (1 - g) * (1 - g)), c = this.col; c[1] = s.seed;
-      if (s.type === 2) { const cool = Math.max(0, s.t - s.grow) / Math.max(0.1, s.life - s.grow); c[0] = Math.pow(1 - cool, 1.7); c[2] = Math.min(1, (1 - cool) * 5); } else { c[0] = Math.min(1, s.t / 0.35) * Math.min(1, (1 - u) * 2.4); c[2] = Math.min(1, s.t / 0.2) * Math.min(1, (1 - u) * 5); }
+      if (s.type === 2) { const cool = Math.max(0, s.t - s.grow) / Math.max(0.1, s.life - s.grow); c[0] = Math.pow(1 - cool, 1.7); c[2] = Math.min(1, (1 - cool) * 5); } else if (s.type === 5) { c[0] = Math.min(1, s.t / 0.05); c[2] = Math.min(1, (s.life - s.t) / 0.1); } else { c[0] = Math.min(1, s.t / 0.35) * Math.min(1, (1 - u) * 2.4); c[2] = Math.min(1, s.t / 0.2) * Math.min(1, (1 - u) * 5); }
       tele.add(s.type, s.c, s.x, s.y, r, Math.max(r, s.hl), c, s.t);
     }
   }

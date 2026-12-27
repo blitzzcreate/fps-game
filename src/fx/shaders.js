@@ -148,7 +148,7 @@ void main() {
   if (t < 0.5) { a = (pow(g, 2.2) * 0.55 + pow(g, 9.0)) * smoothstep(0.0, 0.8, vUv.x) * smoothstep(1.0, 0.985, vUv.x); c = mix(c, vec3(1.0, 0.78, 0.6) * max(c.r, max(c.g, c.b)), 0.75 * pow(g, 12.0)); }               // tracer: hot head, fading tail
   else if (t < 1.5) { // sustained beam in three layers: white-hot core, burning sheath, wide glow
     float n = texture2D(tNoise, vec2(vUv.x * vLen * 0.10 - uTime * 3.2, vUv.y * 0.25 + vSeed)).r, n2 = texture2D(tNoise, vec2(vUv.x * vLen * 0.31 - uTime * 7.5, vUv.y * 0.55 - vSeed)).g, m = max(c.r, max(c.g, c.b));
-    if (vD.z < 0.5) { float q = clamp(1.0 - abs(vUv.y) / (0.66 + 0.34 * n2), 0.0, 1.0); a = smoothstep(0.0, 0.4, q) * (0.8 + 0.4 * n); c = mix(c, vec3(m) * vec3(1.0, 0.9, 0.76), 0.7 * smoothstep(0.15, 0.8, q)); }
+    if (vD.z < 0.5) { float q = clamp(1.0 - abs(vUv.y) / (0.66 + 0.34 * n2), 0.0, 1.0); a = smoothstep(0.0, 0.4, q) * (0.8 + 0.4 * n); c = mix(c, vec3(m) * (c.b > c.r ? vec3(0.94, 0.9, 1.0) : vec3(1.0, 0.9, 0.76)), (c.b > c.r ? 0.35 : 0.7) * smoothstep(0.15, 0.8, q)); }
     else if (vD.z < 1.5) a = g * sqrt(g) * smoothstep(0.42, 0.95, n * 0.6 + n2 * 0.5 + g * 0.2);
     else a = pow(g, 2.8);
     a *= smoothstep(0.0, 0.006, vUv.x);

@@ -1,5 +1,5 @@
 // Solid bits: wreckage and the bodies of projectiles. One InstancedMesh per shape, drawn only while in use, simulated on the CPU.
-import { BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DynamicDrawUsage, InstancedMesh, LatheGeometry, Matrix4, MeshStandardMaterial, Quaternion, TorusGeometry, Vector2, Vector3 } from 'three';
+import { BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DynamicDrawUsage, IcosahedronGeometry, InstancedMesh, LatheGeometry, Matrix4, MeshStandardMaterial, Quaternion, TorusGeometry, Vector2, Vector3 } from 'three';
 import { WearMaterial, ensureWearAttributes } from '../render/materials.js';
 import { floorUnder, rnd, rr } from './util.js';
 
@@ -43,7 +43,13 @@ export const CASE_SHAPES = {
   /** Revolver: short, fat, rimmed. */
   slug: () => build([[lathe([[0, 0], [0.0098, 0], [0.0098, 0.0018], [0.0084, 0.0026], [0.0088, 0.0036], [0.0085, 0.036], [0.0072, 0.036], [0.0072, 0.006]]), { c: 0xb08a4c, m: 1, r: 0.26 }]]),
 };
+/** A stone of ballast, about 5 cm across. */
+function stone() { const g = new IcosahedronGeometry(1, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), h = 0.74 + 0.36 * Math.abs(Math.sin(x * 12.9 + y * 78.2 + z * 37.7)); p.setXYZ(i, x * h * 0.034, y * h * 0.023, z * h * 0.028); } return build([[g, { c: 0x8b857b, m: 0, r: 0.95, flat: true }]]); }
+/** A board torn out of a wagon's side, long axis Z: slats of different lengths with raw wood at the ends. */
+function board(L, w, t, n) { const out = [], s = w / n; for (let i = 0; i < n; i++) { const a = Math.sin(i * 7.3 + L) * 0.09 * L, b = Math.sin(i * 4.1 + 2 + L) * 0.1 * L, l = L + a - b, m = (a + b) / 2, x = (i + 0.5) * s - w / 2, e = 0.09 * L; out.push([new BoxGeometry(s, t, l), { c: i % 2 ? 0x8d8274 : 0x9a8f80, m: 0, r: 0.9, at: [x, 0, m] }]); for (const q of [1, -1]) out.push([new ConeGeometry(s * 0.62, e * 2.4, 4), { c: 0xd9b987, m: 0, r: 0.85, at: [x, 0, m + q * (l / 2 + e)], rot: [q * Math.PI / 2, 0, 0], s: [1, 1, t / s] }]); } return build(out); }
 const SHAPES = {
+  plank: () => board(1.5, 0.22, 0.032, 3), splinter: () => board(0.5, 0.05, 0.022, 1), stone,
+  /** One link of a coupling chain, long axis Z. */ link: () => build([[new TorusGeometry(0.046, 0.0155, 5, 10), { c: 0x4b4640, m: 0.75, r: 0.5, rot: [0, Math.PI / 2, 0], s: [1.75, 1, 1] }]]),
   plate: () => shard(3, 0.42), plate2: () => shard(29, -0.62, 9), strut: () => strut(2.2), lump,
   grenade: () => build([[lathe([[0, -0.062], [0.026, -0.058], [0.036, -0.04], [0.037, 0.03], [0.03, 0.044], [0.016, 0.05], [0.016, 0.07], [0, 0.07]], 12), { c: 0x3c4038, m: 0.4, r: 0.5 }], [new CylinderGeometry(0.0385, 0.0385, 0.012, 12), { c: 0xff7a18, m: 0, r: 0.5, g: 5, at: [0, 0.006, 0] }], [new BoxGeometry(0.012, 0.075, 0.018), { c: 0xb0aba0, m: 1, r: 0.3, at: [0.028, 0.044, 0], rot: [0, 0, -0.35] }]]),
   /** A rivet as long as a finger: hot collar, blue steel shank, points along -Z. */
@@ -56,7 +62,7 @@ const SHAPES = {
   harpoon: () => build([[new CylinderGeometry(0.055, 0.055, 2.0, 10), { c: 0x8b8880, m: 1, r: 0.32, rot: X90 }], [new ConeGeometry(0.13, 0.5, 4), { c: 0xb9b6ae, m: 1, r: 0.22, at: [0, 0, -1.2], rot: [-Math.PI / 2, 0, 0], flat: true }], ...[0, 1, 2].map((i) => [new BoxGeometry(0.03, 0.1, 0.42), { c: 0x9c988f, m: 1, r: 0.3, at: [Math.cos(i * 2.094) * 0.13, Math.sin(i * 2.094) * 0.13, -0.82], rot: [0, 0, i * 2.094 + 1.57] }]), [new TorusGeometry(0.09, 0.022, 6, 12), { c: 0xd09a12, m: 0.3, r: 0.5, at: [0, 0, 1.0] }], [new CylinderGeometry(0.075, 0.075, 0.24, 10), { c: 0xc4500f, m: 0.2, r: 0.5, at: [0, 0, 0.6], rot: X90 }]]),
 };
 /** cap, mass-like settle behaviour, whether it casts shadows. */
-const KIND = { plate: { cap: 64, r: 0.03, life: 14, sh: true }, plate2: { cap: 48, r: 0.2, life: 14, sh: true }, strut: { cap: 40, r: 0.04, life: 14, sh: true }, lump: { cap: 48, r: 0.08, life: 14, sh: true }, grenade: { cap: 8 }, rivet: { cap: 80 }, missile: { cap: 24, sh: true }, shell: { cap: 8 }, mortar: { cap: 16, sh: true }, harpoon: { cap: 2, sh: true } };
+const KIND = { plate: { cap: 64, r: 0.03, life: 14, sh: true }, plate2: { cap: 48, r: 0.2, life: 14, sh: true }, strut: { cap: 40, r: 0.04, life: 14, sh: true }, lump: { cap: 48, r: 0.08, life: 14, sh: true }, grenade: { cap: 8 }, rivet: { cap: 80 }, missile: { cap: 24, sh: true }, shell: { cap: 8 }, mortar: { cap: 16, sh: true }, harpoon: { cap: 2, sh: true }, /** flat: comes to rest on its face. */ plank: { cap: 40, r: 0.016, life: 10, sh: true, flat: true }, splinter: { cap: 56, r: 0.012, life: 9, flat: true }, stone: { cap: 96, r: 0.02, life: 6, flat: true }, link: { cap: 380, r: 0.02, life: 5, sh: true, flat: true } };
 
 const _q = new Quaternion(), _q2 = new Quaternion(), _s = new Vector3(), _p = new Vector3(), _ax = new Vector3(), _m = new Matrix4();
 export class Debris {
@@ -70,7 +76,7 @@ export class Debris {
   clear() { for (const i of this.items) { i.on = false; i.trail = null; } for (const m of this.group) { m.count = 0; m.visible = false; } this.live = 0; }
   spawn(kind, pos, vel, { platform = null, size = 1, spin = 12, color = null, life = 0, quat = null } = {}) {
     let it = null; for (let k = 0; k < this.items.length; k++) { const x = this.items[(this.cur + k) % this.items.length]; if (!x.on) { it = x; this.cur = (this.cur + k + 1) % this.items.length; break; } } if (!it) { it = this.items[this.cur]; this.cur = (this.cur + 1) % this.items.length; }
-    it.on = true; it.kind = kind; it.p.copy(pos); it.v.copy(vel); if (quat) it.q.copy(quat); else it.q.set(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize(); it.w.set(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).multiplyScalar(2 * spin); it.s = size; it.t = 0; it.life = life || KIND[kind].life * rr(0.8, 1.2); it.plat = platform; it.rest = false; it.chk = 0; it.trail = null; it.smoke = 0; it.snd = false; if (color) { it.r = color[0]; it.g = color[1]; it.b = color[2]; } else it.r = it.g = it.b = 1;
+    it.on = true; it.kind = kind; it.p.copy(pos); it.v.copy(vel); if (quat) it.q.copy(quat); else it.q.set(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize(); it.w.set(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).multiplyScalar(2 * spin); it.s = size; it.t = 0; it.life = life || KIND[kind].life * rr(0.8, 1.2); it.plat = platform; it.rest = false; it.chk = 0; if (it.trail) it.trail.open = false; it.trail = null; it.smoke = 0; it.snd = false; if (color) { it.r = color[0]; it.g = color[1]; it.b = color[2]; } else it.r = it.g = it.b = 1;
     const f = floorUnder(this.ctx.physics, pos); it.floor = f.y; it.plat = f.platform ?? platform; it.edge = f.edge; return it;
   }
   update(dt) {
@@ -90,7 +96,7 @@ export class Debris {
   }
   /** Lay it flat: casings and struts on their side, plates on their face. The last turn is eased in update(). */
   _settle(it) {
-    const k = it.kind; if (k === 'plate' || k === 'plate2' || k === 'lump') { _ax.set(0, 1, 0).applyQuaternion(it.q); _p.set(0, 1, 0); } else { if (k === 'strut') _ax.set(0, 0, 1); else _ax.set(0, 1, 0); _ax.applyQuaternion(it.q); _p.set(_ax.x, 0, _ax.z); }
+    const k = it.kind; if (KIND[k].flat) { _ax.set(0, 1, 0).applyQuaternion(it.q); _p.set(0, _ax.y < 0 ? -1 : 1, 0); } else if (k === 'plate' || k === 'plate2' || k === 'lump') { _ax.set(0, 1, 0).applyQuaternion(it.q); _p.set(0, 1, 0); } else { if (k === 'strut') _ax.set(0, 0, 1); else _ax.set(0, 1, 0); _ax.applyQuaternion(it.q); _p.set(_ax.x, 0, _ax.z); }
     if (_p.lengthSq() < 1e-4) _p.set(1, 0, 0); _q2.setFromUnitVectors(_ax, _p.normalize()); it.qt.copy(it.q).premultiply(_q2); it.ease = 0.22;
   }
   /** Per frame: begin(), then the simulated items, then any projectile bodies through put(), then end(). */
