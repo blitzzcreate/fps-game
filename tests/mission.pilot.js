@@ -1,6 +1,6 @@
 // A pilot that plays with the real controls: it walks, sprints, slides, leaps, aims with human error, reloads and mans the guns.
 // It never teleports, so a finished run proves that the campaign can be played, and its log shows how long and how hard it is.
-import { Euler, Vector3 } from 'three'; import { Nav, Path } from '../src/enemies/nav.js'; import { clamp, damp, wrapPi } from '../src/core/math.js';
+import { Euler, Vector3 } from 'three'; import { Nav, Path } from '../src/enemies/nav.js'; import { clamp, damp, wrapPi } from '../src/core/math.js'; import { offRoad } from '../src/enemies/roads.js';
 
 const _a = new Vector3(), _b = new Vector3(), _c = new Vector3(), _d = new Vector3(), _g = new Vector3(), _e = new Euler(0, 0, 0, 'YXZ'), UP = new Vector3(0, 1, 0);
 export class Pilot {
@@ -30,6 +30,7 @@ export class Pilot {
     if (best !== this.seen) { this.seen = best; this.seenT = 0; } else this.seenT += dt; return best;
   }
   _fight(e, dt) {
+    if (e.type === 'bulwark' && this._yardWork(e, dt)) return;
     const { ctx } = this, W = ctx.weapons, w = W.current, p = ctx.player; e.target.aimPoint(_g); if (e.type === 'stoker') this._tank(e); const d = _g.distanceTo(p.eyePos); if (e.target.velocity) { e.target.velocity(_b); _g.addScaledVector(_b, 0.02); } const off = this._aim(_g, dt); const own = (id) => W.list?.find?.((x) => x.id === id && x.mag + x.reserve > 0);
     const down = e.type === 'bulwark' && (e.st === 'reload' || e.stun > 0.1); let want = 'kestrel'; if (own('longbow') && ((e.type === 'lancer' && d > 9) || (e.type === 'bulwark' && !down) || (e.type === 'stoker' && d > 7) || (e.type === 'thumper' && d > 9))) want = 'longbow'; /* staggers it through the shield */ else if (own('anvil') && d < 8 && e.type !== 'wasp' && e.type !== 'mender') want = 'anvil'; if (!own(want)) want = own('kestrel') ? 'kestrel' : own('anvil') ? 'anvil' : 'longbow'; if (w && w.id !== want && w.id !== 'stub' && !w.reloading && (this.swapT ?? 0) < this.t) { this.swapT = this.t + 1.2; this.key({ kestrel: 'weapon1', anvil: 'weapon2', longbow: 'weapon3' }[want]); }
     if (this.seenT < 0.28 / this.skill) return; const tol = Math.max(0.018, Math.atan2(0.42, d)); if (d > 14 && w?.id !== 'anvil') this.key('ads'); if (w && w.mag === 0 && !w.reloading) { this.key('reload', !this.was.reload); return; }
@@ -101,6 +102,15 @@ export class Pilot {
     if ((this.strafeT -= dt) <= 0) { this.strafeT = 0.8 + Math.random(); this.strafe = Math.random() < 0.5 ? -1 : 1; } const dz = A.rig.z - l.z, far = Math.abs(dz); if (Math.abs(l.x) > 4.6) this.strafe = -Math.sign(l.x); const near = A.targetParts.includes('core') ? 6 : 13; P.dirToWorld(_c.set(this.strafe * (near === 6 ? 0.4 : 1), 0, far > near ? Math.sign(dz) * (near === 6 ? 1.4 : 0.7) : far < near * 0.54 ? -Math.sign(dz || 1) * 0.8 : 0), _c); if (Math.abs(l.z) > 28) _c.z = -Math.sign(l.z) * 0.8; if (Math.abs(l.z) > 29.5) { this._walk(P, _a.set(0, 7, Math.sign(l.z) * 24), { run: true }); return true; } if (!this._safe(_c)) { this.strafe *= -1; _c.x *= -1; } if (this._safe(_c)) this._steer(_c, true); this._unstick(P); return true;
   }
   // ── the yard
+  /** The guard is on one way of a fork and a wagon is coming that would take the other: shoot the plate, as a person would. */
+  _yardWork(e, dt) {
+    const { ctx } = this, P = e.platform, A = ctx.convoyArt, p = ctx.player; if (!P?.def.points || !A.wagons?.eta || p.body.platform !== P) return false;
+    for (const d of P.def.points) {
+      const w = A.wagons.list.find((x) => x.platform === P.id && x.track === d.from && (x.state === 'warn' || x.state === 'rolling')); if (!w) continue; const to = Math.hypot(w.pos.x - d.at[0], w.pos.z - d.at[1]); if (w.state === 'rolling' && to < 5) continue; /* too late */
+      const off = d.routes.map((r) => offRoad(P, r, e.pos.x, e.pos.z)), state = A.points.state(P.id, d.id), want = off[0] < off[1] ? 0 : 1; if (off[want] > 2.2 || want === state) continue;
+      const l = P.def.markers.find((q) => q.name === d.lever).p; P.toWorld(_g.set(l[0], l[1] + 1.85, l[2]), _g); if (_g.distanceTo(p.eyePos) > 45 || !ctx.physics.clearLine(p.eyePos, _g)) continue; const left = this._aim(_g, dt), wp = ctx.weapons.current; if (wp?.id === 'longbow') this.key('weapon1'); else if (wp?.mag === 0) this.key('reload', !this.was.reload); else if (left < Math.atan2(0.4, _g.distanceTo(p.eyePos))) this.key('fire', !this.was.fire); return true;
+    } return false;
+  }
   /** Off a road before its wagon comes, and never onto live rail that is on or about to be. */
   _roads() {
     const { ctx } = this, p = ctx.player, P = p.body.platform; if (P?.def.train !== 3 || this.hop > 0) return; const l = P.toLocal(p.body.pos, new Vector3()), step = new Vector3(), dir = (x, z) => P.dirToWorld(_c.set(x, 0, z), _c);

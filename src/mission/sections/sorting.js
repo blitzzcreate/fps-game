@@ -35,15 +35,28 @@ export const sortingMid = {
 const BIG = [0.6, YD, -10.8];
 /** A grenade, rounds and a patch where the big fight starts. */
 const supplies = (m) => { for (const [kind, x] of [['grenade', -3.2], ['ammo', -2.2], ['health', -1.2]]) m._try(() => m.ctx.weapons.pickups?.spawn?.({ kind, platform: 'sorting', pos: m.ctx.convoy.get('sorting').toWorld(m._at([x, YD + 0.5, -9.4])) }), 'pickup'); };
+/**
+ * The guard on hard. Its shells and a crew with rifles at the same time were more than anybody could answer, so here the crew comes first and the
+ * guard by itself, with nobody to mend it, over a road that is kept busy: whoever throws the points at the right moment has the yard do the work.
+ */
+function* hardGuard(m) {
+  m.aim('Clear the third road'); m.wave('se', 'sorting', [['pointsman', 'sort_wall_4', { delay: 1 }], ['drudge', 'sort_12', { delay: 1 }], ['skitter', 'sort_wall_3', { delay: 5 }], ['skitter', 'sort_wall_4', { delay: 6 }]]);
+  yield m.cleared('se', 1); m.wave('se', 'sorting', [['drudge', 'sort_10', { delay: 1.5 }], ['pointsman', 'sort_wall_3', { delay: 3 }], ['drudge', 'sort_12', { delay: 7 }]]); yield m.cleared('se'); supplies(m); yield 2.5; m.aim('Break the yard guard'); m.wave('se', 'sorting', [['bulwark', 'sort_heavy']]);
+  const busy = m.go(function* () { for (;;) { yield* m.send('sorting', 'd', { kind: 'hopper', speed: 10, warn: 2.4 }, 6); yield 5; } }, 'third road'); yield 1.5;
+  if (!lies(m, 'sorting', 'pd')()) { aimPoints(m, 'Put a wagon into the guard', 'sorting', 'pd'); yield* m.race({ thrown: lies(m, 'sorting', 'pd'), done: m.cleared('se'), late: 20 }); m.aim('Break the yard guard'); }
+  yield m.cleared('se'); busy.cancel(); yield 2;
+}
 export const sortingBig = {
   id: 'sorting_big', chapter: 12, name: 'All roads', biome: 'yard', weapons: GUNS,
   setup(m) { onYard(m); m.wagons('sorting', true); m.put('sorting', BIG); },
   *play(m, how) {
     if (how.fresh) yield 0.9; supplies(m); m.music('yard_combat_high', 1.5); m.aim('Break the yard guard');
-    // The guard comes up the third spur. Everybody else comes from behind, so the whole of the sidings is in use, bridge and all.
-    m.wave('se', 'sorting', [['bulwark', 'sort_heavy'], ['pointsman', 'sort_wall_4', { delay: 3 }], ['mender', 'sort_air_3', { delay: 5 }], ['drudge', 'sort_12', { delay: 8 }], ['skitter', 'sort_wall_3', { delay: 15 }], ['skitter', 'sort_wall_4', { delay: 16, min: 1 }], ['pointsman', 'sort_wall_3', { delay: 20, min: 1 }], ['drudge', 'sort_10', { delay: 22, min: 2 }]]);
-    if (!lies(m, 'sorting', 'pd')()) { aimPoints(m, 'Put a wagon into the guard', 'sorting', 'pd'); yield* m.race({ thrown: lies(m, 'sorting', 'pd'), done: m.cleared('se'), late: 25 }); m.aim('Break the yard guard'); }
-    yield* m.until(m.cleared('se', 1), 120);
+    if (m.spawns.level >= 2) yield* hardGuard(m); else {
+      // The guard comes up the third spur. Everybody else comes from behind, so the whole of the sidings is in use, bridge and all.
+      m.wave('se', 'sorting', [['bulwark', 'sort_heavy'], ['pointsman', 'sort_wall_4', { delay: 3 }], ['mender', 'sort_air_3', { delay: 5 }], ['drudge', 'sort_12', { delay: 8 }], ['skitter', 'sort_wall_3', { delay: 15 }], ['skitter', 'sort_wall_4', { delay: 16, min: 1 }], ['pointsman', 'sort_wall_3', { delay: 20, min: 1 }], ['drudge', 'sort_10', { delay: 22, min: 2 }]]);
+      if (!lies(m, 'sorting', 'pd')()) { aimPoints(m, 'Put a wagon into the guard', 'sorting', 'pd'); yield* m.race({ thrown: lies(m, 'sorting', 'pd'), done: m.cleared('se'), late: 25 }); m.aim('Break the yard guard'); }
+      yield* m.until(m.cleared('se', 1), 120);
+    }
     m.aim('Clear the sidings'); m.wave('sf', 'sorting', [['thumper', 'sort_6', { delay: 1 }], ['coupler', 'sort_8', { delay: 2.5 }], ['drudge', 'sort_wall_2', { delay: 4, intro: 'climb' }], ['wasp', 'sort_air_2', { delay: 7, min: 1 }], ['stoker', 'sort_10', { delay: 11, min: 1 }], ['pointsman', 'sort_wall_4', { delay: 12 }], ['lancer', 'sort_7', { delay: 15, min: 2 }]]);
     yield () => m.cleared('se')() && m.cleared('sf')(); m.wagons('sorting', false); m.music('yard_explore', 4); yield 0.9;
     m.say('lark_sorting_clear'); m.door('sorting', 'gate', true, 2.6); m.aim('Go on to the transfer shed', ['sorting', 'gate_sorting']); yield m.past('sorting', -33.4); m.aim('Go on to the transfer shed', ['depot', 'cp_depot']); yield m.on('depot');
