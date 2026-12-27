@@ -5,7 +5,8 @@ import { TUNE as T } from './tuning.js';
 import { mod } from '../perks/mod.js';
 
 const _d = new Vector3();
-/** Fire comes as a little damage every tick. It is announced to everyone else in portions, this many seconds apart. */
+/** Fire and live rail come as a little damage every tick. They are announced to everyone else in portions, this many seconds apart, and never kick the view like a bullet. */
+const seeps = (info) => info?.type === 'fire' || info?.type === 'shock';
 const BURN_EVERY = 0.35;
 
 export class Vitals {
@@ -18,14 +19,14 @@ export class Vitals {
     const { ctx, p } = this; if (!p.alive || p.god || ctx.game.cinematic || !(amount > 0)) return 0;
     if (p.invuln > 0 && !info?.unavoidable) { if (this.dodgeT <= 0) { this.dodgeT = 0.4; ctx.events.emit('player:dodge', { info }); } return 0; }
     let a = mod(ctx, 'player.damageTaken', amount * (ctx.difficulty?.damage ?? 1)); if (info?.type === 'fire') a = mod(ctx, 'player.fireTaken', a); if (info?.unavoidable) a = clamp(a, amount * 0.6, amount * 1.2);
-    if (p.shield > 0) { const s = Math.min(p.shield, a); p.shield -= s; a -= s; this.calm = 0; if (info?.type !== 'fire' || p.shield <= 0) ctx.events.emit('player:shield', { amount: -s, shield: p.shield, info }); if (a <= 0) { if (info?.type !== 'fire') this._flinch(s * 0.5, info); return s; } }
+    if (p.shield > 0) { const s = Math.min(p.shield, a); p.shield -= s; a -= s; this.calm = 0; if (!seeps(info) || p.shield <= 0) ctx.events.emit('player:shield', { amount: -s, shield: p.shield, info }); if (a <= 0) { if (!seeps(info)) this._flinch(s * 0.5, info); return s; } }
     // A healthy player is never killed by a single hit.
     if (p.health >= 60 && a >= p.health && !info?.lethal) a = p.health - 6;
-    p.health = Math.max(0, p.health - a); this.calm = 0; if (p.health <= 0) p.health = p.maxHealth * (ctx.perks?.catchDeath?.(info) || 0); if (info?.type === 'fire') { this._burn(a, info); return a; } this._flinch(a, info); ctx.events.emit('player:damage', { amount: a, info, health: p.health });
+    p.health = Math.max(0, p.health - a); this.calm = 0; if (p.health <= 0) p.health = p.maxHealth * (ctx.perks?.catchDeath?.(info) || 0); if (seeps(info)) { this._burn(a, info); return a; } this._flinch(a, info); ctx.events.emit('player:damage', { amount: a, info, health: p.health });
     if (p.health <= 0) this.die(info); return a;
   }
-  /** On fire: no flinch, only a light tremble with each portion. */
-  _burn(a, info) { this.burn += a; this.burnInfo = info; if (this.p.health <= 0) { this._burnOut(); this.die(info); } else if (this.burnT <= 0) this._burnOut(); }
+  /** On fire, or on live rail: no flinch, only a light tremble with each portion. A single jolt (a baton) is a portion of its own. */
+  _burn(a, info) { if (this.burn > 0 && this.burnInfo?.type !== info.type) this._burnOut(); if (info.type === 'shock' && a > 8) this.burnT = 0; this.burn += a; this.burnInfo = info; if (this.p.health <= 0) { this._burnOut(); this.die(info); } else if (this.burnT <= 0) this._burnOut(); }
   _burnOut() { const { ctx, p } = this, a = this.burn; if (!(a > 0)) return; this.burn = 0; this.burnT = BURN_EVERY; ctx.cameraRig.shake(0.05 + Math.min(0.12, a / 220)); ctx.events.emit('player:damage', { amount: a, info: this.burnInfo, health: p.health }); }
   /** Kick the camera away from the direction the hit came from. */
   _flinch(a, info) {

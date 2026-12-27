@@ -7,12 +7,12 @@ const _a = new Vector3(), _b = new Vector3(), _d = new Vector3(), _u = new Vecto
 
 export class System {
   constructor(ctx) {
-    this.ctx = ctx; this.rng = ctx.rng; this.rigs = new RigFactory(ctx); this.navs = new Map(); this.sight = new Sight(this.navs); this.director = new Director(this); this.wrecks = new Wrecks(this, wreckDefs(JOINTS)); this.climb = new Climb(this); /** Hammers, falling slag, burning floor, mortar shells. */ this.hazards = new Hazards(this); /** What menders leave behind. */ this.charges = new Charges(this); this._covers = new Map(); this._views = new Map(); this.list = []; this.alive = []; this.frame = 0; /** When this run (or respawn) began. */ this.since = 0; this.nextId = 1; this.turn = 0;
+    this.ctx = ctx; this.rng = ctx.rng; this.rigs = new RigFactory(ctx); this.navs = new Map(); this.sight = new Sight(this.navs); this.director = new Director(this); this.wrecks = new Wrecks(this, wreckDefs(JOINTS)); this.climb = new Climb(this); /** Hammers, falling slag, burning floor, mortar shells. */ this.hazards = new Hazards(this); /** What menders leave behind. */ this.charges = new Charges(this); /** Sets of points a pointsman is running for. */ this.jobs = new Map(); /** Until when no coupler may hook the player again. */ this.hookFree = 0; this._covers = new Map(); this._views = new Map(); this.list = []; this.alive = []; this.frame = 0; /** When this run (or respawn) began. */ this.since = 0; this.nextId = 1; this.turn = 0;
     /** Snapshot of the player, world space. vel is measured, so it includes the vehicle's own motion. */
     this.player = { alive: true, pos: new Vector3(), eye: new Vector3(), chest: new Vector3(), fwd: new Vector3(0, 0, -1), vel: new Vector3(), prev: new Vector3(), speed: 0, sliding: false, dashing: false, grounded: true, platform: null, health: 100, fresh: true };
   }
-  /** Grids are made in this order: the first train, the trucks, then the second train. */
-  init() { const C = this.ctx.convoy, first = (P) => (P.vehicle?.def.train ?? 1) === 1; for (const P of [...C.cars.filter(first), ...C.outriders, ...C.cars.filter((P) => !first(P))]) this.navs.set(P, new Nav(P)); this.hazards.init(); this.charges.init(); }
+  /** Grids are made in this order: the first train, the trucks, then the second train and the yard. */
+  init() { const C = this.ctx.convoy, train = (n) => C.cars.filter((P) => (P.vehicle?.def.train ?? 1) === n); for (const P of [...train(1), ...C.outriders, ...train(2), ...train(3)]) this.navs.set(P, new Nav(P)); this.hazards.init(); this.charges.init(); }
   nav(P) { let n = this.navs.get(P); if (!n) this.navs.set(P, (n = new Nav(P))); if (!n.grid) { if (!n.job || n.next._stale()) n.redo(); n.work(); } return n; }
   covers(P) { let c = this._covers.get(P); if (!c) this._covers.set(P, (c = new Covers(this.nav(P)))); return c; }
   /** The player in a vehicle's own space: {feet, eye, chest, fwd, vel}. */
@@ -33,7 +33,7 @@ export class System {
     this.wrecks.update(dt); for (let i = L.length - 1; i >= 0; i--) if (L[i].gone) L.splice(i, 1);
   }
   /** Grids are made and redone a few portions per tick so that it never costs a frame: the player's vehicle first, then down the line. */
-  _survey() { let n = this.navs.get(this.player.platform); if (!n || (n.grid && !n.job)) { n = null; for (const q of this.navs.values()) if (!q.grid || q.job) { n = q; break; } } if (n) { if (!n.job) n.redo(); n.work(5); return; } for (const q of this.navs.values()) { const c = this.covers(q.P); if (c.version !== q.built) return c._build(); } /* then the hiding places, one vehicle per tick */ }
+  _survey() { let n = this.navs.get(this.player.platform); if (!n || (n.grid && !n.job)) { n = null; for (const q of this.navs.values()) if (!q.grid || q.job) { n = q; break; } } if (n) { if (!n.job) n.redo(); n.work(8); return; } for (const q of this.navs.values()) { const c = this.covers(q.P); if (c.version !== q.built) return c._build(); } /* then the hiding places, one vehicle per tick */ }
   _crowd(me) { const n = me.nav; n.crowdClear(); for (const r of this.alive) if (r !== me && r.platform === me.platform && r.mode === 'live' && r.real.lengthSq() < 0.5) n.crowdAdd(r.pos.x, r.pos.y, r.pos.z, 0.55 + r.def.gap * 0.5); }
   /** Keep robots out of each other. The one that is on its way gives way less than the one standing around. */
   _separate(dt) {
@@ -74,9 +74,9 @@ export class System {
   /** A burst starts off target and walks onto it: the first bolts whizz past, which is all the warning a player needs. k: how far off, metres. */
   walkIn(r, k, out) { const p = this.player, d = _d.subVectors(p.chest, r.centre(_b)).setY(0).normalize(), s = this.rng.sign(); return out.set(-d.z * s, 0, d.x * s).multiplyScalar(k * this.rng.range(0.7, 1.3)).setY(k * this.rng.range(-0.15, 0.55)); }
   /** Contact attack on the player. Returns true if it connected. */
-  strike(r, { range, arc = Math.PI, amount, knock = 0, weapon, up = 1.2, tall = 1.5 }) {
+  strike(r, { range, arc = Math.PI, amount, knock = 0, weapon, up = 1.2, tall = 1.5, type = 'melee' }) {
     const p = this.player; if (!p.alive) return false; const T = r.T, dx = T.feet.x - r.pos.x, dz = T.feet.z - r.pos.z, d = Math.hypot(dx, dz); if (d > range || Math.abs(T.feet.y - r.pos.y) > tall) return false; const f = Math.abs(((Math.atan2(-dx, -dz) - r.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI); if (f > arc && d > 0.7) return false; if (!this.sight.clear(r.eyeAt(_a), p.chest, true)) return false;
-    const dir = r.platform.dirToWorld(_d.set(dx / (d || 1), 0, dz / (d || 1)), new Vector3()); this.hitPlayer(r, amount, dir, weapon, 'melee'); if (knock) this.ctx.player.knockback?.(dir.clone().multiplyScalar(knock).setY(up)); return true;
+    const dir = r.platform.dirToWorld(_d.set(dx / (d || 1), 0, dz / (d || 1)), new Vector3()); this.hitPlayer(r, amount, dir, weapon, type); if (knock) this.ctx.player.knockback?.(dir.clone().multiplyScalar(knock).setY(up)); return true;
   }
   hitPlayer(r, amount, dir, weapon, type) { this.ctx.combat.damage(this.ctx.player.target, { amount, point: this.player.chest.clone(), normal: dir.clone().negate(), dir: dir.clone(), zone: 'body', weapon, team: 'enemy', source: r, type, impulse: 2, origin: r.centre(new Vector3()) }); }
 
@@ -87,7 +87,11 @@ export class System {
   fx(name, o) { try { return this.ctx.fx?.spawn?.(name, o) ?? NOFX; } catch (e) { if (!this._fxErr) { this._fxErr = true; console.error('[enemies] fx.spawn failed', name, e); } return NOFX; } }
   sound(name, o) { try { return this.ctx.audio?.play?.(name, o) ?? NOFX; } catch { return NOFX; } }
 
+  /** Shove a vehicle. The yard is solid ground: nothing there moves. */
+  jolt(P, o) { if (!this.ctx.convoy.still) this.ctx.convoy.jolt(P.id, o); }
   // ── entrances
+  /** How far up a robot that drops in begins: h, or just under the roof if there is one. */
+  sky(r, h) { const p = r.pos; let top = h; for (const s of r.nav.shapes) if (s.kind === 'roof' && s.on && s.over(p.x, p.z) && s.y0 > p.y) top = Math.min(top, s.y0 - p.y - r.def.height - 0.4); return top; }
   /** Would a robot appearing at this spot pop up in front of the player's eyes? */
   watched(r) {
     const c = this.ctx, g = c.game; if (g.state !== 'playing' || g.cinematic || !this.player.alive || c.time.now - this.since < 1.2) return false; const cam = c.camera; r.platform.toWorld(_a.set(r.pos.x, r.pos.y + 1, r.pos.z), _a); _d.subVectors(_a, this.player.eye); const l = _d.length(); if (l > 48 || _d.dot(this.player.fwd) < l * 0.35) return false; void cam; return this.sight.clear(this.player.eye, _a) || this.sight.clear(this.player.eye, _b.set(_a.x, _a.y + 0.8, _a.z));
@@ -97,6 +101,6 @@ export class System {
 
   // ── book-keeping
   retire(r) { if (r.gone) return; r.gone = true; r.mode = 'dead'; this.wrecks.drop(r); this.rigs.put(r.rig); }
-  clear() { this.since = this.ctx.time.now; for (const r of this.list) { if (r.alive) { r.alive = r.target.alive = false; this.ctx.combat.unregister(r.target); r.cleanup(); } if (r.spot) r.spot.claim = null; if (!r.gone) { r.gone = true; r.mode = 'dead'; this.rigs.put(r.rig); } } this.wrecks.list.length = 0; this.hazards.clear(); this.list.length = 0; this.alive = []; this.director.reset(); for (const c of this._covers.values()) c.clear(); this.player.fresh = true; }
+  clear() { this.since = this.ctx.time.now; this.hookFree = 0; this.jobs.clear(); for (const r of this.list) { if (r.alive) { r.alive = r.target.alive = false; this.ctx.combat.unregister(r.target); r.cleanup(); } if (r.spot) r.spot.claim = null; if (!r.gone) { r.gone = true; r.mode = 'dead'; this.rigs.put(r.rig); } } this.wrecks.list.length = 0; this.hazards.clear(); this.list.length = 0; this.alive = []; this.director.reset(); for (const c of this._covers.values()) c.clear(); this.player.fresh = true; }
 }
 const NOFX = { stop() {}, set() {} };

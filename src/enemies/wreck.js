@@ -20,6 +20,12 @@ const BIPED = {
     joints: [['pelvis', 'chest', 'spine', 0.6], ['chest', 'head', 'neck', 0.5], ['chest', 'tank', 'tank', 0.12], ...['l', 'r'].flatMap((s) => [['chest', `upperarm_${s}`, `upperarm_${s}`, 1.4], [`upperarm_${s}`, `forearm_${s}`, `forearm_${s}`, 1.3], ['pelvis', `thigh_${s}`, `thigh_${s}`, 1.0], [`thigh_${s}`, `shin_${s}`, `shin_${s}`, 1.0]])],
     apart: [['thigh_l', 'thigh_r', 0.3], ['shin_l', 'shin_r', 0.34], ['head', 'pelvis', 0.62], ['tank', 'pelvis', 0.55], ...['l', 'r'].flatMap((s) => [['chest', `shin_${s}`, 0.75], ['chest', `thigh_${s}`, 0.5], ['chest', `forearm_${s}`, 0.5], ['pelvis', `forearm_${s}`, 0.42], ['pelvis', `shin_${s}`, 0.4], ['tank', `shin_${s}`, 0.6]])],
   },
+  pointsman: {
+    parts: [['pelvis', ['pelvis'], [0, 0.74, 0.03], [0.22, 0.16, 0.18], 14], ['chest', ['chest', 'spine', 'mast', 'core'], [0, 1.04, 0.03], [0.32, 0.3, 0.34], 32], ['head', ['neck', 'head', 'eye'], [0, 1.34, -0.09], [0.32, 0.32, 0.24], 8],
+      ...['l', 'r'].flatMap((s) => limb(s, s === 'l' ? -1 : 1, [['upperarm', ['upperarm'], [0.23, 0.98, 0.02], [0.09, 0.25, 0.1], 4], ['forearm', s === 'l' ? ['forearm', 'hand', 'claw_a!', 'claw_b!'] : ['forearm', 'hand', 'baton!', 'muzzle!'], s === 'l' ? [0.25, 0.70, -0.01] : [0.25, 0.70, -0.2], s === 'l' ? [0.11, 0.34, 0.12] : [0.09, 0.2, 0.66], 6], ['thigh', ['thigh'], [0.115, 0.6, -0.06], [0.11, 0.27, 0.15], 6], ['shin', ['shin'], [0.125, 0.36, 0], [0.09, 0.26, 0.26], 5], ['foot', ['foot', 'toe'], [0.125, 0.13, 0.03], [0.12, 0.24, 0.24], 4.5]]))],
+    joints: [['pelvis', 'chest', 'spine', 0.8], ['chest', 'head', 'neck', 1.0], ...['l', 'r'].flatMap((s) => [['chest', `upperarm_${s}`, `upperarm_${s}`, 1.8], [`upperarm_${s}`, `forearm_${s}`, `forearm_${s}`, 1.5], ['pelvis', `thigh_${s}`, `thigh_${s}`, 1.2], [`thigh_${s}`, `shin_${s}`, `shin_${s}`, 1.1], [`shin_${s}`, `foot_${s}`, `foot_${s}`, 0.9]])],
+    apart: [['head', 'pelvis', 0.42], ['thigh_l', 'thigh_r', 0.14], ['shin_l', 'shin_r', 0.12], ['foot_l', 'foot_r', 0.15], ...['l', 'r'].flatMap((s) => [['chest', `foot_${s}`, 0.46], ['chest', `shin_${s}`, 0.38], ['chest', `thigh_${s}`, 0.3], ['chest', `forearm_${s}`, 0.26], ['pelvis', `forearm_${s}`, 0.2], ['pelvis', `foot_${s}`, 0.24], ['head', `shin_${s}`, 0.26]])],
+  },
   bulwark: {
     parts: [['pelvis', ['pelvis'], [0, 1.1, 0.06], [0.62, 0.36, 0.5], 260], ['chest', ['chest', 'spine', 'neck', 'head', 'eye', 'pauldron_l', 'pauldron_r', 'lid_l', 'lid_r', 'core'], [0, 1.95, 0.05], [1.2, 0.85, 0.95], 700],
       ...['l', 'r'].flatMap((s) => limb(s, s === 'l' ? -1 : 1, [['upperarm', ['upperarm'], [0.78, 1.76, 0.05], [0.3, 0.5, 0.32], 90], ['forearm', s === 'l' ? ['forearm', 'hand'] : ['forearm', 'hand', 'muzzle!'], s === 'l' ? [0.85, 1.34, -0.05] : [0.86, 1.28, -0.35], s === 'l' ? [0.28, 0.45, 0.45] : [0.34, 0.42, 1.2], 130], ['thigh', ['thigh'], [0.32, 0.84, -0.02], [0.32, 0.46, 0.36], 110], ['shin', ['shin', 'foot'], [0.35, 0.3, 0.0], [0.42, 0.56, 0.6], 120]])), ['shield', ['shield'], [-0.5, 1.22, -0.62], [1.3, 1.75, 0.14], 190]],
@@ -30,17 +36,18 @@ const BIPED = {
 const mid = (J, a, b, t = 0.5) => [0, 1, 2].map((k) => J[a][k] * (1 - t) + J[b][k] * t);
 const span = (J, a, b) => Math.hypot(J[a][0] - J[b][0], J[a][1] - J[b][1], J[a][2] - J[b][2]);
 /** Parts of a many-legged robot, measured from its joint table. */
-function crawler(J, core, ids, m1, m2, limits) {
-  const parts = [...core], joints = []; for (const i of ids) { const f = `femur_${i}`, t = `tibia_${i}`, p = `tip_${i}`; parts.push([f, [f, `coxa_${i}`], mid(J, f, t), [0.09, span(J, f, t) * 0.7, 0.09], m1], [t, [t, p], mid(J, t, p, 0.45), [0.08, span(J, t, p) * 0.8, 0.08], m2]); joints.push([core[0][0], f, `coxa_${i}`, limits[0]], [f, t, t, limits[1]]); } return { parts, joints };
+function crawler(J, core, ids, m1, m2, limits, thick = 0.09) {
+  const parts = [...core], joints = []; for (const i of ids) { const f = `femur_${i}`, t = `tibia_${i}`, p = `tip_${i}`; parts.push([f, [f, `coxa_${i}`], mid(J, f, t), [thick, span(J, f, t) * 0.7, thick], m1], [t, [t, p], mid(J, t, p, 0.45), [thick * 0.89, span(J, t, p) * 0.8, thick * 0.89], m2]); joints.push([core[0][0], f, `coxa_${i}`, limits[0]], [f, t, t, limits[1]]); } return { parts, joints };
 }
 export function wreckDefs(J) {
   const sk = crawler(J.skitter, [['body', ['body', 'tail'], [0, 0.38, 0.08], [0.4, 0.2, 0.62], 24], ['head', ['head', 'eye', 'mandible_l', 'mandible_r'], [0, 0.35, -0.38], [0.26, 0.16, 0.26], 8]], ['fl', 'fr', 'bl', 'br'], 2.4, 2.6, [1.2, 1.2]); sk.joints.unshift(['body', 'head', 'head', 0.6]);
   const la = crawler(J.lancer, [['body', ['body'], [0, 1.32, 0], [0.34, 0.22, 0.34], 40], ['gun', ['gun', 'turret', 'muzzle', 'eye', 'cell'], [0, 1.72, -0.2], [0.34, 0.36, 1.5], 45]], ['a', 'b', 'c'], 7, 11, [1.1, 1.3]); la.joints.unshift(['body', 'gun', 'turret', 0.5]);
   const wa = { parts: [['body', ['body', 'gun', 'muzzle'], [0, -0.02, 0], [0.3, 0.26, 0.5], 26], ['head', ['head', 'eye'], [0, -0.02, -0.34], [0.2, 0.2, 0.2], 6], ['duct_l', ['duct_l', 'fan_l'], [-0.36, 0.05, 0], [0.4, 0.14, 0.42], 9], ['duct_r', ['duct_r', 'fan_r'], [0.36, 0.05, 0], [0.4, 0.14, 0.42], 9], ['tail', ['tail', 'fan_t'], [0, 0.05, 0.42], [0.2, 0.18, 0.4], 6]], joints: [['body', 'head', 'head', 0.4], ['body', 'duct_l', 'duct_l', 0.3], ['body', 'duct_r', 'duct_r', 0.3], ['body', 'tail', 'tail', 0.3]] };
   const th = crawler(J.thumper, [['body', ['body'], [0, 0.62, 0.02], [0.44, 0.24, 0.5], 90], ['turret', ['turret', 'hatch', 'core', 'eye'], [0, 1.0, 0.14], [0.56, 0.52, 0.8], 130], ['tube', ['tube', 'muzzle'], [0, 1.0, -0.45], [0.24, 0.24, 1.2], 70]], ['a', 'b', 'c'], 12, 20, [0.9, 1.2]); th.joints.unshift(['body', 'turret', 'turret', 0.35], ['turret', 'tube', 'tube', 0.9]);
+  const co = crawler(J.coupler, [['body', ['body', 'core'], [0, 0.72, 0.08], [0.8, 0.36, 1.6], 420], ['drum', ['drum'], [0, 1.2, 0.26], [0.6, 0.6, 0.6], 170], ['head', ['head', 'eye', 'muzzle'], [0, 0.92, -0.86], [0.42, 0.48, 0.42], 90], ['hook', ['hook', 'shackle'], [0, 0.72, -1.3], [0.08, 0.3, 0.42], 22], ['cowl_l', ['cowl_l'], [-0.41, 1.06, -0.33], [0.26, 0.24, 0.7], 26], ['cowl_r', ['cowl_r'], [0.41, 1.06, -0.33], [0.26, 0.24, 0.7], 26]], ['fl', 'fr', 'bl', 'br'], 34, 48, [0.9, 1.2], 0.16); co.joints.unshift(['body', 'drum', 'drum', 0.1], ['body', 'head', 'head', 0.4], ['head', 'hook', 'hook', 1.2], ['body', 'cowl_l', 'cowl_l', 0.15], ['body', 'cowl_r', 'cowl_r', 0.15]);
   const arm = (i) => [[`upperarm_${i}`, [`upperarm_${i}`], mid(J.mender, `upperarm_${i}`, `forearm_${i}`), [0.07, 0.2, 0.07], 2], [`forearm_${i}`, [`forearm_${i}`, `claw_${i}`], mid(J.mender, `forearm_${i}`, `claw_${i}`), [0.07, 0.22, 0.08], 2]];
   const me = { parts: [['body', ['body', 'fan', 'core'], [0, 0.08, 0], [0.5, 0.34, 0.5], 24], ['head', ['head', 'eye', 'muzzle'], [0, -0.09, -0.22], [0.2, 0.2, 0.22], 5], ...['l', 'r', 'c'].flatMap(arm)], joints: [['body', 'head', 'head', 0.5], ...['l', 'r', 'c'].flatMap((i) => [['body', `upperarm_${i}`, `upperarm_${i}`, 1.2], [`upperarm_${i}`, `forearm_${i}`, `forearm_${i}`, 1.2]])] };
-  const all = { ...BIPED, skitter: sk, lancer: la, wasp: wa, thumper: th, mender: me }; for (const t in PLATES) all[t] = { ...all[t], plates: PLATES[t].map((q) => q.def) }; return all;
+  const all = { ...BIPED, skitter: sk, lancer: la, wasp: wa, thumper: th, mender: me, coupler: co }; for (const t in PLATES) all[t] = { ...all[t], plates: PLATES[t].map((q) => q.def) }; return all;
 }
 
 const G = -17, MU = 0.75, SUB = 3, WIND = 26, ONE = new Vector3(1, 1, 1);
@@ -91,14 +98,14 @@ export class Wrecks {
     for (let i = this.list.length - 1; i >= 0; i--) { const W = this.list[i]; if (!W?.done) continue; this.list.splice(i, 1); if (W.whole) this.sys.retire(W.robot); else for (const p of W.parts) for (const n of p.nodes) n.o.matrixWorld.makeScale(0, 0, 0); }
   }
   _step(W, h) {
-    const { parts, joints, nav, P } = W, deck = P.size[1], salt = -P.position.y, inv = 1 / h;
+    const { parts, joints, nav, P } = W, deck = P.size[1], salt = -P.position.y, inv = 1 / h, wind = (W.wind = this.sys.ctx.convoy.still ? 0 : 1);
     for (const p of parts) {
-      if (p.gone) continue; const hgt = p.p.y - deck, air = p.touch ? 0.25 : smoothstep(-0.4, 1.2, hgt), late = p.alone && p.m < 40 ? smoothstep(3.5, 7, W.t) : 0; p.v.y += G * h; if (hgt > -1) p.v.z += Math.min(9, 340 * p.area * p.im * air + late * 9) * h; p.v.multiplyScalar(1 - 0.12 * h); p.w.multiplyScalar(1 - 0.5 * h).clampLength(0, 26);
+      if (p.gone) continue; const hgt = p.p.y - deck, air = p.touch ? 0.25 : smoothstep(-0.4, 1.2, hgt), late = p.alone && p.m < 40 ? smoothstep(3.5, 7, W.t) : 0; p.v.y += G * h; if (hgt > -1 && wind) p.v.z += Math.min(9, 340 * p.area * p.im * air + late * 9) * h; p.v.multiplyScalar(1 - 0.12 * h); p.w.multiplyScalar(1 - 0.5 * h).clampLength(0, 26);
       p.pp.copy(p.p); p.pq.copy(p.q); p.p.addScaledVector(p.v, h); spin(p.q, p.w.x, p.w.y, p.w.z, 0.5 * h); p.touch = false; p.hitV = 0;
     }
     for (const j of joints) this._joint(j);
     for (const { a, b, d } of W.apart) { _d.subVectors(a.p, b.p); const l2 = _d.lengthSq(); if (l2 >= d * d || l2 < 1e-8) continue; const l = Math.sqrt(l2), k = ((d - l) / l / (a.im + b.im)) * 0.35; a.p.addScaledVector(_d, k * a.im); a.pp.addScaledVector(_d, k * a.im * 0.9); b.p.addScaledVector(_d, -k * b.im); b.pp.addScaledVector(_d, -k * b.im * 0.9); /* moves them apart without throwing them */ }
-    for (const p of parts) if (!p.gone) this._contacts(p, nav, salt, h);
+    for (const p of parts) if (!p.gone) this._contacts(p, nav, salt, h, wind);
     for (const p of parts) {
       if (p.gone) continue; p.v.subVectors(p.p, p.pp).multiplyScalar(inv); _q.copy(p.q).multiply(_q2.copy(p.pq).conjugate()); const s = (_q.w < 0 ? -2 : 2) * inv; p.w.set(_q.x * s, _q.y * s, _q.z * s);
       if (p.hitV < -1.6) { const vn = p.v.dot(p.hitN), want = -p.hitV * 0.26; if (vn < want) p.v.addScaledVector(p.hitN, want - vn); if (p.hitV < -3) this._clang(W, p); }
@@ -112,9 +119,9 @@ export class Wrecks {
     _q.copy(B.q).multiply(_q2.copy(A.q).conjugate()); if (_q.w < 0) _q.set(-_q.x, -_q.y, -_q.z, -_q.w); const a = 2 * Math.acos(Math.min(1, _q.w));
     if (a > j.max) { const s = Math.sqrt(Math.max(1e-9, 1 - _q.w * _q.w)), k = ((a - j.max) * 0.6) / (A.ii + B.ii) / s, x = _q.x, y = _q.y, z = _q.z; spin(A.q, x, y, z, 0.5 * k * A.ii); spin(B.q, x, y, z, -0.5 * k * B.ii); }
   }
-  _contacts(p, nav, salt, h) {
+  _contacts(p, nav, salt, h, wind) {
     for (const o of p.pts) {
-      _r.copy(o).applyQuaternion(p.q); const x = p.p.x + _r.x, y = p.p.y + _r.y, z = p.p.z + _r.z; let d = salt + p.rad - y; if (d > 0) { _n.set(0, 1, 0); p.salt += h / 8; p.pp.z -= (WIND - p.v.z) * h * 0.12; } else { d = nav.contact(x, y, z, p.rad, p.pp.y, _n); if (d <= 0) continue; }
+      _r.copy(o).applyQuaternion(p.q); const x = p.p.x + _r.x, y = p.p.y + _r.y, z = p.p.z + _r.z; let d = salt + p.rad - y; if (d > 0) { _n.set(0, 1, 0); if (wind) p.salt += h / 8; if (wind) p.pp.z -= (WIND - p.v.z) * h * 0.12; } else { d = nav.contact(x, y, z, p.rad, p.pp.y, _n); if (d <= 0) continue; }
       if (d > 0.03) { const x = (d - 0.03) * 0.5; p.p.addScaledVector(_n, x); p.pp.addScaledVector(_n, x); d -= x; } // started inside something: ease it out instead of firing it out
       _r.addScaledVector(_n, -p.rad); const vn = p.v.dot(_n) + _c.crossVectors(p.w, _r).dot(_n), w = p.im + p.ii * _c.crossVectors(_r, _n).lengthSq(), l = (d / w) * 0.85; p.p.addScaledVector(_n, l * p.im); _c.crossVectors(_r, _n); spin(p.q, _c.x, _c.y, _c.z, 0.5 * l * p.ii); if (!p.touch || vn < p.hitV) { p.hitV = vn; p.hitN.copy(_n); } p.touch = true;
       // Friction: undo sideways travel of the contact point, up to a share of the push.
@@ -126,7 +133,7 @@ export class Wrecks {
     if (this.noise > 0 || W.t < 0.05) return; this.noise = 0.09; const k = clamp(-p.hitV / 9, 0.15, 1) * clamp(p.m / 60, 0.35, 1), at = p.p.clone().addScaledVector(p.hitN, -p.R * 0.6).applyMatrix4(W.P.matrix);
     this.sys.fx('sparks', { pos: at, normal: p.hitN.clone().transformDirection(W.P.matrix), scale: 0.4 + k * 0.6, platform: W.P }); this.sys.sound('debris', { pos: at, volume: 0.35 + 0.6 * k, rate: 1.25 - 0.5 * clamp(p.m / 200, 0, 1) }); if (p.m > 300) this.sys.ctx.cameraRig.shake(0.35 * k, { pos: at, radius: 22 });
   }
-  _rest(W, dt) { let e = 0, windy = false; for (const p of W.parts) if (!p.gone) { e = Math.max(e, p.v.lengthSq() + p.w.lengthSq() * p.R * p.R); windy ||= p.alone && p.m < 40; } W.still = e < 0.03 ? W.still + dt : 0; if (W.still > 0.5 && (!windy || W.t > 14)) W.asleep = true; }
+  _rest(W, dt) { let e = 0, windy = false; for (const p of W.parts) if (!p.gone) { e = Math.max(e, p.v.lengthSq() + p.w.lengthSq() * p.R * p.R); windy ||= W.wind && p.alone && p.m < 40; } W.still = e < 0.03 ? W.still + dt : 0; if (W.still > 0.5 && (!windy || W.t > 14)) W.asleep = true; }
   _place(W) { for (const p of W.parts) { if (p.gone) { for (const n of p.nodes) n.o.matrixWorld.makeScale(0, 0, 0); continue; } _m.compose(p.p, p.q, ONE).premultiply(W.P.matrix); for (const n of p.nodes) n.o.matrixWorld.multiplyMatrices(_m, n.rel); } }
   clear() { for (const W of [...this.list]) if (W.whole) this.sys.retire(W.robot); this.list.length = 0; }
 }

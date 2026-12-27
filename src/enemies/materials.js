@@ -23,6 +23,9 @@ export const SCHEMES = { // core: colour of the glowing core, orange unless give
   stoker: { paint: 0x8a7860, dark: 0x1d1b1a, accent: 0xb4260e, wear: 1.0, grime: 1.0, dust: 0.06 },
   thumper: { paint: 0x7085a0, dark: 0x1d2023, accent: 0xcf9712, wear: 1.0, grime: 0.8, dust: 0.08 },
   mender: { paint: 0xcfcabb, dark: 0x1e2122, accent: 0x4a6b33, wear: 0.75, grime: 0.6, dust: 0.05, core: new Color(0.05, 1.0, 0.03) },
+  // The yard's staff, seen in daylight: a hi-vis lime nobody else wears, and the green of a shunting engine with yellow and black ends. Some ballast dust.
+  pointsman: { paint: 0x9aae0f, dark: 0x1a1c1e, accent: 0xc2360f, wear: 0.8, grime: 0.7, dust: 0.12 },
+  coupler: { paint: 0x1f4a2c, dark: 0x191c1d, accent: 0xd8a010, wear: 1.05, grime: 0.9, dust: 0.14 },
 };
 const _c = new Color(), EYE = new Color(1.0, 0.045, 0.004), LAMP = new Color(1.0, 0.76, 0.48), CORE = new Color(1.0, 0.3, 0.03);
 

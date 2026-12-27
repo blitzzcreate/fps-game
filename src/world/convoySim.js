@@ -49,6 +49,7 @@ export class ConvoySim {
   hide(id) { const v = this.vehicle(id); v.hidden = true; v.platform.enabled = false; v.platform.object3D.visible = false; }
   /** Shove a vehicle: roll/pitch in rad/s, heave in m/s. id null jolts all cars, falling off with distance from pos. */
   jolt(id, { roll = 0, pitch = 0, heave = 0, pos = null } = {}) {
+    if (this.still) return; // the yard is ground: nothing rocks it
     for (const v of this.vehicles.values()) { if (id && v.id !== id) continue; if (!id && (!v.isCar || v.hidden)) continue; const k = pos ? clamp(1.2 - Math.abs(pos.z - v.base.z) / 90, 0, 1) : 1; v.roll.kick(roll * k); v.pitch.kick(pitch * k); v.heave.kick(heave * k); }
   }
   /** Convoy-frame speed of a vehicle (for wheel spin add this.speed - vel.z). */

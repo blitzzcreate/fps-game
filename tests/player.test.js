@@ -110,6 +110,28 @@ describe('fire', () => {
   });
 });
 
+describe('shock', () => {
+  it('live rail and batons hurt without the kick of a bullet, and are told in portions', async () => {
+    const g = await boot(), c = g.ctx, p = c.player; at(g, 'gundeck', -4, 26); g.log.length = 0; const kick = c.cameraRig.kick; let kicks = 0; c.cameraRig.kick = (...a) => { kicks++; return kick.apply(c.cameraRig, a); };
+    p.damage(22, { type: 'shock', weapon: 'live' }); expect(g.saw('player:damage').length).toBe(1); expect(g.saw('player:damage')[0][1].info.type).toBe('shock'); drive(g, 1, {}, () => p.damage(0.5, { type: 'shock', weapon: 'live' })); expect(p.health).toBeCloseTo(48, 0); expect(g.saw('player:damage').length).toBeLessThan(6); expect(kicks).toBe(0);
+    g.log.length = 0; p.damage(1, { type: 'fire', weapon: 'slag' }); p.damage(14, { type: 'shock', weapon: 'baton' }); const l = g.saw('player:damage').map(([, e]) => e.info.type); expect(l.at(-1)).toBe('shock'); expect(kicks).toBe(0);
+  });
+});
+
+describe('tether', () => {
+  const hook = async (o = {}) => { const g = await boot(), c = g.ctx, p = c.player, P = c.convoy.get('gundeck'); at(g, 'gundeck', -3, 26); const seen = []; c.events.on('player:tether', (e) => seen.push(e)); const why = [], h = p.tether({ from: (v) => P.toWorld(new Vector3(-3, D + 0.8, 4), v), speed: 7, seconds: 2.5, by: 'x', onBreak: (r) => why.push(r), ...o }); return { g, p, P, h, seen, why, z: () => P.toLocal(p.body.pos).z, x: () => P.toLocal(p.body.pos).x }; };
+  it('drags at its speed for its time, then lets go', async () => {
+    const t = await hook(); expect(t.p.tethered).toBe(true); drive(t.g, 0.7, {}); expect(26 - t.z()).toBeGreaterThan(4.2); expect(26 - t.z()).toBeLessThan(5); expect(t.why).toEqual([]); drive(t.g, 1.9, {}); /* a cover stops it on the way */ expect(t.why).toEqual(['time']); expect(t.p.tethered).toBe(false); expect(t.seen.map((e) => e.on)).toEqual([true, false]); expect(t.seen[0].by).toBe('x'); drive(t.g, 0.3, {}); expect(Math.hypot(t.p.body.vel.x, t.p.body.vel.z)).toBeLessThan(0.3);
+  });
+  it('leaves some of the walking: pulling back slows it, stepping sideways works', async () => {
+    const a = await hook(); drive(a.g, 0.7, { move: { x: 0, y: -1 } }); const back = 26 - a.z(); expect(back).toBeGreaterThan(1.8); expect(back).toBeLessThan(3.6); const b = await hook(); drive(b.g, 0.8, { move: { x: 1, y: 0 } }); expect(b.x()).toBeGreaterThan(-1.6);
+  });
+  it('a dash breaks it, release() ends it quietly, and nothing is left after a teleport or a new run', async () => {
+    const a = await hook(); drive(a.g, 0.4, {}); drive(a.g, 0.1, { move: { x: 1, y: 0 }, down: { dash: true } }); expect(a.why).toEqual(['dash']); expect(a.p.tethered).toBe(false); const b = await hook(); b.h.release(); b.h.release(); expect(b.why).toEqual([]); expect(b.seen.length).toBe(2);
+    const c = await hook(); c.g.teleport('gundeck', [-3, D, 20]); expect(c.why).toEqual(['gone']); const d = await hook(); d.g.start(); expect(d.p.tethered).toBe(false); expect(d.seen.at(-1).on).toBe(false);
+  });
+});
+
 describe('without upgrades', () => {
   it('there is no shield, no second jump, and healing stops at 100', async () => {
     const g = await boot(), p = g.ctx.player; at(g, 'gundeck', -4, 26); expect([p.maxHealth, p.shield, p.shieldMax]).toEqual([100, 0, 0]); p.health = 90; expect(p.heal(50)).toBe(10); expect(p.heal(50)).toBe(0); expect(p.addShield(20)).toBe(0); expect(p.shield).toBe(0); expect(p.vitals.cap).toBe(100); p.health = 30; expect(p.vitals.cap).toBe(50);

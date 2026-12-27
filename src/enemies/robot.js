@@ -84,10 +84,10 @@ export class Robot {
     const rx = (p.x - x) / dt, rz = (p.z - z) / dt, k = 1 - Math.exp(-22 * dt); this.real.x += (rx - this.real.x) * k; this.real.z += (rz - this.real.z) * k; if (hit) this.bumped?.(hit); this._unstick(dt);
     const f = this.heading(); let want = 0; if (f !== null && !dead) { const e = wrapPi(f - this.yaw); want = clamp(e * 7, -this.turnRate(), this.turnRate()); } this.yawRate = damp(this.yawRate, want, 13, dt); this.yaw = wrapPi(this.yaw + this.yawRate * dt);
   }
-  /** Keeps clear of slag, hammers and pours; changes the wanted velocity w. True while a trough does not stop this body: it was thrown in, or is getting out. */
+  /** Keeps clear of slag, hammers, pours, roads with a wagon on them and live rail; changes the wanted velocity w. True while a trough does not stop this body: it was thrown in, or is getting out. */
   _avoid(w) {
     const N = this.nav; this.held = false; if (N.slag.length) { const s = N.slagAt(this.pos.x, this.pos.y, this.pos.z); if (s) { if (this.alive && this.stun <= 0) { const p = this.pos, a = p.x - s.x0, b = s.x1 - p.x, c = p.z - s.z0, d = s.z1 - p.z, m = Math.min(a, b, c, d), v = Math.max(3, this.def.run); w.set(m === a ? -v : m === b ? v : 0, 0, m === c ? -v : m === d ? v : 0); this.eyeBoost = Math.max(this.eyeBoost, 0.4); } return true; } }
-    if (this.alive && this.mode === 'live' && this.stun <= 0) this.sys.hazards.steer(this, w); return this.knock.lengthSq() > 9;
+    if (this.alive && this.mode === 'live' && this.stun <= 0) { this.sys.hazards.steer(this, w); this.sys.hazards.yard(this, w); } return this.knock.lengthSq() > 9;
   }
   /** Mended by someone. Returns what was actually put back. */
   heal(amount) { if (!this.alive) return 0; const a = Math.min(amount, this.maxHealth - this.health); this.health += a; return a; }
@@ -102,8 +102,8 @@ export class Robot {
 
   // ── damage
   damage(info) {
-    if (!this.alive || this.mode === 'wait') return { dealt: 0 }; const pass = this.armour(info); if (pass === null) { this.ctx.events.emit('enemy:shield', { enemy: this, point: info.point }); this.wake(); return { dealt: 0, killed: false, blocked: true }; }
-    const a = info.amount * pass; this.health -= a; this.recent += a; this.hurtT = 0; const node = info.hitbox?.node; if (info.point && this.rig.look) { const n = node ?? this.root; _v.copy(info.point).applyMatrix4(_m.copy(n.matrixWorld).invert()); if (node?.name && this.rig.rest(node.name)) _v.add(this.rig.rest(node.name)); if (info.type !== 'explosive' && info.type !== 'fire') { this.rig.look.mark(_v, clamp(0.03 + a * 0.0012, 0.035, 0.11), clamp(a / 25, 0.4, 2)); if (info.weapon === 'longbow' && info.dir) this.rig.look.bore(_v, _k.copy(info.dir).transformDirection(_m), 0.048); } this.plates.hit(_v, a, info); if (a > 0 && node) this.lame(node.name, a / this.maxHealth); }
+    if (!this.alive || this.mode === 'wait') return { dealt: 0 }; if (info.weapon === 'wagon') { const now = this.ctx.time.now; if (now - (this.runOver ?? -9) < 0.8) return { dealt: 0 }; this.runOver = now; } /* one wagon, one blow */ const pass = this.armour(info); if (pass === null) { this.ctx.events.emit('enemy:shield', { enemy: this, point: info.point }); this.wake(); return { dealt: 0, killed: false, blocked: true }; }
+    const a = info.amount * pass; this.health -= a; this.recent += a; this.hurtT = 0; const node = info.hitbox?.node; if (info.point && this.rig.look) { const n = node ?? this.root; _v.copy(info.point).applyMatrix4(_m.copy(n.matrixWorld).invert()); if (node?.name && this.rig.rest(node.name)) _v.add(this.rig.rest(node.name)); if (info.type !== 'explosive' && info.type !== 'fire' && info.type !== 'shock') { this.rig.look.mark(_v, clamp(0.03 + a * 0.0012, 0.035, 0.11), clamp(a / 25, 0.4, 2)); if (info.weapon === 'longbow' && info.dir) this.rig.look.bore(_v, _k.copy(info.dir).transformDirection(_m), 0.048); } this.plates.hit(_v, a, info); if (a > 0 && node) this.lame(node.name, a / this.maxHealth); }
     if (!this.aware) { this.last.copy(this.T.feet); this.wake(); } this.scare = Math.max(this.scare, clamp(a / 30, 0.3, 1.5));
     const dead = this.health <= 0; if (!dead) { this.ctx.events.emit('enemy:hurt', { enemy: this, zone: info.zone, point: info.point ?? this.centre(new Vector3()) }); if (info.dir) { this.platform.dirToLocal(info.dir, _d); const c = Math.cos(this.yaw), s = Math.sin(this.yaw); _w.set(_d.x * c - _d.z * s, _d.y, _d.x * s + _d.z * c); this.flinch(_w, a, info); } } else this.die(info); return { dealt: a, killed: dead, blocked: false };
   }
@@ -121,11 +121,16 @@ export class Robot {
   }
   /** Seconds the body keeps standing after the lights go out. */
   deathDelay() { return 0; }
-  /** A shotgun close by: it goes over backwards at once. Not for the heavy ones, and not for those about to blow up. */
-  thrown(i) { return i?.weapon === 'anvil' && (i.distance ?? 99) < 9 && this.def.mass < 500 && !/tank|cook|burst|spin|pop/.test(this.final ?? '') && !!i.dir; }
+  /** A shotgun close by: it goes over backwards at once. Not for the heavy ones, and not for those about to blow up. A wagon throws everybody. */
+  thrown(i) { if (i?.weapon === 'wagon') return !!i.dir; return i?.weapon === 'anvil' && (i.distance ?? 99) < 9 && this.def.mass < 500 && !/tank|cook|burst|spin|pop/.test(this.final ?? '') && !!i.dir; }
   /** Hand the body to the wreck simulation. */
   collapse() {
-    this.mode = 'dead'; const G = this.rig.look; if (G) G.eye = G.lamp = G.core = 0; const i = this.info ?? {}, o = this.wreckage(i); if (i.dir && i.point && !o.burst) o.impulse ??= { at: this.platform.toLocal(i.point), dir: this.platform.dirToLocal(i.dir), k: clamp((i.amount ?? 20) * (i.impulse ?? 1) * 1.6, 20, 320) }; if (!o.burst && this.thrown(i)) { const k = (1 - 0.05 * i.distance) * Math.cbrt(240 / this.def.mass); o.fling = this.platform.dirToLocal(i.dir, new Vector3()).setY(0).normalize().multiplyScalar(6 * k).setY(2.6 * k); } if (this.real.lengthSq() > this.vel.lengthSq()) this.vel.copy(this.real); if (!this.sys.wrecks.add(this, o)) this.sys.retire(this);
+    this.mode = 'dead'; const G = this.rig.look; if (G) G.eye = G.lamp = G.core = 0; const i = this.info ?? {}, o = this.wreckage(i); if (i.weapon === 'wagon' && i.dir) this.hitByWagon(i, o); else if (i.dir && i.point && !o.burst) o.impulse ??= { at: this.platform.toLocal(i.point), dir: this.platform.dirToLocal(i.dir), k: clamp((i.amount ?? 20) * (i.impulse ?? 1) * 1.6, 20, 320) }; if (!o.burst && !o.fling && this.thrown(i)) { const k = (1 - 0.05 * i.distance) * Math.cbrt(240 / this.def.mass); o.fling = this.platform.dirToLocal(i.dir, new Vector3()).setY(0).normalize().multiplyScalar(6 * k).setY(2.6 * k); } if (this.real.lengthSq() > this.vel.lengthSq()) this.vel.copy(this.real); if (!this.sys.wrecks.add(this, o)) this.sys.retire(this);
+  }
+  /** Run over: it flies along the road in a few pieces, spinning, and the heavier it is the less far. */
+  hitByWagon(i, o) {
+    const r = this.rng, k = clamp(Math.cbrt(240 / this.def.mass), 0.5, 1.35), d = this.platform.dirToLocal(i.dir, new Vector3()).setY(0).normalize(), s = r.range(-0.45, 0.45), J = this.sys.wrecks.defs[this.rig.type].joints, list = r.shuffle(J.map((j) => j[1])); o.burst = o.topple = null; o.impulse = null;
+    o.breaks = list.slice(0, Math.max(2, Math.round(list.length * r.range(0.3, 0.55)))); o.limp = true; o.stiff = 0.05; o.fling = new Vector3(d.x + d.z * s, 0, d.z - d.x * s).multiplyScalar(r.range(8, 10.5) * k).setY(r.range(3.4, 5) * k); this.sys.fx('spark_shower', { pos: this.centre(new Vector3()), normal: new Vector3(d.x * 0.6, 0.8, d.z * 0.6).normalize(), scale: 1.1, life: 0.7, platform: this.platform });
   }
   /** Options for Wrecks.add: which joints break and how hard it is thrown. */
   wreckage(i) { const blast = i.type === 'explosive', over = -this.health / this.maxHealth; if (blast || over > 0.7) return { breaks: 'all', burst: { at: i.origin ? this.platform.toLocal(i.origin) : this.platform.toLocal(this.centre(_w)).add(_d.set(0, -0.3, 0)), k: blast ? 9 : 5 }, limp: true };
@@ -136,7 +141,7 @@ export class Robot {
   /** Lamps and eyes of a robot far away in the dark cover a pixel or two: they have to be brighter to be seen at all. */
   get farGlow() { return 1 + 3 * (this.ctx.environment?.dark ?? 0) * smoothstep(5, 24, this.dist); }
   glow(dt) {
-    if (this.alive) this.plates.tick(dt); const L = this.rig.look; if (!L) return; L.cool(dt); const f = clamp(this.health / this.maxHealth, 0, 1), hurt = this.alive ? smoothstep(0.75, 0.1, f) : 1; L.soot = damp(L.soot, hurt * 0.85, 4, dt); let e = (this.aware ? 6.5 : 3) * (1 + 1.2 * smoothstep(12, 40, this.dist)) * this.farGlow; if (this.alive && f < 0.4) e *= 0.35 + 0.65 * (noise1(this.t * 14, this.id) > -0.25 ? 1 : 0.1); if (this.mode === 'dying') e *= Math.max(0, noise1(this.t * 26, this.id) + 0.4) * clamp(this.dieT * 2.5, 0, 1); else if (!this.alive) e = 0;
+    if (this.alive) this.plates.tick(dt); const L = this.rig.look; if (!L) return; L.cool(dt); const f = clamp(this.health / this.maxHealth, 0, 1), hurt = this.alive ? smoothstep(0.75, 0.1, f) : 1; L.soot = damp(L.soot, hurt * 0.85, 4, dt); let e = (this.def.glow ?? 1) * (this.aware ? 6.5 : 3) * (1 + 1.2 * smoothstep(12, 40, this.dist)) * this.farGlow; if (this.alive && f < 0.4) e *= 0.35 + 0.65 * (noise1(this.t * 14, this.id) > -0.25 ? 1 : 0.1); if (this.mode === 'dying') e *= Math.max(0, noise1(this.t * 26, this.id) + 0.4) * clamp(this.dieT * 2.5, 0, 1); else if (!this.alive) e = 0;
     L.eye = damp(L.eye, e + this.eyeBoost * 9, this.eyeBoost > 0 ? 30 : 22, dt); L.lamp = this.alive ? (f < 0.4 ? (noise1(this.t * 9, this.id + 3) > 0 ? 0.55 : 0.08) : 0.55) : damp(L.lamp, 0, 6, dt);
     if (this.alive && f < 0.42 && (this.fxT -= dt) <= 0) { this.fxT = this.rng.range(0.35, 1.3) * (0.4 + f * 1.6); this.centre(_v); _v.x += (Math.random() - 0.5) * 0.3; _v.y += (Math.random() - 0.2) * 0.4; this.sys.fx(Math.random() < 0.6 ? 'sparks' : 'smoke_puff', { pos: _v.clone(), normal: new Vector3(Math.random() - 0.5, 0.8, Math.random() - 0.5).normalize(), scale: 0.5, platform: this.platform }); }
   }

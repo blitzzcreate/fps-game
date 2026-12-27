@@ -31,7 +31,7 @@ export class Movement {
     if (act) { if (I.pressed('jump')) this.jumpBuf = T.buffer; if (I.pressed('slide')) this.slideBuf = 0.25; if (I.pressed('dash')) this.dashBuf = 0.16; if (this.dashBuf > 0) this._dashStart(); }
     const wasGrounded = b.grounded; if (wasGrounded) { this.dashAir = false; this.jumped = false; this.assist = 0; this.airJumps = 0; }
 
-    if (p.dashing) this._dash(dt); else if (p.sliding) this._slide(dt); else this._run(dt, mx, my);
+    if (p.dashing) this._dash(dt); else if (this.tether?.on) this.tether.pull(dt, this.wish, this.wishLen); else if (p.sliding) this._slide(dt); else this._run(dt, mx, my);
     this._jump(I); if (this.mantle) return;
     this._height(dt, I, act);
 
@@ -98,7 +98,7 @@ export class Movement {
   /** Capsule height: low while sliding or crouching, and only tall again when there is room. */
   _height(dt, I, act) {
     const { p, ctx } = this, b = p.body, held = act && I.down('slide');
-    if (act && !p.sliding && !p.dashing && b.grounded && this.slideCd <= 0 && this.slideBuf > 0 && Math.hypot(b.vel.x, b.vel.z) > T.slide.minSpeed && this.wishLen > 0) { this._slideStart(); }
+    if (act && !p.sliding && !p.dashing && !this.tether?.on && b.grounded && this.slideCd <= 0 && this.slideBuf > 0 && Math.hypot(b.vel.x, b.vel.z) > T.slide.minSpeed && this.wishLen > 0) { this._slideStart(); }
     if (p.sliding) { b.height = T.low; p.crouched = false; return; }
     const wantLow = held && (b.grounded || p.crouched);
     if (wantLow) { b.height = T.low; p.crouched = true; } else if (b.height < T.stand) { if (ctx.physics.overlapsCapsule(b.pos, b.radius, T.stand, 0.02)) p.crouched = true; else { b.height = T.stand; p.crouched = false; } } else p.crouched = false;
@@ -108,7 +108,7 @@ export class Movement {
   _dashStart() {
     const { p, ctx } = this, b = p.body; if (p.dashCharges < 1 || p.dashing || this.dashCd > 0 || (!b.grounded && this.dashAir)) return;
     this.dashBuf = 0; if (p.sliding) this._slideEnd(); this.dashDir.copy(this.wishLen > 0.1 ? this.wish : _d.set(-Math.sin(p.yaw), 0, -Math.cos(p.yaw))); p.dashing = true; this.dashT = 0; p.dashCharges--; if (p.dashRecharge >= 1) p.dashRecharge = 0; p.invuln = Math.max(p.invuln, T.dash.invuln); this.dashGround = b.grounded; if (!b.grounded) this.dashAir = true;
-    ctx.events.emit('player:dash', { dir: this.dashDir.clone() });
+    ctx.events.emit('player:dash', { dir: this.dashDir.clone() }); this.tether?.end('dash');
   }
   _dash(dt) {
     const { p, ctx } = this, b = p.body, D = T.dash; this.dashT += dt; const k = clamp01(this.dashT / D.time); let sp = D.speed * (1 - 0.25 * k * k); const ref = b.grounded ? _v.set(0, 0, 0) : this.airRef;

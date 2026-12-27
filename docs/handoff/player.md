@@ -10,6 +10,8 @@
 **player:** `dashCharges, dashMax, dashRecharge` (0..1), `segments`, `regenerating`, `sprinting, tumbling, invuln, god, surface`, `viewYaw/viewPitch` (view including recoil; `yaw/pitch` are without), `addRecoil(up, side)`, `die(info)`, `lastSafe {platform, local, yaw}`, `mantlePoint(out)`, `move.inReach(platform)`.
 - `damage(amount, info)`: `info.dir` or `info.origin` steers the flinch; `unavoidable` ignores the dash, `lethal` lifts the rule that a healthy player survives any single hit with 6 health.
 - `mount(m)` also takes `seat(out)`, `platform`, and `canExit` as a function. Camera blends 0.3 s in and out.
+- `tether({from(out) world point, speed, seconds, onBreak(reason), by}) -> {release(reason = 'release')}`, `tethered` (`tether.js`): dragged along the ground, half the walking speed left, no slide or sprint, jumping works. Ends with a dash (`'dash'`), after `seconds` (`'time'`), on teleport, mount or death (`'gone'`), or when another tether starts (`'replaced'`); `release()` does not call `onBreak`. Event `player:tether {on, by, reason}` (reason only when it ends).
+- `damage()` with `info.type: 'shock'` behaves like `'fire'`: no kick, told in portions 0.35 s apart; a single jolt above 8 is told at once. `player.fireTaken` applies to fire only.
 
 **weapons:** `loadout(ids)`, `select(id)`, `reload()`, `grenades` (settable), `maxGrenades`, `arsenal` (`action {kind, t, dur, phase, phaseT, r}` is the animation clock audio uses: keep it), `view`, `rigs`, `defs`.
 - `current` adds `charge, scoped, mode`; `spread` is the cone half-angle in radians, `ads` 0..1.

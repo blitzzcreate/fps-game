@@ -1,9 +1,9 @@
 // Robots: models, animation, behaviour. Public API in docs/ARCHITECTURE.md section 4, details in docs/handoff/enemies.md.
 import { Vector3 } from 'three';
-import './materials.js'; import { System } from './system.js'; import { TYPES } from './types.js'; import { Drudge } from './drudge.js'; import { Skitter } from './skitter.js'; import { Bulwark } from './bulwark.js'; import { Wasp } from './wasp.js'; import { Lancer } from './lancer.js'; import { Stoker } from './stoker.js'; import { Thumper } from './thumper.js'; import { Mender } from './mender.js'; import { Halos } from './halo.js';
+import './materials.js'; import { System } from './system.js'; import { TYPES } from './types.js'; import { Drudge } from './drudge.js'; import { Skitter } from './skitter.js'; import { Bulwark } from './bulwark.js'; import { Wasp } from './wasp.js'; import { Lancer } from './lancer.js'; import { Stoker } from './stoker.js'; import { Thumper } from './thumper.js'; import { Mender } from './mender.js'; import { Pointsman } from './pointsman.js'; import { Coupler } from './coupler.js'; import { Halos } from './halo.js';
 
-const CLASS = { drudge: Drudge, skitter: Skitter, bulwark: Bulwark, wasp: Wasp, lancer: Lancer, stoker: Stoker, thumper: Thumper, mender: Mender };
-const WARM = { drudge: 8, skitter: 8, wasp: 4, lancer: 3, bulwark: 2, stoker: 3, thumper: 3, mender: 4 };
+const CLASS = { drudge: Drudge, skitter: Skitter, bulwark: Bulwark, wasp: Wasp, lancer: Lancer, stoker: Stoker, thumper: Thumper, mender: Mender, pointsman: Pointsman, coupler: Coupler };
+const WARM = { drudge: 8, skitter: 8, wasp: 4, lancer: 3, bulwark: 2, stoker: 3, thumper: 3, mender: 4, pointsman: 4, coupler: 2 };
 
 export function create(ctx) {
   const sys = new System(ctx), models = Object.keys(CLASS); sys.rigs.load(models);
@@ -14,7 +14,7 @@ export function create(ctx) {
     /** Every robot of this run whose wreck has not been cleared yet. */ get list() { return sys.list; },
     /** Living robots, including ones that are still on their way in. */ get alive() { return sys.alive; },
     count: (tag) => { let n = 0; for (const r of sys.alive) if (!tag || r.tag === tag) n++; return n; },
-    /** type: drudge | skitter | bulwark | wasp | lancer | stoker | thumper | mender. marker: a marker name (or marker object) of the platform; or pos: platform-local position. */
+    /** type: drudge | skitter | bulwark | wasp | lancer | stoker | thumper | mender | pointsman | coupler. marker: a marker name (or marker object) of the platform; or pos: platform-local position. */
     spawn(type, { platform, marker = null, pos = null, ry, tag = null, intro, delay = 0 } = {}) {
       const P = typeof platform === 'string' ? ctx.convoy.get(platform) : platform ?? ctx.player.body.platform; if (!P || !TYPES[type]) { console.warn(`[enemies] cannot spawn "${type}" on "${platform}"`); return null; } const mk = typeof marker === 'string' ? P.markers.get(marker) : marker; if (!mk && !pos) { console.warn(`[enemies] no marker "${marker}" on ${P.id}`); return null; }
       const at = pos ? new Vector3().copy(pos) : mk.pos.clone(), kind = TYPES[type].flies ? 'fly' : intro ?? { climb: 'climb', air: 'fly' }[mk?.type] ?? 'stand'; let yaw = ry ?? mk?.ry; if (yaw === undefined) { const v = P.toLocal(ctx.player.body.pos); yaw = Math.atan2(-(v.x - at.x), -(v.z - at.z)); } const own = CLASS[type], r = new (own ?? Drudge)(sys, type, { rig: own ? type : 'drudge', P, pos: at, ry: yaw, tag, intro: kind, delay, marker: mk }); sys.list.push(r); sys.relist(); return r;

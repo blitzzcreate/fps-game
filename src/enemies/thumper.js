@@ -6,7 +6,7 @@ import { Crawler } from './crawler.js'; import { Robot } from './robot.js'; impo
 
 const _v = new Vector3(), _w = new Vector3(), _a = new Vector3(), _b = new Vector3(), _u = new Vector3(), _q = new Quaternion();
 const GAIT = { ids: ['a', 'b', 'c'], phase: [0, 1 / 3, 2 / 3], body: 'body', hip: 0.62, stride: (v) => clamp(0.55 + 0.3 * v, 0.55, 1.3), duty: 0.68, lift: 0.15, kick: 0.4, stepTime: 0.26, slack: 0.16, together: 1, bob: 0.02, lean: 0.9, lowDrop: 0.2, wag: 0.05, rock: 0.05, springK: 170, springC: 12 };
-const FOLD = 0.12, STEEP = 1.08, G = [15, 22, 32, 44];
+const FOLD = 0.12, STEEP = 1.08, G = [15, 22, 32, 44], /** Under a roof there is only room for a flat arc. */ LOW = [9, 12, 15], ROOM = 6.5;
 
 export class Thumper extends Robot {
   build() {
@@ -44,7 +44,7 @@ export class Thumper extends Robot {
   }
   /** Is this a place to shoot from: far enough away, open sky, not in the way of a hammer? again: be choosier. */
   _fine(again = false) { const p = this.pos, n = this.nav.node(p.x, p.y, p.z), d = this.dist; return d > this.def.mortar.min + (again ? 6 : 3) && d < this.def.mortar.max && this._sky(p.x, p.y, p.z) && !(n >= 0 && this.nav.cost[n] > 2.5); }
-  _sky(x, y, z) { for (const s of this.nav.shapes) if (s.on && s.solid && s.y0 > y + 1.6 && s.dist(x, z) < 0.7) return false; return true; }
+  _sky(x, y, z) { for (const s of this.nav.shapes) if (s.on && s.solid && s.y0 > y + 1.6 && !(s.kind === 'roof' && s.y0 > y + ROOM) && s.dist(x, z) < 0.7) return false; return true; }
   /** Somewhere far from the player with nothing overhead; height counts double. */
   relocate(away) {
     const T = this.T, N = this.nav, c = this.cls, n0 = N.nearest(c, this.pos.x, this.pos.y, this.pos.z, 1.5); if (n0 < 0) return; const comp = N.comp[c][n0]; let best = -1, bs = -1e9;
@@ -54,6 +54,8 @@ export class Thumper extends Robot {
   cancel() { this.salvo = 0; this.wantLid = 0; if (this.st !== 'idle') this.set(this.dug ? 'plant' : 'walk'); }
   blocked() { this.moveCd = 0.4; }
   onLoss() { this.cool = Math.max(this.cool, 0.5); }
+  /** Has to get off a road or a live rail, feet dug in or not. */
+  flushed() { if (this.dug) { this.sys.director.release(this); this.halt(); this.moveCd = 0.8; this.set('walk'); } }
 
   // ── shooting
   /**
@@ -63,7 +65,7 @@ export class Thumper extends Robot {
   solve(k) {
     const S = this.sys, p = S.player, M = this.def.mortar, s = this.shot; s.ok = false; if (!p.alive) return s; const P = p.platform ?? this.platform, fresh = this.canSee || this.lostT < 5; if (fresh) _a.copy(p.pos); else this.platform.toWorld(this.last, _a); const lead = fresh && k ? 0.16 * k : 0, land = (x, z) => this.ctx.physics.raycast(_u.set(x, _a.y + 8, z), DOWN, 14, { solidOnly: true, platforms: [P], salt: false });
     _v.set(p.vel.x, 0, p.vel.z).multiplyScalar(lead * 1.75); if (_v.length() > 3) _v.setLength(3); let h = lead ? land(_a.x + _v.x, _a.z + _v.z) : null; const h0 = land(_a.x, _a.z); if (!h || !h0 || Math.abs(h.point.y - h0.point.y) > 0.6) h = h0; if (!h) return s; P.toLocal(h.point, s.at); s.P = P; this.muzzleAt(_w); const d = Math.hypot(h.point.x - _w.x, h.point.z - _w.z); if (d < M.min || d > M.max || this.dist < M.min) return s;
-    s.T = (M.flight[0] + (M.flight[1] - M.flight[0]) * smoothstep(M.min, 34, d)) / Math.sqrt(this.ctx.difficulty.tempo); for (const g of G) if (this._arc(_w, h.point, s.T, g)) { s.g = g; s.ok = true; break; } this.want = Math.atan2(-(s.at.x - this.pos.x), -(s.at.z - this.pos.z)); if (P !== this.platform) { this.platform.toLocal(h.point, _v); this.want = Math.atan2(-(_v.x - this.pos.x), -(_v.z - this.pos.z)); }
+    s.T = (M.flight[0] + (M.flight[1] - M.flight[0]) * smoothstep(M.min, 34, d)) / Math.sqrt(this.ctx.difficulty.tempo); for (const g of this.nav.shapes.some((q) => q.kind === 'roof') ? LOW : G) if (this._arc(_w, h.point, s.T, g)) { s.g = g; s.ok = true; break; } this.want = Math.atan2(-(s.at.x - this.pos.x), -(s.at.z - this.pos.z)); if (P !== this.platform) { this.platform.toLocal(h.point, _v); this.want = Math.atan2(-(_v.x - this.pos.x), -(_v.z - this.pos.z)); }
     if (s.ok) { const vy = (h.point.y - _w.y) / s.T + (s.g * s.T) / 2; this.lay = clamp(Math.atan2(vy, d / s.T), 0.75, 1.4); } return s;
   }
   _arc(a, b, T, g) { const vy = (b.y - a.y) / T + (g * T) / 2, N = 9; _u.copy(a); for (let i = 1; i <= N; i++) { const t = (T * i) / N; _b.set(a.x + ((b.x - a.x) * i) / N, a.y + vy * t - (g * t * t) / 2 + (i === N ? 0.5 : 0), a.z + ((b.z - a.z) * i) / N); if (!this.sys.sight.clear(_u, _b)) return false; _u.copy(_b); } return true; }
@@ -80,7 +82,7 @@ export class Thumper extends Robot {
   wreckage(i) { const o = super.wreckage(i); if (o.breaks !== 'all') { const L = this.rng.shuffle(['femur_a', 'femur_b', 'femur_c', 'tibia_a', 'tibia_b', 'tibia_c', 'tube']); o.breaks = L.slice(0, this.rng.int(1, 3)); o.stiff = 0.35; } return o; }
 
   // ── arriving
-  startIntro(kind) { this.intr = kind; if (kind === 'drop') { this.floorY = this.pos.y; this.pos.y += 16; this.vy = -8; return true; } if (kind === 'climb') { this.sys.climb.begin(this); return true; } return false; }
+  startIntro(kind) { this.intr = kind; if (kind === 'drop') { this.floorY = this.pos.y; this.pos.y += this.sys.sky(this, 16); this.vy = -8; return true; } if (kind === 'climb') { this.sys.climb.begin(this); return true; } return false; }
   intro(dt) { if (this.intr === 'climb') return this.sys.climb.step(this, dt); if (this.pos.y > this.floorY) { this.vy -= 22 * dt; this.pos.y = Math.max(this.floorY, this.pos.y + this.vy * dt); if (this.pos.y === this.floorY) { this.vy = 0; this.body.land(this._sync(), 1.1); this.sys.impact(this, 0.9); this.low = 1.4; this.stT = 0; } return false; } this.low = damp(this.low, 0.1, 5, dt); return this.stT > 0.6; }
   landed() { this.body.land(this._sync(), 0.7); this.sys.impact(this, 0.4); }
 

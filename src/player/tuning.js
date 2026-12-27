@@ -14,6 +14,8 @@ export const TUNE = {
   mantle: { min: 0.5, max: 1.62, airMin: 0.14, airMax: 1.85, push: 0.24, pushSprint: 0.05, pushCover: 0.2 },
   /** Help with jumps that would just miss: how far off (another vehicle / the same one) and how hard it may pull. */ leap: { miss: 3.2, missSame: 1.3, accel: 16, inset: 0.32 },
 
+  /** On a chain: share of walking speed that is left, and how hard it pulls. */ tether: { move: 0.5, accel: 46, stop: 1.3 },
+
   segments: 4, regenDelay: 5, regenRate: 15,
   salt: { damage: 30, tumble: 0.95, fadeAt: 0.42 },
   safeEvery: 0.12,

@@ -90,7 +90,7 @@ export class Drudge extends Robot {
   wreckage(i) { const o = super.wreckage(i); if (o.breaks !== 'all') { o.breaks = []; const r = this.rng; if (i.hitbox?.side && r.chance(0.6)) o.breaks.push(`forearm_${i.hitbox.side}`); if (i.weapon === 'anvil' || i.weapon === 'longbow') { o.breaks.push(r.pick(['upperarm_l', 'upperarm_r', 'chest', 'thigh_l', 'thigh_r'])); if (r.chance(0.5)) o.breaks.push(r.pick(['forearm_r', 'shin_l', 'shin_r', 'head'])); } if (i.zone === 'head' && !this.lost.head) o.breaks.push('head'); o.stiff = this.final === 'spasm' ? 0.15 : 0.5; } return o; }
 
   // ── body
-  startIntro(kind) { this.intr = kind; if (kind === 'drop') { this.floorY = this.pos.y; this.pos.y += 17; this.vy = -9; this.fall = { t: 0 }; this.tuck = 0.2; return true; } if (kind === 'climb') { this.sys.climb.begin(this); return true; } this.yaw0 = this.yaw; return false; }
+  startIntro(kind) { this.intr = kind; if (kind === 'drop') { this.floorY = this.pos.y; this.pos.y += this.sys.sky(this, 17); this.vy = -9; this.fall = { t: 0 }; this.tuck = 0.2; return true; } if (kind === 'climb') { this.sys.climb.begin(this); return true; } this.yaw0 = this.yaw; return false; }
   intro(dt) {
     if (this.intr === 'climb') return this.sys.climb.step(this, dt); const f = this.fall; if (!f.down) { this.vy -= 24 * dt; this.pos.y += this.vy * dt; if (this.pos.y <= this.floorY) { this.pos.y = this.floorY; f.down = true; f.t = 0; this.vy = 0; this.body.land(this.pose1(), 1.25); this.wantCrouch = this.crouch = 0.8; this.sys.impact(this, 1); } return false; } f.t += dt; this.wantCrouch = f.t > 0.22 ? 0 : 0.9; this.crouch = damp(this.crouch, this.wantCrouch, f.t > 0.22 ? 6 : 20, dt); return f.t > 0.75;
   }
