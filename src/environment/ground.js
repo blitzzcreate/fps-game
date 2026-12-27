@@ -1,8 +1,8 @@
 // The salt flat: pressure ridges, crystalline grain, brine that mirrors the sky, lanes crushed by the running gear, drifting dust and the
-// convoy's own shadow; and the Char, black volcanic glass with fire in its cracks. One shader on a disc that follows the camera. Pattern coordinates scroll with the distance travelled and are
+// convoy's own shadow; the Char, black volcanic glass with fire in its cracks; and the ground of the Terminus with its sidings. One shader on a disc that follows the camera. Pattern coordinates scroll with the distance travelled and are
 // wrapped per layer in double precision, so nothing drifts or jitters however long the run lasts.
 import { BufferAttribute, BufferGeometry, Color, Mesh, NoColorSpace, RepeatWrapping, ShaderMaterial, TextureLoader, UniformsLib, UniformsUtils, Vector2, Vector4 } from 'three';
-import { ATMO_GLSL, atmoUniforms } from '../render/atmosphere.js'; import { lightUniforms } from '../render/lighting.js'; import { SKY_GLSL } from './sky.js';
+import { ATMO_GLSL, atmoUniforms } from '../render/atmosphere.js'; import { lightUniforms } from '../render/lighting.js'; import { SKY_GLSL } from './sky.js'; import { NROAD, roadUniforms } from './sidings.js';
 
 /** Texture tile sizes in metres. crustB is the same picture turned by 90 degrees at another size; the two are mixed in patches so the eye finds no repeat. */
 export const TILE = { crust: 24, crustB: 33.7, grain: 1.6, macro: 210, wide: 1490, drift: 95 };
@@ -34,7 +34,7 @@ varying vec3 vPos;
 #include <common>
 #include <shadowmap_pars_vertex>
 #ifdef RELIEF
-uniform sampler2D tCrust, tGrain, tMacro, tChar; uniform vec4 uScroll, uScroll2, uBiome; uniform vec2 uFront; uniform float uRelief, uWet; attribute float cell;
+uniform sampler2D tCrust, tGrain, tMacro, tChar; uniform vec4 uScroll, uScroll2, uBiome; uniform vec2 uFront; uniform float uRelief, uWet, uYard; attribute float cell;
 #define MACRO(p) textureLod(tMacro, p, 0.0)
 ${PATTERN}
 float reliefAt(vec2 P) {
@@ -48,7 +48,7 @@ float reliefAt(vec2 P) {
 void main() {
   vec3 transformed = position; vec4 worldPosition = modelMatrix * vec4(position, 1.0);
   #ifdef RELIEF
-  worldPosition.y += reliefAt(worldPosition.xz) * uRelief * smoothstep(${f1(14)}, 9.0, length(position.xz));
+  worldPosition.y += reliefAt(worldPosition.xz) * uRelief * (1.0 - uYard) * smoothstep(${f1(14)}, 9.0, length(position.xz));
   #endif
   vPos = worldPosition.xyz; vec4 mvPosition = viewMatrix * worldPosition; vec3 transformedNormal = normalize(mat3(viewMatrix) * vec3(0.0, 1.0, 0.0));
   #define HAS_NORMAL
@@ -64,6 +64,7 @@ ${SKY_GLSL}
 #include <lights_pars_begin>
 #include <shadowmap_pars_fragment>
 uniform sampler2D tCrust, tGrain, tMacro, tChar; uniform vec4 uBiome; uniform vec3 uFire; uniform float uAsh, uTime; uniform samplerCube tEnv; uniform float uEnvLod, uEnvGain, uWet, uGlint, uGlitter, uDrift; uniform vec2 uFront; uniform vec4 uScroll, uScroll2; uniform vec2 uBlur; uniform vec3 uSunCol, uSaltA, uSaltB, uBrine, uDriftCol;
+uniform sampler2D tYard; uniform float uYard; uniform vec4 uRoadA[${NROAD}], uRoadB[${NROAD}]; // the Terminus: its share, its roads
 uniform vec4 uBoxC[${NBOX}], uBoxH[${NBOX}], uCarA[${NCAR}], uCarB[${NCAR}]; // shadow boxes: centre, half size; cars: x, z centre, half width, half length | top, underside
 vec4 fetch(sampler2D t, vec2 p, float tile, vec2 g1, vec2 g2) { return textureGrad(t, p / tile, g1 / tile, g2 / tile); }
 #define MACRO(p) texture2D(tMacro, p)
@@ -152,6 +153,56 @@ vec3 charFinish(vec3 col, vec2 P, vec2 g1, vec2 g2, vec3 ray, vec3 V, vec3 L) {
   return atmoApply(col, ray);
 }
 
+// ── The Terminus: rolled hardpan, stained and oiled, with the last of the salt in it; roads of ballast, sleepers and rails run off in bundles (sidings.js).
+/** Where the yard has already come through while it dissolves in. */
+float yardOf(vec4 wide, vec4 mac) { return smoothstep(0.0, 0.16, uYard * 1.16 - (mac.r * 0.45 + mac.a * 0.35 + mac.b * 0.20)); }
+vec3 yardGround(vec2 P, vec3 V, vec3 L, float dist, vec4 wide, vec4 mac, vec2 g1, vec2 g2, float px, vec3 ray) {
+  float near = smoothstep(90.0, 8.0, dist); vec4 a = fetch(tYard, P, 8.0, g1, g2), b = fetch(tYard, P.yx * vec2(1.0, -1.0) + 3.7, 37.0, g1.yx, g2.yx);
+  #define YTAP(q, l) textureLod(tMacro, (q), l)
+  float lm = max(0.0, log2(px / 0.9)); vec4 m1 = YTAP(P / 460.0 + 0.13, lm - 1.1), m2 = YTAP(P.yx / 97.0 + 0.41, lm + 1.1); // stains stand still in the world: they do not use the scroll
+  float tone = (a.b - 0.5) * mix(0.6, 1.0, near) + (b.b - 0.5) * 0.7; vec2 slope = (a.xy * 2.0 - 1.0) * 0.75 * mix(0.35, 1.0, near) + (b.yx * 2.0 - 1.0) * 0.22;
+  vec3 alb = mix(vec3(0.320, 0.264, 0.196), vec3(0.190, 0.162, 0.128), smoothstep(0.25, 0.80, m1.r * 0.6 + m2.a * 0.4)); alb *= 1.0 + 1.25 * tone;
+  float salt = smoothstep(0.68, 0.98, m1.b * 0.42 + m2.r * 0.40 + (tone + 0.5) * 0.28); alb = mix(alb, vec3(0.60, 0.575, 0.53) * (0.9 + 0.5 * tone), salt * 0.62);
+  float oil = 0.8 * smoothstep(0.55, 1.0, m2.g * 0.50 + m1.a * 0.50 - tone * 0.35), grime = 0.0, rough = mix(0.88, 0.70, 1.0 - salt), metal = 0.0, sheen = 0.0;
+  // Hardcore spread round the yard itself, and tyre tracks of its road vehicles.
+  { vec2 q = max(abs(P - vec2(0.0, -20.0)) - vec2(20.0, 124.0), 0.0); float d = length(q), hard = smoothstep(46.0, 14.0, d + (m2.r - 0.5) * 34.0); alb = mix(alb, vec3(0.235, 0.222, 0.208) * (0.42 + 1.05 * mix(0.5, a.a, near)), hard * 0.8); slope *= 1.0 - 0.4 * hard; oil = max(oil, 0.8 * hard * smoothstep(0.55, 1.0, m2.g)); }
+  // Roads. Footprints are measured across and along each road, so distant ones fade into stripes instead of crawling.
+  float bed = 0.0, sleeper = 0.0, rail = 0.0, side = 0.0; vec2 axis = vec2(0.0, -1.0);
+  for (int i = 0; i < ${NROAD}; i++) {
+    vec2 o = P - uRoadA[i].xy, dir = uRoadA[i].zw, nrm = vec2(-dir.y, dir.x); float t = dot(o, dir), s = dot(o, nrm), n = uRoadB[i].x, gap = uRoadB[i].y; if (t < 0.0 || t > uRoadB[i].z || s < -4.0 || s > n * gap + 4.0) continue;
+    float k = clamp(floor(s / gap + 0.5), 0.0, n - 1.0), d = s - k * gap, fs = abs(dot(g1, nrm)) + abs(dot(g2, nrm)) + 1e-4, ft = abs(dot(g1, dir)) + abs(dot(g2, dir)) + 1e-4, ends = smoothstep(0.0, 5.0, min(t, uRoadB[i].z - t));
+    float e = abs(d) + (m2.a - 0.5) * 0.5, w = 0.30 + fs * 0.5, bb = smoothstep(1.85 + w, 1.85 - w, e) * ends, all = clamp(fs / gap - 0.4, 0.0, 1.0); bb = mix(bb, 0.62 * ends, all);
+    float st = abs(fract(t / 0.65) - 0.5) * 0.65, sw = 0.5 * ft, sl = mix(clamp((0.125 + sw * 0.5 - st) / max(sw, 0.012), 0.0, 1.0), 0.385, smoothstep(0.25, 0.60, ft)) * smoothstep(1.27 + fs * 0.5, 1.23 - fs * 0.5, abs(d));
+    float rd = abs(abs(d) - 0.76), rw = 0.5 * fs + 0.004, r = clamp((0.036 + rw - rd) / (2.0 * rw), 0.0, 1.0) * min(1.0, 0.072 / fs + step(fs, 0.072)); r = mix(r, 0.026, all); if (bb <= bed * 0.999) continue;
+    bed = bb; sleeper = sl * bb; rail = r * ends; axis = dir; side = exp(-d * d * 3.2) * (1.0 - all) + 0.4 * all; }
+  if (bed > 0.002) {
+    float h = mix(0.45, a.a, near); vec3 stone = mix(vec3(0.300, 0.285, 0.268), vec3(0.215, 0.160, 0.125), smoothstep(0.35, 0.8, m1.g)) * (0.38 + 1.15 * h) * mix(1.0, 0.55, side * smoothstep(0.3, 0.8, m2.b));
+    #if Q > 0
+    if (near > 0.02) { float e = 0.011; vec2 dh = vec2(fetch(tYard, P + vec2(e, 0.0), 8.0, g1, g2).a, fetch(tYard, P + vec2(0.0, e), 8.0, g1, g2).a) - h; slope = mix(slope, -dh * 1.7 * near, bed * (1.0 - sleeper)); }
+    #endif
+    vec3 wood = mix(vec3(0.115, 0.092, 0.074), vec3(0.190, 0.170, 0.150), m2.r) * (0.75 + 0.9 * (tone + 0.5) * 0.6); alb = mix(alb, mix(stone, wood, sleeper * smoothstep(0.95, 0.55, h)), bed); oil *= 1.0 - 0.6 * bed; salt *= 1.0 - bed; }
+  float wet = smoothstep(0.865, 0.905, m2.g * 0.55 + m1.g * 0.45 - tone * 0.12) * (1.0 - bed) * uWet; // rain and oil standing in the low places
+  alb *= mix(vec3(1.0), vec3(0.34, 0.32, 0.31), oil * 0.85); rough = mix(rough, 0.42, oil * 0.7); alb = mix(alb, vec3(0.045, 0.040, 0.036), wet); slope *= 1.0 - 0.97 * wet;
+  vec3 N = normalize(vec3(slope.x, 1.0, slope.y)), g = vec3(P.x, 0.0, P.y), H = normalize(L + V); float NV = max(dot(N, V), 0.03), nl = max(dot(N, L), 0.0), sun = sunAt(g, L), cover = abs(P.x) < 90.0 ? convoyCover(g) : 0.0;
+  vec3 amb = PI * textureLod(tEnv, N, uEnvLod).rgb * uEnvGain * (1.0 - cover), E = uSunCol * nl * sun + amb; float fr = pow(1.0 - max(dot(V, H), 0.0), 5.0);
+  #if NUM_POINT_LIGHTS > 0
+  { vec3 vp = (viewMatrix * vec4(g, 1.0)).xyz, vn = normalize(mat3(viewMatrix) * N); IncidentLight il;
+  #pragma unroll_loop_start
+  for (int i = 0; i < NUM_POINT_LIGHTS; i ++) { getPointLightInfo(pointLights[ i ], vp, il); E += il.color * max(dot(vn, il.direction), 0.0); }
+  #pragma unroll_loop_end
+  }
+  #endif
+  vec3 col = alb * E * RECIPROCAL_PI + uSunCol * sun * nl * (0.04 + 0.96 * fr) * min(ggx(max(dot(N, H), 0.0), rough), 20.0) * 0.25 / max(nl * NV * 1.6 + 0.15, 0.15);
+  if (wet + oil > 0.01) { vec3 R = reflect(-V, N); R.y = max(R.y, 0.02); float F = 0.03 + 0.97 * pow(1.0 - NV, 5.0); vec3 refl = textureLod(tEnv, normalize(R), mix(3.2, 0.3, wet)).rgb * uEnvGain;
+    #if Q > 0
+    if (abs(P.x) < 90.0) refl *= 1.0 - 0.85 * convoyBlock(g, normalize(R), 0.06);
+    #endif
+    col += refl * F * max(wet, oil * 0.35); }
+  if (rail > 0.001) { // the running surface is polished: it shows the sky, brightest towards the sun
+    vec3 up = vec3(0.0, 1.0, 0.0), R = reflect(-V, up), T = vec3(axis.x, 0.0, axis.y); R = normalize(vec3(R.x, max(R.y, 0.03), R.z)); float al = dot(H, T), an = exp(-al * al * 90.0) * max(H.y, 0.0); vec3 steel = textureLod(tEnv, R, 1.6).rgb * uEnvGain * vec3(0.60, 0.57, 0.54); steel = mix(steel, vec3(dot(steel, vec3(0.2126, 0.7152, 0.0722))), 0.65) + uSunCol * sun * an * 1.3; col = mix(col, steel, rail); }
+  return atmoApply(col, ray);
+}
+
 void main() {
   vec3 ray = vPos - cameraPosition; float dist = length(ray); vec3 V = -ray / max(dist, 1e-4), L = uAtmo[2].xyz;
 
@@ -162,8 +213,9 @@ void main() {
 
   // Large-scale character of the flat.
   vec2 P = vPos.xz; vec4 wide = wideAt(P), mac = macroAt(P); vec2 warp = warpOf(wide, mac);
+  float yd = 0.0; vec3 yard = vec3(0.0); if (uYard > 0.0) { yd = uYard >= 1.0 ? 1.0 : yardOf(wide, mac); if (yd > 0.0) yard = yardGround(P, V, L, dist, wide, mac, g1, g2, px, ray); if (yd >= 1.0) { gl_FragColor = vec4(yard, 1.0); return; } }
   float ch = 0.0; vec3 burnt = vec3(0.0);
-  if (uBiome.y + uBiome.z > 0.0) { ch = charOf(P, wide, mac, 0.35 + px); float into = uBiome.y > uBiome.z ? uBiome.x - P.y : P.y - uBiome.x; if (uBiome.y + uBiome.z > 1.5) into = 1e5; if (ch > 0.0) burnt = charGround(P, V, L, dist, wide, mac, warp, g1, g2, fine, px, into); if (ch >= 1.0) { gl_FragColor = vec4(charFinish(burnt, P, g1, g2, ray, V, L), 1.0); return; } }
+  if (uBiome.y + uBiome.z > 0.0) { ch = charOf(P, wide, mac, 0.35 + px); float into = uBiome.y > uBiome.z ? uBiome.x - P.y : P.y - uBiome.x; if (uBiome.y + uBiome.z > 1.5) into = 1e5; if (ch > 0.0) burnt = charGround(P, V, L, dist, wide, mac, warp, g1, g2, fine, px, into); if (ch >= 1.0) { gl_FragColor = vec4(mix(charFinish(burnt, P, g1, g2, ray, V, L), yard, yd), 1.0); return; } }
 
   // Crust: two copies of the scan-like ridge network, chosen by patches.
   vec2 pa = uvA(P, warp), pb = uvB(P, warp); float pick = pickOf(wide, mac); vec4 cr = vec4(0.0); vec2 nc = vec2(0.0);
@@ -236,7 +288,7 @@ void main() {
   // Dust drifting low over the flat, fastest in a storm.
   if (uDrift > 0.01) { vec2 dp = vec2(P.x - uScroll2.z, P.y - uScroll2.w); float d1 = fetch(tMacro, dp.yx * vec2(0.55, 2.1), ${f1(TILE.drift)}, (g1 + g2).yx * 0.6, vec2(0.0)).a, d2 = texture2D(tMacro, dp.yx * vec2(0.16, 0.5) / ${f1(TILE.drift)} + 0.31).r; float dr = smoothstep(0.52, 0.95, d1 * 0.62 + d2 * 0.5) * uDrift; col = mix(col, uDriftCol * (uSunCol * sun * 0.30 + amb) * RECIPROCAL_PI, dr * 0.85); }
   col = atmoApply(col, ray); if (ch > 0.0) col = mix(col, charFinish(burnt, P, g1, g2, ray, V, L), ch);
-  gl_FragColor = vec4(col, 1.0);
+  gl_FragColor = vec4(mix(col, yard, yd), 1.0);
 }`;
 
 function disc(rings, seg) { // polar grid: fine near the camera, coarse far away
@@ -245,10 +297,12 @@ function disc(rings, seg) { // polar grid: fine near the camera, coarse far away
   const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(p), 3)); g.setIndex(ix); return g;
 }
 
+/** The yard has no hull: its walls, the roof of the shed and the bigger things standing in it. */
+function yardBoxes(v, out) { for (const c of v.platform.colliders) { if (!/yardwall|roof|parked|cabin|towerleg|container/.test(c.kind)) continue; const s = c.half, h = [s.x, s.y, s.z]; out.push({ v, c: [c.center.x, c.center.y, c.center.z], h, dyn: null, score: c.kind === 'roof' ? 1e6 : s.y * Math.max(s.x, s.z) * (c.center.y + s.y) }); } }
 /** The biggest things on each vehicle, as boxes, for shadows and reflections beyond the shadow map. Platform-local. */
 export function shadowBoxes(vehicles, limit = NBOX) {
   const out = []; for (const v of vehicles) {
-    const P = v.platform, hull = P.colliders.filter((c) => c.kind === 'hull'), [w, , l] = P.size; const y0 = Math.min(2.4, ...hull.map((c) => c.aabb.min.y)); out.push({ v, c: [0, (y0 + v.def.size[1]) / 2, 0], h: [w / 2, (v.def.size[1] - y0) / 2, l / 2], score: 1e6 });
+    const P = v.platform; if (v.def.train === 3) { yardBoxes(v, out); continue; } const hull = P.colliders.filter((c) => c.kind === 'hull'), [w, , l] = P.size; const y0 = Math.min(2.4, ...hull.map((c) => c.aabb.min.y)); out.push({ v, c: [0, (y0 + v.def.size[1]) / 2, 0], h: [w / 2, (v.def.size[1] - y0) / 2, l / 2], score: 1e6 });
     for (const c of P.colliders) { if (!/container|tank|house|stack|tower|cabin|wall|gantry|machinery/.test(c.kind)) continue; const s = c.half, top = c.center.y + s.y - v.def.size[1]; if (top < 2 || v.isCar === false) continue; const k = c.type === 'cyl' ? 0.9 : 1; out.push({ v, c: [c.center.x, c.center.y, c.center.z], h: [s.x * k, s.y, s.z * k], dyn: c.tags.includes('dynamic') ? c : null, score: s.y * Math.max(s.x, s.z) * (top + 1) }); }
   }
   return out.sort((a, b) => b.score - a.score).slice(0, limit);
@@ -262,16 +316,16 @@ function reliefDisc() {
 export class Ground {
   constructor(ctx, sky) {
     this.ctx = ctx; const V4 = (n) => ({ value: Array.from({ length: n }, () => new Vector4(0, -1e4, 0, 0)) });
-    const own = { tCrust: { value: null }, tGrain: { value: null }, tMacro: { value: null }, tChar: { value: null }, /** z of the border, share of char in front of it, behind it. */ uBiome: { value: new Vector4(1e6, 0, 0, 0) }, uFire: { value: new Color(1, 1, 1) }, uAsh: { value: 1 }, uTime: sky.u.uTime, tEnv: { value: null }, uEnvLod: { value: 5 }, uEnvGain: { value: 1 }, uScroll: { value: new Vector4() }, uScroll2: { value: new Vector4() }, uBlur: { value: new Vector2(0, 0.22) }, uRelief: { value: 1 }, uWet: { value: 1 }, uGlint: { value: 1 }, uGlitter: { value: 1 }, uDrift: { value: 0.1 }, uFront: { value: new Vector2(-172, -112) }, uSunCol: { value: new Color() }, uSaltA: { value: new Color(0.84, 0.83, 0.805) }, uSaltB: { value: new Color(0.70, 0.665, 0.615) }, uBrine: { value: new Color(0.30, 0.285, 0.25) }, uDriftCol: { value: new Color(0.72, 0.68, 0.62) }, uBoxC: V4(NBOX), uBoxH: V4(NBOX), uCarA: V4(NCAR), uCarB: V4(NCAR) };
-    const s = sky.u, shared = {}; for (const k of ['tLoA', 'tHiA', 'tLoB', 'tHiB', 'uSkyA', 'uSkyB', 'uSkyMix', 'uSkyAzA', 'uSkyAzB', 'uDetail', 'tLoC', 'tHiC', 'uSkyC', 'uNight', 'uSkyAzC']) shared[k] = s[k];
+    const own = { tCrust: { value: null }, tGrain: { value: null }, tMacro: { value: null }, tChar: { value: null }, tYard: { value: null }, /** Share of the yard, 0..1. */ uYard: { value: 0 }, uRoadA: { value: roadUniforms()[0].map((v) => new Vector4(...v)) }, uRoadB: { value: roadUniforms()[1].map((v) => new Vector4(...v)) }, /** z of the border, share of char in front of it, behind it. */ uBiome: { value: new Vector4(1e6, 0, 0, 0) }, uFire: { value: new Color(1, 1, 1) }, uAsh: { value: 1 }, uTime: sky.u.uTime, tEnv: { value: null }, uEnvLod: { value: 5 }, uEnvGain: { value: 1 }, uScroll: { value: new Vector4() }, uScroll2: { value: new Vector4() }, uBlur: { value: new Vector2(0, 0.22) }, uRelief: { value: 1 }, uWet: { value: 1 }, uGlint: { value: 1 }, uGlitter: { value: 1 }, uDrift: { value: 0.1 }, uFront: { value: new Vector2(-172, -112) }, uSunCol: { value: new Color() }, uSaltA: { value: new Color(0.84, 0.83, 0.805) }, uSaltB: { value: new Color(0.70, 0.665, 0.615) }, uBrine: { value: new Color(0.30, 0.285, 0.25) }, uDriftCol: { value: new Color(0.72, 0.68, 0.62) }, uBoxC: V4(NBOX), uBoxH: V4(NBOX), uCarA: V4(NCAR), uCarB: V4(NCAR) };
+    const s = sky.u, shared = {}; for (const k of ['tLoA', 'tHiA', 'tLoB', 'tHiB', 'uSkyA', 'uSkyB', 'uSkyMix', 'uSkyAzA', 'uSkyAzB', 'uDetail', 'tLoC', 'tHiC', 'uSkyC', 'uNight', 'uSkyAzC', 'tLoD', 'tHiD', 'uSkyD', 'uEarly', 'uSkyAzD']) shared[k] = s[k];
     this.u = { ...UniformsUtils.clone(UniformsLib.lights), ...own, ...shared, ...atmoUniforms, ...lightUniforms }; this.mat = new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: this.u, defines: { Q: 2 }, lights: true, fog: false });
     this.mesh = new Mesh(disc([0.25, 0.7, 1.6, 3.4, 7, 14, 28, 56, 112, 230, 480, 1000, 2100, 4000, 5900], 64), this.mat); this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.mesh.renderOrder = 900; this.mesh.name = 'salt'; this.drift = [0, 0];
     // Raised crust for cameras close to the ground: real silhouettes and parallax within 14 m. Replaces the inner rings of the disc.
     this.near = new Mesh(reliefDisc(), new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: this.u, defines: { RELIEF: 1, Q: 2 }, lights: true, fog: false })); this.near.receiveShadow = true; this.near.frustumCulled = false; this.near.renderOrder = 899; this.near.name = 'salt_near'; this.near.visible = false; this.prev = null; this.vel = new Vector2(); this.train = 0;
   }
-  async load() { const tl = new TextureLoader(), L = (n) => tl.loadAsync(`assets/textures/env/${n}.webp`).then((t) => { t.wrapS = t.wrapT = RepeatWrapping; t.colorSpace = NoColorSpace; t.anisotropy = n === 'salt_macro' || n === 'dust' ? 4 : 16; t.needsUpdate = true; return t; }); [this.u.tCrust.value, this.u.tGrain.value, this.u.tMacro.value, this.dust, this.u.tChar.value] = await Promise.all(['salt_crust', 'salt_grain', 'salt_macro', 'dust', 'char_glass'].map(L)); }
+  async load() { const tl = new TextureLoader(), L = (n) => tl.loadAsync(`assets/textures/env/${n}.webp`).then((t) => { t.wrapS = t.wrapT = RepeatWrapping; t.colorSpace = NoColorSpace; t.anisotropy = n === 'salt_macro' || n === 'dust' ? 4 : 16; t.needsUpdate = true; return t; }); [this.u.tCrust.value, this.u.tGrain.value, this.u.tMacro.value, this.dust, this.u.tChar.value, this.u.tYard.value] = await Promise.all(['salt_crust', 'salt_grain', 'salt_macro', 'dust', 'char_glass', 'yard_ground'].map(L)); }
   /** q 0: one crust layer, no ridge shadows or glints. 1: adds the second layer. 2: everything. */
-  setQuality(q, aniso) { for (const k of ['tCrust', 'tGrain', 'tChar']) { const t = this.u[k].value; if (t && t.anisotropy !== aniso) { t.anisotropy = aniso; t.needsUpdate = true; } } for (const m of [this.mat, this.near.material]) if (m.defines.Q !== q) { m.defines.Q = q; m.needsUpdate = true; } }
+  setQuality(q, aniso) { for (const k of ['tCrust', 'tGrain', 'tChar', 'tYard']) { const t = this.u[k].value; if (t && t.anisotropy !== aniso) { t.anisotropy = aniso; t.needsUpdate = true; } } for (const m of [this.mat, this.near.material]) if (m.defines.Q !== q) { m.defines.Q = q; m.needsUpdate = true; } }
   /** Boxes for the train on stage (the other one stands hidden in the same place) and the outriders. */
   stage(n) { this.train = n; this.on = [...this.ctx.convoy.vehicles.values()].filter((v) => !v.isCar || v.def.train === undefined || v.def.train === n); this.boxes = shadowBoxes(this.on); }
   update(dt, dist, speed, wind) {
@@ -282,7 +336,7 @@ export class Ground {
     const ts = (this.ctx.time.scale / 120) * (this.ctx.settings.motionBlur === false ? 0.3 : 1); u.uBlur.value.set(-this.vel.x * ts, (speed - this.vel.y) * ts);
     this.mesh.position.set(c.x, 0, c.z); const low = c.y < 3.2; this.near.visible = low; this.near.position.copy(this.mesh.position); this.mesh.geometry.setDrawRange(low ? (64 + (INNER - 1) * 128) * 3 : 0, Infinity); u.uRelief.value = Math.min(1, Math.max(0, (3.2 - c.y) / 0.8));
     for (let i = 0; i < NBOX; i++) { const b = this.boxes[i], C = u.uBoxC.value[i], H = u.uBoxH.value[i]; if (!b || b.v.hidden) { C.set(0, -1e4, 0, 0); H.set(0, 0, 0, 0); continue; } const p = b.v.platform.position, q = b.dyn?.center; C.set((q ? q.x : b.c[0]) + p.x, (q ? q.y : b.c[1]) + p.y, (q ? q.z : b.c[2]) + p.z, 0); H.set(b.h[0], b.dyn && !b.dyn.enabled ? 0 : b.h[1], b.h[2], 0); }
-    let i = 0; for (const v of this.on) { if (i >= NCAR) break; const p = v.platform.position, [w, h, l] = v.platform.size; u.uCarA.value[i].set(p.x, p.z, w / 2 - 0.4, l / 2); u.uCarB.value[i].set(v.hidden ? 0.001 : h + (v.isCar ? 1.5 : 1), 2, 0, 0); if (v.hidden) u.uCarA.value[i].y = 1e5; i++; }
-    const two = this.train === 2, z = (id) => this.ctx.convoy.vehicle(id).platform.position.z; u.uFront.value.set(z(two ? 'vesper' : 'engine') - 24, z(two ? 'casthouse' : 'gundeck') - 28);
+    let i = 0; for (const v of this.on) { if (i >= NCAR) break; const p = v.platform.position, [w, h, l] = v.platform.size; u.uCarA.value[i].set(p.x, p.z, w / 2 - 0.4, l / 2); u.uCarB.value[i].set(v.hidden ? 0.001 : v.def.train === 3 ? 5.1 : h + (v.isCar ? 1.5 : 1), 2, 0, 0); if (v.hidden) u.uCarA.value[i].y = 1e5; i++; }
+    if (this.train === 3) { u.uFront.value.set(1e5, 1e5); return; } const two = this.train === 2, z = (id) => this.ctx.convoy.vehicle(id).platform.position.z; u.uFront.value.set(z(two ? 'vesper' : 'engine') - 24, z(two ? 'casthouse' : 'gundeck') - 28);
   }
 }

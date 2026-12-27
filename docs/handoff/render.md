@@ -55,3 +55,10 @@ Draw calls at `high`, all modules real, both shadow tiles every frame: tail 158,
 - Light shafts turn cool with the moon. Lightning is scaled down by 72% at night because the eye is wide open.
 - Draw calls at `high` with convoy, fx, player and weapons real: slag car 190-215, foundry 187, cast house 150-195; 250 beside the Meridian during the crossing.
 - Known gaps: nothing here has run on a real GPU either. In ashfall the horizon is red, and enemy eyes are red too; the deck lamps and moon carry the contrast.
+
+## Part three
+- **Grades** `morning` (crisp, open blue shade, little bloom and grain) and `smoke`. The weathers carry them.
+- **Halls:** `setShelter({x, half, z0, z1, top}, {deep, mouth})` in `lighting.js` takes most of the sky's light away under one roof; every lit material asks `hpShelter()`, the weapon asks `shelterAt()`. The environment sets it from the `roof` collider of `depot` while train 3 is on stage. The sun is left to the shadow map, so the roof must cast. `deep` 0.46 is the light left in the middle: the one number to turn if the shed is too dark or too bright. The eye adds up to half a stop, lamps come on top.
+- On train 3 `hpBounce()` is 1 everywhere: the ground is all round, not below a deck.
+- Fixed: under a low sun the wide shadow tile reached further along the ground than its far plane, which drew a big false shadow for high cameras (also possible at sunset and dawn).
+- `uHpLight` has 9 slots now.

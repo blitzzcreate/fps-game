@@ -1,31 +1,43 @@
-// Which ground the convoy runs on: 'salt' (part one) or 'char', the plain of black volcanic glass (part two).
-// A change is a place, not a fade: the new ground begins at a line across the world that comes up from the horizon, passes under the convoy at
-// the convoy's own speed and is left behind. Everything on the ground asks on which side of that line it stands.
-import { smoothstep } from '../core/math.js';
+// Which ground the convoy runs on: 'salt' (part one), 'char', the plain of black volcanic glass (part two), or 'yard', the Terminus (part three).
+// Between salt and char a change is a place, not a fade: the new ground begins at a line across the world that comes up from the horizon, passes under the
+// convoy at the convoy's own speed and is left behind. Everything on the ground asks on which side of that line it stands.
+// The yard does not move, so no line can come to it: it lies on top of the other two and dissolves in or out over the given seconds (`yard`, 0..1).
+import { clamp01, smoothstep } from '../core/math.js';
 
-export const BIOMES = ['salt', 'char'];
+export const BIOMES = ['salt', 'char', 'yard'];
 const FAR = 1e6, HORIZON = 6000, BEHIND = 1500;
 
 export class Biome {
   /** emit(name, payload) */
   constructor(emit) { this.emit = emit; this.reset(); }
-  reset() { /** Ground ahead of the line, and behind it. */ this.name = 'salt'; this.behind = 'salt'; /** World z of the line; ground with z < edge is `name`. */ this.edge = FAR; /** Seconds until the line passes z = 0. */ this.eta = 0; this.total = 0; this.at = 0; }
-  get moving() { return this.edge < FAR; }
+  reset() { /** What was asked for last. */ this.name = 'salt'; /** Moving ground ahead of the line ('salt' or 'char'), and behind it. */ this.front = 'salt'; this.behind = 'salt'; /** World z of the line; ground with z < edge is `front`. */ this.edge = FAR; /** Seconds until the line passes z = 0. */ this.eta = 0; this.total = 0; this.at = 0; /** Share of the yard, 0..1. */ this.yard = 0; this.k = 0; this.goal = 0; this.rate = 0; }
+  /** The line between salt and char is on its way. */
+  get crossing() { return this.edge < FAR; }
+  get moving() { return this.crossing || this.k !== this.goal; }
   /** The line reaches `z` (the camera) in `seconds`; 0 changes everything at once. */
   set(name, seconds = 0, z = 0) {
     if (!BIOMES.includes(name)) { console.warn('[environment] unknown biome', name); return; }
-    if (name !== this.name) { this.behind = this.name; this.name = name; this.total = this.eta = Math.max(0, seconds); this.at = z; this.edge = seconds > 0 ? z - HORIZON : FAR; } else if (seconds <= 0) this.edge = FAR;
-    if (!this.moving) this.behind = name; this.emit('biome', { name, seconds });
+    const from = this.name; seconds = Math.max(0, seconds); this.name = name;
+    if (name === 'yard' || from === 'yard') {
+      if (name !== 'yard') { this.front = this.behind = name; this.edge = FAR; } this.goal = name === 'yard' ? 1 : 0;
+      if (seconds > 0) { if (name !== from) this.rate = 1 / seconds; } else { this.k = this.yard = this.goal; if (name === 'yard') { this.behind = this.front; this.edge = FAR; } }
+    } else {
+      if (name !== from) { this.behind = from; this.front = name; this.total = this.eta = seconds; this.at = z; this.edge = seconds > 0 ? z - HORIZON : FAR; } else if (seconds <= 0) this.edge = FAR;
+      if (seconds <= 0) this.k = this.yard = this.goal = 0; if (!this.crossing) this.behind = name;
+    }
+    this.emit('biome', { name, seconds });
   }
   update(dt, speed) {
-    if (!this.moving || dt <= 0) return; const prev = this.eta; this.eta -= dt;
+    if (!this.moving || dt <= 0) return;
+    if (this.k !== this.goal) { this.k = clamp01(this.k + (this.goal ? dt : -dt) * this.rate); if (Math.abs(this.k - this.goal) < 1e-6) this.k = this.goal; this.yard = this.k * this.k * (3 - 2 * this.k); if (this.yard === 1) { this.edge = FAR; this.behind = this.front; } }
+    if (!this.crossing) return; const prev = this.eta; this.eta -= dt;
     if (this.eta > 0) { // near the convoy the line moves exactly with the ground; far out it hurries, so that it can start on the horizon
       const t = this.eta, near = speed * t, k = t / this.total; this.edge = Math.max(this.edge, this.at - near - Math.max(0, HORIZON - speed * this.total) * k ** 6);
     } else this.edge = (prev > 0 ? this.at : this.edge) + speed * (prev > 0 ? -this.eta : dt);
-    if (this.edge > this.at + BEHIND) { this.edge = FAR; this.behind = this.name; }
+    if (this.edge > this.at + BEHIND) { this.edge = FAR; this.behind = this.front; }
   }
   /** Name of the ground at a world z. */
-  groundAt(z) { return z < this.edge ? this.name : this.behind; }
-  /** 0 salt .. 1 char, around a world z; `soft` metres to each side. */
-  mix(z, soft = 180) { const a = this.name === 'char' ? 1 : 0; if (!this.moving) return a; const b = this.behind === 'char' ? 1 : 0; return b + (a - b) * smoothstep(-soft, soft, this.edge - z); }
+  groundAt(z) { return this.yard >= 0.5 ? 'yard' : z < this.edge ? this.front : this.behind; }
+  /** Share of the char, 0..1, around a world z; `soft` metres to each side. */
+  mix(z, soft = 180) { const a = this.front === 'char' ? 1 : 0; if (!this.crossing) return a * (1 - this.yard); const b = this.behind === 'char' ? 1 : 0; return (b + (a - b) * smoothstep(-soft, soft, this.edge - z)) * (1 - this.yard); }
 }

@@ -10,6 +10,8 @@ All third-party assets are CC0 (public domain) unless noted.
 | kloofendal_48d_partly_cloudy_puresky | Poly Haven HDRI, CC0 | day sky and its light (sun removed, re-encoded) |
 | citrus_orchard_road_puresky | Poly Haven HDRI, CC0 | sunset sky after the storm (sun removed, re-encoded) |
 | qwantani_moonrise_puresky | Poly Haven HDRI, CC0 | night sky of the Char (moon removed, re-encoded) |
+| rocky_ridge_puresky | Poly Haven HDRI, CC0 | morning sky of the Terminus (sun removed, horizon warmed, re-encoded) |
+| dry_ground_01, dirt, tarred_gravel | Poly Haven textures, CC0 | hardpan round the Terminus |
 | kloppenheim_07_puresky | Poly Haven HDRI, CC0 | relief of the moonlit clouds laid over the night sky |
 | rough_concrete, snow_01 | Poly Haven textures, CC0 | crystalline grain of the salt |
 | Saira Stencil One, Barlow Condensed, Share Tech Mono | Google Fonts, SIL Open Font License 1.1 | stencils and labels in the decal atlas; the interface (`public/assets/fonts`, latin subsets from Fontsource 6.0.0, licence texts beside them) |

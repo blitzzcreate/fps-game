@@ -6,7 +6,7 @@
 // side away from the sun the salt lies in the convoy's own shadow; hpBounce() estimates how much really arrives.
 import { DoubleSide, Frustum, LightShadow, Matrix4, Object3D, OrthographicCamera, ShaderChunk, ShaderLib, Vector3, Vector4 } from 'three';
 
-const N = 8;
+const N = 9;
 const L = new Float32Array(N * 4);
 export const lightUniforms = { uHpLight: { value: L } };
 
@@ -16,6 +16,7 @@ export const SHADOW_GLSL = /* glsl */`
 // 0: cascade 1 from cascade 0: scale x, offset x, offset y, valid   1: scale z, offset z, normal offset 0 (tile uv), normal offset 1
 // 2: light right (world), filter quality   3: light up (world), 1/range 0   4: salt radiance in the environment, forced bounce (<0: compute)
 // 5: deck height, half width, z front, z rear   6: shaded-side factor, deck factor, sun side sign, below-deck factor
+// 7: a roofed hall: centre x, half width, z front, z rear   8: height of the roof (0: none), sky left in the middle, sky left at the openings, -
 uniform vec4 uHpLight[${N}];
 #endif
 `;
@@ -42,7 +43,7 @@ vec2 hpSunShadow2(sampler2DShadow m, vec2 size, vec3 c0, vec3 n) {
   size = max(size, vec2(1.0)); vec2 e = abs(c0.xy - 0.5); float k0 = smoothstep(0.455, 0.49, max(e.x, e.y)), s = 1.0, know = 1.0; vec2 nl = vec2(dot(n, uHpLight[2].xyz), dot(n, uHpLight[3].xyz));
   if (k0 < 1.0) { vec3 p = c0; p.xy += nl * uHpLight[1].z; p.z -= uHpLight[3].w; s = uHpLight[2].w > 1.5 ? hpPcf5(m, p, 0.0, size) : hpPcf3(m, p, 0.0, size); }
   if (k0 > 0.0) {
-    vec3 p = vec3(c0.xy * uHpLight[0].x + uHpLight[0].yz, c0.z * uHpLight[1].x + uHpLight[1].y); vec2 e1 = abs(p.xy - 0.5); float k1 = max(smoothstep(0.44, 0.495, max(e1.x, e1.y)), 1.0 - uHpLight[0].w);
+    vec3 p = vec3(c0.xy * uHpLight[0].x + uHpLight[0].yz, c0.z * uHpLight[1].x + uHpLight[1].y); vec2 e1 = abs(p.xy - 0.5); float k1 = max(max(smoothstep(0.44, 0.495, max(e1.x, e1.y)), smoothstep(0.90, 0.98, p.z)), 1.0 - uHpLight[0].w); // under a low sun the tile reaches further along the ground than the light's far plane: past that the map knows nothing
     p.xy += nl * uHpLight[1].w; p.z -= uHpLight[3].w * 2.6; float s1 = k1 < 1.0 ? hpPcf3(m, p, 1.0, size) : 1.0; s = mix(s, mix(s1, 1.0, k1), k0); know = 1.0 - k0 * k1;
   }
   return vec2(s, know);
@@ -51,6 +52,11 @@ vec2 hpSunShadow2(sampler2DShadow m, vec2 size, vec3 c0, vec3 n) {
 
 export const BOUNCE_GLSL = /* glsl */`
 ${SHADOW_GLSL}
+/** Share of the sky that reaches a world point: 1 outdoors, less under the roof of a hall, least in the middle of it. */
+float hpShelter(vec3 p) {
+  if (uHpLight[8].x <= 0.0) return 1.0; float dx = uHpLight[7].y - abs(p.x - uHpLight[7].x), dz = min(p.z - uHpLight[7].z, uHpLight[7].w - p.z); if (min(dx, dz) < -3.0) return 1.0;
+  float in_ = smoothstep(0.0, 0.35, dx) * smoothstep(-3.0, 1.5, dz) * (1.0 - smoothstep(-0.1, 0.1, p.y - uHpLight[8].x)); return mix(1.0, mix(uHpLight[8].z, uHpLight[8].y, smoothstep(0.0, 14.0, dz) * smoothstep(-2.0, 5.0, dx)), in_);
+}
 /** Fraction of the open salt's upward light that reaches a world point: 1 out on the flats, about 0.3 in the middle of a deck. */
 float hpBounce(vec3 p) {
   if (uHpLight[4].w >= 0.0) return uHpLight[4].w;
@@ -91,7 +97,7 @@ vec3 hpGeoNormal = normalize( vNormal ) * ( gl_FrontFacing ? 1.0 : - 1.0 );
 #endif`);
   // Ground bounce.
   must('envmap_physical_pars_fragment', 'vec3 getIBLIrradiance( const in vec3 normal ) {', /* glsl */`${BOUNCE_GLSL}
-	float hpBounceHere = 1.0;
+	float hpBounceHere = 1.0, hpShelterHere = 1.0;
 	#ifdef STANDARD
 	vec3 hpWorldPos() { return cameraPosition + ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz; }
 	#else
@@ -99,10 +105,10 @@ vec3 hpGeoNormal = normalize( vNormal ) * ( gl_FrontFacing ? 1.0 : - 1.0 );
 	#endif
 	vec3 getIBLIrradiance( const in vec3 normal ) {`);
   must('envmap_physical_pars_fragment', 'vec4 envMapColor = textureLod( envMap, envMapRotation * worldNormal, ENVMAP_MAX_LOD );', /* glsl */`vec3 hpDir = envMapRotation * worldNormal; vec4 envMapColor = textureLod( envMap, hpDir, ENVMAP_MAX_LOD );
-			hpBounceHere = hpBounce( hpWorldPos() );
-			envMapColor.rgb = max( envMapColor.rgb - uHpLight[4].rgb * ( 0.5 - 0.5 * hpDir.y ) * ( 1.0 - hpBounceHere ), vec3( 0.0 ) );`);
+			vec3 hpAt = hpWorldPos(); hpBounceHere = hpBounce( hpAt ); hpShelterHere = hpShelter( hpAt );
+			envMapColor.rgb = max( envMapColor.rgb - uHpLight[4].rgb * ( 0.5 - 0.5 * hpDir.y ) * ( 1.0 - hpBounceHere ), vec3( 0.0 ) ) * mix( sqrt( hpShelterHere ), hpShelterHere, 0.5 + 0.5 * hpDir.y );`); // the floor sends more up than the roof lets down
   must('envmap_physical_pars_fragment', 'vec4 envMapColor = textureLod( envMap, envMapRotation * reflectVec, roughnessToMip( roughness ) );', /* glsl */`vec3 hpDir = envMapRotation * reflectVec; vec4 envMapColor = textureLod( envMap, hpDir, roughnessToMip( roughness ) );
-			{ float hpW = 0.03 + 0.9 * roughness * roughness, hpLow = 1.0 - smoothstep( - hpW, hpW, hpDir.y ); envMapColor.rgb = max( envMapColor.rgb - uHpLight[4].rgb * hpLow * ( 1.0 - hpBounceHere ), vec3( 0.0 ) ); }`);
+			{ float hpW = 0.03 + 0.9 * roughness * roughness, hpLow = 1.0 - smoothstep( - hpW, hpW, hpDir.y ); envMapColor.rgb = max( envMapColor.rgb - uHpLight[4].rgb * hpLow * ( 1.0 - hpBounceHere ), vec3( 0.0 ) ) * hpShelterHere; }`);
   for (const k in ShaderLib) if (ShaderLib[k].uniforms?.directionalLights || ShaderLib[k].uniforms?.envMap) ShaderLib[k].uniforms.uHpLight = lightUniforms.uHpLight;
 }
 patch();
@@ -165,6 +171,13 @@ export const keepShadow = () => _keep.set(L.subarray(0, 16)); export const resto
 /** Bounce parameters. salt: linear radiance of the ground half of the environment map. */
 export function setBounce({ salt, deckY = 7, halfWidth = 7, zFront = -178, zRear = 104, shaded = 0.42, deck = 0.3, sunSide = -1, below = 0.2, force = -1 } = {}) {
   if (salt) { L[16] = salt.r; L[17] = salt.g; L[18] = salt.b; } L[19] = force; L[20] = deckY; L[21] = halfWidth; L[22] = zFront; L[23] = zRear; L[24] = shaded; L[25] = deck; L[26] = sunSide; L[27] = below;
+}
+/** A roofed hall that keeps most of the sky out: {x, half, z0, z1, top}, or null. deep and mouth: what is left of the sky's light in the middle and at the ends. */
+export function setShelter(h, { deep = 0.46, mouth = 0.80 } = {}) { if (!h) { L[32] = 0; return; } L[28] = h.x; L[29] = h.half; L[30] = h.z0; L[31] = h.z1; L[32] = h.top; L[33] = deep; L[34] = mouth; }
+/** CPU version of hpShelter(). */
+export function shelterAt(p) {
+  if (!(L[32] > 0)) return 1; const s = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, dx = L[29] - Math.abs(p.x - L[28]), dz = Math.min(p.z - L[30], L[31] - p.z);
+  const k = s(0, 0.35, dx) * s(-3, 1.5, dz) * (1 - s(-0.1, 0.1, p.y - L[32])); return 1 + (L[34] + (L[33] - L[34]) * s(0, 14, dz) * s(-2, 5, dx) - 1) * k;
 }
 /** Use one fixed bounce value for the next draw (the first-person weapon), or -1 to compute it per pixel. */
 export function forceBounce(v) { L[19] = v; }

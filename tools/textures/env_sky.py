@@ -8,6 +8,7 @@ from PIL import Image
 from scipy import ndimage as nd
 sys.path.insert(0, os.path.dirname(__file__)); from ph_fetch import hdri
 OUT = os.path.join(os.path.dirname(__file__), '../../public/assets/hdri'); os.makedirs(OUT, exist_ok=True)
+SUN_AM = 10.5 # what the horizon-to-sun part of rocky_ridge is stretched from; its sun stands at 5.8, the rest is hidden in the glare
 lum = lambda a: a @ np.array([.2126, .7152, .0722], np.float32)
 
 def read_hdr(path):
@@ -59,8 +60,14 @@ def clouds(asset, amount, res='4k'):
         veil = (body * k[:, None] * 0.55)[..., None]; soft = nd.gaussian_filter(a, (H / 300, H / 300, 0), mode=('nearest', 'wrap', 'nearest')); return (a * (1 - veil) + soft * 1.12 * veil).astype(np.float32) # stars drown behind the thick parts
     return fix
 
+def peach(a, el):
+    """Early light: the lowest fifteen degrees go from blue to peach all round, a little rosier across from the sun, and the glare round the sun is tamer."""
+    H, W = a.shape[:2]; e = 90 - (np.arange(H) + .5) / H * 180; k = (np.exp(-np.maximum(e, 0) / 5.5) * 0.9)[:, None, None]; far = (0.5 + 0.5 * np.cos((np.arange(W) + .5) / W * 2 * np.pi))[None, :, None]
+    l = np.maximum(lum(a), 1e-4)[..., None]; c = l * (1.25 + 0.35 * far) * (np.array([1.20, 0.97, 0.76]) * (1 - far) + np.array([1.20, 0.95, 0.86]) * far); return (a * (1 - k) + c * k).astype(np.float32)
+
 if __name__ == '__main__':
-    which = sys.argv[1:] or ['day', 'sunset', 'night']
+    which = sys.argv[1:] or ['day', 'sunset', 'night', 'morning']
     if 'day' in which: build('sky_day', 'kloofendal_48d_partly_cloudy_puresky', warp=lambda e: np.where(e < 26, e / 26 * 38, 38 + (e - 26) / 64 * 52))
     if 'sunset' in which: build('sky_sunset', 'citrus_orchard_road_puresky')
     if 'night' in which: build('sky_night', 'qwantani_moonrise_puresky', knee=(3.0, 5.0), fix=clouds('kloppenheim_07_puresky', 1.5), warp=lambda e: np.where(e < 21, e / 21 * 13.8, 13.8 + (e - 21) / 69 * 76.2), q=84) # its moon, at 13.8 degrees, comes to stand behind the game's at 21
+    if 'morning' in which: build('sky_morning', 'rocky_ridge_puresky', knee=(3.5, 7.0), fix=peach, warp=lambda e: np.where(e < 16, e / 16 * SUN_AM, SUN_AM + (e - 16) / 74 * (90 - SUN_AM)))

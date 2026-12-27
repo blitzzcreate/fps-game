@@ -1,4 +1,4 @@
-// Sky dome and image-based light. Three skies (day, blood-orange sunset, moonlit night) cross-fade; the sun or moon and the stars are drawn here, not in the pictures,
+// Sky dome and image-based light. Four skies (day, blood-orange sunset, moonlit night, early morning) cross-fade; the sun or moon and the stars are drawn here, not in the pictures,
 // so it always agrees with the light. The same shader, minus the sun and with salt below the horizon, feeds the environment map.
 import { BackSide, ClampToEdgeWrapping, Color, CubeCamera, HalfFloatType, LinearFilter, Matrix3, Mesh, NoColorSpace, PMREMGenerator, RepeatWrapping, Scene, ShaderMaterial, SphereGeometry, TextureLoader, Vector3, Vector4, WebGLCubeRenderTarget } from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
@@ -6,25 +6,26 @@ import { ATMO_GLSL, atmoUniforms } from '../render/atmosphere.js';
 
 const VERT = /* glsl */`varying vec3 vDir; void main() { vDir = (modelMatrix * vec4(position, 0.0)).xyz; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * vDir, 1.0); gl_Position = p.xyww; }`;
 export const SKY_GLSL = /* glsl */`
-uniform sampler2D tLoA, tHiA, tLoB, tHiB, tLoC, tHiC; uniform vec4 uSkyA, uSkyB, uSkyC; uniform float uSkyMix, uNight, uSkyAzA, uSkyAzB, uSkyAzC, uDetail;
+uniform sampler2D tLoA, tHiA, tLoB, tHiB, tLoC, tHiC, tLoD, tHiD; uniform vec4 uSkyA, uSkyB, uSkyC, uSkyD; uniform float uSkyMix, uNight, uEarly, uSkyAzA, uSkyAzB, uSkyAzC, uSkyAzD, uDetail;
 vec3 skyLayer(sampler2D lo, sampler2D hi, float az, vec3 d) { // rows: zenith at the top of the image, horizon at the bottom
   float u = fract((atan(d.z, d.x) - az) * 0.15915494 + 0.5), v = asin(clamp(d.y, 0.0, 1.0)) * 0.63661977;
   vec3 c = textureLod(lo, vec2(u, v), 0.0).rgb; if (uDetail > 0.0) c *= exp2((textureLod(hi, vec2(u, v), 0.0).rgb - 0.5) * 4.0 * uDetail); return c;
 }
 vec3 skyColor(vec3 d) {
   vec3 c = vec3(0.0); if (uSkyMix < 0.999) c += (1.0 - uSkyMix) * uSkyA.rgb * uSkyA.a * skyLayer(tLoA, tHiA, uSkyAzA, d); if (uSkyMix > 0.001) c += uSkyMix * uSkyB.rgb * uSkyB.a * skyLayer(tLoB, tHiB, uSkyAzB, d);
+  if (uEarly > 0.999) c = uSkyD.rgb * uSkyD.a * skyLayer(tLoD, tHiD, uSkyAzD, d); else if (uEarly > 0.001) c = c * (1.0 - uEarly) + uEarly * uSkyD.rgb * uSkyD.a * skyLayer(tLoD, tHiD, uSkyAzD, d);
   if (uNight > 0.001) c = c * (1.0 - uNight) + uNight * uSkyC.rgb * uSkyC.a * skyLayer(tLoC, tHiC, uSkyAzC, d); return c;
 }`;
 const DOME = /* glsl */`
 varying vec3 vDir; ${ATMO_GLSL} ${SKY_GLSL}
-uniform vec3 uSunCol; uniform float uDisc, uTear, uTime, uAnti; uniform vec3 uGroundEnv; uniform vec4 uVeil; uniform sampler2D tNoise; uniform float uStars, uMoon; uniform mat3 uMoonFrame;
+uniform vec3 uSunCol; uniform float uDisc, uTear, uTime, uDrift, uAnti; uniform vec3 uGroundEnv; uniform vec4 uVeil; uniform sampler2D tNoise; uniform float uStars, uMoon; uniform mat3 uMoonFrame;
 /** 1 straight across the sky from the sun, 0 towards it (by compass). */
 float across(vec3 d) { float o = 0.5 - 0.5 * dot(d.xz, normalize(uAtmo[2].xz)) / max(length(d.xz), 1e-3); return o * o; }
 /** A low sun shines straight at the clouds on the far side of the sky: their bright parts catch the light, the rest cools to slate. */
 vec3 afterglow(vec3 c, vec3 d) { float l = dot(c, vec3(0.2126, 0.7152, 0.0722)) / 0.094; return c * (1.0 + uAnti * across(d) * (vec3(-0.12, 0.02, 0.50) + vec3(0.40, 0.22, 0.10) * min(l * l, 4.0))); }
 /** Dust clouds overhead, racing with the wind. When a storm ends they tear open, first around the sun. */
 vec3 veil(vec3 c, vec3 d) {
-  vec2 q = d.xz / (max(d.y, 0.0) + 0.24); vec2 a = q * 0.052 + vec2(uTime * 0.0022, uTime * 0.0075), b = q * 0.13 + vec2(uTime * 0.004, uTime * 0.016); float big = textureLod(tNoise, a, 0.0).r, mid = textureLod(tNoise, b, 0.0).r, fine = textureLod(tNoise, b * 3.1 + 0.4, 0.0).a, n = big * 0.50 + mid * 0.32 + fine * 0.18;
+  vec2 q = d.xz / (max(d.y, 0.0) + 0.24); vec2 a = q * 0.052 + vec2(uDrift * 0.0022, uDrift * 0.0075), b = q * 0.13 + vec2(uDrift * 0.004, uDrift * 0.016); float big = textureLod(tNoise, a, 0.0).r, mid = textureLod(tNoise, b, 0.0).r, fine = textureLod(tNoise, b * 3.1 + 0.4, 0.0).a, n = big * 0.50 + mid * 0.32 + fine * 0.18;
   float near = max(dot(d, uAtmo[2].xyz), 0.0), low = 1.0 - smoothstep(0.0, 0.55, d.y), cover = uTear <= 0.0 ? 1.0 : smoothstep(uTear - 0.30, uTear + 0.26, n + 0.22 * low - 0.45 * near * near * near);
   vec3 k = atmoInscatter(d) * uVeil.rgb * (0.40 + 1.15 * n); k += uSunCol * (1.0 - cover) * pow(near, 7.0) * 0.8 * step(0.001, uTear); // thin edges near the sun glow
   if (uAnti > 0.0) { // the same for the storm's own clouds, with relief from the noise
@@ -64,18 +65,19 @@ void main() {
 const _x = new Vector3(), _y = new Vector3();
 export class Sky {
   constructor(ctx) {
-    this.ctx = ctx; this.u = { ...atmoUniforms, tLoA: { value: null }, tHiA: { value: null }, tLoB: { value: null }, tHiB: { value: null }, tLoC: { value: null }, tHiC: { value: null }, uSkyC: { value: new Vector4(1, 1, 1, 0.03) }, uNight: { value: 0 }, uSkyAzC: { value: 0 }, uStars: { value: 0 }, uMoon: { value: 0 }, uMoonFrame: { value: new Matrix3() }, /** What the environment map shows below the horizon. */ uGroundEnv: { value: new Color(0.7, 0.68, 0.64) }, uSkyA: { value: new Vector4(1, 1, 1, 0.3) }, uSkyB: { value: new Vector4(1, 1, 1, 0.3) }, uSkyMix: { value: 0 }, uSkyAzA: { value: 0 }, uSkyAzB: { value: 0 }, uDetail: { value: 1 }, uSunCol: { value: new Color(1, 0.84, 0.66) }, uDisc: { value: 1 }, uVeil: { value: new Vector4(1, 1, 1, 0) }, uTear: { value: 0 }, uAnti: { value: 0 }, uTime: { value: 0 }, tNoise: { value: null }, /** Light a white salt floor would send up; effects recover the sky's light from it, whatever the real ground is. */ uGround: { value: new Color(0.7, 0.68, 0.64) } };
+    this.ctx = ctx; this.u = { ...atmoUniforms, tLoA: { value: null }, tHiA: { value: null }, tLoB: { value: null }, tHiB: { value: null }, tLoC: { value: null }, tHiC: { value: null }, uSkyC: { value: new Vector4(1, 1, 1, 0.03) }, uNight: { value: 0 }, uSkyAzC: { value: 0 }, tLoD: { value: null }, tHiD: { value: null }, uSkyD: { value: new Vector4(1, 1, 1, 0.2) }, uEarly: { value: 0 }, uSkyAzD: { value: 0 }, /** Seconds of wind the clouds of dust have had. */ uDrift: { value: 0 }, uStars: { value: 0 }, uMoon: { value: 0 }, uMoonFrame: { value: new Matrix3() }, /** What the environment map shows below the horizon. */ uGroundEnv: { value: new Color(0.7, 0.68, 0.64) }, uSkyA: { value: new Vector4(1, 1, 1, 0.3) }, uSkyB: { value: new Vector4(1, 1, 1, 0.3) }, uSkyMix: { value: 0 }, uSkyAzA: { value: 0 }, uSkyAzB: { value: 0 }, uDetail: { value: 1 }, uSunCol: { value: new Color(1, 0.84, 0.66) }, uDisc: { value: 1 }, uVeil: { value: new Vector4(1, 1, 1, 0) }, uTear: { value: 0 }, uAnti: { value: 0 }, uTime: { value: 0 }, tNoise: { value: null }, /** Light a white salt floor would send up; effects recover the sky's light from it, whatever the real ground is. */ uGround: { value: new Color(0.7, 0.68, 0.64) } };
     this.mesh = new Mesh(new SphereGeometry(10, 48, 24), new ShaderMaterial({ vertexShader: VERT, fragmentShader: DOME, uniforms: this.u, side: BackSide, depthWrite: false, fog: false })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 1000; this.mesh.name = 'sky';
     this.envMat = new ShaderMaterial({ vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: DOME, uniforms: { ...this.u, uDetail: { value: 0 } }, defines: { ENV: 1 }, side: BackSide, depthWrite: false, depthTest: false, fog: false }); this.envScene = new Scene(); this.envScene.add(new Mesh(new SphereGeometry(5, 32, 16), this.envMat));
     this.dirty = true; this.key = '';
   }
   async load() {
     const hdr = new HDRLoader(), tl = new TextureLoader(), prep = (t, srgb) => { t.wrapS = RepeatWrapping; t.wrapT = ClampToEdgeWrapping; t.minFilter = t.magFilter = LinearFilter; t.generateMipmaps = false; t.colorSpace = NoColorSpace; return t; };
-    const L = (n) => hdr.loadAsync(`assets/hdri/${n}_lo.hdr`).then(prep), D = (n) => tl.loadAsync(`assets/hdri/${n}_hi.webp`).then(prep); const [a, b, c, d, e, f] = await Promise.all([L('sky_day'), D('sky_day'), L('sky_sunset'), D('sky_sunset'), L('sky_night'), D('sky_night')]); this.u.tLoC.value = e; this.u.tHiC.value = f; Object.assign(this.u.tLoA, { value: a }); this.u.tHiA.value = b; this.u.tLoB.value = c; this.u.tHiB.value = d;
+    const L = (n) => hdr.loadAsync(`assets/hdri/${n}_lo.hdr`).then(prep), D = (n) => tl.loadAsync(`assets/hdri/${n}_hi.webp`).then(prep); const [a, b, c, d, e, f, g, h] = await Promise.all([L('sky_day'), D('sky_day'), L('sky_sunset'), D('sky_sunset'), L('sky_night'), D('sky_night'), L('sky_morning'), D('sky_morning')]); this.u.tLoD.value = g; this.u.tHiD.value = h; this.u.tLoC.value = e; this.u.tHiC.value = f; Object.assign(this.u.tLoA, { value: a }); this.u.tHiA.value = b; this.u.tLoB.value = c; this.u.tHiB.value = d;
   }
-  update(t) { this.u.uTime.value = t % 36000; }
-  /** Turn the pictures so their sun or moon (at u = 0.5) sits over the light. sunAz: bearing of the sun for the day and sunset pictures, moonAz: of the moon for the night one; dir: the key light itself. */
-  aim(dir, sunAz = Math.atan2(dir.z, dir.x), moonAz = sunAz) { this.u.uSkyAzA.value = this.u.uSkyAzB.value = sunAz; this.u.uSkyAzC.value = moonAz; _x.set(-dir.z, 0, dir.x).normalize(); _y.crossVectors(dir, _x); this.u.uMoonFrame.value.set(_x.x, _y.x, dir.x, _x.y, _y.y, dir.y, _x.z, _y.z, dir.z); }
+  /** rate: how fast clouds of dust race overhead, 1 as seen from a train at full speed. */
+  update(t, dt = 0, rate = 1) { this.u.uTime.value = t % 36000; this.u.uDrift.value = (this.u.uDrift.value + dt * rate) % 36000; }
+  /** Turn the pictures so their sun or moon (at u = 0.5) sits over the light. sunAz: bearing of the sun for the day and sunset pictures, moonAz: of the moon for the night one, dayAz: of the sun for the morning one; dir: the key light itself. */
+  aim(dir, sunAz = Math.atan2(dir.z, dir.x), moonAz = sunAz, dayAz = sunAz) { this.u.uSkyAzD.value = dayAz; this.u.uSkyAzA.value = this.u.uSkyAzB.value = sunAz; this.u.uSkyAzC.value = moonAz; _x.set(-dir.z, 0, dir.x).normalize(); _y.crossVectors(dir, _x); this.u.uMoonFrame.value.set(_x.x, _y.x, dir.x, _x.y, _y.y, dir.y, _x.z, _y.z, dir.z); }
   /** Rebuild the environment map if the look changed enough to matter. Called while drawing, never during simulation-only steps. */
   updateEnvironment(r, key) {
     if (key === this.key) return false; this.key = key; this.pmrem ??= new PMREMGenerator(r); if (!this.cube) { this.cube = new WebGLCubeRenderTarget(256, { type: HalfFloatType, generateMipmaps: false }); this.cubeCam = new CubeCamera(0.1, 20, this.cube); }

@@ -9,7 +9,7 @@ const _m = new Matrix4(), _p = new Vector3(), _q = new Quaternion(), _s = new Ve
 const mod = (a, b) => ((a % b) + b) % b;
 
 /** Flat shadow of an instanced prop on the salt: vertices pushed along the sunlight to the ground, drawn with MIN so overlaps never double. */
-const shadowMat = (u) => new ShaderMaterial({ uniforms: { ...atmoUniforms, ...u }, side: DoubleSide, transparent: true, depthWrite: false, blending: CustomBlending, blendEquation: MinEquation, blendSrc: OneFactor, blendDst: OneFactor, fog: false,
+export const shadowMat = (u) => new ShaderMaterial({ uniforms: { ...atmoUniforms, ...u }, side: DoubleSide, transparent: true, depthWrite: false, blending: CustomBlending, blendEquation: MinEquation, blendSrc: OneFactor, blendDst: OneFactor, fog: false,
   vertexShader: `${ATMO_GLSL} varying vec3 vRay; void main() { vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vec3 L = uAtmo[2].xyz; w.xz -= L.xz / max(L.y, 0.06) * w.y; w.y = 0.02 + length(w.xyz - cameraPosition) * 0.0004; vRay = w.xyz - cameraPosition; gl_Position = projectionMatrix * viewMatrix * w; }`,
   fragmentShader: `${ATMO_GLSL} varying vec3 vRay; uniform vec3 uShade; void main() { gl_FragColor = vec4(atmoApply(uShade, vRay), 1.0); }` });
 
@@ -54,13 +54,13 @@ export class Scatter {
     this.wires = new InstancedMesh(g, m, 18); this.wires.frustumCulled = false; this.wires.name = 'env_wires'; this.group.add(this.wires);
   }
   update(dist, cam, height) {
-    let total = 0; const d = mod(dist, LOOP), B = this.biome, one = B && !B.moving ? B.name : null; for (const k of this.kinds) {
-      if (one ? k.biome !== one : !B && k.biome !== 'salt') { k.mesh.count = 0; k.mesh.visible = k.flat.visible = false; continue; }
+    let total = 0; const d = mod(dist, LOOP), B = this.biome, one = B && !B.crossing ? B.front : null, gone = B ? B.yard : 0; for (const k of this.kinds) {
+      if (gone >= 1 || (one ? k.biome !== one : !B && k.biome !== 'salt')) { k.mesh.count = 0; k.mesh.visible = k.flat.visible = false; continue; }
       let i = 0; const cap = this.density < 1 && /slab|sleeper|rubble/.test(k.name) ? Math.floor(k.n * this.density) : k.n;
-      for (const o of k.items) { const z = mod(o.z + d - AHEAD, LOOP) + AHEAD; if (z > BEHIND || i >= cap) continue; if (B && !one && B.groundAt(z) !== k.biome) continue; const small = o.s[1] < 1.4 && k.name !== 'pylon' && !o.big; if (small && Math.abs(z - cam.z) > 620) continue; _p.set(o.x, o.y ?? 0, z); _s.set(o.s[0], o.s[1], o.s[2]); k.mesh.setMatrixAt(i++, _m.compose(_p, o.q, _s)); }
+      for (const o of k.items) { const z = mod(o.z + d - AHEAD, LOOP) + AHEAD; if (z > BEHIND || i >= cap) continue; if (B && !one && (z < B.edge ? B.front : B.behind) !== k.biome) continue; const up = gone > 0 ? 1 - smoothstep(0, 0.3, gone * 1.3 - (Math.abs(o.x * 7.31 + o.z * 3.17) % 1)) : 1; if (up < 0.01) continue; const small = o.s[1] < 1.4 && k.name !== 'pylon' && !o.big; if (small && Math.abs(z - cam.z) > 620) continue; _p.set(o.x, o.y ?? 0, z); _s.set(o.s[0], o.s[1] * up, o.s[2]); k.mesh.setMatrixAt(i++, _m.compose(_p, o.q, _s)); }
       k.mesh.count = k.flat.count = i; k.mesh.visible = k.flat.visible = i > 0; if (i) k.mesh.instanceMatrix.needsUpdate = true; total += i;
     }
-    let w = 0; for (let j = 0; j < this.pylons.length; j++) { const a = this.pylons[j], b = this.pylons[(j + 1) % this.pylons.length]; if (mod(b.i - a.i, LOOP / this.span) !== 1) continue; const z = mod(a.z + d - AHEAD, LOOP) + AHEAD; if (z > BEHIND || w >= 18 || B && B.groundAt(z) !== 'salt') continue; const dx = b.x - a.x; _m.set(1, 0, dx / this.span, a.x, 0, 1, 0, 0, 0, 0, 1, z, 0, 0, 0, 1); this.wires.setMatrixAt(w++, _m); } this.wires.count = w; this.wires.instanceMatrix.needsUpdate = true; this.wireU.uPx.value = (2 * Math.tan((this.ctx.camera.fov * Math.PI) / 360)) / Math.max(height, 200); this.count = total;
+    let w = 0; for (let j = 0; j < this.pylons.length; j++) { const a = this.pylons[j], b = this.pylons[(j + 1) % this.pylons.length]; if (mod(b.i - a.i, LOOP / this.span) !== 1) continue; const z = mod(a.z + d - AHEAD, LOOP) + AHEAD; if (z > BEHIND || w >= 18 || gone > 0 || B && B.groundAt(z) !== 'salt') continue; const dx = b.x - a.x; _m.set(1, 0, dx / this.span, a.x, 0, 1, 0, 0, 0, 0, 1, z, 0, 0, 0, 1); this.wires.setMatrixAt(w++, _m); } this.wires.count = w; this.wires.instanceMatrix.needsUpdate = true; this.wireU.uPx.value = (2 * Math.tan((this.ctx.camera.fov * Math.PI) / 360)) / Math.max(height, 200); this.count = total;
   }
 }
 
@@ -88,8 +88,8 @@ export class Ruts {
 }
 
 // ── Ranges on the horizon.
-const RANGE_VERT = /* glsl */`${ATMO_GLSL} attribute vec4 iPos; attribute vec4 iDim; uniform float uTravel, uShow; varying vec3 vRay, vN; varying float vH; varying vec2 vQ;
-void main() { float L = 5600.0, z = mod(iPos.y + uTravel * iPos.w + L, 2.0 * L) - L; vec3 p = vec3(iPos.x + position.x * iDim.x * iPos.z, position.y * iDim.y * min(1.0, uShow * 1.6) - 14.0, z + position.z * iDim.z); vH = position.y * iDim.y; vN = normalize(vec3(normal.x * iPos.z / iDim.x, normal.y / iDim.y, normal.z / iDim.z)); vQ = vec2(position.z * iDim.z, position.x * iDim.x * iPos.z); vRay = p + vec3(cameraPosition.x, 0.0, cameraPosition.z) - cameraPosition; float edge = smoothstep(L, L * 0.86, abs(z)); vRay.y -= (1.0 - edge) * 500.0; gl_Position = projectionMatrix * viewMatrix * vec4(vRay + cameraPosition, 1.0); }`;
+const RANGE_VERT = /* glsl */`${ATMO_GLSL} attribute vec4 iPos; attribute vec4 iDim; uniform float uTravel, uShow, uTall; varying vec3 vRay, vN; varying float vH; varying vec2 vQ;
+void main() { float L = 5600.0, tall = iDim.y * uTall, z = mod(iPos.y + uTravel * iPos.w + L, 2.0 * L) - L; vec3 p = vec3(iPos.x + position.x * iDim.x * iPos.z, position.y * tall * min(1.0, uShow * 1.6) - 14.0, z + position.z * iDim.z); vH = position.y * tall; vN = normalize(vec3(normal.x * iPos.z / iDim.x, normal.y / tall, normal.z / iDim.z)); vQ = vec2(position.z * iDim.z, position.x * iDim.x * iPos.z); vRay = p + vec3(cameraPosition.x, 0.0, cameraPosition.z) - cameraPosition; float edge = smoothstep(L, L * 0.86, abs(z)); vRay.y -= (1.0 - edge) * 500.0; gl_Position = projectionMatrix * viewMatrix * vec4(vRay + cameraPosition, 1.0); }`;
 const RANGE_FRAG = /* glsl */`${ATMO_GLSL} varying vec3 vRay, vN; varying float vH; varying vec2 vQ; uniform vec3 uSunCol, uSkyE, uRock, uFire; uniform float uFar, uShow, uTime; uniform sampler2D tNoise;
 /** Gullies: they run down the slope, so the noise is stretched across the range. q in metres: along, across. */
 float gully(vec2 q) { return texture2D(tNoise, q * vec2(0.00100, 0.00034)).r * 0.62 + texture2D(tNoise, q * vec2(0.0042, 0.0015) + 0.37).r * 0.26 + texture2D(tNoise, q * vec2(0.013, 0.0052) + 0.11).a * 0.12; }
@@ -107,10 +107,10 @@ export class Ranges {
     for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) { const x = (i / nx) * 2 - 1, z = (j / nz) * 2 - 1; const body = 0.45 * vn(z * 1.6 + 9, 2.2) + 0.38 * vn(z * 3.7 + 1, x * 1.3 + 4) + 0.17 * vn(z * 8.1, x * 2.7); let cut = 0, a = 0.5, f = 2.2; for (let o = 0; o < 5; o++) { cut += a * Math.abs(vn(x * f * 0.9 + 31 * o, z * f * 2.6 + 7 * o + x * 1.5) * 2 - 1); a *= 0.52; f *= 2.05; } let h = body * 1.25 * (0.72 + 0.42 * cut); if (char) { const step = Math.floor(vn(z * 9.2 + 3, 1.7) * 5) / 5, tooth = Math.max(0, vn(z * 24 + 5, 8.3) - 0.48) / 0.52, tall = Math.max(0, vn(z * 6.3 + 40, 3.1) - 0.30) / 0.70; h = 0.08 + 0.12 * body + 0.26 * step * vn(z * 40, 5.5) + 1.25 * tooth ** 1.3 * tall * Math.max(0, 1 - Math.abs(x) * 2.2); } const env = Math.max(0, 1 - x * x) ** (char ? 0.5 : 0.8) * Math.max(0, 1 - Math.abs(z) ** 2.6) ;  pos.push(x, Math.max(0, h * env - 0.02), z); }
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const a = i * (nz + 1) + j, b = a + 1, c = a + nz + 1, d = c + 1; idx.push(a, b, c, b, d, c); } const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); g.setIndex(idx); g.computeVertexNormals();
     const N = 30, A = new Float32Array(N * 4), D = new Float32Array(N * 4); for (let i = 0; i < N; i++) { const far = i < 16, s = i & 1 ? 1 : -1, n = far ? 8 : 7, k = (i >> 1) % n; A.set([s * (far ? r.range(4300, 5000) : r.range(2700, 3500)), -5600 + ((k + r.range(0.1, 0.9)) / n) * 11200, r.sign(), far ? 0.10 : 0.16], i * 4); D.set([far ? 800 : 480, char ? (far ? r.range(420, 820) : r.range(130, 270)) : far ? r.range(330, 660) : r.range(90, 230), far ? r.range(1100, 1700) : r.range(600, 1300), 0], i * 4); }
-    this.u = { ...light, uTravel: { value: 0 }, uFar: { value: 1.8 }, uShow: { value: char ? 0 : 1 }, uRock: { value: new Color(0.045, 0.042, 0.043) }, uFire: { value: new Color(1, 1, 1) }, uTime: { value: 0 } }; const m = new ShaderMaterial({ uniforms: { ...atmoUniforms, ...this.u }, vertexShader: RANGE_VERT, fragmentShader: RANGE_FRAG, defines: char ? { CHAR: 1 } : {}, side: DoubleSide, fog: false }); this.mesh = new InstancedMesh(g, m, N); this.mesh.frustumCulled = false; this.mesh.renderOrder = 950; this.mesh.name = char ? 'env_ranges_char' : 'env_ranges'; this.mesh.visible = !char; g.setAttribute('iPos', new InstancedBufferAttribute(A, 4)); g.setAttribute('iDim', new InstancedBufferAttribute(D, 4)); group.add(this.mesh);
+    this.u = { ...light, uTravel: { value: 0 }, uFar: { value: 1.8 }, uShow: { value: char ? 0 : 1 }, uTall: { value: 1 }, uRock: { value: new Color(0.045, 0.042, 0.043) }, uFire: { value: new Color(1, 1, 1) }, uTime: { value: 0 } }; const m = new ShaderMaterial({ uniforms: { ...atmoUniforms, ...this.u }, vertexShader: RANGE_VERT, fragmentShader: RANGE_FRAG, defines: char ? { CHAR: 1 } : {}, side: DoubleSide, fog: false }); this.mesh = new InstancedMesh(g, m, N); this.mesh.frustumCulled = false; this.mesh.renderOrder = 950; this.mesh.name = char ? 'env_ranges_char' : 'env_ranges'; this.mesh.visible = !char; g.setAttribute('iPos', new InstancedBufferAttribute(A, 4)); g.setAttribute('iDim', new InstancedBufferAttribute(D, 4)); group.add(this.mesh);
   }
   update(dist, t = 0) { this.u.uTravel.value = dist % 112000; this.u.uTime.value = t % 3600; }
-  show(k) { this.u.uShow.value = k; this.mesh.visible = k > 0.002; }
+  show(k, tall = 1) { this.u.uShow.value = k; this.u.uTall.value = tall; this.mesh.visible = k > 0.002; }
 }
 
 
@@ -129,5 +129,5 @@ export class FarHaulers {
   /** Use the delivered model once it exists. */
   useModel(scene) { if (!scene) return; for (const h of this.list) { h.g.geometry = new BufferGeometry(); const m = scene.clone(true); m.traverse((o) => { if (o.isMesh) o.castShadow = false; }); h.g.add(m); } }
   /** biome: the haulers belong to the salt and stay behind on it. */
-  update(t, dist, biome = null) { for (const h of this.list) { const z = clamp(h.z0 + Math.sin(t * 0.011 * h.v + h.ph) * 260, -1800, 900); h.g.position.set(h.x, Math.sin(t * 1.3 + h.ph) * 0.05, z); h.t.position.set(h.x + 3, 0, z + 70); h.u.uT.value = t; h.g.visible = h.t.visible = !biome || biome.groundAt(z) === 'salt'; } }
+  update(t, dist, biome = null) { for (const h of this.list) { const z = clamp(h.z0 + Math.sin(t * 0.011 * h.v + h.ph) * 260, -1800, 900); h.g.position.set(h.x, Math.sin(t * 1.3 + h.ph) * 0.05, z); h.t.position.set(h.x + 3, 0, z + 70); h.u.uT.value = t; const sunk = biome?.yard ?? 0; h.g.position.y -= 60 * sunk; h.t.position.y = -80 * sunk; h.g.visible = h.t.visible = sunk < 1 && (!biome || (z < biome.edge ? biome.front : biome.behind) === 'salt'); } }
 }

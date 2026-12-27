@@ -5,8 +5,8 @@ import { boxUV } from '../render/materials.js'; import { RNG, TAU } from '../cor
 
 const _m = new Matrix4(), _q = new Quaternion(), _e = new Euler(), _p = new Vector3(), _s = new Vector3();
 /** Place a geometry: position, rotation (radians), scale. */
-const at = (g, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => g.applyMatrix4(_m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz)), _s.set(sx, sy, sz)));
-const box = (w, h, d, ...a) => at(new BoxGeometry(w, h, d), ...a), cyl = (r, l, seg, ...a) => at(new CylinderGeometry(r, r, l, seg), ...a);
+export const at = (g, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => g.applyMatrix4(_m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz)), _s.set(sx, sy, sz)));
+export const box = (w, h, d, ...a) => at(new BoxGeometry(w, h, d), ...a), cyl = (r, l, seg, ...a) => at(new CylinderGeometry(r, r, l, seg), ...a);
 /** Merge parts into one geometry with uv in metres and "masks" for WearMaterial. wear/grime per part via [g, wear, grime]. */
 export function build(parts) {
   const gs = parts.map((p) => { const [g0, wear = 0.3, grime = 0.4] = Array.isArray(p) ? p : [p]; let g = g0.index ? g0.toNonIndexed() : g0; g.deleteAttribute('uv'); if (!g.attributes.normal) g.computeVertexNormals(); const n = g.attributes.position.count, m = new Float32Array(n * 4); for (let i = 0; i < n; i++) { const y = g.attributes.position.getY(i); m[i * 4] = 0.55 + 0.45 * Math.min(1, y / 1.2); m[i * 4 + 1] = wear; m[i * 4 + 2] = grime + 0.4 * Math.max(0, 1 - y); m[i * 4 + 3] = 1; } g.setAttribute('masks', new BufferAttribute(m, 4)); return g; }); const g = mergeGeometries(gs); boxUV(g); g.computeBoundingSphere(); return g;
