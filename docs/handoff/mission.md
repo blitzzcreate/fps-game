@@ -38,6 +38,17 @@
 - **Player:** fire takes health every tick but is announced (`player:damage`) every 0.35 s, without the bullet's kick. Slag and hammer footprints are never the place a fallen player comes back to.
 - **Pilot, real modules, crossing to end, cutscenes skipped:** story 6.7 min, 0 deaths (1 run); normal 12.0, 14.5 and 17.7 min with 6, 7 and 11 deaths (3 runs, final version). The Auditor takes about 4.5 of those minutes. The last guard alone in its final place: normal 2.7 deaths on average (6 runs, 0 to 6), about the same as the bulwark on the crane car (3.2); **hard 18 or more in 3 runs of 3**. The rest of hard was 0 to 8 deaths per checkpoint.
 
+## Part three
+- **Beats** (`sections/throat.js, sorting.js, depot.js, dispatch.js`): `call, throat, throat_mid, sorting, sorting_mid, sorting_big, depot, depot_mid, tower, dispatch, dispatch_2, dispatch_3, master, ending`. `call` can not be started from and saves as `throat`. The first shots of the old ending now open `call`.
+- **Vocabulary** (`index.js`): `points, wagon, *send, wagons, live, matins`. `points()` asks again for 8 s while a wagon is at the blades; `yield* m.send()` asks again until the road is free. `common.js`: `onYard` (fresh start: hides the outriders, every hazard off), `shutBehind` (gate behind the player), `aimPoints`, `lies`, `rolled`.
+- **Goal kind `mark`:** something to look at (a relay cabinet), not a place to stand.
+- **The gift** (`throat`): the crew on the spur is there from the start with `doze: true` in the wave. A dozing robot sees 9 m and hears no wagon until a shot, a hit or a mate wakes it (`encounters._doze` gives it a copy of its `def`). Without that they step off the road and the wagon hits nobody; a test runs it with real robots. Everybody else in the yard is alerted 1.6 s after arriving (`_rouse`).
+- **Never on a road:** a test checks every checkpoint and shift start against the roads. `sorting_big` starts at (0.6, -10.8), not at `cp_sorting_big`: there the player stood in a corner 10 m from the guard. After Dispatch has fallen the player stands at `AT_CONSOLE`.
+- **Cutscenes** (`cinematics3.js`): `theCall`, `intoTheYard`, `dispatchReveal`, `dispatchFalls`, `matinsDerails`, `ending`. New for shots: `wait: () => bool` holds the last frame while a line is spoken, at most 6 s. Yard, morning and hidden trains all come at the cut into `intoTheYard`; a test fails if one of them changes in view.
+- **Saves:** `v: 3`. Whoever had finished part two finds chapters 1 to 11 open and "Continue" at the yard; the best time is dropped as before.
+- **Pilot, every real module, cutscenes skipped, one run per line (final version):** story: throat to `sorting_big` 1.7 min, tower to the end 5.1 min, no deaths. Normal: 2.7 min and 0 deaths, then `sorting_big` to the tower 4.3 min and 2 deaths (both `depot_mid`), then 6.7 min and 0 deaths: 13.7 min in all. Hard: see the gaps.
+- **Night Shift:** `sorting` and `depot` are in the bag (nine places). Problems `shunters` and `couplers` only where there are roads. In the shed mortars become stokers, and whatever would climb drops in.
+
 ## Night Shift (`src/mission/run/`)
 - `index.js` the loop, score and end of a run; `waves.js` budget, problems, inspections (pure functions, easy to tune); `arenas.js` start, weather, hazards and entrances per car, the shuffled bag. It uses the campaign's runner, encounters and dialogue. Nothing in it reacts while `run.active` is false.
 - `mission.startRun()`, `mission.run` (always the same object): `{active, round, car, kind, score, kills, time, multiplier, picking, scrip, best}`. After a death the numbers stay for the report; `reset()` clears them. `best` during a run is the record from before it.
@@ -55,15 +66,20 @@
 - **Tuning:** first `budget`, `crowd` and `toughness` in `waves.js`, then `ease` in `index.js` `enter()`.
 
 ## Lines and wording
-The 32 lines of part two are used as they are.
+The 32 lines of part two and the 33 of part three are used as they are.
 
 ## Known gaps
 - Never played by a person or on a real GPU. Pacing and difficulty come from the pilot, and its results vary a lot from run to run. Try first: the two bulwark fights, the first fight on hard, how long the raider waves feel.
 - Fullscreen with the Keyboard Lock API (Escape pauses instead of leaving full screen) is Chrome only and was not testable here. Firefox and Safari were not tried at all.
 - Gamepad: simulated pad only.
+- **Part three on hard** (pilot): `sorting_big` could not be finished, 26 deaths in each of 2 runs, mostly the bulwark, and it never uses a wagon on it. `sorting` 9 deaths. Dispatch was beaten in 23 min with 8 deaths, 21 of those minutes in phase 2 (its drudges and arcs). The mercy rule is off on hard.
+- `depot` and `depot_mid` were not flown on hard, Night Shift in the yard only by the script.
 - The last guard on hard is too much for the pilot. It handles bulwarks badly (swaps guns too often, does not use cover against shells), so this may be the pilot and not the fight. A person should try it first.
 - Columns and heaps of the landscape pass through the train that is only scenery.
 
 ## Requests
+- Dispatch: phase 1 lasts about 35 s for the pilot, which shoots the plates at once, phase 2 three to four minutes. Perhaps shift some of that.
+- Enemies: a spawn option for busy robots would be cleaner than `encounters._doze`.
+- `layout.js`: move `cp_sorting_big` to (0.6, -10.8) if the marker should match the script.
 - `src/environment/scatter.js`: leave out items within about 10 m of `ctx.mission.stage.ghost?.x`.
 - `src/world/convoySim.js`: `place()` should set `v.yaw = 0`. It straightens the truck, then snaps back to the old heading a tick later, which threw the player off at 40 m/s. `stage.place()` works around it.

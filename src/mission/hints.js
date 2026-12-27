@@ -8,6 +8,8 @@ const HINTS = {
   // Part two. No keys, just what to look for. Each is shown a few times at most: there is nothing to press that would prove it was understood.
   slag: { keys: [], text: 'Molten slag burns. Jump the troughs and leave the marked circles', times: 2 }, press: { keys: [], text: 'The lamps flash just before the hammer drops', times: 3 }, tank: { keys: [], text: 'The fuel tank on its back is the weak spot', times: 2 },
   flames: { keys: ['Q'], text: 'Dash through the flames, or stand in the gap', times: 2 }, charge_lane: { keys: [], text: 'Stand between the marked lanes', times: 2 },
+  // Part three.
+  wagon_lamps: { keys: [], text: 'Red lamps: a wagon is coming down that road', times: 3 }, points: { keys: ['E'], text: 'Throw the points, or shoot the amber plate', times: 3 }, live_rail: { keys: [], text: 'The rail is live while the yellow boards are lit', times: 2 }, hooked: { keys: ['Q'], text: 'Dash to snap the chain', times: 4 },
   mender: { keys: [], text: 'Green beams mend. Shoot the menders first', times: 2 }, mortar: { keys: [], text: 'Leave the circle before the shell lands, or get in close', times: 2 },
 };
 /** Boss attacks that have one right answer. Each cue is shown twice, then the player knows. */
@@ -15,7 +17,7 @@ const ANSWER = { sweep_high: 'under', beam_high: 'under', sweep_low: 'over', bea
 export class Hints {
   constructor(m) {
     this.m = m; this.ctx = m.ctx; this.learned = new Set(); this.current = null; this.moved = 0; const e = this.ctx.events; const on = (name, id, test) => e.on(name, (p) => { if (!test || test(p)) this.learn(id); });
-    on('player:slide', 'slide', (p) => p.on); on('player:jump', 'jump'); on('player:dash', 'dash'); on('weapon:reload', 'reload', (p) => p.stage === 'start'); on('grenade:throw', 'grenade'); on('weapon:melee', 'melee'); on('weapon:switch', 'switch', (p) => p.from && p.to); on('weapon:ads', 'ads', (p) => p.on); on('turret:charge', 'lance', (p) => p.charge > 0.5); on('weapon:fire', 'charge', (p) => p.weapon === 'longbow');
+    on('player:slide', 'slide', (p) => p.on); on('player:jump', 'jump'); on('player:dash', 'dash'); on('weapon:reload', 'reload', (p) => p.stage === 'start'); on('grenade:throw', 'grenade'); on('weapon:melee', 'melee'); on('weapon:switch', 'switch', (p) => p.from && p.to); on('weapon:ads', 'ads', (p) => p.on); on('turret:charge', 'lance', (p) => p.charge > 0.5); on('weapon:fire', 'charge', (p) => p.weapon === 'longbow'); on('points:throw', 'points', (p) => p.by === 'player');
     /** How often a hint has been on the screen. */ this.told = {}; this.shown = {}; e.on('boss:attack', ({ name, stage, time = 1 }) => { const id = ANSWER[name]; if (!id || stage !== 'telegraph' || this.ctx.player.mounted || (this.shown[id] ?? 0) >= 2) return; this.shown[id] = (this.shown[id] ?? 0) + 1; this.offer(id, { seconds: time + 0.5 }); }); e.on('turret:latch', ({ on: o }) => { if (o) this.offer('winch', { seconds: 4 }); });
   }
   learn(id) { if (this.learned.has(id)) return; this.learned.add(id); if (this.current?.id === id) this._hide(0.35); }

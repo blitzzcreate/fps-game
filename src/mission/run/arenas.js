@@ -1,9 +1,9 @@
-// The seven cars as arenas for the Night Shift: where the player starts, what the sky does, which hazards run, and who may arrive where.
+// The nine places a shift can be: seven cars, and two sections of the yard. As arenas for the Night Shift: where the player starts, what the sky does, which hazards run, and who may arrive where.
 // Marker names are those of src/world/layout.js. `ground` is for anything on legs, `high` for lancers and mortars, `heavy` has room for a bulwark.
-import { D } from '../../world/layout.js';
+import { D, YD } from '../../world/layout.js';
 
 const names = (prefix, ...list) => list.map((n) => prefix + n);
-/** art: what ctx.convoyArt has to do on this car (see hazards() below). */
+/** art: what ctx.convoyArt has to do on this car (see hazards() below). roof: nothing can be lobbed or climb in; what would, drops from the beams. */
 export const ARENAS = {
   tail: {
     name: 'cargo tail', train: 1, start: [0, D, 5.2], weather: ['clear', 'haze', 'sunset', 'storm'],
@@ -33,19 +33,29 @@ export const ARENAS = {
     name: 'cast house', train: 2, start: [0, D, 26], weather: ['ashfall', 'night'],
     ground: names('cast_', 1, 2, 3, 4, 5, 6, 7), high: [], heavy: names('cast_', 'heavy', 4, 2), climb: names('cast_skit_', 1, 2, 3, 4, 5, 6), air: ['cast_air_1', 'cast_air_2', 'cast_air_3'],
   },
+  sorting: {
+    name: 'sorting sidings', train: 3, start: [0, YD, 32], weather: ['morning', 'smoke'], wagons: true,
+    ground: names('sort_', 1, 2, 3, 5, 8, 9, 10, 12, 13, 14), high: names('sort_', 6, 7), heavy: ['sort_heavy_2', 'sort_heavy', 'sort_3'], climb: names('sort_wall_', 1, 2, 3, 4), air: names('sort_air_', 1, 2, 3),
+  },
+  depot: {
+    name: 'transfer shed', train: 3, start: 'cp_depot', weather: ['morning', 'smoke'], wagons: true, live: true, roof: true,
+    ground: names('dep_', 1, 2, 7, 8, 9, 10, 11), high: names('dep_', 3, 4, 5, 6), heavy: ['dep_heavy', 'dep_9', 'dep_2'], climb: [], air: ['dep_air_1', 'dep_air_2'],
+  },
 };
 export const CARS = Object.keys(ARENAS);
-const LADLES = ['slagcar', 'foundry'];
+const LADLES = ['slagcar', 'foundry'], YARDS = ['sorting', 'depot'];
+/** What the ground is called under each train. */ export const BIOME = { 1: 'salt', 2: 'char', 3: 'yard' };
 
-/** Every hazard of both trains off, then the ones of this car on; its doors open. */
+/** Every hazard of both trains and the yard off, then the ones of this car on; its doors open. */
 export function hazards(m, car) {
   const A = ARENAS[car], art = m.ctx.convoyArt;
   m._try(() => art.gantry?.setActive?.(!!A.gantry), 'gantry'); m._try(() => art.vents?.setActive?.('refinery', !!A.vents), 'vents');
   for (const id of LADLES) m.ladles(id, !!A.ladles && id === car); m.presses('foundry', !!A.presses);
+  for (const id of YARDS) { m.wagons(id, !!A.wagons && id === car); m.live(id, !!A.live && id === car); }
   if (A.shutter) m._try(() => art.shutter?.(car, 'shutter_1', true, 0), 'shutter'); if (A.door) m.door(car, 'blast_door', true, 0);
 }
 
-/** Cars in a random order, all seven before any comes back, and never the same one twice running. */
+/** Cars in a random order, all of them before any comes back, and never the same one twice running. */
 export class Bag {
   constructor(rng, cars = CARS) { this.rng = rng; this.cars = cars; this.left = []; this.last = null; }
   next() { if (!this.left.length) { this.left = this.rng.shuffle([...this.cars]); if (this.left[0] === this.last) this.left.push(this.left.shift()); } return (this.last = this.left.shift()); }

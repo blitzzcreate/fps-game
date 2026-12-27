@@ -1,4 +1,4 @@
-// The Vesper, third car and engine: the Auditor, the brake, the end. The auditor module runs its own phases and announces them; this script
+// The Vesper, third car and engine: the Auditor, the brake. The auditor module runs its own phases and announces them; this script
 // answers with the entrance, dialogue, music and checkpoints. Its events are latched in `sig`, so nothing is missed if two arrive in one tick.
 import { D, GUNS, onVesper } from './common.js'; import { standInAuditor } from '../standin.js';
 
@@ -81,9 +81,4 @@ export const brake = {
     m.say('lark_brake'); const lever = m.offer({ platform: 'vesper', at: 'brake', label: 'Pull the brake', hold: 1.1, radius: 3 }); m.aim('Pull the brake', ['vesper', 'brake'], { kind: 'use', label: 'Brake', use: () => lever.use() }); yield lever;
     m.aim('', null); m._try(() => ctx.convoyArt.brake?.pull?.(), 'brake'); m.sound('brake_lever'); ctx.cameraRig.shake(0.35); ctx.convoy.targetSpeed = 17; yield 0.7;
   },
-};
-
-export const ending = {
-  id: 'ending', save: false, biome: 'char',
-  *play(m) { m.aim('', null); m.music('victory', 3); m.ctx.ui?.bossBar?.({ show: false }); m.spawns.reset(); m._try(() => m.ctx.enemies.clear?.()); m.ctx.player.dismount?.(); yield* m.cine.ending(); m.progress.finish(m.stats); m.ctx.game.setState('victory'); },
 };

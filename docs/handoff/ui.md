@@ -47,3 +47,11 @@ The campaign's interface is described in `mission.md`. This is what the run mode
 - A held Escape or Backspace now takes one step in every menu. Before, it could run on through the pause menu into Resume.
 - **Tests:** `tests/ui.photo.test.js` drives the page with a stand-in for `ctx.photo`.
 - **Gaps:** not on the controls page (its keyboard shows what the keys do in play). No touch gestures. Checked in Chromium only, never with a real gamepad.
+
+# Part three: the interface
+
+- **`yardplan.js`**: the yard from above, from `LAYOUT.cars3`, in place of the train on the pause and chapters pages. `yardPlan({points, boss, scale})`, `markYard(svg, pos, yaw)`. The way each set lies is amber.
+- **`roadsign.js`**: beside the crosshair while a points lever is looked at, up to 60 m, not through walls: MAIN ROAD or SPUR and where it ends, or the seconds until a wagon (`wagons.eta`). `leverAt()` and `wording()` are tested without a page.
+- **Shock edge**: violet-white, flickers, for `info.type === 'shock'`, in place of the red flash.
+- **Boss bar**: `bossBar({boss: 'dispatch'})`, relays and feeders as parts. `dispatch:attack` telegraphs with a `pos` show the warning wedge when out of view.
+- Fourteen chapters in two columns of seven, closer together in low windows; causes of death, tips, hints (`points, wagon_lamps, hooked, live_rail`); "Station PA" is the speaker in the yard.

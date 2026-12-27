@@ -10,6 +10,7 @@
 //   dof: {focus: metres|'look'|[a,b], aperture} | null
 //   cues: [[seconds, fn], ...]    called once each
 //   on(t, u), start(), end()
+//   wait: () => bool              hold the last frame while this is true (a line still being spoken), at most 6 s
 // }
 import { CatmullRomCurve3, Euler, Quaternion, Vector3 } from 'three';
 import { DEG, clamp01, ease, lerp, noise1 } from '../core/math.js';
@@ -28,7 +29,7 @@ export class Director {
   }
   /** Script helper: play shots back to back. Ends early when the player skips. */
   *play(shots) { for (const s of shots) { if (this.skipped) return; const h = this.cut(s); yield () => h.done || this.skipped; } }
-  update(dt) { const s = this.shot; if (!s || dt <= 0) return; this.t += dt; if (this.t >= s.dur) s.done = true; this._cues(); this._eval(Math.min(this.t, s.dur)); }
+  update(dt) { const s = this.shot; if (!s || dt <= 0) return; this.t += dt; if (this.t >= s.dur && !(this.t < s.dur + 6 && s.wait?.())) s.done = true; this._cues(); this._eval(Math.min(this.t, s.dur)); }
   _cues() { const s = this.shot; while (s.cues && s.cueAt < s.cues.length && this.t >= s.cues[s.cueAt][0]) { const fn = s.cues[s.cueAt++][1]; try { fn(); } catch (e) { console.error('[mission] shot cue failed', e); } if (this.shot !== s) return; } }
   _frame(name, v, t) { if (name === 'ground') { v.z += this.ctx.convoy.speed * t; } else if (name && name !== 'convoy') { const P = this.ctx.convoy.get(name); if (P) P.toWorld(v, v); } return v; }
   _eval(t) {

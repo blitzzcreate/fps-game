@@ -8,30 +8,35 @@ const MIN_DIST = { stand: 6.5, drop: 5, climb: 3.5, fly: 8 };
 const _w = new Vector3(), _d = new Vector3();
 
 export class Encounters {
-  constructor(m) { this.m = m; this.ctx = m.ctx; this.pending = []; this.t = 0; this.quiet = 0; this.lookT = 0; this.woken = false; this.quarry = null; /** Seconds since each of the last robots was in view. */ this.lost = new Map(); }
+  constructor(m) { this.m = m; this.ctx = m.ctx; this.pending = []; this.naps = []; /** Robots of the yard that have just arrived: they come to fight, wherever they come in. */ this.fresh = []; this.t = 0; this.quiet = 0; this.lookT = 0; this.woken = false; this.quarry = null; /** Seconds since each of the last robots was in view. */ this.lost = new Map(); }
   /** Wave size: 0 story, 1 normal, 2 hard. Someone who died three times in a row at the same checkpoint quietly gets the next smaller one. */
   get level() { return Math.max(0, (LEVEL[this.ctx.settings.difficulty] ?? 1) - (this.m.mercy >= 3 ? 1 : 0)); }
   /**
    * wave('tail_b', 'tail', [[type, marker, {intro, delay, ry, min}], ...])
+   * doze: busy with its work: notices the player only close by, and no wagon at all, until a shot or a mate wakes it.
    * min: lowest difficulty that gets this enemy (0 story, 1 normal, 2 hard).
    */
-  wave(tag, platform, list) { for (const [type, marker, o = {}] of list) { if ((o.min ?? 0) > this.level) continue; this.pending.push({ tag, type, platform, marker, intro: o.intro ?? DEFAULT_INTRO[type] ?? 'stand', ry: o.ry, at: this.t + (o.delay ?? 0), waited: 0 }); } this._flush(0); }
+  wave(tag, platform, list) { for (const [type, marker, o = {}] of list) { if ((o.min ?? 0) > this.level) continue; this.pending.push({ tag, type, platform, marker, intro: o.intro ?? DEFAULT_INTRO[type] ?? 'stand', ry: o.ry, doze: !!o.doze, at: this.t + (o.delay ?? 0), waited: 0 }); } this._flush(0); }
   /** Enemies of a wave that are alive or still to come. */
   left(tag) { let n = 0; for (const p of this.pending) if (p.tag === tag) n++; try { n += this.ctx.enemies.count(tag) || 0; } catch { /* module missing */ } return n; }
   cleared(tag, left = 0) { return () => this.left(tag) <= left; }
   /** Remove a wave without a fuss (the player has moved on). */
   dismiss(tag) { this.pending = this.pending.filter((p) => p.tag !== tag); this.ctx.enemies.killAll?.(tag); }
 
-  update(dt) { if (dt <= 0) return; this.t += dt; this._flush(dt); this._unstick(dt); }
+  update(dt) { if (dt <= 0) return; this.t += dt; this._flush(dt); this._rouse(); this._unstick(dt); }
+  /** In the yard a robot that has not seen the player stays idle for good, and there is a lot to be hidden by. */
+  _rouse() { for (let i = this.fresh.length - 1; i >= 0; i--) { const { e, at } = this.fresh[i]; if (at > this.t) continue; this.fresh.splice(i, 1); if (e?.alive && e.aware === false && e.root) this.ctx.enemies.alert?.(this._at(e, _d), 1.2); } }
   _flush(dt) {
     if (!this.pending.length) return; const E = this.ctx.enemies; let alive = E.alive?.length ?? 0;
     for (const p of this.pending) {
       if (p.at > this.t || alive >= MAX_ALIVE) continue; const P = this.ctx.convoy.get(p.platform); if (!P?.enabled) { p.done = true; continue; }
       const mk = this._place(P, p); if (!mk && (p.waited += dt) < (p.type === 'bulwark' ? 9 : 3)) continue; // too close to the player: wait for a better moment, then spawn anyway
-      p.done = true; alive++; try { E.spawn(p.type, { platform: p.platform, marker: mk ?? p.marker, ry: p.ry, tag: p.tag, intro: p.intro }); } catch (e) { console.error(`[mission] could not spawn ${p.type}`, e); }
+      p.done = true; alive++; try { const e = E.spawn(p.type, { platform: p.platform, marker: mk ?? p.marker, ry: p.ry, tag: p.tag, intro: p.intro }); if (p.doze) this._doze(e); else if (P.def.train === 3) this.fresh.push({ e, at: this.t + 1.6 }); } catch (e) { console.error(`[mission] could not spawn ${p.type}`, e); }
     }
     if (this.pending.some((p) => p.done)) this.pending = this.pending.filter((p) => !p.done);
   }
+  /** Dull a robot's senses until something wakes it. Its numbers are shared by its kind, so it gets a copy of them meanwhile. */
+  _doze(e) { if (!e?.def) return; const def = e.def; e.def = Object.assign(Object.create(Object.getPrototypeOf(def)), def, { sight: 9, reflex: 99 }); const off = this.ctx.events.on('enemy:alert', ({ enemy }) => { if (enemy === e) { e.def = def; off(); } }), gone = this.ctx.events.on('enemy:death', ({ enemy }) => { if (enemy === e) { off(); gone(); } }); this.naps.push(() => { off(); gone(); }); }
   /** The marker itself, or the nearest free one of the same kind and height when the player is standing on it. Heavy machines only fit their own. */
   _place(P, p) {
     const min = MIN_DIST[p.intro] ?? 6, own = P.markers.get(p.marker); if (!own) return p.marker; if (this._clear(P, own, min)) return p.marker; if (p.type === 'bulwark') return null;
@@ -52,6 +57,6 @@ export class Encounters {
   quarryAt(out) { return this.quarry?.alive ? this._at(this.quarry, out) : null; }
   /** Any hit on an enemy means the fight is still going on. */
   touched() { this.quiet = 0; this.quarry = null; }
-  reset() { this.pending.length = 0; this.quiet = 0; this.woken = false; this.t = 0; this.quarry = null; this.lost.clear(); }
+  reset() { this.pending.length = 0; this.quiet = 0; this.woken = false; for (const f of this.naps) f(); this.naps.length = 0; this.fresh.length = 0; this.t = 0; this.quarry = null; this.lost.clear(); }
 }
-const DEFAULT_INTRO = { skitter: 'climb', wasp: 'fly', mender: 'fly' };
+const DEFAULT_INTRO = { skitter: 'climb', wasp: 'fly', mender: 'fly', pointsman: 'climb' };

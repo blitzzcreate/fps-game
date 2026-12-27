@@ -409,7 +409,7 @@ const sorting = () => {
       sleepers('sl_s10', -8, -23), sleepers('sl_s11', -2, -27.6), sleepers('sl_s12', 3, -31.4), parked('parked_s4', 'van', -12.6, -28), drum('cd_s3', 12.4, -28.8), ycrate('crate_s3b', 12.6, -33), ycrate('crate_s3c', -4.6, -33.6, 1.1),
     ],
     markers: [
-      ymk('cp_sorting', 'checkpoint', 0, 34), ymk('cp_sorting_mid', 'checkpoint', 3.2, 10.6), ymk('cp_sorting_big', 'checkpoint', -1.2, -22.4), ymk('gate_sorting', 'objective', 0, -34.4),
+      ymk('cp_sorting', 'checkpoint', 0, 34), ymk('cp_sorting_mid', 'checkpoint', 3.2, 10.6), ymk('cp_sorting_big', 'checkpoint', 0.6, -10.8), ymk('gate_sorting', 'objective', 0, -34.4),
       ymk('lever_b', 'lever', -7.4, 31, 0, { points: 'pb' }), ymk('lever_c', 'lever', 10.6, 7.6, 0, { points: 'pc' }), ymk('lever_d', 'lever', -2.6, -14.4, 0, { points: 'pd' }),
       ymk('portal_b_in', 'portal', -15, 27, 90), ymk('portal_b_out', 'portal', 15, 27, -90), ymk('portal_c_in', 'portal', 15, 4, -90), ymk('portal_c_out', 'portal', -15, 4, 90), ymk('portal_d_in', 'portal', -15, -18, 90), ymk('portal_d_out', 'portal', 15, -18, -90),
       ...foes('sort', [[-3, 30.4], [6.4, 30.6], [5.3, 19], [7, 12.4], [-6, 19.6], [-6, 14, C], [6, 14, C], [-4, 7.6], [9, -2.4], [-5.6, -5], [-7, -11.4], [5, -9], [-11, -13], [5, -22.7], [8.8, -29.6], [-5.4, -30.4], [0.6, -33.6]]),

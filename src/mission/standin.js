@@ -11,3 +11,9 @@ export function* standInAuditor(m, phase = 1) {
   for (let p = phase; p <= 3; p++) { e.emit('auditor:phase', { phase: p }); yield 9; for (const name of { 1: ['truck_fl', 'truck_br'], 2: ['ram_l', 'ram_r'], 3: ['core'] }[p]) e.emit('auditor:part', { name, pos }); }
   e.emit('auditor:dying', { pos }); yield 5; e.emit('auditor:dead', {});
 }
+/** And for Dispatch. */
+export function* standInDispatch(m, phase = 1) {
+  const e = m.ctx.events, pos = m.ctx.convoy.get('tower').toWorld(new Vector3(0, 15.6, -30.4), new Vector3()); console.warn('[mission] dispatch not available, using a timed stand-in'); e.emit('dispatch:start', {});
+  for (let p = phase; p <= 3; p++) { e.emit('dispatch:phase', { phase: p }); for (const name of { 1: ['relay_1', 'relay_2', 'relay_3'], 2: ['feeder_l2', 'feeder_r2', 'feeder_l4', 'feeder_r4'], 3: ['core_1', 'core_2'] }[p]) { yield p === 2 ? 2.5 : p === 1 ? 3.5 : 5; e.emit('dispatch:part', { name, pos }); } yield 1.5; }
+  e.emit('dispatch:dying', { pos }); yield 5; e.emit('dispatch:dead', {});
+}

@@ -2,13 +2,13 @@
 // The campaign's tools do the work (runner, encounters, dialogue); nothing in here runs while the campaign is being played.
 import { Vector3 } from 'three';
 import { clamp } from '../../core/math.js'; import { ALL, GUNS, iconOf } from '../../armoury/defs.js';
-import { ARENAS, Bag, hazards } from './arenas.js'; import { VALUE, breath, budget, crowd, overlap, plan, together, toughness, trickle } from './waves.js'; import { CARRY, pay, requisitionDue } from './pay.js';
+import { ARENAS, BIOME, Bag, hazards } from './arenas.js'; import { VALUE, breath, budget, crowd, overlap, plan, together, toughness, trickle } from './waves.js'; import { CARRY, pay, requisitionDue } from './pay.js';
 
 const TAG = 'shift', FALL = 25, HEAL = 25, MAX_MULT = 5, STEP = 0.25, CHAIN = 5 /* s between kills that still count as quick */, HOLD = 8 /* s until the multiplier starts to run down */;
 /** Seconds without a single hit after which whatever is left is taken away, so that a shift always ends. */ const GIVE_UP = 100;
 /** Where they like to arrive: metres from the player, at least and ideally. */
-const RANGE = { drudge: [10, 17], stoker: [11, 17], bulwark: [11, 18], lancer: [14, 32], thumper: [13, 30], skitter: [5, 11], wasp: [8, 18], mender: [8, 20] };
-const POOL = { skitter: 'climb', wasp: 'air', mender: 'air', bulwark: 'heavy', lancer: 'high', thumper: 'high' };
+const RANGE = { drudge: [10, 17], stoker: [11, 17], bulwark: [11, 18], lancer: [14, 32], thumper: [13, 30], skitter: [5, 11], wasp: [8, 18], mender: [8, 20], pointsman: [8, 18], coupler: [12, 20] };
+const POOL = { skitter: 'climb', wasp: 'air', mender: 'air', bulwark: 'heavy', lancer: 'high', thumper: 'high', pointsman: 'climb', coupler: 'heavy' };
 const _p = new Vector3();
 
 export class NightShift {
@@ -58,18 +58,18 @@ export class NightShift {
     const { m, ctx, run } = this, A = ARENAS[car], T = (fn, what) => m._try(fn, what); run.car = car; this.recent.length = 0; this.fighting = false;
     m.spawns.reset(); T(() => (ctx.enemies.reset ? ctx.enemies.reset() : ctx.enemies.clear()), 'enemies'); ctx.combat.reset(); ctx.convoy.setTrain(A.train); m.stage.hide('outrider_a', 'outrider_b', 'outrider_c');
     T(() => ctx.convoyArt.reset?.(), 'convoy reset'); /* doors, drums and every hazard as at the start of a game */ hazards(m, car);
-    m.biome(A.train === 2 ? 'char' : 'salt', 0); m.weather(ctx.rng.pick(A.weather), 0); this._stock(car); m.put(car, A.start); ctx.enemies.ease = Math.max(0, 1 - 0.11 * (run.round - 1)); /* how gently they attack: from round 10 on nothing is held back */ m.aim(`Clear the ${A.name}`);
+    if (A.train === 3) m.matins('show', true); m.biome(BIOME[A.train], 0); m.weather(ctx.rng.pick(A.weather), 0); this._stock(car); m.put(car, A.start); ctx.enemies.ease = Math.max(0, 1 - 0.11 * (run.round - 1)); /* how gently they attack: from round 10 on nothing is held back */ m.aim(`Clear the ${A.name}`);
   }
   /** New boxes and kits on this car, none on its neighbours. */
   _stock(car) { const P = this.ctx.weapons.pickups; this.m._try(() => { P?.reset?.(); for (const b of P?.placed ?? []) if (b.platform.id !== car) { b.taken = true; b.cool = 0; } }, 'pickups'); }
 
   _opening(round) {
-    const { m, run } = this, two = ARENAS[run.car].train === 2; this._music(round > 7 || run.kind === 'inspection' ? 'combat_high' : 'combat', two);
+    const { m, run } = this; this._music(round > 7 || run.kind === 'inspection' ? 'combat_high' : 'combat');
     if (round === 1) { if (this.new) { m.say('lark_shift_intro', { delay: 0.8 }); m.say('lark_loadout', { delay: 1.5, wait: 30 }); } else m.say('pa_shift', { delay: 0.8, priority: 'banter' }); }
     else if (run.kind === 'inspection') m.say('lark_shift_inspection', { delay: 0.5 });
     else if (this.prior?.round > 2 && round === this.prior.round + 1) m.say('lark_shift_record', { delay: 0.6 }); else if (round === 2 && this.new) m.say('pa_shift', { delay: 0.8, priority: 'banter' }); else if (round % 5 === 3) m.say(round % 10 === 3 ? 'lark_shift_next_1' : 'lark_shift_next_2', { delay: 0.6, priority: 'banter' });
   }
-  _music(state, two = ARENAS[this.run.car].train === 2) { this.m.music(two ? `char_${state}` : state, 1.6); }
+  _music(state) { this.m.music({ 1: '', 2: 'char_', 3: 'yard_' }[ARENAS[this.run.car].train] + state, 1.6); }
 
   // ── the fight
   /** Robots of this shift that are still to come or still standing. */
@@ -86,11 +86,13 @@ export class NightShift {
   /** Send the next robot that there is room for. Returns whether one went. */
   _release(round, first) {
     const { m, ctx } = this, alive = ctx.enemies.alive ?? [], wait = m.spawns.pending, n = (t) => alive.reduce((k, e) => k + (e.type === t), 0) + wait.reduce((k, p) => k + (p.type === t), 0); if (alive.length + wait.length >= crowd(round)) return false;
-    const i = this.queue.findIndex((t) => n(t) < together(t, round)); if (i < 0) return false; const [type] = this.queue.splice(i, 1), legs = type === 'drudge' || type === 'stoker'; m.wave(TAG, this.run.car, [[type, this._spot(type, first ? 7 : round < 5 ? 4 : 0), !first && legs && ctx.rng.chance(0.4) ? { intro: 'climb' } : {}]]); return true;
+    const i = this.queue.findIndex((t) => n(t) < together(t, round)); if (i < 0) return false; const [type] = this.queue.splice(i, 1), legs = type === 'drudge' || type === 'stoker', A = ARENAS[this.run.car], late = !first && legs && ctx.rng.chance(0.4), small = type === 'skitter' || type === 'pointsman'; const extra = first ? 7 : round < 5 ? 4 : 0;
+    // On a train anybody can climb over the edge. In the yard it is the wall, at its own places, or the beams of the roof.
+    const how = A.roof ? (late || small ? { intro: 'drop' } : {}) : late ? { intro: 'climb' } : {}; m.wave(TAG, this.run.car, [[type, this._spot(type, extra, late && A.train === 3 ? 'climb' : null), how]]); return true;
   }
   /** Name of the marker where a robot of this kind should arrive: far enough away (extra: metres on top, in the early rounds and for those who are there when the car comes into view), not where the last ones came from. */
-  _spot(type, extra = 0) {
-    const A = ARENAS[this.run.car], P = this.ctx.convoy.get(this.run.car), me = this.m.local(this.run.car, _p), [near, best] = RANGE[type], min = near + extra; let list = A[POOL[type] ?? 'ground']; if (!list.length) list = A.ground; let pick = null, bs = 1e9;
+  _spot(type, extra = 0, pool = null) {
+    const A = ARENAS[this.run.car], P = this.ctx.convoy.get(this.run.car), me = this.m.local(this.run.car, _p), [near, best] = RANGE[type], min = near + extra; let list = A[pool ?? POOL[type] ?? 'ground']; if (!list.length) list = A.ground; let pick = null, bs = 1e9;
     for (const name of list) { const d = P.marker(name).pos.distanceTo(me), s = Math.abs(d - best - extra) * 0.5 + (d < min ? 40 - d : 0) + this.ctx.rng.next() * 7 + (this.recent.includes(name) ? 10 : 0); if (s < bs) { bs = s; pick = name; } } this.recent.push(pick); if (this.recent.length > 3) this.recent.shift(); return pick;
   }
 

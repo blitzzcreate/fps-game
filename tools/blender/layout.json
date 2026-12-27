@@ -8434,9 +8434,9 @@
      "name": "cp_sorting_big",
      "type": "checkpoint",
      "p": [
-      -1.2,
       0.6,
-      -22.4
+      0.6,
+      -10.8
      ],
      "ry": 0
     },

@@ -10,8 +10,13 @@ import { boss, boss2, boss3 } from './boss.js';
 import { brakes, crossing } from './crossing.js';
 import { slagcar, slagcarMid } from './slagcar.js';
 import { foundry, foundryMid, foundryRush, foundryBig } from './foundry.js';
-import { casthouse, auditor, auditor2, auditor3, brake, ending } from './auditor.js';
+import { casthouse, auditor, auditor2, auditor3, brake } from './auditor.js';
+// Part three: the Terminus.
+import { call, throat, throatMid } from './throat.js';
+import { sorting, sortingMid, sortingBig } from './sorting.js';
+import { depot, depotMid } from './depot.js';
+import { tower, dispatch, dispatch2, dispatch3, master, ending } from './dispatch.js';
 
-export const BEATS = [tail, tailMid, refinery, refineryMid, refineryBig, sever, outriders, crane, craneMid, craneBig, gundeck, battery, boss, boss2, boss3, brakes, crossing, slagcar, slagcarMid, foundry, foundryMid, foundryRush, foundryBig, casthouse, auditor, auditor2, auditor3, brake, ending];
+export const BEATS = [tail, tailMid, refinery, refineryMid, refineryBig, sever, outriders, crane, craneMid, craneBig, gundeck, battery, boss, boss2, boss3, brakes, crossing, slagcar, slagcarMid, foundry, foundryMid, foundryRush, foundryBig, casthouse, auditor, auditor2, auditor3, brake, call, throat, throatMid, sorting, sortingMid, sortingBig, depot, depotMid, tower, dispatch, dispatch2, dispatch3, master, ending];
 /** Everything a player can start from. `chapter` groups them for the menu: the first of a chapter is its entry point. */
 export const CHECKPOINTS = BEATS.filter((b) => b.save !== false).map(({ id, chapter, name, line }) => ({ id, chapter, name, line }));

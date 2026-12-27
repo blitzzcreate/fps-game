@@ -62,22 +62,4 @@ export const partTwoScenes = {
       if (dir.skipped) m.dialogue.clear(); const l = m.local('casthouse').z, w = P.toLocal(new Vector3().copy(mid), new Vector3()).z; m.put('casthouse', [0, 7, Math.max(-28.6, Math.min(l, w - 8))]); yield 0.03;
     } finally { ctx.weapons.setHidden?.(false); dir.finish(); }
   },
-
-  // ── Ending ── The lever is down. Both trains slow, the sun comes up over the Char.
-  *ending() {
-    const { m, ctx, dir } = this, C = ctx.convoy; dir.begin(); ctx.weapons.setHidden?.(true); if (!m.stage.ghost) meridianBeside(m); const squeal = m.sound('brake_squeal_loop', { volume: 0.5, loop: true });
-    try {
-      yield* dir.play([
-        // The console. It moves this time.
-        { dur: 3.6, frame: 'vesper', cam: [[3.0, 9.6, 26.2], [2.6, 9.3, 25.2]], look: [[0, 8.3, 20], [0, 8.6, 19.6]], fov: [46, 40], hand: 0.8, start: () => { C.targetSpeed = 15; m.weather('dawn', 11); }, on: () => ctx.cameraRig.setRumble(0.45) },
-        // Between the two lines, both trains in the picture.
-        { dur: 7.2, cam: [[-36, 6, -146], [-40, 9, -164], [-43, 12, -176]], look: [[-20, 10, -90], [-34, 10, -76]], fov: [62, 54], hand: 0.4, start: () => { C.targetSpeed = 5; }, on: (t) => ctx.cameraRig.setRumble(0.2 * (1 - t / 7.2)), cues: [[1.3, () => m.say('lark_win2_2')]] },
-        // She rolls to a stop.
-        { dur: 5.2, frame: 'ground', lookFrame: 'convoy', cam: [[13.5, 0.9, -154], [13, 1, -154]], look: [[5, 5, -130], [4, 7, -128]], fov: [46, 42], hand: 0.3, start: () => { C.targetSpeed = 0; squeal?.stop?.(2.5); } },
-        // Both of them, very small, and the sun.
-        { dur: 11.5, cam: [[-122, 5, -236], [-134, 11, -250], [-142, 19, -258]], look: [[-46, 12, -116], [-46, 15, -104]], fov: [40, 36], hand: 0.2, cues: [[1.4, () => m.say('lark_end')]] },
-      ]);
-      if (dir.skipped) { m.dialogue.clear(); ctx.environment.setWeather?.('dawn', 0); C.targetSpeed = 0; }
-    } finally { squeal?.stop?.(0.3); ctx.ui.letterbox?.(false); ctx.ui.skippable?.(false); }
-  },
 };

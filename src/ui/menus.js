@@ -1,5 +1,5 @@
 // Title, pause, settings, controls, chapters, death and victory. Real buttons and real focus: mouse, keyboard and gamepad all work.
-import { caps, clock, el, toggle } from './dom.js'; import { schematic, mark, select } from './schematic.js'; import { CREDITS, causeOf } from './credits.js'; import { gamepad, keyboard } from './keyboard.js'; import { bestLine } from './run.js'; import { heldList, pickScreen, reportScreen } from './shift.js'; import { loadoutScreen, storeLine, storeScreen } from './store.js'; import { photoScreen } from './photo.js'; import { row } from './rows.js';
+import { caps, clock, el, toggle } from './dom.js'; import { schematic, mark, select } from './schematic.js'; import { markYard, yardPlan } from './yardplan.js'; import { CREDITS, causeOf } from './credits.js'; import { gamepad, keyboard } from './keyboard.js'; import { bestLine } from './run.js'; import { heldList, pickScreen, reportScreen } from './shift.js'; import { loadoutScreen, storeLine, storeScreen } from './store.js'; import { photoScreen } from './photo.js'; import { row } from './rows.js';
 
 const pct = (v) => `${Math.round(v * 100)}%`;
 /** Every key of core/settings.js, in the order it is shown. */
@@ -17,9 +17,9 @@ export const SETTINGS = [
     { k: 'invertY', label: 'Invert vertical look', type: 'switch' }, { k: 'difficulty', label: 'Difficulty', type: 'choice', options: [['story', 'Story'], ['normal', 'Normal'], ['hard', 'Hard']], note: 'Takes effect right away.' }]],
 ];
 const LEVELS = [['story', 'Story', 'They aim badly and you can take a beating. Good for the view.'], ['normal', 'Normal', 'The way it is meant to be played.'], ['hard', 'Hard', 'They hit harder, shoot straighter and bring friends.']];
-const CAR = { 1: 'tail', 2: 'refinery', 3: 'crane', 4: 'crane', 5: 'gundeck', 6: 'boss', 7: 'slagcar', 8: 'slagcar', 9: 'foundry', 10: 'auditor' };
+const CAR = { 1: 'tail', 2: 'refinery', 3: 'crane', 4: 'crane', 5: 'gundeck', 6: 'boss', 7: 'slagcar', 8: 'slagcar', 9: 'foundry', 10: 'auditor', 11: 'throat', 12: 'sorting', 13: 'depot', 14: 'tower' };
 /** The first chapter on the Vesper. */
-const PART_TWO = 7;
+const PART_TWO = 7; /** And the first one in the yard. */ const PART_THREE = 11;
 
 export class Menus {
   constructor(ctx, root, flow) { this.ctx = ctx; this.flow = flow; this.stack = []; this.el = el('div.menu.layer.off'); root.append(this.el); this.screen = null; this.pad = { t: 0, prev: {} }; this._keys(); }
@@ -83,8 +83,8 @@ export class Menus {
   _wipe() { return this._screen('page', this._head('Reset game', 'This can not be undone'), el('p.warn', 'Your current run, the chapters you have reached, your best time and all your settings will be erased. The game goes back to how it was the first time you opened it.'), el('nav.list', this._btn('Keep my progress', () => this.back(), { first: true }), this._btn('Erase everything', () => { this.ctx.game.wipe(); this.open('title'); })), this._nav); }
   _level() { const s = this._screen('page', this._head('New run', 'How hard should it be?'), el('nav.list.wide', LEVELS.map(([id, name, note]) => this._btn(name, () => { this.ctx.settings.set('difficulty', id); this._play(() => this.ctx.game.start(null)); }, { sub: note, first: id === this.ctx.settings.difficulty }))), el('div.plan', schematic({ scale: true })), this._nav); return s; }
   _chapters() {
-    const m = this.ctx.mission, P = m.progress, seen = new Set(), entry = (m.checkpoints ?? []).filter((c) => !seen.has(c.chapter) && seen.add(c.chapter)); const plans = [schematic({ boss: P.unlocked('boss'), scale: true }), schematic({ train: 2, boss: P.unlocked('auditor'), scale: true })]; const pick = (c) => { const two = c.chapter >= PART_TWO; plans.forEach((s, i) => { s.style.display = !!i === two ? '' : 'none'; }); select(plans[+two], CAR[c.chapter]); }; pick(entry[0]); const list = el('nav.list.chapters.two', entry.map((c) => { const open = P.unlocked(c.id); const b = this._btn(open ? c.name : 'Not reached yet', () => this._play(() => this.ctx.game.start(c.id)), { sub: open ? c.line : '', disabled: !open }); b.prepend(el('span.n', String(c.chapter))); b.addEventListener('focus', () => pick(c)); return b; }));
-    return this._screen('page', this._head('Chapters', 'Start again from any car you have reached'), list, el('div.plan', plans), this._nav);
+    const m = this.ctx.mission, P = m.progress, seen = new Set(), entry = (m.checkpoints ?? []).filter((c) => !seen.has(c.chapter) && seen.add(c.chapter)); const plans = [schematic({ boss: P.unlocked('boss'), scale: true }), schematic({ train: 2, boss: P.unlocked('auditor'), scale: true }), yardPlan({ boss: P.unlocked('dispatch'), scale: true })]; const pick = (c) => { const part = +(c.chapter >= PART_TWO) + +(c.chapter >= PART_THREE); plans.forEach((s, i) => { s.style.display = i === part ? '' : 'none'; }); select(plans[part], CAR[c.chapter]); }; pick(entry[0]); const list = el('nav.list.chapters.two', entry.map((c) => { const open = P.unlocked(c.id); const b = this._btn(open ? c.name : 'Not reached yet', () => this._play(() => this.ctx.game.start(c.id)), { sub: open ? c.line : '', disabled: !open }); b.prepend(el('span.n', String(c.chapter))); b.addEventListener('focus', () => pick(c)); return b; }));
+    return this._screen('page', this._head('Chapters', 'Start again from any place you have reached'), list, el('div.plan', plans), this._nav);
   }
   /** Night Shift: pick an upgrade, and the report when the run is over (shift.js). */
   _perk(pick) { return pickScreen(this, pick); }
@@ -97,8 +97,13 @@ export class Menus {
     const g = this.ctx.game, run = this.ctx.mission.run ?? {}, resume = () => (g.state === 'choosing' ? this.back() : this._play(() => g.resume()));
     const s = this._screen('page.pause.shiftpause', this._head('Paused', run.round ? `Night Shift, shift ${run.round}` : 'Night Shift'), el('div.cols', el('nav.list', this._btn('Resume', resume, { first: true }), this._photoBtn(), this._btn('Settings', null, { goes: 'settings' }), this._btn('Controls', null, { goes: 'controls' }), this._btn('Abandon shift', () => g.toMenu())), heldList(this.ctx)), this._nav); s._back = resume; return s;
   }
+  /** The train that is on stage, or the yard, with the player on it. */
+  _plan() {
+    const { ctx } = this, p = ctx.player, train = ctx.convoy.train; if (train === 3) { const s = yardPlan({ points: ctx.convoyArt.points, boss: !!ctx.dispatch?.active, scale: true }); markYard(s, p.body.pos, p.yaw); return s; }
+    const two = train === 2, s = schematic({ train: two ? 2 : 1, boss: two ? !!ctx.auditor?.active : !!ctx.boss.active, scale: true }); mark(s, Math.max(two ? -132 : -178, Math.min(104, p.body.pos.z))); return s;
+  }
   _pause() {
-    if (this.ctx.game.mode === 'run' || this.ctx.game.state === 'choosing') return this._pauseRun(); const m = this.ctx.mission, p = this.ctx.player, two = this.ctx.convoy.train === 2, plan = schematic({ train: two ? 2 : 1, boss: two ? !!this.ctx.auditor?.active : !!this.ctx.boss.active, scale: true }), z = p.body.pos.z; mark(plan, Math.max(two ? -132 : -178, Math.min(104, z))); const resume = () => this._play(() => this.ctx.game.resume());
+    if (this.ctx.game.mode === 'run' || this.ctx.game.state === 'choosing') return this._pauseRun(); const m = this.ctx.mission, plan = this._plan(); const resume = () => this._play(() => this.ctx.game.resume());
     const s = this._screen('page.pause', this._head('Paused', m.objective || null), el('nav.list', this._btn('Resume', resume, { first: true }), this._btn('Restart from checkpoint', () => this._play(() => this.ctx.game.respawn())), this._photoBtn(), this._btn('Settings', null, { goes: 'settings' }), this._btn('Controls', null, { goes: 'controls' }), this._btn('Quit to title', () => this.ctx.game.toMenu()), this._btn('Reset game', null, { goes: 'wipe' })), el('div.plan', plan), this._nav); s._back = resume; return s;
   }
   _settings() {
@@ -111,11 +116,11 @@ export class Menus {
   _credits() { return this._screen('page', this._head('Credits'), this._creditList(), this._foot(['Esc', 'Back'])); }
   _dead({ info, n } = {}) {
     const m = this.ctx.mission, P = this.ctx.player.lastSafe?.platform ?? this.ctx.player.body.platform, again = () => { if (performance.now() - t0 < 350) return; this.sound('ui_click'); this._play(() => this.ctx.game.respawn()); }; const t0 = performance.now(), cause = causeOf(info, this.ctx.convoy.train);
-    const s = this._screen('dead', el('div.report', el('span.tag', `Incident report ${String(n ?? 1).padStart(3, '0')}`), el('h1', cause), el('dl.facts', el('dt', 'Where'), el('dd', P?.def?.name ?? 'Between cars'), el('dt', 'When'), el('dd', clock(m.stats?.time ?? 0)), el('dt', 'Lost time'), el('dd', 'None. The train did not stop.')), el('nav.list.row', this._btn('Get up', again, { first: true }), this._btn('Quit to title', () => this.ctx.game.toMenu(), { cls: 'small' }))), this._foot(['Space', 'Get up'])); s._key = () => { if (document.activeElement?.classList.contains('small')) return false; again(); return true; }; s._click = again; return s;
+    const s = this._screen('dead', el('div.report', el('span.tag', `Incident report ${String(n ?? 1).padStart(3, '0')}`), el('h1', cause), el('dl.facts', el('dt', 'Where'), el('dd', P?.def?.name ?? (this.ctx.convoy.train === 3 ? 'The yard' : 'Between cars')), el('dt', 'When'), el('dd', clock(m.stats?.time ?? 0)), el('dt', 'Lost time'), el('dd', this.ctx.convoy.train === 3 ? 'None. The yard is running to time.' : 'None. The train did not stop.')), el('nav.list.row', this._btn('Get up', again, { first: true }), this._btn('Quit to title', () => this.ctx.game.toMenu(), { cls: 'small' }))), this._foot(['Space', 'Get up'])); s._key = () => { if (document.activeElement?.classList.contains('small')) return false; again(); return true; }; s._click = again; return s;
   }
   _victory(st) {
     const acc = st.shots ? Math.round((st.hits / st.shots) * 100) : 0, best = this.ctx.mission.progress?.best; const cell = (t, v, extra) => el('div.cell', el('span.tag', t), el('b', v), extra ? el('span.s', extra) : null);
-    return this._screen('page.victory', this._head('Both trains stopped', 'Shift report'), el('div.stats', cell('Time', clock(st.time), best && best.time < st.time - 1 ? `Best ${clock(best.time)}` : 'Your best so far'), cell('Machines scrapped', String(st.kills)), cell('Shots on target', `${acc}%`, `${st.hits} of ${st.shots}`), cell('Precision kills', String(st.headshots)), cell('Incidents', String(st.deaths), st.deaths ? null : 'Not a scratch on the record'), cell('Difficulty', LEVELS.find((l) => l[0] === this.ctx.settings.difficulty)?.[1] ?? '')), this._creditList(), el('nav.list.row', this._btn('Back to title', () => this.ctx.game.toMenu(), { first: true })));
+    return this._screen('page.victory', this._head('All trains stopped', 'Shift report'), el('div.stats', cell('Time', clock(st.time), best && best.time < st.time - 1 ? `Best ${clock(best.time)}` : 'Your best so far'), cell('Machines scrapped', String(st.kills)), cell('Shots on target', `${acc}%`, `${st.hits} of ${st.shots}`), cell('Precision kills', String(st.headshots)), cell('Incidents', String(st.deaths), st.deaths ? null : 'Not a scratch on the record'), cell('Difficulty', LEVELS.find((l) => l[0] === this.ctx.settings.difficulty)?.[1] ?? '')), this._creditList(), el('nav.list.row', this._btn('Back to title', () => this.ctx.game.toMenu(), { first: true })));
   }
   /** Shown when the browser would not give the pointer back yet. */
   _relock(fn) { const s = this._screen('relock', el('button.btn.big', { type: 'button', 'data-nav': '', onclick: () => this._play(fn) }, el('span.l', 'Click to carry on'), el('span.s', 'The browser is holding on to your mouse'))); return s; }

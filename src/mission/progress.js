@@ -2,10 +2,13 @@
 const KEY = 'hardpan.progress.v1';
 const read = () => { try { const o = JSON.parse(globalThis.localStorage?.getItem(KEY) ?? 'null'); return o && typeof o === 'object' ? o : {}; } catch { return {}; } };
 /**
- * Saves from before part two (no `v`): the game ended with Foreman then. Whoever had finished it finds all of part one open and can go on
- * at the crossing. Their best time was for half the way, so it is not carried over. A save in the middle of a run means the same as before.
+ * Saves from before a part was added (`v`: the number of parts there were). Whoever had finished the game finds all of it open and can go on where
+ * the new part begins. Their best time was for a shorter way, so it is not carried over. A save in the middle of a run means the same as before.
  */
-export const migrate = (o) => { if (o.v >= 2 || !(o.finished || o.last || o.furthest)) return o; if (o.last === 'ending') o.last = 'boss_3'; return o.finished ? { ...o, v: 2, last: o.last ?? 'crossing', furthest: 'crossing', finished: false, best: null, run: o.last ? o.run : null } : { ...o, v: 2 }; };
+const NEXT = { 1: { from: 'crossing', last: 'boss_3' }, 2: { from: 'throat', last: 'brake' } };
+export const migrate = (o) => {
+  if (!(o.finished || o.last || o.furthest)) return o; const v = o.v >= 2 ? o.v : 1, n = NEXT[v]; if (!n) return o; const last = o.last === 'ending' ? n.last : o.last; return migrate(o.finished ? { ...o, v: v + 1, last: last ?? n.from, furthest: n.from, finished: false, best: null, run: last ? o.run : null } : { ...o, v: v + 1, last });
+};
 /** Best Night Shift: the highest round and the highest score, not necessarily of the same run. Kept apart from the campaign's progress. */
 export class ShiftBest {
   constructor() { this.key = 'hardpan.shift.v1'; let o = null; try { o = JSON.parse(globalThis.localStorage?.getItem(this.key) ?? 'null'); } catch { /* unreadable: start over */ } this.best = Number.isFinite(o?.round) && Number.isFinite(o?.score) ? { round: o.round, score: o.score } : null; }
@@ -21,5 +24,5 @@ export class Progress {
   unlocked(id) { return this.finished || this.order.indexOf(id) <= this.order.indexOf(this.furthest); }
   /** Forget everything, as if the game had never been played. */
   clear() { this.shift.clear(); this.last = this.furthest = this.best = this.run = null; this.finished = false; try { globalThis.localStorage?.removeItem(KEY); } catch { /* storage blocked */ } }
-  save() { try { globalThis.localStorage?.setItem(KEY, JSON.stringify({ v: 2, last: this.last, furthest: this.furthest, finished: this.finished, best: this.best, run: this.run })); } catch { /* storage blocked */ } }
+  save() { try { globalThis.localStorage?.setItem(KEY, JSON.stringify({ v: 3, last: this.last, furthest: this.furthest, finished: this.finished, best: this.best, run: this.run })); } catch { /* storage blocked */ } }
 }

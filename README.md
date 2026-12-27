@@ -6,6 +6,8 @@ The Meridian is hauling eleven thousand tonnes of salt towards a town and nobody
 
 It turns out the brakes answer to somebody else. A second train, the Vesper, runs on the line beside the first: a foundry on tracks, crossing a plain of black glass at night. So you go over there too.
 
+And then both trains have stopped, the sun is coming up, and the yard at the end of the line gets on the horn to say that you are nine hours late. Dispatch has a third train ready to push the first one into town. This part you do on foot, on ground that stays where it is, among loose wagons that do not.
+
 ![The engine of the Meridian pushing through the salt](docs/images/engine.jpg)
 
 | | |
@@ -24,7 +26,7 @@ npm install
 npm run dev
 ```
 
-Then open http://127.0.0.1:5173. A first run takes about thirty to forty minutes, and progress is saved at every checkpoint.
+Then open http://127.0.0.1:5173. A first run takes about fifty minutes to an hour, and progress is saved at every checkpoint.
 
 | | Keyboard and mouse | Gamepad |
 |---|---|---|
@@ -37,7 +39,7 @@ Then open http://127.0.0.1:5173. A first run takes about thirty to forty minutes
 | Reload (hold to look the gun over) | R | X |
 | Weapons | 1 2 3, wheel, F | Y, d-pad |
 | Grenade, melee | G, V | left bumper, right stick click |
-| Use | E | d-pad up |
+| Use, throw the points | E | d-pad up |
 | Pause | Esc or P | Start |
 
 **Night Shift**, on the title screen, is the other way to play: no story, one life. You clear a car, pick one of three upgrades, and get moved to the next car, which has more robots on it than the last one did. Every fifth car is an inspection, which is what the company calls sending the heavy machines. It goes on until you die. Your best round and score are kept, and the campaign's progress is not touched.
@@ -55,6 +57,9 @@ A few things worth knowing:
 - On the Vesper the orange parts of the floor burn, and so does the circle under a ladle that is about to pour.
 - Drop hammers flash their lamps just before they fall. Go under while they are on the way up.
 - Green beams are repairs. Shoot the small drone at the other end first.
+- In the yard, red lamps on a road mean a wagon is coming down it. Wagons kill whatever they meet, and hurt you badly.
+- The lever with the amber plate throws the points. Use it, or shoot the plate from wherever you are. The next wagon then takes the siding, along with anyone standing on it.
+- A dash snaps a coupler's chain. The live rail is only live while its yellow boards are lit.
 - Reset game, on the title and pause screens, erases your progress and settings after asking once.
 - If it runs badly, lower the quality in the settings. On automatic it adjusts the resolution by itself.
 
@@ -66,9 +71,9 @@ Everything is made for this project: the vehicles, robots and guns are modelled 
 src/core       physics on moving vehicles, combat, camera, input, game loop
 src/world      the layout of the train and how it moves
 src/render     lighting, post-processing, worn-metal materials
-src/environment  salt flats, the Char, sky, weather
-src/convoy     the train itself: tracks, doors, gantry, steam, barrels, slag, hammers
-src/player, src/weapons, src/enemies, src/turrets, src/boss, src/auditor
+src/environment  salt flats, the Char, the yard, sky, weather
+src/convoy     the train itself: tracks, doors, gantry, steam, barrels, slag, hammers, wagons
+src/player, src/weapons, src/enemies, src/turrets, src/boss, src/auditor, src/dispatch
 src/fx, src/audio, src/ui, src/mission
 tools          Blender, texture and sound scripts, screenshot and test tools
 docs           architecture, notes per module, credits

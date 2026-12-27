@@ -1,7 +1,7 @@
 // Everything around the centre of the screen: crosshairs per weapon, hitmarkers, damage arcs, warnings, turret sights.
 import { Vector3 } from 'three';
 import { clamp, clamp01, damp, lerp } from '../core/math.js';
-import { arcPath, bearing, coneRadius, crescent, hitFrom } from './geometry.js'; import { setText, svg, toggle } from './dom.js';
+import { arcPath, bearing, coneRadius, crescent, hitFrom } from './geometry.js'; import { setText, svg, toggle } from './dom.js'; import { RoadSign } from './roadsign.js';
 
 const DEG = 180 / Math.PI, _v = new Vector3(), _w = new Vector3();
 /** A line with a dark edge, readable on white salt and on black smoke. */
@@ -30,12 +30,12 @@ export class Reticle {
     this.cue = svg('g.cue', { transform: 'translate(0 74)' }, svg('text')); this.cueText = this.cue.firstChild;
     this.arcs = Array.from({ length: 6 }, () => { const p = svg('path', { d: crescent(212, 11, 0.44), fill: '#ff4a26', stroke: 'rgba(17,15,12,.45)', 'stroke-width': 1.2 }); show(p, false); return { p, dir: new Vector3(), t: 0, k: 0 }; });
     this.warns = Array.from({ length: 6 }, () => { const icon = svg('path.w'), badge = svg('g', svg('circle.disc', { r: 22 }), icon), g = svg('g.warn', svg('path.w', { d: 'M0 -301L15 -279H-15Z' }), badge); show(g, false); return { g, badge, icon }; }); this.threats = [];
-    root.append(...this.arcs.map((a) => a.p), ...this.warns.map((w) => w.g), this.cross, this.hm, this.hb, this.cue); this._listen();
+    root.append(...this.arcs.map((a) => a.p), ...this.warns.map((w) => w.g), this.cross, this.hm, this.hb, this.cue); this.road = new RoadSign(ctx, root); this._listen();
   }
   _listen() {
     const e = this.ctx.events, mine = (p) => p.team === 'player' && p.target?.team !== 'player';
     e.on('hit', (p) => { if (!mine(p) || p.amount <= 0 && !p.blocked) return; this.mark(p.killed ? 'kill' : p.blocked ? 'blocked' : p.zone === 'head' || p.zone === 'core' || p.zone === 'joint' ? 'crit' : 'hit'); });
-    e.on('player:damage', ({ amount, info }) => this.hurt(amount, info)); e.on('enemy:telegraph', ({ enemy, time }) => this.threat(enemy, time ?? 1)); e.on('reset', () => this.clear()); e.on('boss:attack', (p) => { if (p.stage === 'telegraph' && p.pos) this.threat({ point: p.pos.clone() }, p.time ?? 1.2); }); e.on('auditor:attack', (p) => { if (p.stage === 'telegraph' && p.pos) this.threat({ point: p.pos.clone() }, p.time ?? 1.2); });
+    e.on('player:damage', ({ amount, info }) => this.hurt(amount, info)); e.on('enemy:telegraph', ({ enemy, time }) => this.threat(enemy, time ?? 1)); e.on('reset', () => this.clear()); e.on('boss:attack', (p) => { if (p.stage === 'telegraph' && p.pos) this.threat({ point: p.pos.clone() }, p.time ?? 1.2); }); e.on('auditor:attack', (p) => { if (p.stage === 'telegraph' && p.pos) this.threat({ point: p.pos.clone() }, p.time ?? 1.2); }); e.on('dispatch:attack', (p) => { if (p.stage === 'telegraph' && p.pos) this.threat({ point: p.pos.clone() }, p.time ?? 1.2); });
   }
   mark(kind) { const rank = { hit: 0, blocked: 1, crit: 2, kill: 3 }; if (this.hit && this.t - this.hit.t < 0.09 && rank[this.hit.kind] > rank[kind]) return; this.hit = { kind, t: this.t, n: ++this.hits }; }
   hurt(amount, info) { const d = hitFrom(info, this.ctx.player.eyePos, _v); if (!d) return; d.y = 0; if (d.lengthSq() < 1e-4) return; d.normalize(); let a = this.arcs.find((x) => x.t > 0 && x.dir.dot(d) > 0.9) ?? this.arcs.reduce((m, x) => (x.t < m.t ? x : m)); a.dir.copy(d); a.t = 1.5; a.k = clamp(0.55 + amount / 40, 0.6, 1); }
@@ -51,7 +51,7 @@ export class Reticle {
     else if (style === 'longbow') this._ring(this.lb, 46, w?.charge ?? 0, -2.2, 2.2);
     else if (style !== 'none' && style !== 'stream') this._turret(style, mount);
     if ((this.hotT -= dt) <= 0) { this.hotT = 0.09; let hot = false; if (p.alive && ctx.game.state === 'playing') { const o = mount ? cam.position : p.eyePos, d = mount ? _w.set(0, 0, -1).applyQuaternion(cam.quaternion) : p.forward; const h = ctx.combat.raycastTargets(o, d, 160, { team: 'player' }); if (h && !(h.target.boss && h.zone === 'armor')) { const wall = ctx.physics.raycast(o, d, h.distance, {}); hot = !wall; } } toggle(this.el, 'hot', hot); }
-    this._hits(); this._cue(w, mount); this._arcs(dt); this._warn();
+    this._hits(); this._cue(w, mount); this._arcs(dt); this._warn(); this.road.update(dt);
   }
   _ring(g, r, v, a, b) { v = clamp01(v); const d = v > 0.01 ? arcPath(r, a, lerp(a, b, v) - 1e-3) : ''; attr(g.firstChild, 'd', d); attr(g.lastChild, 'd', d); }
   _turret(style, m) {
