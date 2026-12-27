@@ -44,6 +44,8 @@ Then open http://127.0.0.1:5173. A first run takes about thirty to forty minutes
 
 You go in with one gun. More turn up in crates along the way, up to three. The company pays in scrip, more for a longer run, and scrip buys four more guns at the company store on the title screen. Every gun also keeps count of what it has destroyed: use one long enough and it gets better parts, and in the end a paint job. Those parts work in the campaign too.
 
+**Photo mode** is in the pause menu. Everything stands still and the camera comes loose. Hold the left mouse button and drag to look, fly with W A S D, go up with Space and down with C, and hold Shift to hurry. The wheel zooms. F saves the picture as a PNG, without the panel in it. H hides the panel, R puts the camera back where it was, Esc returns to the pause menu. On a gamepad the sticks fly and look, the triggers go up and down, and A, Y, X and B do what F, H, R and Esc do. The robots hold their pose the whole time, which is more than they do otherwise.
+
 A few things worth knowing:
 
 - Slide into a jump and you keep the speed. That is how you clear the wide gaps.

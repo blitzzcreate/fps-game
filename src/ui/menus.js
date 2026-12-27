@@ -1,5 +1,5 @@
 // Title, pause, settings, controls, chapters, death and victory. Real buttons and real focus: mouse, keyboard and gamepad all work.
-import { caps, clock, el, toggle } from './dom.js'; import { schematic, mark, select } from './schematic.js'; import { CREDITS, causeOf } from './credits.js'; import { gamepad, keyboard } from './keyboard.js'; import { bestLine } from './run.js'; import { heldList, pickScreen, reportScreen } from './shift.js'; import { loadoutScreen, storeLine, storeScreen } from './store.js';
+import { caps, clock, el, toggle } from './dom.js'; import { schematic, mark, select } from './schematic.js'; import { CREDITS, causeOf } from './credits.js'; import { gamepad, keyboard } from './keyboard.js'; import { bestLine } from './run.js'; import { heldList, pickScreen, reportScreen } from './shift.js'; import { loadoutScreen, storeLine, storeScreen } from './store.js'; import { photoScreen } from './photo.js'; import { row } from './rows.js';
 
 const pct = (v) => `${Math.round(v * 100)}%`;
 /** Every key of core/settings.js, in the order it is shown. */
@@ -28,7 +28,7 @@ export class Menus {
   // ── navigation ──
   open(name, arg) { this.stack = [[name, arg]]; this._show(); }
   push(name, arg) { this.stack.push([name, arg]); this._show(); this.sound('ui_click'); }
-  back() { const s = this.screen; if (this.stack.length > 1) { this.stack.pop(); this._show(s?.dataset.name); this.sound('ui_back'); return true; } if (s?._back) { s._back(); return true; } return false; }
+  back() { const s = this.screen; if (s?._exit) { s._exit(); return true; } if (this.stack.length > 1) { this.stack.pop(); this._show(s?.dataset.name); this.sound('ui_back'); return true; } if (s?._back) { s._back(); return true; } return false; }
   close() { this.stack.length = 0; this.screen?._leave?.(); this.screen = null; this.el.replaceChildren(); toggle(this.el, 'off', true); }
   get isOpen() { return this.stack.length > 0; }
   _show(from) {
@@ -43,14 +43,14 @@ export class Menus {
   press() { document.activeElement?.click?.(); }
   _keys() {
     document.addEventListener('keydown', (e) => {
-      if (!this.isOpen || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.code; if (this.screen?._code?.(e)) { e.preventDefault(); return; } const act = { ArrowDown: () => this.move(1), KeyS: () => this.move(1), ArrowUp: () => this.move(-1), KeyW: () => this.move(-1), ArrowRight: () => this.adjust(1), KeyD: () => this.adjust(1), ArrowLeft: () => this.adjust(-1), KeyA: () => this.adjust(-1), Escape: () => this.back(), Backspace: () => this.back() }[k];
+      if (!this.isOpen || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.code; if (this.screen?._code?.(e)) { e.preventDefault(); return; } const act = { ArrowDown: () => this.move(1), KeyS: () => this.move(1), ArrowUp: () => this.move(-1), KeyW: () => this.move(-1), ArrowRight: () => this.adjust(1), KeyD: () => this.adjust(1), ArrowLeft: () => this.adjust(-1), KeyA: () => this.adjust(-1), Escape: () => e.repeat || this.back(), Backspace: () => e.repeat || this.back() }[k]; /* one step for each press: a held key must not fall through to Resume */
       if (act) { act(); e.preventDefault(); } else if ((k === 'Enter' || k === 'Space') && !e.repeat) { if (this.screen?._key?.(k)) { e.preventDefault(); return; } if (document.activeElement?.dataset?.nav === undefined) { this.items()[0]?.focus(); this.press(); e.preventDefault(); } }
     });
   }
-  /** Gamepad: d-pad or stick moves, A chooses, B goes back. */
+  /** Gamepad: d-pad or stick moves, A chooses, B goes back. A page can take X and Y (_pad), and keep the sticks out of it (_fly). */
   updatePad(dt) {
-    const p = globalThis.navigator?.getGamepads?.()?.find?.((g) => g && g.connected && g.mapping === 'standard'); if (!p || !this.isOpen) return; const b = (i) => !!p.buttons[i]?.pressed, now = { u: b(12) || p.axes[1] < -0.6, d: b(13) || p.axes[1] > 0.6, l: b(14) || p.axes[0] < -0.6, r: b(15) || p.axes[0] > 0.6, a: b(0), b: b(1) }, was = this.pad.prev, any = now.u || now.d || now.l || now.r; this.pad.t = any ? this.pad.t + dt : 0; let rep = false; if (this.pad.t > 0.42) { this.pad.t -= 0.11; rep = true; }
-    const hit = (k) => now[k] && (!was[k] || rep); if (any || now.a || now.b) this.ctx.input.usingPad = true; if (hit('u')) this.move(-1); if (hit('d')) this.move(1); if (hit('l')) this.adjust(-1); if (hit('r')) this.adjust(1); if (now.a && !was.a) { if (!this.screen?._key?.('Space')) this.press(); } if (now.b && !was.b) this.back(); this.pad.prev = now;
+    const p = globalThis.navigator?.getGamepads?.()?.find?.((g) => g && g.connected && g.mapping === 'standard'); if (!p || !this.isOpen) return; const b = (i) => !!p.buttons[i]?.pressed, fly = !!this.screen?._fly /* the sticks move the camera there */, s = (i) => (fly ? 0 : p.axes[i]), now = { u: b(12) || s(1) < -0.6, d: b(13) || s(1) > 0.6, l: b(14) || s(0) < -0.6, r: b(15) || s(0) > 0.6, a: b(0), b: b(1), x: b(2), y: b(3) }, was = this.pad.prev, any = now.u || now.d || now.l || now.r; this.pad.t = any ? this.pad.t + dt : 0; let rep = false; if (this.pad.t > 0.42) { this.pad.t -= 0.11; rep = true; }
+    const hit = (k) => now[k] && (!was[k] || rep); if (any || now.a || now.b || (fly && (p.axes.some((v) => Math.abs(v) > 0.3) || p.buttons.some((x) => x.pressed)))) this.ctx.input.usingPad = true; if (hit('u')) this.move(-1); if (hit('d')) this.move(1); if (hit('l')) this.adjust(-1); if (hit('r')) this.adjust(1); if (now.a && !was.a) { if (!this.screen?._key?.('Space')) this.press(); } for (const k of ['x', 'y']) if (now[k] && !was[k]) this.screen?._pad?.(k); if (now.b && !was.b) this.back(); this.pad.prev = now;
   }
 
   // ── pieces ──
@@ -63,6 +63,14 @@ export class Menus {
   _cp(id) { return this.ctx.mission.checkpoints?.find((c) => c.id === id); }
   _chapter(id) { const c = this._cp(id); return c ? this.ctx.mission.checkpoints.find((x) => x.chapter === c.chapter) : null; }
   _play(fn) { this.flow.enter(() => { this.close(); fn(); }); }
+
+  /** Offered only while the engine says so, and never over the upgrade cards. The page itself follows the 'photo' event (ui/index.js). */
+  _photoBtn() { const P = this.ctx.photo; if (P?.available !== true || this.ctx.game.state !== 'paused') return null; const b = this._btn('Photo mode', () => this.ctx.photo?.enter?.()); b.dataset.goes = 'photo'; /* focus comes back here */ return b; }
+  /** Put the photo page on top of the pause menu, or take it away again, whoever asked for it. */
+  photo(on) {
+    const open = this.stack.some(([n]) => n === 'photo'); if (on === open) return; if (on) { this.stack.push(['photo']); this._show(); return; }
+    this.stack = this.stack.filter(([n]) => n !== 'photo'); if (this.ctx.game.state !== 'paused') return this.close(); /* the new state opens its own page */ if (!this.stack.length) this.stack.push(['pause']); this._show('photo');
+  }
 
   // ── screens ──
   _title() {
@@ -84,26 +92,18 @@ export class Menus {
   /** The gun a shift starts with, and the store (store.js). */
   _loadout() { return loadoutScreen(this); }
   _store() { return storeScreen(this); }
+  _photo() { return photoScreen(this); }
   _pauseRun() {
     const g = this.ctx.game, run = this.ctx.mission.run ?? {}, resume = () => (g.state === 'choosing' ? this.back() : this._play(() => g.resume()));
-    const s = this._screen('page.pause.shiftpause', this._head('Paused', run.round ? `Night Shift, shift ${run.round}` : 'Night Shift'), el('div.cols', el('nav.list', this._btn('Resume', resume, { first: true }), this._btn('Settings', null, { goes: 'settings' }), this._btn('Controls', null, { goes: 'controls' }), this._btn('Abandon shift', () => g.toMenu())), heldList(this.ctx)), this._nav); s._back = resume; return s;
+    const s = this._screen('page.pause.shiftpause', this._head('Paused', run.round ? `Night Shift, shift ${run.round}` : 'Night Shift'), el('div.cols', el('nav.list', this._btn('Resume', resume, { first: true }), this._photoBtn(), this._btn('Settings', null, { goes: 'settings' }), this._btn('Controls', null, { goes: 'controls' }), this._btn('Abandon shift', () => g.toMenu())), heldList(this.ctx)), this._nav); s._back = resume; return s;
   }
   _pause() {
     if (this.ctx.game.mode === 'run' || this.ctx.game.state === 'choosing') return this._pauseRun(); const m = this.ctx.mission, p = this.ctx.player, two = this.ctx.convoy.train === 2, plan = schematic({ train: two ? 2 : 1, boss: two ? !!this.ctx.auditor?.active : !!this.ctx.boss.active, scale: true }), z = p.body.pos.z; mark(plan, Math.max(two ? -132 : -178, Math.min(104, z))); const resume = () => this._play(() => this.ctx.game.resume());
-    const s = this._screen('page.pause', this._head('Paused', m.objective || null), el('nav.list', this._btn('Resume', resume, { first: true }), this._btn('Restart from checkpoint', () => this._play(() => this.ctx.game.respawn())), this._btn('Settings', null, { goes: 'settings' }), this._btn('Controls', null, { goes: 'controls' }), this._btn('Quit to title', () => this.ctx.game.toMenu()), this._btn('Reset game', null, { goes: 'wipe' })), el('div.plan', plan), this._nav); s._back = resume; return s;
+    const s = this._screen('page.pause', this._head('Paused', m.objective || null), el('nav.list', this._btn('Resume', resume, { first: true }), this._btn('Restart from checkpoint', () => this._play(() => this.ctx.game.respawn())), this._photoBtn(), this._btn('Settings', null, { goes: 'settings' }), this._btn('Controls', null, { goes: 'controls' }), this._btn('Quit to title', () => this.ctx.game.toMenu()), this._btn('Reset game', null, { goes: 'wipe' })), el('div.plan', plan), this._nav); s._back = resume; return s;
   }
   _settings() {
-    const note = el('p.note'), S = this.ctx.settings; const row = (d) => {
-      const val = el('span.val'), n = el('div.set', { tabindex: 0, 'data-nav': '', role: d.type === 'switch' ? 'switch' : d.type === 'range' ? 'slider' : 'listbox', 'aria-label': d.label }, el('span.l', d.label)); const paint = () => { const v = S[d.k]; if (d.type === 'range') { fill.style.width = `${((v - d.min) / (d.max - d.min)) * 100}%`; val.textContent = d.show(v); n.setAttribute('aria-valuenow', v); } else if (d.type === 'switch') { n.setAttribute('aria-checked', v); sw.classList.toggle('on', v); val.textContent = v ? 'On' : 'Off'; } else { for (const o of opts.children) o.classList.toggle('on', o.dataset.v === v); } };
-      let fill, sw, opts; const set = (v) => { S.set(d.k, v); paint(); };
-      if (d.type === 'range') {
-        fill = el('i'); const track = el('div.track', fill); n.append(track, val); const at = (e) => { const r = track.getBoundingClientRect(), t = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); set(+(Math.round((d.min + t * (d.max - d.min)) / d.step) * d.step).toFixed(3)); };
-        track.addEventListener('pointerdown', (e) => { n.focus(); track.setPointerCapture(e.pointerId); at(e); }); track.addEventListener('pointermove', (e) => { if (track.hasPointerCapture(e.pointerId)) at(e); }); track.addEventListener('pointerup', () => this.sound('ui_click')); n._adjust = (k) => { set(+Math.min(d.max, Math.max(d.min, Math.round((S[d.k] + k * d.step) / d.step) * d.step)).toFixed(3)); this.sound('ui_hover'); };
-      } else if (d.type === 'switch') { sw = el('div.sw', el('i')); n.append(sw, val); n._adjust = (k) => { set(k > 0); this.sound('ui_click'); }; n.addEventListener('click', () => { set(!S[d.k]); this.sound('ui_click'); }); }
-      else { opts = el('div.opts', d.options.map(([v, t]) => el('span', { 'data-v': v, onclick: (e) => { e.stopPropagation(); n.focus(); set(v); this.sound('ui_click'); } }, t))); n.append(opts); n._adjust = (k) => { const i = d.options.findIndex((o) => o[0] === S[d.k]); set(d.options[(i + k + d.options.length) % d.options.length][0]); this.sound('ui_click'); }; n.addEventListener('click', () => n._adjust(1)); }
-      n.addEventListener('focus', () => { note.textContent = d.note ?? ''; if (!this._quiet) this.sound('ui_hover'); }); n.addEventListener('mouseenter', () => n.focus({ preventScroll: true })); n._paint = paint; paint(); return n;
-    };
-    const rows = []; const groups = el('div.groups', SETTINGS.map(([name, list]) => el('div.group', el('h2', name), list.map((d) => { const r = row(d); rows.push(r); return r; })))); const reset = this._btn('Reset to defaults', () => { S.reset(); for (const r of rows) r._paint(); }, { cls: 'small' });
+    const note = el('p.note'), S = this.ctx.settings, one = (d) => row(this, d, { get: () => S[d.k], set: (v) => S.set(d.k, v), focus: () => { note.textContent = d.note ?? ''; } });
+    const rows = []; const groups = el('div.groups', SETTINGS.map(([name, list]) => el('div.group', el('h2', name), list.map((d) => { const r = one(d); rows.push(r); return r; })))); const reset = this._btn('Reset to defaults', () => { S.reset(); for (const r of rows) r._paint(); }, { cls: 'small' });
     return this._screen('page.settings', this._head('Settings'), groups, el('div.under', reset, note), this._foot([['↑', '↓'], 'Choose'], [['←', '→'], 'Change'], ['Esc', 'Back']));
   }
   _controls() { return this._screen('page.controls', this._head('Controls'), keyboard(), gamepad(), this._foot(['Esc', 'Back'])); }

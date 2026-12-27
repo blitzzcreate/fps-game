@@ -51,10 +51,10 @@ export function create(ctx) {            // may be async; start asset loads here
 }
 ```
 
-Tick order: input, mission, convoy motion, player, interactions, turrets, weapons, enemies, boss, auditor, perks, armoury, combat (projectiles), fx, convoyArt, environment, camera, lateUpdates, audio, ui, render.
+Tick order: input, mission, convoy motion, player, interactions, turrets, weapons, enemies, boss, auditor, perks, armoury, combat (projectiles), fx, convoyArt, environment, photo, camera, lateUpdates, audio, ui, render.
 Never crash if a model is missing (`ctx.assets.instance()` returns null): show a simple placeholder.
 
-`ctx`: `game, events, settings, input, rng, params, time{now,real,dt,realDt,scale,frame}, scene, camera, viewScene, viewCamera, assets, physics, combat, convoy, cameraRig, interact, difficulty`, plus one key per module: `render, environment, convoyArt, player, weapons, enemies, turrets, boss, fx, audio, mission, ui`.
+`ctx`: `game, events, settings, input, rng, params, time{now,real,dt,realDt,scale,frame}, scene, camera, viewScene, viewCamera, assets, physics, combat, convoy, cameraRig, interact, difficulty`, plus one key per module: `render, environment, convoyArt, player, weapons, enemies, turrets, boss, fx, audio, mission, photo, ui`.
 
 Read these core files before you start; they are short and commented: `core/physics.js` (Platform, moveBody, raycast), `core/combat.js` (targets, hitscan, projectiles, explode), `core/cameraRig.js` (shake, kick, override), `core/geometry.js` (mergeStatic, buildBulletMesh, toSkinned, cloneSkinned), `core/interact.js`, `core/input.js`, `core/math.js` (damp, Spring, noise1, ease, RNG), `world/convoySim.js` (drive, place, sever, jolt), `render/materials.js`.
 
@@ -85,6 +85,7 @@ Anything marked * is optional polish. You can add more; keep these stable.
 **audio**: `play(name, {pos|node|platform, volume, rate, loop, delay, bus}) -> handle{stop(fade), set({volume, rate, pos})}`, `music(state, seconds)`, `voice(id) -> duration in seconds`, `unlock()`.
 **mission**: `start(checkpoint, {respawn})`, `checkpoint`, `objective`, `stats {kills, shots, hits, headshots, time, deaths}`.
 **ui**: `subtitle(speaker, text, seconds)`, `objective(text)`, `banner(title, sub)`, `prompt(label, key)`, `fade(to, seconds) -> Promise`, `letterbox(on)`, `bossBar({name, show})`.
+**photo** (`ctx.photo`, `src/photo`, `docs/handoff/photo.md`): photo mode, a flag on top of the state `'paused'`, not a state of its own. `active, available, enter() -> bool, exit(), look(dx, dy)` (CSS pixels), `controls` (the list the panel is built from), `get(id), set(id, value), resetView(), capture() -> Promise<Blob|null>, save() -> Promise<name|null>`. Flying keys and sticks are read by the module; every other key belongs to the ui. Events `photo {on}`, `photo:saved {name}`. Leaving puts back the camera rig, grade, depth of field, slow motion and the first-person layer; it leaves by itself when the state changes or the game is reset.
 **interact** (core): `ctx.interact.add({label, pos(out), radius, enabled(), onUse(), hold}) -> remove()`.
 
 ## 5. Events

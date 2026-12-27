@@ -10,9 +10,11 @@ void main() {
   for (int i = 1; i <= 42; i++) { float fi = float(i), rr = sqrt(fi / 42.0), th = fi * 2.399963 + jit; vec2 o = vec2(cos(th), sin(th)) * rr * uRadius; vec4 s = texture2D(tMap, vUv + o * uTexel); float reach = s.a > c0.a ? min(abs(s.a), a + 0.02) : abs(s.a); float k = smoothstep(rr - 0.12, rr + 0.02, reach); sum += s.rgb * k * (1.0 + 0.25 * dot(s.rgb, vec3(0.33))); w += k * (1.0 + 0.25 * dot(s.rgb, vec3(0.33))); }
   gl_FragColor = vec4(sum / w, max(a, smoothstep(0.0, 14.0, w - 1.0) * a));
 }`;
-const MIX = /* glsl */`varying vec2 vUv; uniform sampler2D tMap, tBlur; ${COC} void main() { vec4 b = texture2D(tBlur, vUv); float k = smoothstep(0.03, 0.22, max(abs(coc(viewZ(vUv))), 0.0)); gl_FragColor = vec4(mix(texture2D(tMap, vUv).rgb, b.rgb, k), 1.0); }`;
+const MIX = /* glsl */`varying vec2 vUv; uniform sampler2D tMap, tBlur; uniform vec2 uTexel; ${COC} void main() {
+  vec4 b = vec4(0.0); for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) b += texture2D(tBlur, vUv + vec2(x, y) * uTexel); b /= 9.0; // the gather turns its ring from pixel to pixel; averaged, or a still picture shows the weave
+  float k = smoothstep(0.03, 0.22, max(abs(coc(viewZ(vUv))), 0.0)); gl_FragColor = vec4(mix(texture2D(tMap, vUv).rgb, b.rgb, k), 1.0); }`;
 export class Dof {
-  constructor() { const s = { tDepth: { value: null }, uNearFar: { value: new Vector2() }, uFocus: { value: [10, 0, 1] } }; this.shared = s; this.d = new Pass(DOWN, { tMap: { value: null }, ...s }); this.g = new Pass(GATHER, { tMap: { value: null }, uTexel: { value: new Vector2() }, uRadius: { value: 12 } }); this.m = new Pass(MIX, { tMap: { value: null }, tBlur: { value: null }, ...s }); this.focus = 10; this.ap = 0; }
+  constructor() { const s = { tDepth: { value: null }, uNearFar: { value: new Vector2() }, uFocus: { value: [10, 0, 1] } }; this.shared = s; this.d = new Pass(DOWN, { tMap: { value: null }, ...s }); this.g = new Pass(GATHER, { tMap: { value: null }, uTexel: { value: new Vector2() }, uRadius: { value: 12 } }); this.m = new Pass(MIX, { tMap: { value: null }, tBlur: { value: null }, uTexel: this.g.u.uTexel, ...s }); this.focus = 10; this.ap = 0; }
   /** Applied as given, with no smoothing: the caller animates focus pulls, and a cut must not drag blur into the next shot. */
   set(o) { this.ap = Math.max(0, o?.aperture ?? 0); if (o?.focus > 0) this.focus = o.focus; }
   get active() { return this.ap > 0.004; }

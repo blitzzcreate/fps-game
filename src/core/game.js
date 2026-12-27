@@ -7,8 +7,8 @@ import { ConvoySim } from '../world/convoySim.js'; import { Interact } from './i
 export const DIFFICULTY = { story: { damage: 0.45, health: 0.8, accuracy: 0.65, tempo: 0.8 }, normal: { damage: 1, health: 1, accuracy: 1, tempo: 1 }, hard: { damage: 1.3, health: 1.15, accuracy: 1.2, tempo: 1.2 } };
 
 /** Creation and tick order. ctx.<key> holds what the module's create() returned. */
-export const MODULES = [['render', 'render'], ['environment', 'environment'], ['convoy', 'convoyArt'], ['player', 'player'], ['weapons', 'weapons'], ['enemies', 'enemies'], ['turrets', 'turrets'], ['boss', 'boss'], ['auditor', 'auditor'], ['perks', 'perks'], ['armoury', 'armoury'], ['fx', 'fx'], ['audio', 'audio'], ['mission', 'mission'], ['ui', 'ui']];
-const REAL = import.meta.glob(['../render/index.js', '../environment/index.js', '../convoy/index.js', '../player/index.js', '../weapons/index.js', '../enemies/index.js', '../turrets/index.js', '../boss/index.js', '../auditor/index.js', '../perks/index.js', '../armoury/index.js', '../fx/index.js', '../audio/index.js', '../mission/index.js', '../ui/index.js']);
+export const MODULES = [['render', 'render'], ['environment', 'environment'], ['convoy', 'convoyArt'], ['player', 'player'], ['weapons', 'weapons'], ['enemies', 'enemies'], ['turrets', 'turrets'], ['boss', 'boss'], ['auditor', 'auditor'], ['perks', 'perks'], ['armoury', 'armoury'], ['fx', 'fx'], ['audio', 'audio'], ['mission', 'mission'], ['photo', 'photo'], ['ui', 'ui']];
+const REAL = import.meta.glob(['../render/index.js', '../environment/index.js', '../convoy/index.js', '../player/index.js', '../weapons/index.js', '../enemies/index.js', '../turrets/index.js', '../boss/index.js', '../auditor/index.js', '../perks/index.js', '../armoury/index.js', '../fx/index.js', '../audio/index.js', '../mission/index.js', '../photo/index.js', '../ui/index.js']);
 const STUB = import.meta.env?.PROD ? {} : import.meta.glob('../stubs/*.js'); // stand-ins are for development only
 /** Import a module's entry, or null if it does not exist. The dev server caches the glob above, so in development ask for the file itself. */
 async function importReal(dir) {
@@ -75,7 +75,7 @@ export class Game {
     let dt = Math.min(realDt, 0.05) * t.scale; if (this._stop > 0) { this._stop -= realDt; dt *= 0.02; } if (this.state === 'paused' || this.state === 'choosing' || this.state === 'loading') dt = 0; t.dt = dt; t.now += dt;
     c.input.enabled = this.state === 'playing' && !this.cinematic; c.input.poll(realDt);
     const run = (key, fn = 'update') => { const m = c[key]; if (m?.[fn]) { try { m[fn](dt, realDt); } catch (e) { this._report(key, fn, e); } } };
-    run('mission'); c.convoy.update(dt); run('player'); c.interact.update(dt); run('turrets'); run('weapons'); run('enemies'); run('boss'); run('auditor'); run('perks'); run('armoury'); c.combat.update(dt); run('fx'); run('convoyArt'); run('environment');
+    run('mission'); c.convoy.update(dt); run('player'); c.interact.update(dt); run('turrets'); run('weapons'); run('enemies'); run('boss'); run('auditor'); run('perks'); run('armoury'); c.combat.update(dt); run('fx'); run('convoyArt'); run('environment'); run('photo');
     c.cameraRig.update(dt, realDt); for (const k of ['weapons', 'fx', 'environment', 'audio', 'ui']) run(k, 'lateUpdate'); run('audio'); run('ui'); run('render');
   }
   _report(key, fn, e) { this._errs ??= new Map(); const k = `${key}.${fn}:${e.message}`, n = (this._errs.get(k) ?? 0) + 1; this._errs.set(k, n); if (n <= 3) console.error(`[game] ${key}.${fn} threw`, e); }

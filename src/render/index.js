@@ -2,14 +2,14 @@
 //   shadows → opaque world (HDR, MSAA) → ambient occlusion → FX layer (reads scene depth) → light shafts, [depth of field]
 //   → first-person layer (own small shadow map) → eye adaptation, bloom → grade and tone map → SMAA → upscale, sharpen, grain.
 // API: renderer, draw(realDt), setQuality(level), quality, setGrade(name, seconds), pulse({flash, chroma, vignette, desat, blur, time}),
-//      setDof({focus, aperture}|null), sunVisibility, stats(), fxUniforms {tDepth, uHasDepth, uResolution, uNearFar}.
+//      setDof({focus, aperture}|null), setExposure(stops), look() / setLook(look), capture() -> Promise<Blob|null>, sunVisibility, stats(), fxUniforms {tDepth, uHasDepth, uResolution, uNearFar}.
 import { AdditiveBlending, Color, CustomBlending, DataTexture, DepthTexture, DirectionalLight, FogExp2, HalfFloatType, LinearFilter, LinearSRGBColorSpace, NearestFilter, NoToneMapping, OneFactor, OneMinusSrcAlphaFactor, PCFShadowMap, PMREMGenerator, Quaternion, Scene, SrcAlphaFactor, UnsignedByteType, UnsignedIntType, Vector2, Vector3, WebGLRenderTarget, WebGLRenderer, ZeroFactor, AddEquation, EquirectangularReflectionMapping, FloatType, RedFormat } from 'three';
 import { EdgeDetectionMode, SMAAEffect, SMAAPreset } from 'postprocessing'; import { N8AOPostPass } from 'n8ao';
 import { CONFIG } from '../core/config.js'; import { LAYERS } from '../core/layers.js'; import { clamp01, damp } from '../core/math.js';
 import { fogSwitch } from './atmosphere.js'; import { SunShadow, ViewShadow, bounceAt, forceBounce, keepShadow, restoreShadow } from './lighting.js'; import { setMaxAnisotropy } from './materials.js';
 import { Pass, colorTarget } from './fullscreen.js'; import { Bloom } from './bloom.js'; import { Grade } from './grade.js'; import { Shafts } from './shafts.js'; import { Dof } from './dof.js'; import { Exposure } from './exposure.js'; import { Pulse } from './pulse.js'; import { Governor, GpuTimer, LEVELS, TIERS, guessTier } from './quality.js'; import { FINAL_FRAG } from './final.js';
 
-const inert = () => ({ fxUniforms: null, sunVisibility: 1, quality: 'high', renderer: null, pulse() {}, setGrade() {}, setDof() {}, setQuality() {}, draw() {}, stats: () => ({ calls: 0, triangles: 0, ms: 0, scale: 1 }) });
+const inert = () => ({ fxUniforms: null, sunVisibility: 1, quality: 'high', renderer: null, pulse() {}, setGrade() {}, setDof() {}, setExposure() {}, look: () => null, setLook() {}, capture: async () => null, setQuality() {}, draw() {}, stats: () => ({ calls: 0, triangles: 0, ms: 0, scale: 1 }) });
 
 export async function create(ctx) {
   if (ctx.headless) return inert();
@@ -38,6 +38,11 @@ export async function create(ctx) {
     /** Short screen reaction: {flash, chroma, vignette, desat, blur} 0..1, decaying over `time` seconds; repeated calls keep the stronger one. `color` tints the flash. */
     pulse(o = {}) { pulse.add(o); if (o.color && o.flash > 0) grade.pass.u.uFlashCol.value.set(o.color.r, o.color.g, o.color.b); },
     /** {focus: metres, aperture: 0..1 (0.3 subtle, 1 strong)} or null. */ setDof(o) { dof.set(o); },
+    /** Stops on top of the grade and the eye; 0 in play. */ setExposure(stops) { grade.bias = stops; },
+    /** Grade, depth of field and exposure as they are now, to be handed back to setLook() later. */ look: () => ({ grade: grade.save(), focus: dof.focus, aperture: dof.ap, stops: grade.bias }),
+    /** Any part may be missing. A complete look is a cut back to another picture, so the eye starts afresh. */ setLook({ grade: g, focus, aperture, stops } = {}) { if (g) grade.load(g); if (aperture !== undefined) { dof.focus = focus; dof.ap = aperture; } if (stops !== undefined) { grade.bias = stops; eye.fresh = true; } },
+    /** PNG of the canvas, without the interface. Draws and reads in one task, because the canvas does not keep its picture; at full 3D resolution even if the governor has lowered it. */
+    capture() { if (lost || warm < 2) return Promise.resolve(null); const i = gov.i; gov.i = 0; if (i) resize(); try { api.draw(0); return new Promise((ok) => ctx.canvas.toBlob(ok, 'image/png')); } finally { gov.i = i; if (i) resize(); } },
     stats() { const i = r.info; return { calls: last.calls, triangles: last.triangles, worldCalls: last.world, fxCalls: last.fx, viewCalls: last.view, postCalls: last.calls - last.world - last.fx - last.view, ms: +last.ms.toFixed(2), gpu: +((timer?.seconds ?? 0) * 1000).toFixed(2), frame: +(gov.avg * 1000).toFixed(1), scale: +(W / Math.max(outW, 1)).toFixed(3), width: W, height: H, quality: level, auto, textures: i.memory.textures, geometries: i.memory.geometries, programs: i.programs?.length ?? 0 }; },
   };
   const last = { calls: 0, triangles: 0, /** Shadow maps and opaque world. */ world: 0, fx: 0, view: 0, ms: 0 };
@@ -96,7 +101,7 @@ export async function create(ctx) {
     // Everything that needs the world's depth comes before the first-person layer, which then reuses the big multisampled target.
     const sh = tier.shafts && sun ? shafts.render(r, rtMain.depthTexture, camera, sunDir, api.shaftStrength ?? 1) : 0, out = dof.active ? dof.render(r, rtHDR.texture, rtMain.depthTexture, camera) : rtHDR, hdr = out.texture;
     // First-person weapon, lit by the same sun and sky, darkened in shade.
-    last.view = 0; if (viewScene.children.length > 2) {
+    last.view = 0; if (viewScene.visible && viewScene.children.length > 2) {
       q.copy(camera.quaternion).invert(); if (sun) { viewSun.position.copy(sunDir).applyQuaternion(q); viewSun.color.copy(sun.color); viewSun.intensity = sun.intensity * api.sunVisibility * (api.viewSunScale ?? 0.85); }
       viewScene.environment = scene.environment; viewScene.environmentIntensity = scene.environmentIntensity * (api.viewAmbient ?? 0.6 + 0.4 * api.sunVisibility); viewScene.environmentRotation.setFromQuaternion(q); viewScene.traverse(patchView); forceBounce(Math.min(1, bounceAt(camera.position) * 0.72 + (api.viewFill ?? 0.36))); // a little generous: the hands and gun must stay readable in shade
      

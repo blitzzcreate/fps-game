@@ -32,3 +32,18 @@ The campaign's interface is described in `mission.md`. This is what the run mode
 - In a small window the store's form shows the names of the attachments without their text.
 - With about 7 or more upgrades in an 800x450 window the list in the pause menu scrolls, by mouse wheel only.
 - Checked in Chromium only, on a software renderer, never with a real gamepad.
+
+# Photo mode: the interface
+
+`src/ui/photo.js` (the page), `src/ui/rows.js` (slider, switch and choice row, shared with the settings page), hooks in `menus.js`, `index.js`, `dom.js`, and the "Photo mode" block of `style.css`. The camera and the file belong to `ctx.photo` (`src/photo`).
+
+- **Entry:** `_photoBtn()` in both pause menus, only when `ctx.photo.available === true` and the state is `'paused'`. The button only calls `enter()`. The page opens and closes on the event `'photo' {on}` (`menus.photo(on)`), whoever caused it. Closing returns to the pause menu with the focus on "Photo mode", or closes the menus if the state has already changed.
+- **Hiding the rest:** `.hp.photo` (set by the page, removed in its `_leave`) puts `display: none` on every child of the root except the menu, and the page has no tint. New pieces of interface appended to the root are covered without further work.
+- **Panel:** one row per entry of `photo.controls`; all rows read their value again after every `set`, and are built again after `resetView()`. An unknown `kind` is skipped. The title folds the controls away; that lasts until the page is reloaded.
+- **Keys:** F take photo; Enter presses the focused button, and takes a photo from anywhere else; H hide or show; R reset; Esc, P, Backspace back (or show again when hidden); arrows walk and adjust the panel; wheel over the picture is the field of view, 3 degrees a notch. The flying keys are kept away from the menu but not stopped, `ctx.input.keys` still sees them.
+- **Gamepad:** A as Enter, X reset, Y hide, B back, d-pad for the panel. A page with `_fly` keeps the sticks out of `updatePad`; a page with `_pad(b)` gets X and Y; a page with `_exit()` decides what back means.
+- Hidden, nothing is drawn except the key hint for two seconds and, after a photo, the flash and the line with the file name.
+- The shutter sound is `dry_fire` on the ui bus.
+- A held Escape or Backspace now takes one step in every menu. Before, it could run on through the pause menu into Resume.
+- **Tests:** `tests/ui.photo.test.js` drives the page with a stand-in for `ctx.photo`.
+- **Gaps:** not on the controls page (its keyboard shows what the keys do in play). No touch gestures. Checked in Chromium only, never with a real gamepad.

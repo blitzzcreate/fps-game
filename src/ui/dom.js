@@ -20,7 +20,8 @@ const PAD = { Space: 'A', C: 'B', R: 'X', F: 'Y', G: 'LB', Q: 'RB', RMB: 'LT', L
 /** Key names for a hint or legend, for whichever device is in use. */
 export function names(keys, pad) { if (!pad) return keys; const s = keys.join(''); if (s === 'WASD' || s === 'AD') return ['Left stick']; if (s === '123') return ['D-pad']; if (/^[←→↑↓]+$/.test(s)) return ['Stick']; return keys.map((k) => PAD[k] ?? k); }
 /** Key caps that follow the device in use. ui/index.js calls relabel() when the player changes from one to the other. */
-let onPad = false; const fill = (n) => n.replaceChildren(...names(n._keys, onPad).map(key));
-export function caps(keys) { const n = el('span.caps'); n._keys = [].concat(keys); fill(n); return n; }
+let onPad = false; const fill = (n) => n.replaceChildren(...(onPad && n._pad ? n._pad : names(n._keys, onPad)).map(key));
+/** pad: the gamepad's names, where a page does not use the bindings of the game. */
+export function caps(keys, pad) { const n = el('span.caps'); n._keys = [].concat(keys); n._pad = pad; fill(n); return n; }
 export function relabel(root, pad) { onPad = pad; root.classList.toggle('pad', pad); for (const n of root.querySelectorAll('.caps')) fill(n); }
 export const clock = (s) => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, p = (v) => String(v).padStart(2, '0'); return h ? `${h}:${p(m)}:${p(s % 60)}` : `${m}:${p(s % 60)}`; };

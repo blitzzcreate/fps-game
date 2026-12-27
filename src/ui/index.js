@@ -64,6 +64,9 @@ export function create(ctx) {
   // In a menu the mouse takes over from the gamepad at once, so that clicking Resume also takes the pointer. (Layout changes send moves of zero length.)
   for (const n of ['mousemove', 'mousedown']) document.addEventListener(n, (e) => { if (menus.isOpen && (n === 'mousedown' || e.movementX || e.movementY)) ctx.input.usingPad = false; }, { capture: true });
 
+  // Photo mode lies on top of the state 'paused' and can end from outside, so only the event counts.
+  ctx.events.on('photo', ({ on }) => menus.photo(!!on));
+
   let info = null; ctx.events.on('player:death', (p) => { info = p.info; deaths = ctx.mission.stats?.deaths ?? deaths + 1; }); let deadTimer = 0;
   ctx.events.on('state', ({ state }) => { clearTimeout(deadTimer); if (state === 'menu') { flow.release(); menus.open('title'); } else if (state === 'playing') menus.close(); else if (state === 'paused') menus.open('pause'); else if (state === 'dead') deadTimer = setTimeout(() => { if (ctx.game.state !== 'dead') return; if (ctx.game.mode === 'run') { flow.release(); menus.open('report', { r: over, info, paid }); } else menus.open('dead', { info, n: ctx.mission.stats?.deaths ?? deaths }); }, 900); else if (state === 'victory') { flow.release(); menus.open('victory', { ...ctx.mission.stats }); toggle(root, 'cine', false); } });
   return api;
