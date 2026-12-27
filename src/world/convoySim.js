@@ -26,7 +26,7 @@ export class ConvoySim {
   }
   /** Put a train on stage and take the other one off (hidden, no collision). Outriders are not touched. Emits `convoy:train {train}`. reset() goes back to train 1. */
   setTrain(n, quiet = false) {
-    this.train = n; /** True on the Terminus: nothing moves, the ground does not scroll. */ this.still = n === 3; if (this.still) this.speed = this.targetSpeed = 0;
+    this.train = n; /** True on the Terminus: nothing moves, the ground does not scroll. */ const was = this.still; this.still = n === 3; if (this.still) this.speed = this.targetSpeed = 0; else if (was) this.speed = this.targetSpeed = CONFIG.speed; // leaving the yard: the trains run again
     for (const v of this.vehicles.values()) { if (!v.isCar) continue; if (v.def.train === n) this.place(v.id, v.home.x, v.home.z); else this.hide(v.id); }
     if (this.still) for (const v of this.vehicles.values()) if (!v.isCar) this.hide(v.id); // no trucks beside a yard
     if (!quiet) this.ctx.events.emit('convoy:train', { train: n });
