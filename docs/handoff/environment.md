@@ -47,8 +47,10 @@ Part one (sky, storm, salt, ruts, far haulers) is described in `render.md`.
 
 **Where things are**
 - `sidings.js`: data. `KEEP` (|x| < 80, z 164..-204) belongs to the yard's own art, nothing of mine stands there. `SIDINGS` are bundles of roads; the last two are the main line (x 34 and 39.6, rails at +-0.75) outside `KEEP`, to the stalled trains and into the town. The ground shader draws ballast, sleepers and rails from this list, flat, and `yard.js` puts wagons on it.
-- `yard.js`: `YardScene`: wagons, masts, gantries with red and amber lamps, silos, works, gasholder, coaling tower, water towers, power line, the town at z -1100 to -1500, smoke. One set of matrices, written only while the biome changes. 25 draws, some 600k triangles with shadows; not culled.
+- `yard.js`: `YardScene`: wagons, masts, gantries with red and amber lamps, silos, works, gasholder, coaling tower, water towers, power line, the town at z -1100 to -1500, smoke. Matrices are written while the biome changes.
 - `ground.js` `yardGround()`; `sky.js` has a fourth picture (`early`, `skyD`).
+- **Cost** (`YardScene.view(eye)`, once a frame): 75k triangles, 13 draws for the whole environment with the eye below the wall tops inside the yard; 159k, 28 draws above them. Below y 5.0 inside the walls everything lower than the walls (`under: true`: wagons) and every flat shadow is off. That needs no fade: a line of sight that clears the wall climbs, so none of it could be seen (checked, same camera on and off: 1 pixel in 230,000 at most). **If a wall gets lower than 5.1, or gets a hole you can see out of, change `WALL` or `INSIDE`.** Anything new that is lower than the walls should be `under`; the test fails if something `under` is taller than 5 m.
+- Wagons dissolve from the full to the simple model between 50 and 64 m (`NEAR`), never closer than 68 from inside the yard, so only photo mode and cutscenes see it.
 - Horizon behind (+Z) is open between the sidings: only the main line runs there, for the ghosts of the two trains.
 
 **Textures**: `env_yard.py` (yard_ground.webp), `env_sky.py morning` (sky_morning_*).
