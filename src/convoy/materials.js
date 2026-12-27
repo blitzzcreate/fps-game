@@ -1,5 +1,5 @@
 // Paint and surfaces used only by the vehicles. Imported by index.js and, by itself, by the model viewer.
-import { Color, MeshStandardMaterial } from 'three'; import { defineMaterial, sharedTexture, wearGlobals } from '../render/materials.js'; import { BrickMaterial, LitWearMaterial, SlagMaterial, litDecal, litStandard } from './lamplight.js';
+import { Color, DoubleSide, MeshStandardMaterial } from 'three'; import { WearMaterial, defineMaterial, sharedTexture, wearGlobals } from '../render/materials.js'; import { BrickMaterial, LitWearMaterial, SlagMaterial, litDecal, litStandard } from './lamplight.js';
 
 // Freight container liveries: sun-bleached, scraped, streaked.
 defineMaterial('M_box_oxide', { paint: 0x7c3a22, rough: 0.58, wear: 0.62, rust: 0.62, grime: 0.7, dust: 0.36 });
@@ -47,3 +47,33 @@ defineMaterial('M_v_brick', () => new BrickMaterial({ paint: 0xa0603a, rough: 0.
 defineMaterial('M_decal_v', litDecal); defineMaterial('M_slag', () => new SlagMaterial()); defineMaterial('M_fire', () => new SlagMaterial(true));
 const hot = (color, k) => () => { const m = new MeshStandardMaterial({ color: 0x050505, roughness: 0.6, emissive: new Color(color), emissiveIntensity: k }); m.userData.glow = k; return m; };
 defineMaterial('M_glow_sodium', hot(0xffa040, 8)); defineMaterial('M_glow_hot', hot(0xff3405, 1.1));
+
+// ── The Terminus: the company at home. Painted and looked after, so little dust and rust; everything stands near the ground, where the shared paints would cake.
+const Y = (name, p) => defineMaterial(`M_y_${name}`, { rough: 0.5, wear: 0.42, rust: 0.24, grime: 0.55, dust: 0.1, ...p }), YT = '../models/convoy/yard_';
+Y('cream', { paint: 0xc2b797 }); Y('white', { paint: 0xc9c7bd, rough: 0.6, wear: 0.5 }); Y('grey', { paint: 0x74787a }); Y('dark', { paint: 0x1e2324, wear: 0.4 }); Y('yellow', { paint: 0xd39a14, wear: 0.5 }); Y('orange', { paint: 0xb9500f }); Y('red', { paint: 0x8f1d12 }); Y('lever', { paint: 0xb81408, rough: 0.34, wear: 0.3, rust: 0.04, grime: 0.3 }); Y('green', { paint: 0x23463a, rough: 0.46, bare: 0x8c8f8a }); Y('blue', { paint: 0x213f63 }); Y('oxide', { paint: 0x5f2a1b, rough: 0.62, rust: 0.4 }); Y('sand', { paint: 0x9a8560 });
+Y('armor', { paint: 0x3c4245, rough: 0.42, metal: 0.5, bare: 0xb0aca4 }); Y('steel', { paint: 0x8d8a84, rough: 0.42, metal: 0.95 }); Y('iron', { paint: 0x2f2d2b, rough: 0.55, metal: 0.75, wear: 0.3, rust: 0.42, bare: 0x86827a }); Y('bright', { paint: 0xc4c2bd, rough: 0.2, metal: 1, wear: 0.1, rust: 0, grime: 0.2, dust: 0.02, normal: 0.12 }); Y('galv', { paint: 0x969c9c, rough: 0.5, metal: 0.72, wear: 0.2 }); Y('rust', { paint: 0x5f4030, rough: 0.8, metal: 0.3, rust: 1.1 }); Y('brass', { paint: 0xb48a43, rough: 0.3, metal: 1, wear: 0.15, rust: 0.02, dust: 0.02 });
+Y('rail', { paint: 0x4a3a30, rough: 0.7, metal: 0.45, wear: 0.12, rust: 0.95, bare: 0x8b857c }); Y('railtop', { paint: 0xb9b8b4, rough: 0.24, metal: 1, wear: 0.05, rust: 0.05, grime: 0.12, dust: 0, normal: 0.1 }); Y('rubber', { paint: 0x18191b, rough: 0.85, wear: 0, rust: 0, normal: 0.6 }); Y('flap', { paint: 0x26241f, rough: 0.62, wear: 0.05, rust: 0, grime: 0.7, dust: 0.22, normal: 0.5 }); Y('soot', { paint: 0x141311, rough: 0.9, wear: 0, rust: 0.1 }); Y('canvas', { paint: 0x6f694f, rough: 0.94, wear: 0.02, rust: 0.08, grime: 0.8, normal: 0.9, scale: 1.6 }); Y('ceramic', { paint: 0x5a2a18, rough: 0.16, wear: 0.02, rust: 0, grime: 0.35, dust: 0.05, normal: 0.05 }); Y('stone', { paint: 0x6a665f, rough: 0.9, wear: 0, rust: 0.06, grime: 0.3, dust: 0.06, normal: 0.9 }); Y('sandheap', { paint: 0xa98a5c, rough: 0.97, wear: 0, rust: 0, grime: 0.15, dust: 0, normal: 1.2 });
+defineMaterial('M_y_tread', { paint: 0x74746f, rough: 0.55, metal: 0.8, wear: 0.3, rust: 0.24, grime: 0.6, dust: 0.1, pattern: 'tread', patternScale: 0.55, patternNormal: 1 }); defineMaterial('M_y_walkway', { paint: 0x7d7d78, rough: 0.6, metal: 0.7, wear: 0.3, rust: 0.3, grime: 0.6, dust: 0.08, pattern: 'walkway', patternScale: 0.9, patternNormal: 1 });
+defineMaterial('M_y_concrete', { paint: 0xa19d93, rough: 0.86, wear: 0, rust: 0.06, grime: 0.68, dust: 0.12, normal: 0.3, pattern: YT + 'concrete', patternScale: 0.42, patternNormal: 0.9 });
+defineMaterial('M_y_wood', { paint: 0x4a3c30, paint2: 0x8a765a, rough: 0.84, wear: 0, rust: 0.02, grime: 0.7, dust: 0.1, normal: 0.2, pattern: YT + 'wood', patternScale: 0.8, patternNormal: 1.1 });
+/** Sheeting seen from both sides, so it stays out of the palette. */
+class SheetMaterial extends WearMaterial { clone() { return new SheetMaterial(this.wear); } }
+defineMaterial('M_y_roof', () => new SheetMaterial({ side: DoubleSide, paint: 0x5d6462, rough: 0.56, metal: 0.35, wear: 0.3, rust: 0.5, grime: 0.7, dust: 0.1 }));
+/** Ballast, trodden down to cinders where people walk (masks.g) and black with oil where wagons drip (masks.b). */
+class BallastMaterial extends WearMaterial {
+  constructor() { super({ paint: 0x9c968c, rough: 0.9, wear: 0, rust: 0, grime: 0, dust: 0, normal: 0.1, pattern: YT + 'ballast', patternScale: 1 / 1.5, patternNormal: 1.15 }); this.name = 'M_y_ballast'; this.userData.keepMasks = true; Object.assign(this.uniforms_, { tCinderA: { value: sharedTexture(YT + 'cinder_a', true) }, tCinderNR: { value: sharedTexture(YT + 'cinder_nr') } }); }
+  onBeforeCompile(s) {
+    super.onBeforeCompile(s); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tCinderA, tCinderNR;').replace('// Salt dust settles', `{
+      vec2 gu = vWearUv; vec4 cn = texture2D(tCinderNR, gu * 0.55); vec3 ca = texture2D(tCinderA, gu * 0.55).rgb * uPaint * vec3(0.80, 0.74, 0.68) * 1.25, far = texture2D(tDetail, gu * 0.031).rgb;
+      float ht = wAO / max(pow(clamp(M.r, 0.0, 1.0), uAoPower), 0.05), k = smoothstep(-0.16, 0.16, M.g * 1.5 - 0.42 - (ht - 0.55) * 0.55 + (d2.r - 0.5) * 0.35);
+      col = mix(col, ca, k); wN = mix(wN, (cn.xy * 2.0 - 1.0) * 0.8, k); wRough = mix(wRough, cn.z, k); wAO = mix(wAO, pow(clamp(M.r, 0.0, 1.0), uAoPower) * cn.w, k);
+      col *= 0.80 + 0.42 * far.b; col = mix(col, col * vec3(1.16, 0.98, 0.80), 0.7 * smoothstep(0.45, 0.9, far.g)); // rust and dust in broad drifts, against the tiling
+      float oil = clamp(M.b * 1.25 - 0.12 + (d1.b - 0.5) * 0.3 * step(0.05, M.b), 0.0, 0.9); col *= mix(vec3(1.0), vec3(0.24, 0.22, 0.20), oil); wRough = mix(wRough, 0.42, oil * 0.6); }
+  // Salt dust settles`);
+  }
+  customProgramCacheKey() { return super.customProgramCacheKey() + 'Ballast'; }
+  clone() { return new BallastMaterial(); }
+}
+defineMaterial('M_y_ballast', () => new BallastMaterial());
+let signs = null; defineMaterial('M_decal_y', () => (signs ??= new MeshStandardMaterial({ map: sharedTexture(YT + 'signs', true), transparent: true, roughness: 0.4, metalness: 0.02, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })));
+defineMaterial('M_y_pane', () => new MeshStandardMaterial({ color: 0xb9c4bd, transparent: true, opacity: 0.2, roughness: 0.25, metalness: 0, depthWrite: false, side: DoubleSide })); defineMaterial('M_glow_violet', hot(0xa58cff, 2.2));

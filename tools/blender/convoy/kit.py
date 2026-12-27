@@ -128,7 +128,7 @@ def refine(objs, dist, others=(), passes=2, limit=.16, min_area=.012, min_edge=.
     others: objects that only cast occlusion (stand-ins that are deleted after the bake)."""
     from mathutils.bvhtree import BVHTree
     from bmesh.utils import edge_split, face_split
-    skip = lambda m: m is None or m.name.startswith(('M_decal', 'M_glow', 'M_dark', 'M_glass')); vs, fs = [], []
+    skip = lambda m: m is None or m.name.startswith(('M_decal', 'M_glow', 'M_dark', 'M_glass', 'M_y_ballast', 'M_y_roof', 'M_y_wood', 'M_y_flap', 'M_y_pane')); vs, fs = [], []
     for o in [*objs, *others]: mw = o.matrix_world; k = len(vs); vs += [mw @ v.co for v in o.data.vertices]; fs += [[k + i for i in p.vertices] for p in o.data.polygons if not o.data.materials[p.material_index].name.startswith('M_decal')]
     tree = BVHTree.FromPolygons(vs, fs); before = after = 0.0; count = 0
     for o in objs:
@@ -203,6 +203,9 @@ class Set:
     def occlude(s, x0, x1, y0, y1, z0, z1): s.occluders.append((x0, x1, y0, y1, z0, z1))
     def baked(s):
         """Hook: everything is in place and shaded, nothing exported yet."""
+    def split(s):
+        """[(node name, objects)] of everything that does not move."""
+        return [(n, o) for n, o in (('static', s.big), ('NS_detail', s.little)) if o]
     def report(s, top=14):
         by = {}
         for k, objs in (('big', s.big), ('small', s.little)):
@@ -211,8 +214,7 @@ class Set:
         print('[kit] heaviest: ' + '; '.join(f'{" ".join(q)} {t} ({n})' for q, (t, n) in sorted(by.items(), key=lambda x: -x[1][0])[:top]))
     def export(s, path, samples=20, distance=2.2):
         s.report()
-        if s.big: s.nodes.append((hp.group('static', s.big), False, None))
-        if s.little: s.nodes.append((hp.group('NS_detail', s.little), False, None))
+        for name, objs in s.split(): s.nodes.append((hp.group(name, objs), False, None))
         shift = [o for o, moved, parent in s.nodes if moved and not parent]
         for i, o in enumerate(shift): o.location.x += 300 + 60 * i
         occ = [hp.group(f'occ{i}', [rbox(*b, bevel=0)]) for i, b in enumerate(s.occluders)]; bpy.context.view_layer.update(); refine([o for o in bpy.context.scene.objects if o.type == 'MESH' and o not in occ], distance, occ); hp.finish(samples=samples, distance=distance)

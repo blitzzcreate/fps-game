@@ -28,6 +28,7 @@ export class ConvoySim {
   setTrain(n, quiet = false) {
     this.train = n; /** True on the Terminus: nothing moves, the ground does not scroll. */ this.still = n === 3; if (this.still) this.speed = this.targetSpeed = 0;
     for (const v of this.vehicles.values()) { if (!v.isCar) continue; if (v.def.train === n) this.place(v.id, v.home.x, v.home.z); else this.hide(v.id); }
+    if (this.still) for (const v of this.vehicles.values()) if (!v.isCar) this.hide(v.id); // no trucks beside a yard
     if (!quiet) this.ctx.events.emit('convoy:train', { train: n });
   }
   /** Cars of one train, rear to front (default: the one on stage). `cars` lists both trains. */

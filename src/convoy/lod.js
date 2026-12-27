@@ -13,7 +13,7 @@ export const plain = (g, cast = false, skip = false) => { const A = g.attributes
 /** Masks for distance: bevels fold into their plates there, so their bare-metal edge wear must not spread over the whole plate. */
 function calm(g) { if (g.userData.calm) return g.userData.calm; const m = g.attributes.masks, a = m.array.slice(), top = a instanceof Uint8Array ? 40 : 0.16; for (let i = 1; i < a.length; i += 4) if (a[i] > top) a[i] = top; return (g.userData.calm = new BufferAttribute(a, 4, m.normalized)); }
 /** Geometry with another index over the same vertices. */
-export function withIndex(g, index) { const o = new BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, k === 'masks' ? calm(g) : g.attributes[k]); o.setIndex(new BufferAttribute(index, 1)); o.boundingSphere = g.boundingSphere; return o; }
+export function withIndex(g, index, keep = false) { const o = new BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, k === 'masks' && !keep ? calm(g) : g.attributes[k]); o.setIndex(new BufferAttribute(index, 1)); o.boundingSphere = g.boundingSphere; return o; }
 export function bare({ pos, index }) { const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(pos, 3)); g.setIndex(new BufferAttribute(index, 1)); g.computeBoundingSphere(); return g; }
 /** A mesh that only exists in shadow maps: it draws nothing in the colour pass. */
 export function shadowCaster(geometry) { const m = new Mesh(geometry, SHADOW); m.name = 'shadowCaster'; m.castShadow = true; m.receiveShadow = false; m.onBeforeShadow = (r, o, c, sc, g, depth) => { depth.side = DoubleSide; g.setDrawRange(0, Infinity); }; m.onBeforeRender = (r, s, c, g) => g.setDrawRange(0, 0); return m; }

@@ -5,7 +5,7 @@ export class Couplings {
   constructor(ctx, arts) { this.ctx = ctx; this.arts = arts; this.links = []; this.timers = []; }
   build() {
     const rows = []; for (let i = 0; i + 1 < this.arts.length; i++) {
-      const back = this.arts[i], ahead = this.arts[i + 1]; if (back.vehicle.def.train !== ahead.vehicle.def.train) continue; /* two trains, no coupling between them */ const L = { back, ahead, hoses: [], cut: false, drop: 0, dv: 0, bar: back.node('DRAWBAR'), hitch: this._local(ahead, 'HITCH_r') }; if (L.bar) L.pivot = L.bar.position.clone();
+      const back = this.arts[i], ahead = this.arts[i + 1]; if (back.vehicle.def.train !== ahead.vehicle.def.train || back.yard) continue; /* two trains, no coupling between them; the yard is ground */ const L = { back, ahead, hoses: [], cut: false, drop: 0, dv: 0, bar: back.node('DRAWBAR'), hitch: this._local(ahead, 'HITCH_r') }; if (L.bar) L.pivot = L.bar.position.clone();
       for (let k = 0; k < 12; k++) { const f = back.node(`HOSE_f${k}`), a = this._local(back, `HOSE_f${k}`), b = this._local(ahead, `HOSE_r${k}`); if (!a || !b) continue; const x = f.userData; L.hoses.push({ a, b, r: x.r ?? 0.05, sag: x.sag ?? 0.5, mat: x.mat ?? 'M_rubber', i: rows.length, pa: new Vector3(), va: new Vector3(), pb: new Vector3(), vb: new Vector3() }); const row = { a: new Vector3(), b: new Vector3(), r: x.r ?? 0.05, sag: x.sag ?? 0.5, sway: 0.4, mat: x.mat ?? 'M_rubber' }; rows.push(row, { ...row, a: new Vector3(), b: new Vector3() }); }
       this.links.push(L);
     }
@@ -24,6 +24,7 @@ export class Couplings {
   _swing(p, v, anchor, len, dt) { v.y -= 14 * dt; v.z += (9 - v.z * 0.35) * dt; v.multiplyScalar(1 - 0.8 * dt); p.addScaledVector(v, dt); _d.subVectors(p, anchor); const l = _d.length(); if (l > len) { _d.divideScalar(l); p.copy(anchor).addScaledVector(_d, len); const vn = v.dot(_d); if (vn > 0) v.addScaledVector(_d, -vn * 1.25); } if (p.y < 0.15) { p.y = 0.15; v.y = Math.abs(v.y) * 0.4; } }
   update(dt) {
     for (let i = this.timers.length - 1; i >= 0; i--) { const t = this.timers[i]; t.t -= dt; if (t.t <= 0) { this.timers.splice(i, 1); t.fn(); } }
+    if (this.set) this.set.mesh.visible = !this.ctx.convoy.still; if (this.ctx.convoy.still) return; // neither train is on stage
     for (const L of this.links) {
       const A = L.back.platform, B = L.ahead.platform, va = A.object3D.visible, vb = B.object3D.visible, whole = !L.cut && va && vb;
       if (L.bar && L.pivot && va) { if (whole && L.hitch) { A.toLocal(B.toWorld(L.hitch, _a), _a).sub(L.pivot).normalize(); L.bar.quaternion.setFromUnitVectors(FWD, _a); L.drop = Math.asin(_a.y); } else if (dt > 0) { L.dv -= (Math.sin(L.drop + 0.62) * 11 + L.dv * 1.1) * dt; L.drop += L.dv * dt; if (L.drop < -0.6) { L.drop = -0.6; L.dv = Math.abs(L.dv) * 0.35; } L.bar.quaternion.setFromAxisAngle(_a.set(1, 0, 0), L.drop); } }

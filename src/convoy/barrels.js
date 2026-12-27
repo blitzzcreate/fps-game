@@ -27,7 +27,7 @@ export class Barrels {
   update(dt) { this._stage(); if (dt <= 0) return; for (const b of this.list) if (b.state === 'burn' && b.platform.enabled && (b.fuse -= dt) <= 0) this.explode(b); }
   explode(b) {
     if (b.state === 'gone') return; b.state = 'gone'; b.target.alive = false; b.collider.enabled = false; for (const f of b.fx) f?.stop?.(); b.fx.length = 0; b.snd?.stop?.(0.05); b.snd = null; this._show(b, false); const { ctx } = this, pos = new Vector3().setFromMatrixPosition(b.root.matrixWorld).addScaledVector(UP, 0.45);
-    ctx.combat.explode({ pos, radius: 5, damage: 85, team: TEAM.NEUTRAL, source: 'barrel', kind: 'barrel', platform: b.platform, impulse: 13 }); ctx.convoy.jolt(b.platform.id, { roll: -Math.sign(b.root.position.x || 1) * 0.02, heave: -0.08 });
+    ctx.combat.explode({ pos, radius: 5, damage: 85, team: TEAM.NEUTRAL, source: 'barrel', kind: 'barrel', platform: b.platform, impulse: 13 }); if (!ctx.convoy.still) ctx.convoy.jolt(b.platform.id, { roll: -Math.sign(b.root.position.x || 1) * 0.02, heave: -0.08 });
   }
   reset() { for (const b of this.list) { for (const f of b.fx) f?.stop?.(); b.fx.length = 0; b.snd?.stop?.(0); b.snd = null; b.health = HP; b.state = 'ok'; b.fuse = 0; b.target.alive = b.platform.enabled; b.collider.enabled = true; if (b.set) this._show(b, true); this.ctx.combat.register(b.target); } }
 }
