@@ -1,8 +1,11 @@
-"""Radio dialogue. Speaks every line of src/mission/script.json with Kokoro (Apache-2.0), then builds the four characters:
+"""Radio dialogue. Speaks every line of src/mission/script.json with Kokoro (Apache-2.0), then builds the five characters:
   LARK     dry and quick, over a hand-held radio: band limit, clipping, squelch, cockpit noise, small dropouts
   FOREMAN  calm and corporate over the train's speakers; from foreman_boss_1 on it is the excavator talking
   AUDITOR  a cool, exact woman whose pitch hardly moves, over the Vesper's speakers between two clicks of a counter; from auditor_boss_1 on
            she is the crane: struck rails ring with her and the bridge answers on the beat. No growl and no octave-down, that is Foreman
+  DISPATCH an old-fashioned station announcer, light, courteous, clipped, over a yard full of horn speakers that do not quite agree on the time; never
+           raised. From dispatch_boss_1 on it is the tower itself: closer, relays clacking in its pauses, its two-tone gong (B, G) under the words.
+           High where Foreman is low, a man where the Auditor is a woman, no chime in front where the PA has one
   PA       recorded announcement through a horn speaker, after a chime
 Usage: python voice.py [id ...]   Raw takes are cached in $HP_AUDIO_TMP/raw. Writes public/assets/audio/voice/*.mp3 and durations.json."""
 import hashlib, json, sys
@@ -31,12 +34,21 @@ LARK = dict(
     lark_shift_inspection=D(1.06, 0.25, (0.2, 0.38)), lark_shift_low=D(1.16, 0.6, (0.12, 0.24)), lark_shift_record=D(1.04, 0.05, (0.26, 0.5)), lark_shift_over=D(1.0, 0, (0.3, 0.5)), lark_shift_over_2=D(0.98, 0, (0.4, 0.7)),
     # The armoury. Shop talk: the company is the joke, she only reads it out. The pause before the point does the work
     lark_store_1=D(1.05, 0, (0.26, 0.46)), lark_store_buy_1=D(1.06, 0, (0.26, 0.42)), lark_store_buy_2=D(1.05, 0, (0.3, 0.5)), lark_store_poor=D(1.07, 0, (0.24, 0.42)), lark_loadout=D(1.06, 0, (0.22, 0.4)), lark_requisition=D(1.08, 0.1, (0.22, 0.4)),
-    lark_mastery_1=D(1.1, 0.1, (0.2, 0.34)), lark_mastery_2=D(1.05, 0, (0.26, 0.44)))
+    lark_mastery_1=D(1.1, 0.1, (0.2, 0.34)), lark_mastery_2=D(1.05, 0, (0.26, 0.44)),
+    # Part three. Morning, on foot: she is tired and a little giddy. Teaching lines are slow and exact, the jokes come after a breath
+    lark_matins_1=D(1.1, 0.2, (0.2, 0.42)), lark_matins_2=D(1.05, 0.05, (0.24, 0.46)), lark_yard=D(1.04, 0, (0.26, 0.5)), lark_wagons=D(1.14, 0.7, (0.14, 0.28)), lark_points=D(1.07, 0.15, (0.2, 0.4)), lark_points_hit=D(1.06, 0.45, (0.2, 0.34)),
+    lark_pointsmen=D(1.13, 0.5, (0.14, 0.3)), lark_couplers=D(1.1, 0.4, (0.16, 0.32)), lark_sorting_clear=D(1.07, 0, (0.22, 0.4)), lark_live=D(1.09, 0.2, (0.2, 0.38)), lark_depot_clear=D(1.03, 0.05, (0.26, 0.5)), lark_tower=D(1.0, 0, (0.3, 0.56)),
+    lark_dispatch=D(1.12, 0.5, (0.14, 0.3)), lark_dispatch_2=D(1.13, 0.7, (0.12, 0.26)), lark_dispatch_3=D(1.12, 0.65, (0.13, 0.28)), lark_matins_go=D(1.14, 0.85, (0.11, 0.24)), lark_win3_1=D(1.12, 0.65, (0.14, 0.34)), lark_master=D(1.04, 0.25, (0.26, 0.44)),
+    lark_win3_2=D(1.0, 0, (0.32, 0.6)), lark_hurt_wagon=D(1.06, 0.1, (0.24, 0.42)), lark_hurt_live=D(1.15, 0.7, (0.14, 0.24)), lark_hooked=D(1.18, 1.0, (0.09, 0.16)), lark_respawn_4=D(1.05, 0, (0.26, 0.44)))
 FORE = dict(foreman_hello=D(0.96, 0, (0.34, 0.5)), foreman_refinery=D(0.97, 0, (0.34, 0.5)), foreman_sever=D(0.96, 0, (0.4, 0.6)), foreman_trucks=D(0.94), foreman_crane=D(0.96, 0, (0.4, 0.62)), foreman_gundeck=D(0.97),
     foreman_boss_1=D(0.95), foreman_boss_2=D(0.8), foreman_p1_a=D(0.97), foreman_p1_b=D(0.97, 0, (0.32, 0.5)), foreman_arm=D(0.95), foreman_p3=D(0.95), foreman_die=D(0.86, 0, (0.5, 0.7)))
 # She never hurries and never rises: even speed, even pauses, as if reading down a column.
 AUDIT = dict(auditor_hello=D(0.95, 0, (0.38, 0.5)), auditor_slag=D(0.95, 0, (0.42, 0.5)), auditor_foundry=D(0.93, 0, (0.46, 0.56)),
     auditor_boss_1=D(0.93, 0, (0.5, 0.62)), auditor_p1=D(0.94, 0, (0.5, 0.62)), auditor_p2=D(0.88), auditor_p3=D(0.84), auditor_die=D(0.78, 0, (0.8, 0.95)))
+# Every sentence is an announcement: brisk inside, then a pause exactly as long as the last one. It is not in a hurry; the trains are.
+DISP = dict(dispatch_call=D(1.04, 0, (0.40, 0.46)), dispatch_throat=D(1.04, 0, (0.42, 0.48)), dispatch_sorting=D(1.0, 0, (0.55, 0.62)), dispatch_depot=D(1.0, 0, (0.52, 0.6)),
+    dispatch_boss_1=D(1.0, 0, (0.46, 0.52)), dispatch_p1=D(1.02, 0, (0.40, 0.44)), dispatch_p2=D(0.98, 0, (0.55, 0.62)), dispatch_p3=D(0.96, 0, (0.50, 0.58)), dispatch_die=D(0.86, 0, (0.75, 0.9)))
+TOWER = [l['id'] for l in SCRIPT if l['speaker'] == 'DISPATCH']; TOWER = set(TOWER[TOWER.index('dispatch_boss_1'):]) if 'dispatch_boss_1' in TOWER else set()
 CRANE = [l['id'] for l in SCRIPT if l['speaker'] == 'AUDITOR']; CRANE = set(CRANE[CRANE.index('auditor_boss_1'):]) if 'auditor_boss_1' in CRANE else set()
 BOSS = [l['id'] for l in SCRIPT if l['speaker'] == 'FOREMAN']; BOSS = set(BOSS[BOSS.index('foreman_boss_1'):]) if 'foreman_boss_1' in BOSS else set()
 
@@ -121,6 +133,35 @@ def auditor_boss(x, d, r):
     rails = (f * np.array([2, 2.006, 3, 3.01, 4, 6, 6.02, 8, 9, 12, 16.1]), np.array([1, .9, .9, .8, .6, .7, .6, .4, .45, .35, .2]), np.array([1.9, 1.8, 1.7, 1.6, 1.4, 1.2, 1.2, 0.9, 0.8, 0.6, 0.4])); steel = unit(lp(ring(hp(y, 150), rails), 4200)) * rms(y); hall = decay_ir(2.4, [(160, 1.6, 0.5), (500, 2.0, 0.9), (2000, 1.7, 0.9), (6000, 0.8, 0.45)], r, 1, 0.05, 0.03); wet = unit(conv(hp(y, 160), hall)[:len(y)]) * rms(y); w = 0.42 * steel + 0.36 * wet
     for j, (g, fc) in enumerate(((0.40, 3400), (0.27, 2600), (0.18, 1900), (0.10, 1400))): add(w, hp(lp(y, fc), 200), 0.3125 * (j + 1), g)
     return limit(hp(tail(highshelf(lp(y + w * gap * 0.66, 9500), 6000, -4), -46, 0.5), 38, 2), -1.0)
+def sentences(text, voice, speed, gap, r):
+    """One take per sentence, set down with even gaps: run together, the model hurries over the full stops of short announcements."""
+    import re
+    out = []
+    for t in re.findall(r'[^.!?]+[.!?]', text): out += [pauses(speak(t.strip(), voice, speed, 'en-gb'), 0.14, 0.2), np.zeros(N(r.uniform(*gap)))]
+    return np.concatenate(out[:-1])
+def clipped(x):
+    """Consonants land, vowels stop: the end of every syllable is cut a little short, as people who announce trains do."""
+    e = follow(x, 0.004, 0.030); slow = smooth(follow(x, 0.02, 0.16), 0.02); return x * np.clip(0.5 + 1.2 * (e / np.maximum(slow, 1e-4)) ** 1.5, 0.5, 1.0)
+def horns_of(y, r, taps_, wet_=0.10):
+    """The same words from every pole in the yard, each a little later and duller than the last."""
+    out = y.copy(); [add(out, hp(lp(y, f), 350), t, g) for t, g, f in taps_]; ir = decay_ir(1.6, [(300, 1.0, .7), (900, 1.3, 1), (2500, .8, .6)], r, 1, 0.06, 0.05); w = conv(hp(y, 300), ir)[:len(y)]; return out + wet_ * unit(w) * rms(y)
+def dispatch(x, d, r):
+    x = clipped(comp(hp(x, 120), -26, 5, 0.003, 0.09)); x = x / np.percentile(np.abs(x), 99.7); m = sat(np.concatenate([np.zeros(N(0.22)), x, np.zeros(N(1.0))]), 1.5, 0.12); m = speaker(m, 340, 4900, ((1150, 4, 1.4), (2350, 5, 1.4), (3500, 4, 1.8))); m = m + 0.03 * ring(m, bar(742, r, 0.10, 2600, ratios=DISC[:6])); L = len(m) / SR; pk = np.abs(m).max()
+    y = horns_of(m, r, ((0.082, 0.13, 3000), (0.171, 0.10, 2300), (0.305, 0.075, 1800), (0.46, 0.05, 1400)), 0.09); key = lambda g: lp(counter(r, 1500) * g, 4000); add(y, key(0.34 * pk), 0.0); add(y, key(0.24 * pk), L - 0.92)
+    hum = bp(sine(100, L) + 0.6 * sine(200, L) + 0.5 * sine(700, L) + 0.3 * white(L, r), 90, 3000) * 0.0022 * curve(L, (0, 0), (0.02, 1), (L - 0.92, 1), (L - 0.88, 0), (L, 0)); return limit(hp(tail(y + hum, -48, 0.3), 80, 2), -1.0)
+def dispatch_boss(x, d, r, dying=False):
+    """The tower speaks: nearer, the same good manners. Struck gong bars ring on B and G with every word, relays answer in the gaps, the mains hums with it."""
+    x = clipped(comp(hp(x, 110), -28, 6, 0.003, 0.08)); x = x / np.percentile(np.abs(x), 99.7)
+    if dying: n0 = len(x); u = np.arange(int(n0 * 1.4)) / n0; sp = 1 - 0.42 * np.clip((u - 0.45) / 0.75, 0, 1) ** 1.3; p = np.cumsum(sp); p = p[p < n0 - 2]; x = warp(x, p)
+    n = len(x); dur = n / SR; e = smooth(np.minimum(follow(x, 0.008, 0.09) / np.percentile(np.abs(x), 97), 1), 0.02); car = sum(pulse(np.full(n, f), width=0.16) for f in (196.0, 246.94, 392.6)); voc = unit(hp(vocode(x, car, 22, 170, 7000), 260)); clear = unit(peak(hp(x, 800, 2), 2700, 6, 0.8)); y = unit(x) * 0.70 + clear * 0.85 + voc * 0.10; y = sat(y * 0.36, 1.35, 0.06); y = speaker(y, 170, 7600, ((1150, 3, 1.2), (2350, 2.5, 1.2)))
+    pre, post = np.zeros(N(0.30)), np.zeros(N(2.2)); y = np.concatenate([pre, y, post]); e = np.concatenate([pre, e, post]); gap = 1 - 0.90 * e; L = len(y) / SR; lv = rms(y[N(0.3):N(0.3) + n]); G, B = 392.0, 493.88
+    bars = (np.array([G / 2, B / 2, G, B, G * 2, B * 2, G * 2.756, B * 2.756]), np.array([.5, .5, 1, 1, .6, .5, .35, .3]), np.array([1.3, 1.3, 1.2, 1.1, .7, .6, .4, .4])); st = unit(ring(hp(y, 180), bars)) * lv; hall = decay_ir(2.0, [(200, 1.2, .5), (600, 1.7, 1), (2200, 1.2, .8), (6000, .5, .3)], r, 1, 0.05, 0.03); w = 0.24 * st + 0.26 * unit(conv(hp(y, 200), hall)[:len(y)]) * lv
+    for t, g, f in ((0.085, 0.17, 3400), (0.19, 0.14, 2500), (0.36, 0.11, 1900)): add(w, hp(lp(y, f), 260), t, g)
+    und = np.zeros(len(y)); gong = lambda f, t: norm(ring(hitpulse(N(t), 0, 0.0012), (f * np.array([1, 1.0016, 2.756, 5.4]), np.array([1, .8, .2, .06]), t * np.array([1, .95, .3, .12]))), 0)
+    for t in np.arange(0.0, max(0.1, L - 2.6), 2.5): add(und, gong(B, 1.8), t, 0.20 if t == 0 else 0.07); add(und, gong(G * (2 ** (-1.4 / 12) if dying else 1), 2.0), t + 0.3125, 0.20 if t == 0 else 0.07)
+    q = np.nonzero(e < 0.16)[0]; q = q[q < len(y) - N(1.2)]
+    for i in np.sort(r.choice(q, min(len(q), int(9 + 3.2 * dur)), replace=False)): add(und, norm(ring(hitpulse(N(0.08), 0.001, 0.0002), bar(r.uniform(1300, 2300), r, 0.018, 5000)), 0), i / SR, r.uniform(0.06, 0.17))
+    hum = sum(np.sin(phase(np.full(len(y), 100.0 * k))) * a for k, a in ((1, .8), (2, 1), (3, .5), (5, .3))) * (0.005 + 0.022 * e) * curve(L, (0, 0), (0.05, 1), (L - 1.4, 1), (L - 0.2, 0), (L, 0)); return limit(hp(tail(highshelf(y + w * gap * 0.66 + und * lv * 4.0 + hum, 6500, -3), -46, 0.5), 70, 2), -1.0)
 def chime(r):
     """Two-tone vibraphone bar, falling a fourth, as every airport and factory has."""
     out = np.zeros(N(1.5))
@@ -136,6 +177,8 @@ def render(l):
     i, who = l['id'], l['speaker']; r = rng('voice', i); d = (LARK if who == 'LARK' else FORE).get(i) or D(1.1 if who == 'LARK' else 0.96); text = d['say'] or l['text']
     if who == 'LARK': raw = speak(text, {'af_heart': 1.0}, d['speed'], 'en-us'); return raw, lark(pauses(raw, *d['gap']), d, r)
     if who == 'PA': raw = speak(text, {'bf_emma': 1.0}, 1.0, 'en-gb'); return raw, pa(pauses(raw, 0.3, 0.45), d, r)
+    if who == 'DISPATCH':
+        d = DISP.get(i) or D(1.0, 0, (0.45, 0.52)); raw = sentences(text, {'bm_fable': 0.6, 'bm_daniel': 0.4}, d['speed'], d['gap'], r); x = exact(raw, 0.62, 3.6); return raw, dispatch_boss(x, d, r, i == 'dispatch_die') if i in TOWER else dispatch(x, d, r)
     if who == 'AUDITOR':
         d = AUDIT.get(i) or D(0.94); raw = speak(text, {'bf_isabella': 0.5, 'af_kore': 0.5}, d['speed'], 'en-gb'); x = exact(pauses(raw, *d['gap']), 0.40 if i in CRANE else 0.50, -1.0 if i in CRANE else -0.5); return raw, (auditor_boss if i in CRANE else auditor)(x, d, r)
     v = {'bm_george': 0.55, 'am_onyx': 0.45}

@@ -1,4 +1,4 @@
-// Radio, Foreman, the Auditor and deck announcements: one line at a time, everything else steps back while someone talks.
+// Radio, Foreman, the Auditor, Dispatch and deck announcements: one line at a time, everything else steps back while someone talks.
 import durations from './voice-durations.json';
 const ORDER = Object.keys(durations);
 export class Speech {
@@ -10,6 +10,8 @@ export class Speech {
   prefetchRun() { for (const id of ORDER) if (/_shift(_|$)|^lark_(requisition|mastery_)|^pa_scrip/.test(id)) { const f = this.file(id); if (f) this.bank.load(f, 45); } }
   /** The company store is on the title screen: its lines must not wait for a download. */
   prefetchStore() { for (const id of ORDER) if (/^lark_(store_|loadout)/.test(id)) { const f = this.file(id); if (f) this.bank.load(f, 40); } }
+  /** Things Lark says in the yard when something has just gone wrong. */
+  prefetchYard() { for (const id of ORDER) if (/^lark_(hurt_wagon|hurt_live|hooked|respawn_4|points_hit|wagons|points)$/.test(id)) { const f = this.file(id); if (f) this.bank.load(f, 42); } }
   /** Start a line; returns its length in seconds even when there is no sound yet. */
   say(id) {
     const d = this.duration(id), f = this.file(id); if (!this.eng.live || !f) return d; this.stop(0.05); const c = (this.cur = { id, left: d + 0.05, src: null, g: null, at: 0 });
@@ -21,4 +23,4 @@ export class Speech {
   pause(on) { const c = this.cur; if (c?.src) c.src.playbackRate.setValueAtTime(on ? 0 : 1, this.eng.now); if (c?.g) { if (on) c.lvl = c.g.gain.value; c.g.gain.setTargetAtTime(on ? 0 : c.lvl, this.eng.now, 0.015); } this.held = on; }
   update(dt, realDt) { const c = this.cur; if (c && !this.held) { c.left -= realDt; if (c.left <= 0) this.cur = null; } this.eng.speaking = !!this.cur; }
 }
-const LEVEL = { lark: -12.5, foreman: -12, auditor: -12.5, pa: -14 }, LEVEL_VERB = { foreman: 0.05, auditor: 0.06, pa: 0.10 };
+const LEVEL = { lark: -12.5, foreman: -12, auditor: -12.5, dispatch: -12.5, pa: -14 }, LEVEL_VERB = { foreman: 0.05, auditor: 0.06, dispatch: 0.05, pa: 0.10 };

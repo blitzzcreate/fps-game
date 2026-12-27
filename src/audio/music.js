@@ -5,20 +5,22 @@ import { STATES, STEMS, BAR, BEAT } from './score.js';
 
 const dB = (x) => 10 ** (x / 20);
 export class Music {
-  constructor(eng, bank) { this.eng = eng; this.bank = bank; this.state = 'none'; this.want = 'none'; this.live = new Map(); this.t0 = 0; this.heat = 0; this.cue = null; this.kept = new Map(); /** states to keep ready besides the ones that usually follow */ this.also = []; }
+  constructor(eng, bank) { this.eng = eng; this.bank = bank; this.state = 'none'; this.want = 'none'; this.live = new Map(); this.t0 = 0; this.heat = 0; this.cue = null; this.kept = new Map(); /** states to keep ready besides the ones that usually follow */ this.also = []; /** the yard before its first bell: see rest() */ this.resting = false; }
   file(stem) { return this.bank.stems[stem]?.files?.[0] ?? null; }
   /** Bars since the grid started. */
   get bar() { return (this.eng.now - this.t0) / BAR; }
 
   /** Change state. seconds: cross-fade time; the change lands on the next bar, or the next beat for sudden moments. */
   set(state, seconds = 2) {
-    if (!STATES[state] && state !== 'none') return; this.want = state; if (!this.eng.live) { this.pending = seconds; return; } if (state === this.state) return; const S = STATES[state] ?? { layers: {} }, t = this.eng.now; this.state = state;
+    if (!STATES[state] && state !== 'none') return; this.want = state; if (!this.eng.live) { this.pending = seconds; return; } if (state === this.state) return; const S = this.resting && state === 'yard_explore' ? { layers: {} } : STATES[state] ?? { layers: {} }, t = this.eng.now; this.state = state;
     if (this.live.size === 0 && !this.cue) this.t0 = t + 0.06; const grid = S.on === 'beat' ? BEAT : S.on === 'now' ? 0 : BAR; let at = grid ? this.t0 + Math.ceil((t + 0.04 - this.t0) / grid) * grid : t + 0.03; if (at - t > grid) at -= grid;
     for (const [stem, L] of this.live) if (!(stem in S.layers)) this._fade(L, 0, at, S.cut ?? seconds, true);
     if (this.cue) { this._fade(this.cue, 0, at, S.cut ?? Math.min(seconds, 1.5), true); this.cue = null; }
     for (const stem in S.layers) this._bring(stem, S.layers[stem], at, seconds); if (S.cue) this._cue(S.cue, S.on === 'now' ? t + 0.03 : at);
     if (S.hit && t - (this.hitAt ?? -99) > 30) { this.hitAt = t; this._cue(S.hit, at, true); } this.preload();
   }
+  /** While it rests, `yard_explore` is silence: the ground has stopped moving and that should be heard. The first bell ends it, and the score comes in under the bell. */
+  rest(on) { if (on === this.resting) return; this.resting = on; if (this.state === 'yard_explore' && this.eng.live) { this.state = 'none'; this.set('yard_explore', on ? 1.5 : 5); } }
   _cue(stem, at, hit = false) {
     const f = this.file(stem); if (!f) return; const L = { stem, level: STEMS[stem]?.level ?? -20, gain: 1, src: null, g: null, cue: true, dead: false }; if (!hit) this.cue = L;
     this.bank.load(f, 95).then((e) => { if (!e.buffer || L.dead) return; const ac = this.eng.ac, m = this.bank.stems[stem]; L.g = ac.createGain(); L.g.gain.value = this._gain(stem); L.g.connect(this.eng.bus.music); L.src = ac.createBufferSource(); L.src.buffer = e.buffer; L.src.connect(L.g); L.src.start(Math.max(at, this.eng.now + 0.01), this.bank.lead(e.buffer, m.dur[0])); L.src.onended = () => { L.g.disconnect(); if (this.cue === L) this.cue = null; }; });

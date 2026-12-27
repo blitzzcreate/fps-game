@@ -1,6 +1,8 @@
 # Audio: handoff
 
-Everything the player hears: 235 effects (674 files), 109 spoken lines, 40 music stems and cues, 3 reverbs, and the runtime that mixes them. 37.9 MB, all rendered by scripts in `tools/audio`; no samples used. The second train, Night Shift and the armoury have their own sections at the end.
+Everything the player hears: 286 effects, 142 spoken lines, 59 music stems and cues, 3 reverbs, and the runtime that mixes them. 51.4 MB (1011 files), all rendered by scripts in `tools/audio`; no samples used. The second train, Night Shift, the armoury and the Terminus have their own sections at the end.
+
+**Requests to the lead:** none that block. See "For others" in the Terminus section.
 
 ## Runtime (`src/audio`)
 - `index.js` API · `engine.js` voices, buses, master · `defs.js` **the mix table** · `reactions.js` events -> sounds · `beds.js` engine, tracks, wind, outriders, storm · `music.js` + `score.js` adaptive score · `dialogue.js` lines · `bank.js` files.
@@ -119,3 +121,42 @@ Added: 33 effects (110 files) in `sfx_armoury.py`, 10 more takes of older impact
 **Levels** (`defs.js`, dB): longbow -7, `notice_fire` -8, anvil -9.5, `riveter_fire` -11.5, kestrel -13.5, `riveter_detonate` -14; loops `ladle_loop` -17, `splicer_loop` -18.5; casings -34 (the old one -30). Fanned at 370 rpm the revolver still falls 16 dB between shots; six rivets 55 ms apart fall 19 dB.
 
 **Known gaps.** Nobody has listened to it. Start with `ladle_loop` and `splicer_loop` held for ten seconds, `notice_fire` fanned, `riveter_detonate` in a string, `near_miss`. Not captured in Chrome. Intelligibility of the new lines alone, without the mix (STOI): Lark 0.84 to 0.88, PA 0.77.
+
+## The Terminus
+Added: 51 effects (`sfx_yard.py`, `sfx_dispatch.py`), 19 stems (`music_yard.py`, 8.5 MB), 33 lines (1.2 MB). 13.5 MB in all; the budget in the test is now 52 MB. No older file was rendered again (checksums). The new toolchain renders old effects and lines byte for byte. Installed into the voice venv: `setuptools<81` (`pyworld` needs it, for every AUDITOR and DISPATCH line) and `pystoi` (only for measuring).
+
+**What sounds when** (`src/audio/yard.js`, called from `reactions.js`; `beds.js`, `index.js`):
+| event or state | sound |
+|---|---|
+| `convoy.still` | engine, tracks and wind go to zero within a second, `yard_amb_loop` comes up (quieter and duller in the shed, half as loud while Dispatch fights); every 11 to 27 s wagons knock somewhere beyond the wall |
+| `wagon:warn` | `signal_clunk` and `wagon_bell` at the place where the road comes through the wall. Each road has its own pitch (table `PITCH`); rings again if the warning is longer than 1.9 s |
+| `wagon:roll` / going by within 7.5 m | `wagon_roll_loop` on `wagon.node`, speed sets level and pitch / `wagon_pass`, started 0.42 s ahead so that its peak lands on the moment |
+| `wagon:hit, crash, gone, halt` | `wagon_hit`; `wagon_crash`, with `tanker_blast` when `wagon.kind` is `tank`; `signal_clunk`; brakes and doors |
+| `explosion` with `source` `wagon` or `dispatch` | the usual blast at 0.6 / 0.75, because a sound of its own comes on top |
+| `points:throw` | `points_throw` (blades home at 0.33 s), softer by `script` |
+| `live:phase` | warn: `live_hum_loop` rising; on: `live_on`, full hum, `live_zap` now and then; off: silence |
+| `player:damage` type `shock` | `shock_hurt`, one per 0.4 s, never `hurt`; weapon `wagon`: `hurt` and `wagon_hit` |
+| `player:tether` | `coupler_hook`, winch at `by`; off with reason dash, drum, sight, cut: `coupler_chain_break` |
+| `enemy:*` for `pointsman`, `coupler` | steps, alert, telegraphs, fire, hurt, death |
+| `dispatch:attack` by name | wagons and unknown names: `dispatch_lamps`; container, load: `dispatch_container_drop` at `end`; wire: `dispatch_wire_drop`, `dispatch_wire_loop`; arcs: `live_on`, `dispatch_arc`; grab: `dispatch_grab`; beam: `dispatch_beam_charge`, `dispatch_beam_loop`; overheat: `dispatch_overheat`; rage: `dispatch_horn` |
+| `dispatch:part` | relay, feeder, shutter: their own; crane, cabin: `dispatch_container_drop` pitched down; core: a feeder and the horn |
+| `dispatch:start, phase, hurt, stagger, vent, wire, dying` | `dispatch_horn`; `dispatch_hurt`; `signal_clunk`; `dispatch_wire_drop`; `dispatch_die` |
+| the cabin moves in phase 3 | `dispatch_descend`, once, stretched to the way it still has to go |
+| `matins:depart, derail`; state `departing` | `matins_horn`, `matins_derail`; `matins_loop` on its node |
+| steps, landings, slides, hits on `gravel`, `concrete` | their own. `concrete` was mapped to salt before; no train uses it |
+
+`dispatch_die` is cut to `src/dispatch/finale.js` (climbs until 4.0 s, pinions strip, runs down from 4.7 s); the bang, shutters and blasts are not in it. Tell audio if those times change. Played only by their owners: `points_deny`, `gate_move`, `master_lever`, `dispatch_crane_loop`. `door_move` asked for on train 3 becomes `gate_move`.
+
+**The silence.** `music.rest(true)` at `convoy:train` 3: while it rests, `yard_explore` has no layers. The first `wagon:warn` ends it and the score fades in under the bell; so do leaving the first metres of the throat, starting anywhere else, or 50 s without a bell. Fight music is never held back.
+
+**Music.** 96 BPM, in G: the relative major of the first train's E minor, because the company thinks everything is fine. The timetable is a station gong, four even strokes, D B G A; it stays in G major while the fights under it are in G minor. `yard_clock` ticks real seconds, five to two bars. The gong comes apart by phases: a wrong last stroke in `yard_bells`, flat thirds in `disp2_top`, and in `disp3_top` three roads at once, the same notes in quarters, dotted quarters and halves. `terminus` walks towards the E major of `victory`. `python music_yard.py [stem] [--jobs 2]`.
+
+**Dispatch's voice.** `bm_fable` and `bm_daniel`, 3.6 semitones up, melody flattened, one take per sentence with even gaps, cut syllable ends, over several horns that do not agree on the time. From `dispatch_boss_1` on: close, gong bars on B and G ringing with it, relays in the gaps. `dispatch_die` runs down.
+
+**Loading.** `YARD` in `defs.js` and in `tools/pack-audio.mjs` (changed there: that pattern, `YARD_VOICE`, and the packs `sfx-yard.bin`, `voice-yard.bin`; a test compares them). Nothing outside `src/audio` needs to know. Fetched at the `dawn` music, the yard biome or train 3, together with the second train's robots; Foreman's and the Auditor's sounds are dropped then. The yard's effects take 65 MB decoded, its music up to 93.
+
+**For others.** Night Shift: nothing is decoded ahead for the yard. If `sorting` and `depot` join the bag, add `yard_combat` to `RUN_NEXT` in `score.js` and `run ||` to the `toYard` condition in `index.js`, or the first bell of a shift may come late.
+
+**Measured.** `check.py`: 1011 files, no remarks. Tests: `npx vitest run tests/audio`, 26 pass (new: names, groups and packs, every event with thin payloads, the silence). Captured in Chrome with the real yard, robots and Dispatch, without the mission's own lines and music (88 s): no page errors, at most 24 voices, peak -1.8 dBFS, no clipping. The silence sits at -30 to -37 LUFS, the first bell 14 dB above it, the yard fight at -16, Dispatch at -17.8, -16.6 and -13.9 by phase. `dispatch_descend` and `dispatch_die` were timed against the real module. Music states with all layers: -16.9 to -18.2 LUFS in fights, `yard_explore` -23 to -26. Intelligibility (STOI): Dispatch over the horns 0.72 to 0.76 (PA 0.76), as the tower 0.68 to 0.73; Lark's calm lines 0.86 to 0.88.
+
+**Known gaps.** Nobody has listened to any of it. Start with `wagon_bell`, heard more than anything else in the chapter; `yard_amb_loop` alone for a minute; `dispatch_p1` and `dispatch_die` (the least clear lines); `yard_hi` over a long fight; `dispatch_lamps`, once per order of wagons. The mission's cutscenes were not captured with sound.
