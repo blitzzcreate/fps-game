@@ -22,7 +22,11 @@
 - **Keyboard or gamepad:** every key cap made with `caps()` (`dom.js`) rewrites itself when the player changes device, and the controls page switches with it. A test presses each pad button and compares it with its label.
 
 ## Tests and tools
-- `npx vitest run tests/mission.test.js tests/mission.cinematics.test.js tests/mission.runner.test.js tests/ui.test.js` takes under a minute on stubs. **`HP_FULL=1`** in front plays the same campaigns (each difficulty, each checkpoint, a death in every section) with every real module, in about seven minutes. `HP_REAL=a,b` picks modules.
+- `npx vitest run tests/mission.test.js tests/mission.cinematics.test.js tests/mission.runner.test.js tests/ui.test.js` takes about two minutes on stubs (`mission.test.js` alone 35 s).
+- **`HP_FULL=1`** in front plays the same campaigns with every real module: **40 minutes** for the whole of `mission.test.js` (75 tests, 25 to 60 s for each campaign played to the end). `HP_REAL=a,b` picks modules. Useful parts of it, with `-t`:
+  - `HP_FULL=1 npx vitest run tests/mission.test.js -t 'starts from "(tail|auditor_3)"'`: once through everything, and the join from part two to part three (80 s). Any checkpoint id works.
+  - `-t "can be finished"`: all three difficulties with the cutscenes (3 min). `-t "part three"`: the rules of the yard (about 2 min).
+  - A run that ends with `time limit in <beat>` or `stuck` names the beat where the bot could not go on; start there next.
 - `tests/mission.bot.js`: `playBot(g, opts)` teleports through the campaign and kills what spawns. Used for every difficulty, every checkpoint and a death in every section.
 - `tests/mission.pilot.js`: `fly(g, opts)` plays with the real controls and never teleports: walks, slides, leaps between trucks, aims with human error, takes cover, walks over med kits and ammunition boxes, uses all three guns. It returns time, damage and deaths per beat; use it for balance.
 - Pilot results with the finished boss (steady aim, clumsy tactics, knows the way, skips the 1.5 min of cutscenes): story 10 min, no deaths; normal 11 to 14 min, 1 to 11 deaths in three runs; hard 17 min, 18 deaths in the only full run, 8 of them at the refinery bulwark and 5 at the one on the crane car. The full mercy rule was in place only for the last normal run (1 death) and the hard run; before it, the crane bulwark on hard cost about 18 deaths by itself.
@@ -78,6 +82,7 @@ The 32 lines of part two and the 33 of part three are used as they are.
 - Columns and heaps of the landscape pass through the train that is only scenery.
 
 ## Requests
+- Dispatch: phase 2 stalls while the player stays at z < -21 on `tower` (round the feet of the tower): `wire()` in `phase2.js` turns into arcs there, so no feeder is ever opened. Camping at z = -30 for 180 s: 0 wires, 0 vents, 139 arcs. At -20, 0 and 30: 12 wires and 11 to 13 vents. A wagon routed into a buffer is the only way on.
 - Enemies: a spawn option for busy robots would be cleaner than `encounters._doze`.
 - `src/environment/scatter.js`: leave out items within about 10 m of `ctx.mission.stage.ghost?.x`.
 - `src/world/convoySim.js`: `place()` should set `v.yaw = 0`. It straightens the truck, then snaps back to the old heading a tick later, which threw the player off at 40 m/s. `stage.place()` works around it.

@@ -10,9 +10,10 @@ export function hurtBoss(ctx) {
 export function hurtAuditor(ctx) {
   const A = ctx.auditor; if (!A?.active || A.dying || !A.targets) return; for (const n of A.targetParts ?? []) { const t = A.targets[n]; if (!t?.alive) continue; const hb = t.hitboxes.find((h) => h.zone === 'core' || h.part === 'ram') ?? t.hitboxes[0]; ctx.combat.damage(t, { amount: 90, weapon: 'longbow', point: t.aimPoint(new Vector3()), normal: new Vector3(0, 0, 1), dir: new Vector3(0, 0, -1), zone: hb.zone, hitbox: hb, team: 'player', type: 'bullet', source: 'longbow' }); return; }
 }
-/** Hurt Dispatch wherever it can be hurt right now. On a fresh road the bot does what the player should: it sends a wagon into the cabinet. */
+/** Hurt Dispatch wherever it can be hurt right now: relays and feeders only take damage while their covers are open, and only one of them opens at a time. */
 export function hurtDispatch(ctx) {
-  const D = ctx.dispatch; if (!D?.active || D.dying || !D.targets) return; for (const n of D.targetParts ?? []) { const t = D.targets[n]; if (!t?.alive) continue; const hb = t.hitboxes.find((h) => h.zone === 'core') ?? t.hitboxes[0]; ctx.combat.damage(t, { amount: 90, weapon: 'longbow', point: t.aimPoint(new Vector3()), normal: new Vector3(0, 0, 1), dir: new Vector3(0, 0, -1), zone: hb.zone, hitbox: hb, team: 'player', type: 'bullet', source: 'longbow' }); return; }
+  const D = ctx.dispatch; if (!D?.active || D.dying || !D.targets) return; const open = (n) => (/^relay_/.test(n) ? D.relays?.[n.slice(6)] : /^feeder_/.test(n) ? D.feeders?.[n.slice(7)] : null); const live = (D.targetParts ?? []).filter((n) => D.targets[n]?.alive), n = live.find((k) => !open(k) || open(k).open > 0); if (!n) return;
+  const t = D.targets[n], hb = t.hitboxes.find((h) => h.zone === 'core' && h.enabled !== false) ?? t.hitboxes.find((h) => h.enabled !== false) ?? t.hitboxes[0]; ctx.combat.damage(t, { amount: 90, weapon: 'longbow', point: t.aimPoint(new Vector3()), normal: new Vector3(0, 0, 1), dir: new Vector3(0, 0, -1), zone: hb.zone, hitbox: hb, team: 'player', type: 'bullet', source: 'longbow' });
 }
 const killRaider = (ctx) => { const R = ctx.turrets.raiders, l = R?.list ?? []; const r = l.find((x) => x.alive !== false && !x.dead); if (r) { if (R.kill) R.kill(r); else if (r.target?.onDamage) ctx.combat.damage(r.target, { amount: 9999, weapon: 'battery', point: r.target.aimPoint?.(new Vector3()) ?? new Vector3(), dir: new Vector3(-1, 0, 0), zone: 'body', team: 'player', type: 'bullet' }); } };
 /**
