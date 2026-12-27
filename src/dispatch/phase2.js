@@ -24,9 +24,12 @@ function* helpers(b) { yield b.gap(20); for (;;) { if (b.count('pointsman') < 1)
 /** Box wagons that stop on their road and let robots out. */
 function* cargo(b) { yield* wagons(b, { count: 1, kind: 'box', cargo: b.count() < 2 ? ['drudge', 'drudge'] : null }); }
 
+/** Round the feet of the tower, where no span reaches: the feeder discharges through arcs instead, and lies open afterwards just the same. */
+function* earth(b) { const k = b.nextFeeder(); try { if (k) b.glow.feedT[k] = 1.3; yield* arcs(b, { count: 3 }); if (k) b.openFeeder(k, OPEN + 1); } finally { if (k) b.glow.feedT[k] = b.feeders[k].alive ? 0.12 : 0; } }
+
 /** A span of the overhead wire comes down at the far end and sweeps the arena lengthwise. The feeder that drives it lies open for a while afterwards. */
 export function* wire(b, { low = false, from = null } = {}) {
-  const { arena: A, rig } = b, l = A.player(); if (l.z < -21) { yield* arcs(b, { count: 3 }); return; }
+  const { arena: A, rig } = b, l = A.player(); if (l.z < -21) { yield* earth(b); return; }
   const S = from === 'front' || (from === null && l.z > 6) ? b.spans[1] : b.spans[0], dir = S === b.spans[1] ? 1 : -1, end = dir > 0 ? 36.4 : -22.4, H = low ? WIRE.low : WIRE.high, V = 8.4 + b.temper * 0.5, T = b.windup(2), k = b.nextFeeder(), x = { low, feeder: k }; let mark = null, hum = null, hit = false, bare = false; const arcsOn = [];
   try {
     rig.grab.goal = 0; b.violet(1); b.anger(1); S.z = S.home; S.on = true; S.goal = H; const at = () => A.world(0, H, S.z); b.tell('wire', 'telegraph', T, at(), x); if (k) b.glow.feedT[k] = 1.3; hum = b.hum('dispatch_wire_loop', { pos: at(), volume: 0.6 });
