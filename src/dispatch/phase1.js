@@ -15,13 +15,13 @@ export function* phase1(b) {
   b.setPhase(1); b.targetParts = b.relaysLeft(); yield 1.6; const jobs = [b.script.run(allRoads(b)), b.script.run(pointsmen(b))]; try { yield () => b.relaysLeft().length === 0; } finally { for (const j of jobs) j.stop(); }
 }
 function* allRoads(b) {
-  const list = [() => wagons(b), () => container(b), () => wagons(b), () => container(b, { count: 2 }), () => wagons(b, { count: 2 }), () => container(b), () => wagons(b), () => container(b, { count: 2 })];
-  for (let i = 0; ; i++) { yield* list[i % list.length](); if (b.temper > 0 && i % 2) yield* arcs(b, { count: b.temper }); yield b.gap(i < 2 ? 2.6 : 1.7); }
+  // One departure at a time, with the crane at work in between: time to set the road again, because it has put all of them back.
+  yield* container(b, { count: 2 }); yield b.gap(1.4); for (let i = 0; ; i++) { const lost = 3 - b.relaysLeft().length; yield* wagons(b, { count: lost > 0 ? 2 : 1 }); yield b.gap(2); yield* container(b, { count: 2 }); yield b.gap(1.4); yield* arcs(b, { count: 2 + lost + b.temper }); yield b.gap(1.4); yield* container(b); yield b.gap(1.4); }
 }
-function* pointsmen(b) { yield b.gap(11); for (let i = 0; ; i++) { if (b.count('pointsman') < (b.ctx.difficulty.tempo > 1 ? 2 : 1)) b.call('pointsman', { away: true }); yield b.gap(17); yield () => b.count('pointsman') === 0; yield b.gap(5); } }
+function* pointsmen(b) { yield b.gap(11); for (let i = 0; ; i++) { if (b.count('pointsman') < (b.ctx.difficulty.tempo > 1 ? 2 : 1)) b.call('pointsman', { away: true }); const n = b.relaysLeft().length; /* another one when a relay has gone, or after a while */ let t = 0; while (t < b.gap(20) && b.relaysLeft().length === n) t += yield; yield b.gap(4); yield () => b.count('pointsman') === 0; } }
 
-/** Roads to use: those that lead to something still worth protecting come up more often, and one next to the player first. */
-export function pickRoads(b, n) { const l = b.arena.player(), free = ['g', 'h', 'j'].filter((r) => !b.busy(r)); return free.map((r) => [r, Math.abs(ROAD_Z[r] - l.z) / 26 + b.ctx.rng.range(0, 1.3) - (b.phase === 1 && b.relays['ghj'.indexOf(r) + 1].alive ? 0.9 : 0)]).sort((a, c) => a[1] - c[1]).slice(0, n).map((e) => e[0]); }
+/** Roads to use, one next to the player first. In phase 1 the first one always leads to a relay that still stands, and a second one does not if that can be helped: one relay for each departure. */
+export function pickRoads(b, n) { const l = b.arena.player(), up = (r) => +b.relays['ghj'.indexOf(r) + 1].alive, free = ['g', 'h', 'j'].filter((r) => !b.busy(r)); return free.map((r) => [r, Math.abs(ROAD_Z[r] - l.z) / 26 + b.ctx.rng.range(0, 1.3)]).sort((a, c) => a[1] - c[1]).map((e) => e[0]).sort((a, c) => (b.phase === 1 ? up(c) - up(a) : 0)).filter((r, i, l) => b.phase !== 1 || i === 0 || !up(r) || !up(l[0])).slice(0, n); }
 /** Orders wagons on one road or more. The wagons announce themselves (lamps, bell, marked road); this only nods at the road. */
 export function* wagons(b, { count = 1, roads = null, kind = null, cargo = null, tight = 0.55 } = {}) {
   const list = roads ?? pickRoads(b, count); if (!list.length) { yield* arcs(b, { count: 2 }); return; } const T = b.windup(1.7); b.tell('wagons', 'telegraph', T, b.arena.world(0, 1, ROAD_Z[list[0]]), { roads: list }); b.signal(true); b.anger(0.6);

@@ -8,25 +8,26 @@ import { CRANE, GRAB } from './rig.js';
 import { arcs, beyond, land, wagons } from './phase1.js';
 
 const _v = new Vector3(), _w = new Vector3();
-/** Heights of the wire above the floor: slide under the one, jump over the other. */ export const WIRE = { high: 1.3, low: 0.4 };
+/** Heights of the wire above the floor: slide under the one, jump over the other. */ /** Seconds a feeder stays open after its span has come to rest. */ const OPEN = 4;
+export const WIRE = { high: 1.3, low: 0.4 };
 
 export function* phase2(b, fresh) {
   const { rig } = b; b.setPhase(2); b.targetParts = []; b.signal(true); if (!fresh) { b.stagger(true); yield 2; b.stagger(false); } b.boxes.crushAll(); b.violet(1); for (const s of b.spans) s.on = true; b.lampsUp(1.8); yield 1.6; for (const s of b.spans) s.on = false; b.violet(0); b.signal(false); b.targetParts = b.feedersLeft();
   const jobs = [b.script.run(overheadLine(b)), b.script.run(helpers(b))]; try { yield () => b.feedersLeft().length === 0; } finally { for (const j of jobs) j.stop(); } yield* craneDies(b, rig);
 }
 function* overheadLine(b) {
-  const list = [() => wire(b, { low: false }), () => wagons(b), () => arcs(b), () => wire(b, { low: true }), () => cargo(b), () => grab(b), () => wire(b, { low: false }), () => wagons(b, { count: 2 }), () => wire(b, { low: true }), () => arcs(b, { count: 4 }), () => wagons(b), () => grab(b)];
-  for (let i = 0; ; i++) { yield* list[i % list.length](); if (b.temper > 0 && i % 2) yield* arcs(b, { count: 1 + b.temper }); yield b.gap(1.5); }
+  const list = [() => wire(b, { low: false }), () => wagons(b), () => wire(b, { low: true }), () => arcs(b), () => wire(b, { low: false }), () => cargo(b), () => wire(b, { low: true }), () => grab(b)];
+  for (let i = 0; ; i++) { yield* list[i % list.length](); if (b.temper > 0 && i % 2) yield* arcs(b, { count: 1 + b.temper }); yield b.gap(1.1); }
 }
 function* helpers(b) { yield b.gap(20); for (;;) { if (b.count('pointsman') < 1) b.call('pointsman', { away: true }); yield b.gap(26); } }
 
 /** Box wagons that stop on their road and let robots out. */
-function* cargo(b) { const n = b.ctx.difficulty.tempo > 1 ? 3 : 2; yield* wagons(b, { count: 1, kind: 'box', cargo: b.count() < 3 ? Array(n).fill('drudge') : null }); }
+function* cargo(b) { yield* wagons(b, { count: 1, kind: 'box', cargo: b.count() < 2 ? ['drudge', 'drudge'] : null }); }
 
 /** A span of the overhead wire comes down at the far end and sweeps the arena lengthwise. The feeder that drives it lies open for a while afterwards. */
 export function* wire(b, { low = false, from = null } = {}) {
   const { arena: A, rig } = b, l = A.player(); if (l.z < -21) { yield* arcs(b, { count: 3 }); return; }
-  const S = from === 'front' || (from === null && l.z > 6) ? b.spans[1] : b.spans[0], dir = S === b.spans[1] ? 1 : -1, end = dir > 0 ? 36.4 : -22.4, H = low ? WIRE.low : WIRE.high, V = 8.4 + b.temper * 0.5, T = b.windup(2), k = b.nextFeeder(), x = { low, feeder: k }; let mark = null, hum = null, hit = false; const arcsOn = [];
+  const S = from === 'front' || (from === null && l.z > 6) ? b.spans[1] : b.spans[0], dir = S === b.spans[1] ? 1 : -1, end = dir > 0 ? 36.4 : -22.4, H = low ? WIRE.low : WIRE.high, V = 8.4 + b.temper * 0.5, T = b.windup(2), k = b.nextFeeder(), x = { low, feeder: k }; let mark = null, hum = null, hit = false, bare = false; const arcsOn = [];
   try {
     rig.grab.goal = 0; b.violet(1); b.anger(1); S.z = S.home; S.on = true; S.goal = H; const at = () => A.world(0, H, S.z); b.tell('wire', 'telegraph', T, at(), x); if (k) b.glow.feedT[k] = 1.3; hum = b.hum('dispatch_wire_loop', { pos: at(), volume: 0.6 });
     // The mark on the floor runs ahead of the wire.
@@ -34,12 +35,13 @@ export function* wire(b, { low = false, from = null } = {}) {
     for (const s of [-1, 1]) arcsOn.push(b.loop('wire_arc', { from: b.feedPoint(k, s), to: A.world(s * 17.5, 8.8, S.z), scale: 0.7 })); const ends = () => { [-1, 1].forEach((s, i) => { const p = A.world(s * 17.5, 8.8, S.z, _v); arcsOn[i].set?.({ from: b.source(s * 17.5, S.z - dir * 6), to: p.clone() }); }); }; ends();
     for (let t = 0; t < T; ) { t += yield; mark.set({ progress: Math.min(1, t / T) }); }
     const D = Math.abs(end - S.z) / V; b.tell('wire', 'start', D, at(), x); let spark = 0;
+    const bareIt = () => { if (bare || !k) return; bare = true; b.openFeeder(k, OPEN + Math.abs(end - S.z) / V); }; /* as soon as the wire is past the player: whoever got by it can turn and shoot */
     while (dir * (end - S.z) > 0) {
       const dt = yield, z0 = S.z; S.z += dir * V * dt; mark.set(lane()); ends(); hum.set?.({ pos: at(), volume: 1 });
-      if (!hit && A.inside() && S.touches(z0)) hit = A.strike(24, { dir: _w.set(0, 0, dir), weapon: 'dispatch_wire', type: 'shock', push: new Vector3(0, 3, dir * 3) });
+      if (dir * (S.z - A.player().z) > 0.8) bareIt(); if (!hit && A.inside() && S.touches(z0)) hit = A.strike(24, { dir: _w.set(0, 0, dir), weapon: 'dispatch_wire', type: 'shock', push: new Vector3(0, 3, dir * 3) });
       b.crush((e) => Math.abs(e.z - S.z) < 0.7 && (low || e.h > 1.3), 60, 'dispatch_wire'); if ((spark -= dt) < 0) { spark = 0.09; const X = b.ctx.rng.range(-19, 19); b.fx('wire_arc', { from: A.world(X, Math.abs(X) > 17 ? H : S.heightAt(X), S.z), to: A.world(X + b.ctx.rng.range(-0.8, 0.8), 0.02, S.z + b.ctx.rng.range(-0.8, 0.8)), life: 0.12, scale: 0.6 }); }
     }
-    b.tell('wire', 'end', 0, at(), x); S.on = false; S.goal = 8.8; if (k) b.openFeeder(k, 4); yield 0.4;
+    b.tell('wire', 'end', 0, at(), x); S.on = false; S.goal = 8.8; bareIt(); yield 0.4;
   } finally { A.drop(mark); b.end(hum); for (const a of arcsOn) b.end(a); b.violet(0); b.anger(0); if (S.on) b.tell('wire', 'end', 0, null, x); S.on = false; S.goal = 8.8; if (k) b.glow.feedT[k] = b.feeders[k].alive ? 0.12 : 0; }
 }
 

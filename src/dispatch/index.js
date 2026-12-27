@@ -14,7 +14,7 @@ import * as P2 from './phase2.js';
 import * as P3 from './phase3.js';
 import { death, wrecked } from './finale.js';
 
-/** Hit points on normal: one relay cabinet, one feeder, the whole core. */ export const HP = { relay: 800, feeder: 800, core: 1500 };
+/** Hit points on normal: one relay cabinet, one feeder, the whole core. */ export const HP = { relay: 420, feeder: 700, core: 1500 };
 const LINE = { 1: 'All roads', 2: 'Overhead line', 3: 'Last departure' }, BRIEF = { spark_shower: 0.45, steam_jet: 0.8, smoke_column: 4 };
 /** Whose wire a wagon in this road's buffer brings down: the first feeder of the list that is still armoured. */ const PULLS = { g: ['r2', 'l2'], h: ['l4', 'l2'], j: ['r4', 'l4'] }, ROADS = ['g', 'h', 'j'];
 const _v = new Vector3(), _w = new Vector3(), _s = new Vector3();
@@ -33,7 +33,7 @@ export class Dispatch {
     this.cabinCol = G.addCollider({ name: 'dispatch_cabin', kind: 'machinery', surface: 'armor', c: [0, REST + 2, -30.4], s: [9.8, 4, 9.4], tags: ['dynamic'] });
     /** What sweeps the arena low enough to hit a head, so that robots get out of its way. */ this.load = G.addCollider({ name: 'dispatch_load', kind: 'load', c: [0, 30, 0], s: [1, 0.3, 1], solid: false, tags: ['dynamic'], enabled: false });
     const on = (n, f) => ctx.events.on(n, f), mine = (e) => (e.platform?.id ?? e.platform ?? e.wagon?.platform) === 'tower'; on('wagon:halt', (e) => mine(e) && this._unload(e)); for (const n of ['wagon:gone', 'wagon:crash']) on(n, (e) => { if (!mine(e)) return; if (n === 'wagon:crash' && e.relay) this.onWagon(e); this._carried(e.wagon, n === 'wagon:crash'); });
-    on('explosion', (e) => this._blast(e)); on('convoy:train', () => this._stage()); this._targets(); this.reset(); this._stage();
+    on('player:death', () => { if (this.active && this.phase === 2 && !this.dying) this.kept = this.feeders; }); on('run:start', () => (this.kept = null)); on('explosion', (e) => this._blast(e)); on('convoy:train', () => this._stage()); this._targets(); this.reset(); this._stage();
   }
   /** Is the yard on stage? */ get here() { return this.ctx.convoy.train === 3; }
   _stage() { this.rig.show(this.here); this.wreckage.visible = this.here; }
@@ -45,7 +45,7 @@ export class Dispatch {
   enter({ seconds = 5, horn = seconds * 0.7 } = {}) { this.park(); this.awake = true; this.script.run(this._enter(seconds, horn)); return seconds; }
   /** Begin fighting at phase 1, 2 or 3. */
   start(phase = 1) {
-    const seen = this.awake && phase === 1 && !this.dead && !this.active; if (seen) this.script.stop(); else this._clear(); this.awake = this.active = true; this.reached = Math.max(this.reached, phase); this._arm(); if (!seen) this._setup(phase); this._wake(!seen); this.ctx.events.emit('dispatch:start', {}); this.script.run(this._fight(phase));
+    const seen = this.awake && phase === 1 && !this.dead && !this.active; if (seen) this.script.stop(); else this._clear(); this.awake = this.active = true; this.reached = Math.max(this.reached, phase); this._arm(); if (!seen) { this._setup(phase); this._resume(phase); } this._wake(!seen); this.ctx.events.emit('dispatch:start', {}); this.script.run(this._fight(phase));
   }
   /** The wreck, at once: for starting the game behind the fight. */
   wreck() { this._clear(); for (const i of RELAYS) this._loseRelay(i, true); for (const k of FEEDERS) this._loseFeeder(k, true); this.awake = true; this.coreLeft = 0; wrecked(this); this.dead = true; this.targetParts = []; for (let i = 0; i < 4; i++) this.rig.update(1 / 60); this._colliders(); this.rig.at('center', this.center); this.rig.at('eyes', this.eyes); this._materials(); }
@@ -56,7 +56,7 @@ export class Dispatch {
   _wake(now) { const G = this.glow; G.onT = 1; if (now) G.on = 1; G.lampT = 1; G.roomT = this.phase === 3 ? 1.1 : 0.55; G.other = 1; this.rig.head.target = () => this.ctx.player.eyePos; this.rig.brow.target = 0; }
   _clear() {
     this.script.stop(); this.arena.clear(); for (const h of this.fxs) h.stop?.(); this.fxs.clear(); for (const s of this.sounds) s.stop?.(0.1); this.sounds.clear(); this.scrap?.clear(); this.boxes.clear(); if (this.wreckage) this.wrecks.clear(); for (const s of this.spans) s.reset(); this.rig.reset(); this.active = this.dying = this.dead = this.staggered = this.awake = false; this.phase = 0; this.targetParts = [];
-    const hp = this.ctx.difficulty.health, mk = (n) => ({ hp: n * hp, max: n * hp, alive: true, open: 0, free: false }); this.relays = Object.fromEntries(RELAYS.map((i) => [i, mk(HP.relay)])); this.feeders = Object.fromEntries(FEEDERS.map((k) => [k, mk(HP.feeder)])); this.coreLeft = 1; this.floor = 2; this.open = this.pierced = this.shock = this.idle = false; this.hurtAt = -9; this.temper = 0; this.calm = 0; this.supplyT = 6; this.turn = 0; this.bumps = new WeakMap(); this.rolling.clear(); this.travel = this.voice = null; this.pts = 0;
+    const hp = this.ctx.difficulty.health, mk = (n) => ({ hp: n * hp, max: n * hp, alive: true, open: 0, free: false }); this.relays = Object.fromEntries(RELAYS.map((i) => [i, mk(HP.relay)])); this.feeders = Object.fromEntries(FEEDERS.map((k) => [k, mk(HP.feeder)])); this.coreLeft = 1; this.floor = 2; this.open = this.pierced = this.shock = this.idle = false; this.hurtAt = -9; this.temper = 0; this.calm = 0; this.supplyT = 6; this.bumps = new WeakMap(); this.rolling.clear(); this.travel = this.voice = null; this.pts = 0;
     Object.assign(this.glow, { on: 0, onT: 0, dead: 0, lamp: 0, lampT: 0, violet: 0, violetT: 0, chase: 0, other: 0.25, core: 0.02, coreT: 0.02, room: 0.05, roomT: 0.05, feed: { l2: 0, r2: 0, l4: 0, r4: 0 }, feedT: { l2: 0, r2: 0, l4: 0, r4: 0 }, vent: { 1: 0, 2: 0, 3: 0 } });
     for (const t of Object.values(this.targets ?? {})) { this.ctx.combat.unregister(t); t.alive = false; } if (this.load) { this.load.enabled = false; this._colliders(); } this._materials();
   }
@@ -70,6 +70,8 @@ export class Dispatch {
   }
   /** Bring everything to the state a phase expects when it is started directly. */
   _setup(phase) { const { rig } = this; if (phase >= 2) for (const i of RELAYS) this._loseRelay(i, true); if (phase >= 3) { for (const k of FEEDERS) this._loseFeeder(k, true); this.craneOut(true); rig.lower(DOWN); } rig.update(1 / 60); this._colliders(); }
+  /** Phase 2 again after the player has died in it: feeders that were broken stay broken, the others keep half of the damage. */
+  _resume(phase) { const k = this.kept; this.kept = null; if (phase !== 2 || !k) return; for (const f of FEEDERS) if (!k[f].alive) this._loseFeeder(f, true); else this.feeders[f].hp = (this.feeders[f].max * (1 + clamp01(k[f].hp / k[f].max))) / 2; }
   setPhase(n) { this.phase = n; this.reached = Math.max(this.reached, n); this.temper = 0; this.calm = 0; this.ctx.events.emit('dispatch:phase', { phase: n, name: LINE[n] }); }
   /** Pause between attacks: shorter on hard, and when nothing has been hurting it. */
   gap(s) { return s / this.ctx.difficulty.tempo / (1 + this.temper * 0.3); }
@@ -94,7 +96,11 @@ export class Dispatch {
   /** A road has done its work: its relay runs hot and has to breathe, and the points go back. */
   _carried(w, crashed) {
     if (this.done.has(w)) return; this.done.add(w); const road = this._road(w); this.rolling.delete(w); if (!road || !this.active || this.dying) return; if (this.phase === 1 && !crashed) this.openRelay(ROADS.indexOf(road) + 1);
-    const b = this; if (!this.idle) this.script.run((function* () { yield crashed ? 1.2 : 2.2; for (let i = 0; i < 12 && b.active && !b.dying && !b.busy(road) && b.ctx.convoyArt?.points?.state?.('tower', `p${road}`) === 1; i++) { if (b.points(road, 0) !== false) return; /* refused while a wagon is near the blades */ yield 0.5; } })());
+    if (!this.idle) this._back(road, crashed ? 1.2 : 2.2);
+  }
+  /** Put the points of a road back, as soon as they can be thrown. */
+  _back(road, wait) {
+    const b = this; this.script.run((function* () { yield wait; for (let i = 0; i < 12 && b.active && !b.dying && !b.busy(road) && b.ctx.convoyArt?.points?.state?.('tower', `p${road}`) === 1; i++) { if (b.points(road, 0) !== false) return; /* refused while a wagon is near the blades */ yield 0.5; } })());
   }
   /** A box wagon has stopped and opened its doors. */
   _unload({ wagon, local: doors = [] }) { const c = this.rolling.get(wagon)?.cargo; if (!c || !this.active || this.dying) return; c.forEach((type, i) => { const pos = doors[i % Math.max(1, doors.length)]; /* in the frame of the section */ if (!pos) return; try { this.ctx.enemies.spawn(type, { platform: 'tower', pos: pos.clone().add(new Vector3((i >> 1) * 1.1, 0, 0)), tag: 'dispatch', intro: 'stand', delay: 0.5 + i * 0.35 }); } catch { /* not in the game yet */ } }); }
@@ -116,12 +122,12 @@ export class Dispatch {
 
   // ── things that can be shot
   relaysLeft() { return RELAYS.filter((i) => this.relays[i].alive).map((i) => `relay_${i}`); } feedersLeft() { return FEEDERS.filter((k) => this.feeders[k].alive).map((k) => `feeder_${k}`); }
-  /** The feeder that drives the next span: they take turns, those still armoured first. */
-  nextFeeder() { const l = FEEDERS.filter((k) => this.feeders[k].alive), shut = l.filter((k) => !this.feeders[k].free); const q = shut.length ? shut : l; return q.length ? q[this.turn++ % q.length] : null; }
+  /** The feeder that drives the next span: the one that has been hurt most, so that nothing is wasted, then the one nearest to the player; those still armoured first. */
+  nextFeeder() { const l = FEEDERS.filter((k) => this.feeders[k].alive), shut = l.filter((k) => !this.feeders[k].free); const q = shut.length ? shut : l; const p = this.ctx.player.eyePos, far = (k) => this.feeders[k].hp + this.rig.at(`feed_${k}`, _v).distanceTo(p); return q.length ? q.map((k) => [k, far(k)]).sort((a, b) => a[1] - b[1])[0][0] : null; }
   openRelay(i, seconds = 3 / Math.min(1, this.ctx.difficulty.tempo)) { const r = this.relays[i]; if (!r.alive || this.dying) return; r.open = seconds; this.ctx.events.emit('dispatch:vent', { name: `relay_${i}`, on: true, time: seconds, pos: this.rig.at(`relay_${i}`).clone() }); }
   openFeeder(k, seconds = 4) { const r = this.feeders[k]; if (!r.alive || r.free || this.dying) return; r.open = seconds / Math.min(1, this.ctx.difficulty.tempo); this.ctx.events.emit('dispatch:vent', { name: `feeder_${k}`, on: true, time: r.open, pos: this.rig.at(`feed_${k}`).clone() }); }
   /** A wagon has pulled this feeder's wire down: its armour stays open, and it has taken a knock. */
-  _pull(k) { const r = this.feeders[k], p = this.rig.at(`feed_${k}`).clone(); r.free = true; r.open = 1e9; this.rig.dropWire(k); this.fx('wire_fall', { from: this.rig.at(`feedtop_${k}`).clone(), to: this.arena.world(p.x < 0 ? -16 : 16, 0.1, this.arena.G.toLocal(p, _s).z + 2.6), pos: p }); this.fx('spark_shower', { pos: p, scale: 1.8 }); this.ctx.events.emit('dispatch:wire', { name: `feeder_${k}`, pos: p }); this.ctx.events.emit('dispatch:vent', { name: `feeder_${k}`, on: true, time: Infinity, pos: p }); this.rig.lean.kick(0.15); this._feederHit(k, r.max * 0.35, p); }
+  _pull(k) { const r = this.feeders[k], p = this.rig.at(`feed_${k}`).clone(); r.free = true; r.open = 1e9; this.rig.dropWire(k); this.fx('wire_fall', { from: this.rig.at(`feedtop_${k}`).clone(), to: this.arena.world(p.x < 0 ? -16 : 16, 0.1, this.arena.G.toLocal(p, _s).z + 2.6), pos: p }); this.fx('spark_shower', { pos: p, scale: 1.8 }); this.ctx.events.emit('dispatch:wire', { name: `feeder_${k}`, pos: p }); this.ctx.events.emit('dispatch:vent', { name: `feeder_${k}`, on: true, time: Infinity, pos: p }); this.rig.lean.kick(0.15); this._feederHit(k, r.max * 0.5, p); }
   _targets() {
     const n = (k) => this.rig.get(k), rb = (node, c, s, o = {}) => { const a = jointAt(node); return { node: n(node), type: 'box', c: [c[0] - a[0], c[1] - a[1], c[2] - a[2]], s, zone: 'armor', mult: 1, surface: 'armor', ...o }; };
     const T = (this.targets = {}), mk = (id, node, radius, hitboxes, onDamage, aim) => (T[id] = { id: `dispatch_${id}`, name: 'Dispatch', type: 'dispatch', boss: true, team: 'enemy', alive: false, root: n(node), platform: this.arena.G, radius, hitboxes, onDamage, aimPoint: aim, blastRadius: 1 });
@@ -141,7 +147,7 @@ export class Dispatch {
   /** A relay cabinet is gone, and with it the current of its shutter: that one hangs loose from now on. */
   _loseRelay(i, quiet = false) {
     const r = this.relays[i], { rig } = this; if (!r.alive) return; r.alive = false; r.hp = 0; r.open = 0; if (this.targets) this.targets[`relay_${i}`].alive = false; this.targetParts = this.targetParts.filter((p) => p !== `relay_${i}`); const p = rig.at(`relay_${i}`).clone(); rig.get(`vent_${i}`).scale.setScalar(1e-3); this.wrecks.set(i, true); if (quiet) { rig.slack[i].reset(1); return; } rig.slack[i].target = 1; rig.slack[i].kick(3);
-    this.fx('relay_burst', { pos: p, scale: 1, platform: this.arena.G }); this.boom(p, 'medium', 4); this.fx('debris_metal', { pos: p, scale: 2 }); const c = this.arena.G.collider(`relay_${i}`).center; this.loop('smoke_column', { pos: this.arena.G.toWorld(_v.copy(c)).clone(), scale: 0.6, platform: this.arena.G }); this.ctx.cameraRig.shake(0.35, { pos: p, radius: 50 }); this.ctx.game.slowmo?.(0.45, 0.3); const at = rig.at(`shut_${i}`).clone(); this.fx('spark_shower', { pos: at, scale: 1.6 }); rig.lean.kick(i === 1 ? 0.2 : -0.2); this.part(`relay_${i}`, p); this.supply(true); this.temper = 0; if (!this.dying) this.script.run(this._reel(1.4));
+    this.fx('relay_burst', { pos: p, scale: 1, platform: this.arena.G }); this.boom(p, 'medium', 4); this.fx('debris_metal', { pos: p, scale: 2 }); const c = this.arena.G.collider(`relay_${i}`).center; this.loop('smoke_column', { pos: this.arena.G.toWorld(_v.copy(c)).clone(), scale: 0.6, platform: this.arena.G }); this.ctx.cameraRig.shake(0.35, { pos: p, radius: 50 }); this.ctx.game.slowmo?.(0.45, 0.3); const at = rig.at(`shut_${i}`).clone(); this.fx('spark_shower', { pos: at, scale: 1.6 }); rig.lean.kick(i === 1 ? 0.2 : -0.2); this.part(`relay_${i}`, p); this.supply(true); this.temper = 0; if (!this.dying) this.script.run(this._reel(1.4)); if (!this.idle) for (const q of ROADS) this._back(q, 1);
   }
   _loseFeeder(k, quiet = false) {
     const r = this.feeders[k], { rig } = this; if (!r.alive) return; r.alive = false; r.hp = 0; r.open = 0; if (this.targets) this.targets[`feeder_${k}`].alive = false; this.targetParts = this.targetParts.filter((p) => p !== `feeder_${k}`); this.glow.feedT[k] = 0; const p = rig.at(`feed_${k}`).clone(); rig.dropWire(k, quiet); rig.clam[k].target = 1; if (quiet) { rig.clam[k].reset(1); return; }

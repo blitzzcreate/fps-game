@@ -6,8 +6,8 @@ Module `src/dispatch`, model `boss/dispatch.glb` (104k triangles, 8 materials: t
 - **dev/model.js** loads module materials from a fixed list without `auditor`, `dispatch` and `convoy/yard`: their models look plain in the viewer. Please add them.
 
 ## The fight
-1. **All roads.** Wagons (single, then two roads), containers from the crane, now and then a pointsman. Relays: one routed wagon each, or 800 hit points through the vents, open 3 s after their road has carried a wagon that left the yard. The points go back about 1.2 to 2.2 s after use.
-2. **Overhead line.** Wire high or low, arcs, grab, wagons, box wagons with drudges. Feeders (800): open 4 s after they have driven a span; a wagon in a buffer opens one for good and takes 35 % off it (g: r2 then l2, h: l4 then l2, j: r4 then l4). Then the crane drops its load and dies.
+1. **All roads.** One departure at a time, with containers and arcs between them (18 to 22 s). Only one of its wagons goes to a relay that still stands, and when a relay is lost all points go back, so the road has to be set three times. Relays: one routed wagon each, or 420 hit points through the vents, open 3 s after their road has carried a wagon that left the yard. Pointsmen: a new one after each lost relay.
+2. **Overhead line.** Every other attack is the wire, high and low in turn; arcs, grab, a wagon and a box wagon with two drudges in between. Feeders (700): the one that drives a span opens as soon as the wire is past the player and stays open until 4 s after it has stopped. It is always the most damaged one, then the nearest. A wagon in a buffer opens one for good and takes 50 % off it (g: r2 then l2, h: l4 then l2, j: r4 then l4). Then the crane drops its load and dies. After a death in this phase broken feeders stay broken and the others keep half their damage; `run:start` forgets that.
 3. **Last departure.** Shutters off, cabin down 8.2 m. Three roads at once plus beam or arcs, then 5 s with the arms up (core 1500, a third per opening at most). A wagon in the buffer of j, or an explosion of kind `large` within 14 m of the tower, staggers it at once: 6.5 s. Couplers from round 2.
 Death about 11 s: climbs, slips, bangs down on the portal; the console stays reachable (tested).
 
@@ -53,9 +53,16 @@ This module spawns the effects that need exact places itself: telegraphs, `wire_
 Model: `tools/blender/run.sh tools/blender/boss/dispatch.py` (`--fast` skips the occlusion bake). Loose nodes `CONTAINER` and `RELAY_WRECK` are copied by `hazards.js`.
 
 ## Tests
-`npx vitest run tests/dispatch.dodge.test.js tests/dispatch.fight.test.js` (48), against the real yard. A scripted gunner who stands in the right place needs on normal 72 + 160 + 66 s with the guns alone, 34 + 68 + 46 s with the points.
+`npx vitest run tests/dispatch.dodge.test.js tests/dispatch.fight.test.js` (49), against the real yard.
+`HP_PILOT=story,normal,hard HP_RUNS=5 npx vitest run tests/dispatch.balance.test.js --reporter=verbose`: the pilot with the real controls and every real module, prints times and deaths (skipped otherwise). Five runs each, seconds in the phase, retries included:
+
+| | phase 1 | phase 2 | phase 3 | deaths in 5 runs |
+|---|---|---|---|---|
+| story | 66-67 | 66-86 | 66-69 | 0 |
+| normal | 56-60 | 94-108 | 60-62 | 0 |
+| hard | 55-56 | 72-143 | 56-128 | 3 |
 
 ## Known gaps
-- Never played by a person, never run on a GPU, sounds not listened to. Length with real aim and movement is not measured.
+- Never played by a person, never run on a GPU, sounds not listened to. The pilot always sets the points in phase 1 and never in phase 2.
 - Checked in stills in `morning` light, not under the fight's own `smoke` weather.
 - The beam does not mark cover or floor; the wire passes through the masts. Tuning of couplers and pointsmen together with it is untested by hand.
