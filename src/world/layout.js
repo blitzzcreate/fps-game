@@ -786,7 +786,7 @@ const lobby = () => {
       ...gallery('g3_f', -14.6, 14.6, -23.6, -9.5, 3, { b: [[-14.6, -10], [-3.8, 1.5], [10, 14.6]] }), ...gallery('g3_l', -14.6, -10, -9.5, 4, 3, { r: [], b: [] }), ...gallery('g3_r', 10, 14.6, -9.5, 4, 3, { l: [], b: [] }),
       ...[[-9.4, 12], [9.4, 12], [-9.4, 3], [9.4, 3], [-9.4, -5.5], [9.4, -5.5]].map(([x, z], i) => column(`column_${i + 1}`, x, z, HD + H)), column('post_1', -5.4, -12.6, lv(1) - SLAB), column('post_2', 5.4, -12.6, lv(1) - SLAB),
       // The enquiries desk, and what stands about.
-      counter('enquiries', 0, 8, 8, 1), counter('enquiries_l', -4.5, 6.4, 1, 4.2), counter('enquiries_r', 4.5, 6.4, 1, 4.2), desk('desk_1', -6, 15.4), desk('desk_2', 6.2, 16, 0, true), desk('desk_3', -6.6, -0.6), desk('desk_4', 5.6, -2), desk('desk_5', -6.4, -16.6), desk('desk_6', 5.4, -18), desk('desk_7', -6.4, -15.6, 1), desk('desk_8', 6.4, -14.4, 1), desk('desk_9', 12.3, 1, 2), desk('desk_10', -12.3, 3, 2), desk('desk_11', -7, -15.6, 3), desk('desk_12', 6, -14.6, 3),
+      counter('enquiries', 0, 8, 8, 1), counter('enquiries_l', -4.5, 6.4, 1, 4.2), counter('enquiries_r', 4.5, 6.4, 1, 4.2), desk('desk_1', -6, 15.4), desk('desk_2', 6.2, 16, 0, true), desk('desk_3', -6.6, -0.6), desk('desk_4', 5.6, -2), desk('desk_5', -6.4, -16.6), desk('desk_6', 5.4, -18), desk('desk_7', -6.4, -15.6, 1), desk('desk_8', 6.4, -14.4, 1), desk('desk_9', 12, 1, 2), desk('desk_10', -12.3, 3, 2), desk('desk_11', -7, -15.6, 3), desk('desk_12', 6, -14.6, 3),
       files('files_1', -14.6, -13.8, -8, -1), files('files_2', 13.8, 14.6, 2, 9), files('files_3', -12.4, -5, -23.6, -22.8), files('files_4', 5, 12.4, -23.6, -22.8), files('files_5', -13, -4, -23.6, -22.8, 1), files('files_6', 4, 13, -23.6, -22.8, 1),
     ],
     markers: [

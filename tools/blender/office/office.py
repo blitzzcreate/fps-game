@@ -47,7 +47,7 @@ def common(shelves=lambda c: (), titles={}):
         elif k == 'desk': desk(s, c, i * 7 + len(SEC))
         elif k == 'counter': counter(s, c, titles.get(n))
         elif k == 'cabinet' and c.get('part') != 'roof' and not n.startswith(('back_', 'gable_')): cabinet(s, SEC, c, shelves=shelves(c))
-        elif k == 'pit': pit(s, c)
+        elif k == 'pit': (slot if any(h['id'] == c.get('hoist') and h['kind'] == 'paternoster' for h in C['hoists']) else pit)(s, c)
     for h in C['hoists']:
         if h['kind'] == 'hoist': hoistway(s, SEC, h, [y for y in LV if y <= h['y1'] + .1], TOP)
         else: paternoster(h)
@@ -62,9 +62,14 @@ def level_signs():
         if y1 - y0 < 6: continue
         g = -1 if x0 > 0 else 1; f = Face(s, 'z', z1, 1); h = Face(s, 'x', x1 if g > 0 else x0, g)
         for i, y in enumerate([HD, *LV]): s.add(sign(f'level_{i}', f.P((x0 + x1) / 2, .0, y + 2.3), f.N, height=.42, offset=.008), sign(f'level_{i}', h.P((z0 + z1) / 2, .0, y + 2.3), h.N, height=.42, offset=.008))
+def slot(s, c):
+    """The landing under a paternoster is open: cabins come up through it, go down through it and cross over underneath, half out of the floor. A steel rim, brass round the hole, and a shaft that is dark further down."""
+    x0, x1, y, _, z0, z1 = ext(c); a, b, d, e, lo = x0 + .2, x1 - .2, z0 + .2, z1 - .2, y - 1.7; floor_(s, x0, x1, z0, z1, y + .004, 'M_o_pit', .8, holes=[(a, b, d, e)]); stripes(s, x0 + .02, x1 - .02, z0 + .02, z1 - .02, y + .008, .12)
+    s.add([rbox(*q, IRON, 0) for q in ((a - .03, a, y - .35, y + .012, d - .03, e + .03), (b, b + .03, y - .35, y + .012, d - .03, e + .03), (a, b, y - .35, y + .012, d - .03, d), (a, b, y - .35, y + .012, e, e + .03))])
+    s.add(sheet([([(a, lo, d), (a, y - .3, d), (a, y - .3, e), (a, lo, e)], (1, 0, 0)), ([(b, lo, d), (b, y - .3, d), (b, y - .3, e), (b, lo, e)], (-1, 0, 0)), ([(a, lo, d), (b, lo, d), (b, y - .3, d), (a, y - .3, d)], (0, 0, 1)), ([(a, lo, e), (b, lo, e), (b, y - .3, e), (a, y - .3, e)], (0, 0, -1)), ([(a, lo, d), (b, lo, d), (b, lo, e), (a, lo, e)], (0, 1, 0))], 'M_o_black', 'shaft'))
 def paternoster(h):
     """A shaft for two files of cabins: open in front and behind, chain wheels above, a warning at every landing."""
-    x, z, w = h['x'], h['z'], LIFT['paterAcross']; X0, X1 = x - 1.2, x + w + 1.2; R = 1.2; ym = h['y1'] + 1.9
+    x, z, w = h['x'], h['z'], LIFT['paterAcross']; X0, X1 = x - 1.2, x + w + 1.2; R = 1.2; ym = h['y1'] + 2.2   # the roofs of the cabins come up to y1 + 3.37 as they cross over
     for c in cols(SEC, 'hoistframe'):
         if c['hoist'] == h['id']: x0, x1, y0, y1, z0, z1 = ext(c); s.add([rbox(x0, x1, a, b, z0, z1, BRONZE, 0) for a, b in zip(lines_(y0, y1, (), 4), lines_(y0, y1, (), 4)[1:])], rbox(x0 - .05, x1 + .05, y0, y0 + .3, z0 - .05, z1 + .05, 'M_o_black', .01))
     for y in [HD, *LV[:3]]:
@@ -74,7 +79,7 @@ def paternoster(h):
     for e in (-1, 1):   # chains and their guides, behind the cabins' shoulders
         for a in (x, x + w): s.add(bars([(a + e * .86 - .02, a + e * .86 + .02, z - .03, z + .03)], HD - .02, ym - .2, IRON))
     s.add(rbox(X0 - .1, X1 + .1, ym + 1.0, ym + 1.3, z - R, z - R + .2, IRON, 0), rbox(X0 - .1, X1 + .1, ym + 1.0, ym + 1.3, z + R - .2, z + R, IRON, 0))
-    for a in (x, x + w): s.tag(f'sheave_{h["id"]}_{"up" if a == x else "down"}', (a, ym + .1, z), r=.7, axis='z')
+    for a in (x, x + w): s.tag(f'sheave_{h["id"]}_{"up" if a == x else "down"}', (a, ym + .1, z - .95), r=.7, axis='z')   # behind the cabins, not in them
     Y = ym + 1.3; s.add(hp.cyl(.28, .8, at=(x + w + .4, Y + .34, z), axis='x', mat=GREEN, verts=16, bevel=.03, seg=1), hp.box((.7, .7, .7), at=(x + .8, Y + .36, z), mat=GREEN, bevel=.06, seg=1), rbox(X0, X1, Y - .02, Y + .03, z - 1, z + 1, IRON, 0), hp.cyl(.06, .9, at=(x + w - .3, Y + .34, z), axis='x', mat=STEEL, verts=8, bevel=0)); s.tag(f'gov_none_{h["id"]}', (x, Y, z))
 def gilt(f, name, a, y, h):
     """Big gilt letters on a board of black glass: on bare concrete nobody could read them."""

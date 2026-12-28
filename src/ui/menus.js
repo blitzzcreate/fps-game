@@ -1,5 +1,5 @@
 // Title, pause, settings, controls, chapters, death and victory. Real buttons and real focus: mouse, keyboard and gamepad all work.
-import { caps, clock, el, toggle } from './dom.js'; import { schematic, mark, select } from './schematic.js'; import { markYard, yardPlan } from './yardplan.js'; import { townPlan, trackTown } from './townplan.js'; import { elevation, trackTower } from './elevation.js'; import { CREDITS, causeOf } from './credits.js'; import { gamepad, keyboard } from './keyboard.js'; import { bestLine } from './run.js'; import { heldList, pickScreen, reportScreen } from './shift.js'; import { loadoutScreen, storeLine, storeScreen } from './store.js'; import { photoScreen } from './photo.js'; import { row } from './rows.js';
+import { caps, clock, el, hover, toggle } from './dom.js'; import { schematic, mark, select } from './schematic.js'; import { markYard, yardPlan } from './yardplan.js'; import { townPlan, trackTown } from './townplan.js'; import { elevation, trackTower } from './elevation.js'; import { CREDITS, causeOf } from './credits.js'; import { gamepad, keyboard } from './keyboard.js'; import { bestLine } from './run.js'; import { heldList, pickScreen, reportScreen } from './shift.js'; import { loadoutScreen, storeLine, storeScreen } from './store.js'; import { photoScreen } from './photo.js'; import { row } from './rows.js';
 
 const pct = (v) => `${Math.round(v * 100)}%`;
 /** Every key of core/settings.js, in the order it is shown. */
@@ -55,7 +55,7 @@ export class Menus {
 
   // ── pieces ──
   _screen(cls, ...kids) { return el(`section.scr.${cls}`, ...kids); }
-  _btn(label, fn, { sub, goes, first, disabled, cls = '' } = {}) { return el(`button.btn${cls ? '.' + cls : ''}`, { type: 'button', 'data-nav': '', 'data-goes': goes, 'data-first': first ? '' : undefined, disabled, onclick: () => { if (goes) this.push(goes); else { this.sound('ui_click'); fn(); } }, onfocus: () => !this._quiet && this.sound('ui_hover'), onmouseenter: (e) => e.currentTarget.focus({ preventScroll: true }) }, el('span.l', label), sub ? el('span.s', sub) : null); }
+  _btn(label, fn, { sub, goes, first, disabled, cls = '' } = {}) { return el(`button.btn${cls ? '.' + cls : ''}`, { type: 'button', 'data-nav': '', 'data-goes': goes, 'data-first': first ? '' : undefined, disabled, onclick: () => { if (goes) this.push(goes); else { this.sound('ui_click'); fn(); } }, onfocus: () => !this._quiet && this.sound('ui_hover'), onmouseenter: (e) => hover(e) }, el('span.l', label), sub ? el('span.s', sub) : null); }
   _head(title, small) { return el('header', small ? el('span.tag', small) : null, el('h1', title)); }
   /** Key legend. "Back" is a button too, for people who only use the mouse. */
   _foot(...hints) { return el('footer', hints.map(([ks, t]) => (t === 'Back' ? el('button.esc', { type: 'button', onclick: () => this.back() }, caps(ks), t) : el('span', caps(ks), t)))); }

@@ -105,7 +105,7 @@ Part one (sky, storm, salt, ruts, far haulers) is described in `render.md`.
 - **Cost**: under 100k triangles from any window (test), usually 60 to 90k; the tower's own art comes on top.
 
 **Known gaps**
-- Seen from outside the tower is only as good as the halls' own art; below them stand plain blocks.
+- From outside the tower is `office_tower.glb` (`near` before the camera, `far` on the horizon of the town, `towerMesh()` in `office.js`), only for cutscenes: it has no collision. The plain blocks under the raised halls are what one sees from their windows. Its clocks say 11:52 while the town is played, like the pay hall's (`NOON` in `town.js`, `town.py`).
 - The far town throws no shadow on itself.
 
 **Requests**

@@ -28,8 +28,8 @@ export const STEMS = {
   chair1_drums: { level: -21.5 }, chair1_low: { level: -24.5 }, chair1_top: { level: -23 }, chair2_drums: { level: -21.5 }, chair2_low: { level: -24.5 }, chair2_top: { level: -23 }, chair3_drums: { level: -21.5 }, chair3_bass: { level: -24.5 }, chair3_top: { level: -22 }, adjourned: { level: -20.5 },
   aud_clock: { level: -24.5 }, aud1_drums: { level: -22 }, aud1_low: { level: -24 }, aud2_drums: { level: -21.5 }, aud2_low: { level: -25 }, aud2_top: { level: -23 }, aud3_drums: { level: -21.5 }, aud3_bass: { level: -24.5 }, aud3_top: { level: -22 },
 };
-/** Between two shifts of a Night Shift the next car may be on either train: these are kept ready then (the _high states use the same stems). */
-export const RUN_NEXT = ['combat', 'char_combat', 'town_combat', 'death'];
+/** Between two shifts of a Night Shift the next car may be on either train, in the town or in the tower: these are kept ready then (the _high states use the same stems). */
+export const RUN_NEXT = ['combat', 'char_combat', 'town_combat', 'office_combat', 'death'];
 export const STATES = {
   menu: { layers: { drone: 0, guitar: 0 }, next: ['intro', 'explore'] },
   intro: { layers: { drone: 0, intro_swell: 0, guitar: -5 }, next: ['explore', 'combat'] },

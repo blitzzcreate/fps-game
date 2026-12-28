@@ -75,6 +75,6 @@ export const whistle = {
   },
 };
 export const ending = {
-  id: 'ending', save: false, biome: 'town',
+  id: 'ending', save: false, biome: 'town', weapons: GUNS,
   *play(m) { m.aim('', null); m.music('victory', 3); m.ctx.ui?.bossBar?.({ show: false }); m.spawns.reset(); m._try(() => m.ctx.enemies.clear?.()); m.ctx.player.dismount?.(); yield* m.cine.ending(); m.progress.finish(m.stats); m.ctx.game.setState('victory'); },
 };

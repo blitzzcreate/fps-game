@@ -1,8 +1,8 @@
 # Head Office (train 5) from inside: art handoff
 
 **Requests**
-- **credits (lead, ui)**: five new Poly Haven scans, all CC0: `wood_shutter`, `concrete_wall_006`, `dark_wood`, `linoleum_brown`, `dirty_carpet`. Everything else (marble, cabinet fronts, ledgers, lettering, dials, portraits) is made in `office_tex.py`.
-- **environment, mission**: the halls have no outside. A camera outside the tower sees the backs of single sheets, or straight through them: hide the halls there, or keep cameras in.
+- **credits**: done. Five new Poly Haven scans, all CC0: `wood_shutter`, `concrete_wall_006`, `dark_wood`, `linoleum_brown`, `dirty_carpet`. Everything else (marble, cabinet fronts, ledgers, lettering, dials, portraits) is made in `office_tex.py`.
+- **environment, mission**: the halls themselves are built to be seen from within; a camera outside sees the backs of single sheets. The outside is a model of its own, `office_tower.glb` (`tools/blender/office/tower.py`, nodes `near` and `far`): show it with `outside(ctx, shell, on)` from `src/mission/facade.js`, which hides the halls meanwhile. After a change to the layout of a hall rebuild it too.
 - **chairman**: collider `chair` is left undrawn. Nodes for you are under **Names**.
 
 **What exists**
@@ -55,4 +55,4 @@ Triangles at full detail: lobby 77k, records 109k, counting 146k, boardroom 132k
 - Counting is close to its 150k triangles: whoever adds there must take something away.
 - Light is per vertex, about a metre apart on floors and slabs: no crisp contact shadows from lamps.
 - Moving things (cars, sunk bays, a stack in its aisle) keep the light they were baked with.
-- Cabins of the paternoster pass through a steel plate that does not open.
+- The landing of the paternoster on the floor is an open shaft to look at (`slot()` in `office.py`) but still a floor to stand on: whoever waits in it stands on air.

@@ -26,13 +26,14 @@ export const halt = {
     m.music('town_combat', 1.6); m.aim('Clear the market'); yield m.cleared('ha'); m.music('town_explore', 3); yield 0.8;
     // The first load. A bucket waits over their heads for as long as it takes; whoever would rather shoot them may.
     // They are told to wait there while the first bucket is already on its way, so that everything is in one picture the first time one looks up the street.
-    const gone = m.cleared('hb'), here = () => (ctx.enemies.count('hb') || 0) > 0, at = P.toWorld(m._at(UNDER)); crew(m); m.aim('Go on up the street', ['halt', [-0.6, TD, 9]]); const wait = m.go(function* () { for (let i = 0; i < 3 && !gone(); i++) { yield* overhead(m, 'halt', 'a', at, { seconds: 28, until: gone }); yield* m.until(gone, 2.6); } }, 'bucket');
+    // Whoever jumped on an earlier bucket is over the barricade already, and there is no way back: then the crew is left out.
+    const all = m.cleared('hb'), over = m.past('halt', -12.8), gone = () => all() || over(), here = () => (ctx.enemies.count('hb') || 0) > 0, at = P.toWorld(m._at(UNDER)); crew(m); m.aim('Go on up the street', ['halt', [-0.6, TD, 9]]); const wait = m.go(function* () { for (let i = 0; i < 3 && !gone(); i++) { yield* overhead(m, 'halt', 'a', at, { seconds: 28, until: gone }); yield* m.until(gone, 2.6); } }, 'bucket');
     yield () => here() || gone(); m.say('lark_buckets', { priority: 'urgent' });
     const show = m.go(function* () { for (;;) { const b = m.buckets('halt', 'a').find((x) => x.full && x.state === 'riding' && Math.hypot(x.pos.x - at.x, x.pos.z - at.z) < 5); if (b) { m.aim('Drop a bucket on them', ['halt', UNDER], { kind: 'mark', label: 'Release plate', track: plateOf(b, P) }); m.hints.offer('drop', { seconds: 25 }); yield () => !b.full || b.state !== 'riding'; } m.aim('Drop a bucket on them'); yield 0.1; } }, 'plate');
     yield wait;
-    show.cancel(); m.hints.drop('drop'); if (!gone()) { m.music('town_combat', 1.4); m.spawns.rouse('hb'); m._try(() => ctx.enemies.alert?.(), 'alert'); m.aim('Clear the street'); yield gone; } m.aim(''); yield 1.6;
+    show.cancel(); m.hints.drop('drop'); if (!gone()) { m.music('town_combat', 1.4); m.spawns.rouse('hb'); m._try(() => ctx.enemies.alert?.(), 'alert'); m.aim('Clear the street'); yield gone; } if (!all()) m.spawns.dismiss('hb'); m.aim(''); yield 1.6;
     // The street is a dead end. The way on goes past overhead every four seconds.
-    m.music('town_explore', 3); m.say('lark_ropeway'); yield* rideAcross(m, 'halt', 'a', 1, { up: 'Get up on the roof and step onto a bucket', ride: 'Ride over the barricade', over: m.past('halt', -13.6) });
+    m.music('town_explore', 3); m.say('lark_ropeway'); yield* rideAcross(m, 'halt', 'a', 1, { up: 'Get up on the roof and step onto a bucket', ride: 'Ride over the barricade', over });
   },
 };
 

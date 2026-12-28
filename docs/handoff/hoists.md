@@ -13,7 +13,7 @@
 ## API beyond section 17
 - **Shapes**: as the stand-ins. `car.hoist`, `weight.hoist` are the entry of `list`; its `car`, `weight`, `locked`, `def`, `P`, `cars` (paternoster) and `lamp` (`'white' | 'amber'` held `| 'blue'` locked `| 'dark'`).
 - Car: `v` (m/s), `t` (seconds left of a stop or in the pit), `stop`, `next`, `wreck` (collider or null), `sent` (`'down' | 'up'`). Weight states: `riding, launch, top, winding, falling, fallen`.
-- `hoists.get(id, hoist)`, `riding(carOrWeight)` (the player), `under(car)` (robots in the pit), `lanes(id)`, `guard(car, dir | null)` (cover the plate towards `dir`, world; the usher has its own guard and does not need it).
+- `hoists.get(id, hoist)`, `riding(carOrWeight)` (the player), `under(car)` (robots in the pit), `lanes(id)`, `guard(car, dir | null)` (cover the plate towards `dir`, world; the usher has its own guard and tells the hoists), `guarded(car, from)` (would a shot from there, world, meet the guard?).
 - `hold(..., 0)` lets go. `hold`, `release`, `send`, `kill` return whether it was done.
 - `send(..., {cargo})`: type names or `{type, tag, ...}`. The robots are spawned here, in the cellar, with `{hoist}`: do not spawn them again. False while the player rides the car. `cargo` is also on that `lift:stop`.
 - `bays.get(name)`, `drawers.get(name)`, `drawers.reset()`, `gavel.lift` (0..1).

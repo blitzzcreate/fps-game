@@ -2,13 +2,13 @@
 // lobby 0 m, records 12, counting 24, boardroom 40, the back of the Chair at z = -146. Coordinates given with a `frame` are those of that hall, so their height counts from its own floor.
 import { Vector3 } from 'three';
 import { clamp01, ease, lerp, noise1, smoothstep } from '../core/math.js';
-import { facade } from './facade.js';
+import { facade, outside } from './facade.js';
 import { inOffice, runHoists } from './sections/common.js';
 
 const TITLE = ['HEAD OFFICE', 'Part five. Visitors: none to date'];
 export const partFiveScenes = {
   /** The tower from outside (facade.js), or the halls as they are from within. */
-  _outside(on) { if (on && this.shell === undefined) this.shell = facade(this.ctx); if (this.shell) this.shell.visible = on; },
+  _outside(on) { if (on && this.shell === undefined) this.shell = facade(this.ctx); outside(this.ctx, this.shell, on); },
   /** Shutters going up, a table for two, and a notice. Then the tower: from the square, from its foot, and the hall behind its door. The town gives way to it at the fifth cut. */
   *meeting() {
     const { m, ctx, dir } = this, skiff = this.getSkiff(), lines = {}; let done = false; dir.begin(); ctx.weapons.setHidden?.(true);
@@ -21,14 +21,14 @@ export const partFiveScenes = {
         { dur: 6, frame: 'rows', cam: [[6.5, 1.7, 26.6], [6.5, 1.8, 24.4]], look: [[7.4, 3.2, -6], [7.4, 3.4, -10]], fov: [50, 44], hand: 0.25, cues: [[1.6, () => { lines.notice = m.say('office_meeting', { priority: 'urgent' }); }]] },
         // The market street, and the horn speakers over it.
         { dur: 6.4, frame: 'halt', cam: [[-1.6, 1.9, 9.8], [-1.6, 2.9, 9]], look: [[0.6, 4.6, -6], [1.4, 6.4, -8]], fov: [58, 52], hand: 0.25 },
-        // All of the town, in good light, with a line through the middle of it.
-        { dur: 7, cam: [[-13, 19, 52], [-12, 23, 58]], look: [[2, 6, -30], [2, 11, -66]], fov: [50, 44], hand: 0.3, wait: () => !lines.notice?.done },
+        // All of the town, in good light, with a line through the middle of it, and what has been standing at the edge of it all the time.
+        { dur: 8, cam: [[-13, 19, 52], [-12, 23, 58]], look: (u, t, o) => { const k = ease.inOutCubic(clamp01((t - 1.6) / 4.6)), a = lerp(0.17, 0.795, k); o.set(-12 + Math.sin(a) * 300, lerp(-30, 38, k), 56 - Math.cos(a) * 300); }, fov: (t) => lerp(50, 30, ease.inOutCubic(clamp01((t - 2.2) / 4.6))), start: () => ctx.environment?.town?.tower?.set(876) /* company time, as in the halls two minutes later */, hand: 0.3, wait: () => !lines.notice?.done },
         // The table that was laid for breakfast.
         { dur: 5, frame: 'halt', cam: [[-5.7, 1.95, 26.4], [-5.5, 1.88, 26.2]], look: [[-4.9, 1.2, 23.4], [-4.9, 1.3, 22.4]], fov: [48, 42], hand: 0.4, dof: { focus: [1.6, 2], aperture: 0.6 }, wait: () => !lines.lunch?.done, cues: [[0.5, () => { lines.lunch = m.say('lark_hq_1'); }]] },
         // The end of the company line: a stepped block, each floor further back than the last.
-        { dur: 8.4, cam: [[-52, 7, 214], [-46, 9, 200]], look: [[4, 20, 20], [4, 27, 0]], fov: [40, 32], hand: 0.3, start: () => { change(); this._outside(true); skiff.visible = true; circle(0); }, on: (t) => circle(t), wait: () => !lines.tower?.done, cues: [[0.4, () => { lines.tower = m.say('lark_hq_2'); }], [1.2, () => ctx.ui.banner?.(...TITLE, 4)]] },
-        // From the step. One has to look up a long way.
-        { dur: 4.6, cam: [[-6.4, 1.7, 119], [-5.6, 1.7, 115.6]], look: (u, t, o) => o.set(0, lerp(3, 40, ease.inOutCubic(clamp01((t - 0.5) / 3))), lerp(104, 40, clamp01(t / 3.5))), fov: [56, 66], hand: 0.6, on: (t) => circle(9 + t) },
+        { dur: 8.4, cam: [[-52, 7, 214], [-46, 9, 200]], look: [[4, 21, 20], [4, 30, 0]], fov: [40, 34], hand: 0.3, start: () => { change(); this._outside(true); skiff.visible = true; circle(0); }, on: (t) => circle(t), wait: () => !lines.tower?.done, cues: [[0.4, () => { lines.tower = m.say('lark_hq_2'); }], [1.2, () => ctx.ui.banner?.(...TITLE, 4)]] },
+        // From its foot, at the front door. One has to look up a long way: the name, the seal, and then one step after another to the clock.
+        { dur: 5.4, cam: [[-17, 1.7, 131], [-24, 3.4, 138], [-29.6, 17, 146]], look: (u, t, o) => { const k = ease.inOutCubic(clamp01((t - 0.9) / 3.6)); o.set(lerp(0, 5, k), lerp(4, 31, k), lerp(104, 50, k)); }, fov: (t) => lerp(34, 52, ease.inOutCubic(clamp01((t - 0.9) / 3.6))), hand: 0.5, on: (t) => circle(9 + t) },
         // Inside: the desk, the lamps, a hoist going up by itself.
         { dur: 4.8, frame: 'lobby', cam: [[-7, 2.1, 14.4], [-6.4, 2.2, 13.2]], look: [[0, 3.4, -8], [0, 8, -8]], fov: [62, 56], hand: 0.3, start: () => { change(); this._outside(false); skiff.visible = false; m.music('office_explore', 3); } },
       ]);

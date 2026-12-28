@@ -2,9 +2,9 @@
 import script from './script.json';
 
 export const LINES = new Map(script.lines.map((l) => [l.id, l]));
-/** bark: reactions that only make sense right now. banter: nice to have. story: must be heard. urgent: cuts off barks and banter. */
-export const PRIORITY = { bark: 0, banter: 1, story: 2, urgent: 3 };
-const STALE = [0.6, 8, 16, 25]; // seconds a line may wait for its turn, by priority
+/** bark: reactions that only make sense right now. banter: nice to have. story: must be heard. urgent: cuts off barks and banter. key: what the Chairman opens an item with; goes before everything that is waiting, and waits as long as it takes. */
+export const PRIORITY = { bark: 0, banter: 1, story: 2, urgent: 3, key: 4 };
+const STALE = [0.6, 8, 16, 25, Infinity]; // seconds a line may wait for its turn, by priority
 const GAP = 0.3;                // silence between two lines
 
 /** Reading time when there is no voice file. */
@@ -20,7 +20,7 @@ export class Dialogue {
     const line = LINES.get(id), p = PRIORITY[priority]; const h = { id, line, p, delay, beat, left: 0, waited: 0, limit: wait ?? STALE[p], done: false, started: false, spoken: false };
     if (!line) { console.warn(`[mission] unknown line "${id}"`); h.done = true; return h; }
     if (once && (this.heard.has(id) || this.queue.some((q) => q.id === id) || this.current?.id === id)) { h.done = true; return h; }
-    this.queue.push(h); if (p === PRIORITY.urgent && delay === 0) { for (const q of this.queue) if (q.p < PRIORITY.story) this._finish(q); this.queue = this.queue.filter((q) => !q.done); if (this.current && this.current.p < PRIORITY.story) this._cut(); } return h;
+    this.queue.push(h); if (p >= PRIORITY.urgent && delay === 0) { for (const q of this.queue) if (q.p < PRIORITY.story) this._finish(q); this.queue = this.queue.filter((q) => !q.done); if (this.current && this.current.p < PRIORITY.story) this._cut(); } return h;
   }
   get busy() { return !!this.current || this.queue.length > 0; }
   /** dt: seconds of real time, 0 while paused. Speech does not slow down in slow motion. */

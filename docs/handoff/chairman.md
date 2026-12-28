@@ -58,6 +58,4 @@ Real movement, 0.3 s reaction, carbine only, real robots and room; seconds in th
 - The arms pass through hoist steel and columns; bays go up through the hand if it is there.
 
 ## Requests
-- **dev/model.js**: add `chairman` to its list of material modules, or the model looks grey in the viewer.
-- **art**: the ink-blue light of a governor (`s.light(..., name='governor_j')`) stays on after it is broken; let it go out with `chairman:part {name: 'governor_*'}`.
-- **ui**: `chairman:lock` for the drop marker. **mission**: `start(phase)` after `run:respawn`, not `run:start`; it shuts the blinds itself.
+- **mission**: `start(phase)` after `run:respawn`, not `run:start`; it shuts the blinds itself.

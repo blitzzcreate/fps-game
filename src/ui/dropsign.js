@@ -32,21 +32,21 @@ export function brakeInSight(ctx, eye, dir) {
   if (ctx.convoy.train !== 5) return null; let best = null, bs = 1; const mine = ctx.player.body?.platform;
   for (const c of ctx.convoyArt.hoists?.cars ?? []) { const h = c.hoist; if (!h || h.kind === 'paternoster' || !/^(running|held)$/.test(h.state) || !/^(riding|dwell)$/.test(c.state) || !c.vehicle || c.vehicle === mine) continue; const s = aim(ctx, eye, dir, plate(c, _q), bs); if (s < bs) { bs = s; best = c; } } return best;
 }
-/** What the marker says about a car: 'locked', 'up' (the player stands on its weight), 'hit' (something hostile is in its pit) or '' (nobody is). */
-export function brakeState(ctx, c) { const h = c.hoist, w = h.weight?.vehicle; return h.locked ? 'locked' : w && ctx.player.body?.platform === w ? 'up' : inPit(ctx, c) ? 'hit' : ''; }
+/** What the marker says about a car: 'locked', 'guard' (an usher's guard covers the plate from where the player looks), 'up' (the player stands on its weight), 'hit' (something hostile is in its pit) or '' (nobody is). */
+export function brakeState(ctx, c) { const h = c.hoist, w = h.weight?.vehicle; return h.locked ? 'locked' : ctx.convoyArt.hoists.guarded?.(c, ctx.player.eyePos) ? 'guard' : w && ctx.player.body?.platform === w ? 'up' : inPit(ctx, c) ? 'hit' : ''; }
 /** The Chairman is the building: a governor in the pit, a hand reaching into the hoistway, and in the last phase the Chair itself behind hoist j all want the car. */
 function inPit(ctx, c) {
   const H = ctx.convoyArt.hoists, at = H.below?.(c, _p); if (!at) return false; const B = ctx.chairman, id = c.hoist.id; if (B?.active && !B.dying && c.platform === 'boardroom') { const l = B.targetParts ?? []; if (l.includes(`governor_${id}`) || (B.phase === 3 && id === 'j' && !B.staggered)) return true; for (const n of l) { if (!HAND.test(n)) continue; const q = B.rig?.at?.(n, _d); if (q && Math.hypot(q.x - at.x, q.z - at.z) <= LIFT.strike && q.y < c.pos.y) return true; } }
   if (H.under) return H.under(c) > 0; for (const e of ctx.enemies.list ?? []) { if (e.alive === false || !e.pos) continue; e.platform ? e.platform.toWorld(e.pos, _d) : _d.copy(e.pos); if (Math.hypot(_d.x - at.x, _d.z - at.z) <= LIFT.strike && Math.abs(_d.y - at.y) < 3) return true; } return false;
 }
-const HAND = /^(wrist|elbow|hand|housing)/, /** What is written under the title. */ SAYS = { locked: 'Not now', up: 'Takes you up', hit: 'On target', '': 'Nobody under it' };
+const HAND = /^(wrist|elbow|hand|housing)/, /** What is written under the title. */ SAYS = { locked: 'Not now', guard: 'Usher in the way', up: 'Takes you up', hit: 'On target', '': 'Nobody under it' };
 
 const pic = (d, w, cls = '') => svg(`g.way.on${cls}`, svg('path.o', { d, 'stroke-width': w + 3 }), svg('path.l', { d, 'stroke-width': w }));
 export class DropSign {
   constructor(ctx, root) {
     this.ctx = ctx; this.title = svg('text', { x: 26, y: -3 }); this.sub = svg('text.sub', { x: 26, y: 16 }); this.tick = pic('M-13 9L-3 20L16 -8', 5, '.tick');
     this.tub = svg('g.tub', pic('M0 -20V-12M-11 -9L6 -15L11 -2L-6 4Z', 2.8), pic('M-9 12V20M-1 10V22M7 8V16', 2.4)); this.cage = svg('g.cage', pic('M-9 -20V-4H9V-20M-9 -12H9', 2.8), pic('M0 3V19M-7 12L0 20L7 12', 2.8)); this.up = pic('M0 20V-16M-12 -5L0 -18L12 -5', 5, '.up'); this.lock = svg('g.lock', pic('M-7 -2V-9A7 7 0 0 1 7 -9V-2', 3), pic('M-11 -2H11V15H-11ZM0 4V9', 3));
-    this.el = svg('g.road.drop', { transform: 'translate(62 44)', opacity: '0' }, svg('rect.plate', { x: -21, y: -26, width: 176, height: 52 }), this.tub, this.cage, this.tick, this.up, this.lock, this.title, this.sub); root.append(this.el); this.clear();
+    this.el = svg('g.road.drop', { transform: 'translate(62 44)', opacity: '0' }, svg('rect.plate', { x: -21, y: -26, width: 176, height: 52 }), this.tub, this.cage, this.tick, this.up, this.lock, this.title, this.sub); root.append(this.el); this.clear(); ctx.events.on('chairman:lock', () => (this.t = 0)); // he locks a plate while one is aiming at it: say so in the same frame
   }
   clear() { this.t = 0; this.a = 0; /** The bucket or the hoist car whose plate is in the crosshair. */ this.at = null; this.state = ''; this._o = '0'; this.el.setAttribute('opacity', '0'); }
   update(dt) {

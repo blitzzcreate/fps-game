@@ -11,6 +11,8 @@ function begin(m, phase) { const B = m.ctx.chairman; if (B?.active && B.phase ==
 const bar = (m) => m.ctx.ui?.bossBar?.({ name: 'THE CHAIRMAN', show: true, boss: 'chairman' });
 /** Fresh start in the middle of the fight. */
 const inFight = (m) => { inOffice(m, 'boardroom', { weather: 'blackout', blinds: 1 }); m.put('boardroom', 'cp_chairman'); };
+/** The line a phase opens with, and his last one. They are always said: however fast the fight goes, nothing drops them and the next phase does not take them away. */
+const opens = (m, id) => m.say(id, { priority: 'key', beat: null });
 /** Something he reads out in between, whenever nobody else is talking. */
 const aside = (m, id, delay) => m.go(function* () { yield delay; for (let calm = 0, i = 0; calm < 1 && i < 90; i++) { yield 0.2; calm = m.dialogue.busy ? 0 : calm + 0.2; } yield m.say(id, { priority: 'banter', wait: 20 }); }, id);
 /** Which hand a housing belongs to: 'l', 'r' or null when its name does not say. */
@@ -54,7 +56,7 @@ export const chairman2 = {
   *play(m, how) {
     const sig = signals(2);
     yield* listen(m, sig, function* () {
-      m.music('chairman_2', 1.5); if (how.fresh) { begin(m, 2); bar(m); } if (!how.respawn) m.say('chair_boss_2', { priority: 'urgent' }); m.say('lark_chairman_2', { delay: 0.8, wait: 30 }); m.aim('Shoot the joints when a hand sticks'); if (!how.respawn) aside(m, 'office_hq_minutes_2', 11); aside(m, 'chair_item_2', 23);
+      m.music('chairman_2', 1.5); if (how.fresh) { begin(m, 2); bar(m); } if (!how.respawn || !m.dialogue.heard.has('chair_boss_2')) opens(m, 'chair_boss_2'); m.say('lark_chairman_2', { delay: 0.8, wait: 30 }); m.aim('Shoot the joints when a hand sticks'); if (!how.respawn) aside(m, 'office_hq_minutes_2', 11); aside(m, 'chair_item_2', 23);
       sig.parts.push(...broken(m, 'housings')); const had = sig.parts.length, out = handOut(sig.parts); m.go(function* () { if (!had) { yield () => sig.parts.length >= 1; m.say('chair_housing_1', { priority: 'urgent' }); } if (out) return; yield () => handOut(sig.parts); m.say('chair_housing_2', { priority: 'urgent' }); }, 'show of hands');
       yield () => sig.phase >= 3 || sig.dying;
     });
@@ -67,7 +69,7 @@ export const chairman3 = {
   *play(m, how) {
     const sig = signals(3);
     yield* listen(m, sig, function* () {
-      m.music('chairman_3', 1.5); if (how.fresh) { begin(m, 3); bar(m); } if (!how.respawn) m.say('chair_boss_3', { priority: 'urgent' }); const told = m.say('lark_chairman_3', { delay: 0.8, wait: 30 }); if (!how.respawn) aside(m, 'office_hq_minutes_3', 14);
+      m.music('chairman_3', 1.5); if (how.fresh) { begin(m, 3); bar(m); } if (!how.respawn || !m.dialogue.heard.has('chair_boss_3')) opens(m, 'chair_boss_3'); const told = m.say('lark_chairman_3', { delay: 0.8, wait: 30 }); if (!how.respawn) aside(m, 'office_hq_minutes_3', 14);
       m.go(function* () { yield () => told.done && sig.open; m.say('chair_order', { priority: 'urgent' }); }, 'order'); m.hints.offer('launch', { seconds: 8 });
       // The line on the screen follows what he is doing: everything at once, or out of order with the seal open.
       const B = m.ctx.chairman, open = () => (B?.active ? !!(B.open ?? B.staggered) : sig.open), busy = 'Keep clear until he is out of order'; m.aim(busy); m.go(function* () { for (;;) { yield open; m.aim('Empty everything into the seal'); yield () => !open(); m.aim(busy); } }, 'seal guide');
@@ -81,7 +83,7 @@ export const gavel = {
   setup(m) { inOffice(m, 'boardroom'); m._try(() => m.ctx.chairman?.wreck?.(), 'wreck'); m.put('boardroom', 'cp_chairman'); },
   *play(m, how) {
     const { ctx } = m; m.aim('', null); ctx.ui?.bossBar?.({ show: false }); m.spawns.reset(); m._try(() => ctx.enemies.killAll?.());
-    if (!how.fresh) { m.dialogue.clear(); m.say('chair_die', { priority: 'urgent' }); m.music('none', 3); yield* m.cine.chairmanFalls(); yield* m.until(() => !ctx.chairman?.dying, 12); /* after a skip the room is still settling */ }
+    if (!how.fresh) { m.dialogue.clear(); opens(m, 'chair_die'); m.music('none', 3); yield* m.cine.chairmanFalls(); yield* m.until(() => !ctx.chairman?.dying, 12); /* after a skip the room is still settling */ }
     m.music('office_explore', 5); m.say('lark_win5_1', { delay: 0.6 }); const tap = m.offer({ platform: 'boardroom', at: 'gavel', label: 'Strike the gavel', hold: 0.5, radius: 2.8 }); m.aim('Close the meeting', ['boardroom', 'gavel'], { kind: 'use', label: 'Gavel', use: () => tap.use() });
     m.go(function* () { yield m.near('boardroom', 'gavel', 8); m.say('lark_gavel', { wait: 30 }); }, 'near the gavel'); yield tap;
     m.aim('', null); const s = m._try(() => ctx.convoyArt.gavel?.strike?.(), 'gavel') ?? 0; m.music('adjourned', 1.5); yield Math.min(1, Math.max(0.5, s)); yield* m.cine.adjourned();

@@ -60,11 +60,11 @@ export class Encounters {
   /** Dull a robot's senses until something wakes it. Its numbers are shared by its kind, so it gets a copy of them meanwhile. */
   _doze(e) { if (!e?.def) return; const def = e.def; e.def = Object.assign(Object.create(Object.getPrototypeOf(def)), def, { sight: 9, reflex: 99 }); const off = this.ctx.events.on('enemy:alert', ({ enemy }) => { if (enemy === e) { e.def = def; off(); } }), gone = this.ctx.events.on('enemy:death', ({ enemy }) => { if (enemy === e) { off(); gone(); } }); this.naps.push(() => { off(); gone(); }); }
   /**
-   * Deaf as well: noise and a mate's alarm do nothing, only being hit or seeing the player close by. Once one of them has woken the others follow after a moment, and for
+   * Deaf as well: noise and a mate's alarm do nothing, only being hit or seeing the player close by (5 m: a hoist takes them past 8 m overhead). Once one of them has woken the others follow after a moment, and for
    * two seconds more nobody thinks of looking up. For the crew that is meant to be under a load of salt: the shot that tips the bucket must not be what saves them.
    */
   _deep(e) {
-    if (!e?.def) return; const def = e.def, tag = e.tag; let at = Infinity; e.def = Object.assign(Object.create(Object.getPrototypeOf(def)), def, { sight: 9, reflex: 99 }); e.waitT = 1e3; /* and nobody strolls out from under it */ const own = Object.hasOwn(e, 'wake'); if (!own && e.wake) e.wake = function (quiet) { if (!quiet) Object.getPrototypeOf(this).wake.call(this, false); };
+    if (!e?.def) return; const def = e.def, tag = e.tag; let at = Infinity; e.def = Object.assign(Object.create(Object.getPrototypeOf(def)), def, { sight: 5, reflex: 99 }); e.waitT = 1e3; /* and nobody strolls out from under it */ const own = Object.hasOwn(e, 'wake'); if (!own && e.wake) e.wake = function (quiet) { if (!quiet) Object.getPrototypeOf(this).wake.call(this, false); };
     const hear = () => { if (!own) delete e.wake; }, off = this.ctx.events.on('enemy:alert', ({ enemy }) => { if (enemy.tag !== tag) return; at = Math.min(at, this.t + (enemy === e ? 0 : 0.7)); if (enemy === e) hear(); });
     const nap = { tag, tick: () => { if (this.t < at) return false; hear(); e.def = { ...def, reflex: 99 }; Object.setPrototypeOf(e.def, Object.getPrototypeOf(def)); if (e.alive && !e.aware) e.wake?.(true); nap.tick = () => { if (this.t < at + 2) return false; e.def = def; off(); return true; }; return false; }, rouse: () => { at = Math.min(at, this.t); }, end: () => { off(); hear(); } }; this.deep.push(nap);
   }
@@ -75,7 +75,7 @@ export class Encounters {
     const min = MIN_DIST[p.intro] ?? 6, own = P.markers.get(p.marker); if (!own) return p.marker; if (this._clear(P, own, min)) return p.marker; if (HEAVY.has(p.type)) return null;
     let best = null, bd = 14; for (const m of P.markers.values()) { if (m.type !== own.type || m === own || Math.abs(m.pos.y - own.pos.y) > 0.6 || /heavy|sniper/.test(m.name) || !this._clear(P, m, min + 1.5)) continue; const d = m.pos.distanceTo(own.pos); if (d < bd) { bd = d; best = m.name; } } return best;
   }
-  _clear(P, mk, min) { P.toWorld(mk.pos, _w); if (_w.distanceTo(this.ctx.player.body.pos) < min) return false; for (const e of this.ctx.enemies.alive ?? []) { if (e.platform !== P || !e.root) continue; if (_d.setFromMatrixPosition(e.root.matrixWorld).distanceTo(_w) < 1.3) return false; } return true; }
+  _clear(P, mk, min) { P.toWorld(mk.pos, _w); if (_w.distanceTo(this.ctx.player.body.pos) < min) return false; for (const e of this.ctx.enemies.alive ?? []) { if (e.platform !== P || !e.root) continue; if (_d.setFromMatrixPosition(e.root.matrixWorld).distanceTo(_w) < 1) return false; /* the crew at a pit stands 1.05 m apart */ } return true; }
   /**
    * The last one or two robots of a fight, and nothing happening: first they are told where the player is, then a marker points at them.
    * One that nobody has seen for a very long time (fallen behind a tank, stuck in a corner) is removed so that it can not block the mission.

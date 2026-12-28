@@ -64,7 +64,7 @@ export const partFourScenes = {
     const { m, ctx, dir } = this, B = ctx.paymaster, real = !!B?.rig, P = ctx.convoy.get('square'), home = P.toWorld(new Vector3(0, 5, -26)), mid = (o) => o.copy(B?.center ?? home), eyes = (o) => o.copy(B?.eyes ?? mid(o)), p = ctx.player; dir.begin(); ctx.weapons.setHidden?.(true); p.dismount?.();
     try {
       yield* dir.play([
-        // Past the bandstand to the pay hall. The clock says a few minutes to noon.
+        // Past the bandstand to the pay hall. The clock says eight minutes to noon, and noon is when the town is written off.
         { dur: 4.8, frame: 'square', cam: [[7.4, 1.7, 16], [7, 1.9, 11.4]], look: [[0, 8.6, -36], [0, 5, -30]], fov: [40, 32], hand: 0.5, start: () => { if (B?.enter) m._try(() => B.enter({ seconds: 9 }), 'paymaster enter'); }, cues: [[0.5, () => m.say('office_boss_1', { priority: 'urgent' })]], on: (t) => ctx.cameraRig.setRumble(0.1 + 0.03 * t) },
         // The ring of lamps where a safe has its dial.
         { dur: 3.6, frame: 'square', lookFrame: 'convoy', cam: [[6.6, 2.5, -13.6], [5.8, 2.7, -15]], look: (u, t, o) => eyes(o), fov: [46, 40], hand: 0.8, on: () => ctx.cameraRig.setRumble(0.3) },
@@ -116,7 +116,7 @@ export const partFourScenes = {
         // The table, still laid.
         { dur: 4.6, frame: 'halt', cam: [[-5.7, 1.95, 26.4], [-5.5, 1.88, 26.2]], look: [[-4.9, 1.2, 23.4], [-4.9, 1.3, 22.4]], fov: [46, 42], hand: 0.3, dof: { focus: [1.7, 2], aperture: 0.6 } },
         // The whole town, and an announcement that nobody has switched off.
-        { dur: 9.5, cam: [[-16, 22, 118], [-20, 34, 150]], look: [[3, 5, 0], [3, 7, -60]], fov: [50, 42], hand: 0.2, wait: () => !lines.all?.done, cues: [[1.4, () => { lines.all = m.say('pa_terminus'); }]] },
+        { dur: 9.5, cam: [[-16, 22, 118], [-20, 34, 150]], look: [[27, 14, 4], [44, 19, -53]] /* Head Office on the right, all of it */, fov: [50, 42], hand: 0.2, wait: () => !lines.all?.done, cues: [[1.4, () => { lines.all = m.say('pa_terminus'); }]] },
       ]);
       town(); if (dir.skipped) { m.dialogue.clear(); m._try(() => ctx.environment.setWeather?.('noon', 0), 'weather'); }
     } finally { ctx.ui.letterbox?.(false); ctx.ui.skippable?.(false); }

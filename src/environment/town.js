@@ -4,7 +4,7 @@
 import { BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Quaternion, SRGBColorSpace, ShaderChunk, ShaderMaterial, TextureLoader, TorusGeometry, Vector3, Vector4 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ATMO_GLSL, atmoUniforms } from '../render/atmosphere.js'; import { LAYERS } from '../core/layers.js'; import { RNG, TAU, clamp, clamp01, damp, lerp, smoothstep } from '../core/math.js'; import { CARS4 } from '../world/layout.js';
-import { at, box, cyl, haulerSilhouette, mound } from './shapes.js'; import { shadowMat } from './scatter.js';
+import { at, box, cyl, haulerSilhouette, mound } from './shapes.js'; import { shadowMat } from './scatter.js'; import { TOWN, loadTower, towerMesh } from './office.js';
 
 /** Cells of town.webp: columns run on from row to row. */
 export const CELL = { WALL: 0, ROOF: 16, ROOF2: 17, WORKS: 18, PLASTER: 19, OXIDE: 20, GALV: 21, TIMBER: 22, CORR: 23, THORN: 24, BRICK: 25, STRIPE: 26, BOARDS: 27, GREY: 28, IRON: 29, PAINT: 30, BRICK2: 31 };
@@ -230,6 +230,7 @@ const _m = new Matrix4(), _s = new Vector3(), _p = new Vector3(), _q = new Quate
 export const HOME = { turn: 0, from: [0, 0], to: [0, 0] };
 /** cos, sin, x, z: local (x, z) lies at (c x + s z + x0, c z - s x + z0). */
 export const placement = ({ turn, from, to }) => { const c = Math.cos(turn), s = Math.sin(turn); return turn === 0 && !from[0] && !from[1] && !to[0] && !to[1] ? [1, 0, 0, 0] : [c, s, to[0] - c * from[0] - s * from[1], to[1] - c * from[1] + s * from[0]]; };
+/** The clock on the pay hall (tools/blender/convoy/town.py), minutes after midnight. */ const NOON = 11 * 60 + 52;
 /** Small things on the roofs, which nobody makes out from a hundred metres up and away. */
 const FINE = new Set(['junk', 'wash', 'stove', 'cistern', 'hut', 'horns', 'roof_shadow', 'trestle_shadow']);
 /** The sections themselves belong to src/convoy and are not there when the town is looked at from Head Office: plain shapes fill the gap. */
@@ -273,20 +274,22 @@ export class TownScene {
     this.wireU = { uPx: { value: 0.001 } }; const m = new ShaderMaterial({ uniforms: { ...atmoUniforms, ...this.wireU }, transparent: true, depthWrite: false, side: DoubleSide, fog: false, vertexShader: `${ATMO_GLSL} attribute vec3 iA, iB; uniform float uPx; varying vec3 vRay; varying float vA; void main() { vec3 A = (modelMatrix * vec4(iA, 1.0)).xyz, B = (modelMatrix * vec4(iB, 1.0)).xyz; float t = position.x; vec3 w = mix(A, B, t); w.y -= 0.0016 * dot(iB - iA, iB - iA) * t * (1.0 - t) * 0.6; vec3 r = w - cameraPosition; float rad = 0.035, need = length(r) * uPx * 0.6; w += normalize(cross(B - A, r)) * position.y * max(rad, need); vA = min(1.0, rad / need); vRay = w - cameraPosition; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`, fragmentShader: `${ATMO_GLSL} varying vec3 vRay; varying float vA; void main() { gl_FragColor = vec4(atmoApply(vec3(0.055, 0.050, 0.046), vRay), vA); }` });
     this.cable = new Mesh(g, m); this.cable.frustumCulled = false; this.cable.name = 'env_town_cable'; this.group.add(this.cable);
   }
-  async load() { const t = await new TextureLoader().loadAsync('assets/textures/env/town.webp'); t.flipY = false; t.colorSpace = SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; this.u.tTown.value = t; }
+  async load() { const t = await new TextureLoader().loadAsync('assets/textures/env/town.webp'); t.flipY = false; t.colorSpace = SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; this.u.tTown.value = t; if (await loadTower()) this.raise(towerMesh('far')); }
+  /** Head Office on the horizon, where the town will be seen from it (office.js, TOWN): the same two places the other way round. Its clocks show what the one on the pay hall shows. */
+  raise(tower) { if (!tower) return; const [c, s, x, z] = placement(TOWN); tower.position.set(-(c * x - s * z), 0, -(s * x + c * z)); tower.rotation.y = -TOWN.turn; tower.set(NOON); this.tower = tower; this.group.add(tower); const n = this.share; this.share = -1; this.show(n); }
   /** Put the whole town down somewhere: HOME, or as Head Office sees it (`away`), without what is too small to see from there. */
   put(place = HOME) { const away = place !== HOME; if (away === this.away) return; this.away = away; const [c, s, x, z] = placement(place); this.group.position.set(x, 0, z); this.group.rotation.y = place.turn; this.group.updateMatrixWorld(true); this.u.uTurn.value.set(c, s, 0, 0); this.walled = false; for (const k of this.kinds) if (k.slim) k.mesh.geometry = away ? k.slim : k.home; this._hide(); }
   /** Share of the town, 0..1: things rise one after another. Costs nothing while it does not change. */
   show(share) {
-    if (share === this.share) return; this.share = share; if (share > 0.001) for (const k of this.kinds) { if (k === this.buckets) continue; k.items.forEach((o, i) => { const up = smoothstep(0, 0.35, share * 1.35 - o.h), s = o.s ?? [1, 1, 1], y = o.y ?? 0; k.mesh.setMatrixAt(i, _m.compose(_p.set(o.x, share >= 1 ? y : y - (1 - up) * (y + 4), o.z), o.q, _s.set(s[0], Math.max(s[1] * up, 1e-4), s[2]))); }); k.mesh.instanceMatrix.needsUpdate = true; } this._hide();
+    if (share === this.share) return; this.share = share; if (share > 0.001) for (const k of this.kinds) { if (k === this.buckets) continue; k.items.forEach((o, i) => { const up = smoothstep(0, 0.35, share * 1.35 - o.h), s = o.s ?? [1, 1, 1], y = o.y ?? 0; k.mesh.setMatrixAt(i, _m.compose(_p.set(o.x, share >= 1 ? y : y - (1 - up) * (y + 4), o.z), o.q, _s.set(s[0], Math.max(s[1] * up, 1e-4), s[2]))); }); k.mesh.instanceMatrix.needsUpdate = true; } if (this.tower) this.tower.scale.y = Math.max(smoothstep(0, 1, share), 1e-4); this._hide();
   }
-  _hide() { const on = this.share > 0.001, all = this.share > 0.98; for (const k of this.kinds) { k.mesh.count = k.low && this.walled ? k.tall : k.items.length; k.mesh.visible = on && k.mesh.count > 0 && (k !== this.buckets || all) && (k === this.stand ? this.away : !(this.away && FINE.has(k.name))); } this.cable.visible = all; this.cast.visible = all && !this.away; }
+  _hide() { const on = this.share > 0.001, all = this.share > 0.98; for (const k of this.kinds) { k.mesh.count = k.low && this.walled ? k.tall : k.items.length; k.mesh.visible = on && k.mesh.count > 0 && (k !== this.buckets || all) && (k === this.stand ? this.away : !(this.away && FINE.has(k.name))); } this.cable.visible = all; this.cast.visible = all && !this.away; if (this.tower) this.tower.visible = on && !this.away; }
   /** Before drawing: what cannot be seen from the street is left out. eye: the camera. */
   view(eye) { if (this.share <= 0.001) return; const w = !this.away && eye.y < STREET && inside(eye); if (w !== this.walled) { this.walled = w; this._hide(); } }
   /** Every stack and safety valve lets go. */
   vent(seconds = 16) { this.release = { at: this.t, seconds }; }
   /** Forget pressure and release (a new run). */
-  calm() { this.release = null; this.pressure = 0.2; }
+  calm() { this.release = null; this.pressure = 0.2; this.tower?.set(NOON); }
   /** pressure: 0..1, wind: the wind in the air, steam: 0..1 drifts on the square, px: height of the screen over its angle, for the cables. */
   update(dt, { pressure = 0.2, wind, steam = 0, px = 0.001 } = {}) {
     if (this.share <= 0.001) { if (this.steam) this.steam.mesh.visible = false; if (this.drift) this.drift.mesh.visible = false; return; }

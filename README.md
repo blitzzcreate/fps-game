@@ -10,6 +10,8 @@ And then both trains have stopped, the sun is coming up, and the yard at the end
 
 That leaves breakfast. The town at the end of the line is Basin Nine, it is late morning, and the shutters are all down. Head Office has been through the figures: three trains lost, one yard closed. It is writing the town off, and the boilers of the brine works, which stand right over it, are being run up to see to that. The way through is over the roofs, on a ropeway that carries salt. The Paymaster is waiting at the far end. It has legs.
 
+Lunch is short. The chime goes again, and Head Office gives notice of an extraordinary general meeting, to be held at once: the timetable is to resume, one service an hour, through the town, with nobody driving. Head Office is the tower at the end of the company line. It has never had a visitor, which is why the stairs were never finished. You go up in the goods hoists instead, through the front hall, Records and the Counting House, past several hundred desks with nobody at them. The boardroom is at the top. The Chairman is already in the chair.
+
 ![The engine of the Meridian pushing through the salt](docs/images/engine.jpg)
 
 | | |
@@ -28,7 +30,7 @@ npm install
 npm run dev
 ```
 
-Then open http://127.0.0.1:5173. A first run takes about an hour and a quarter, and progress is saved at every checkpoint.
+Then open http://127.0.0.1:5173. A first run takes about an hour and three quarters, and progress is saved at every checkpoint.
 
 | | Keyboard and mouse | Gamepad |
 |---|---|---|
@@ -44,7 +46,7 @@ Then open http://127.0.0.1:5173. A first run takes about an hour and a quarter, 
 | Use, throw the points | E | d-pad up |
 | Pause | Esc or P | Start |
 
-**Night Shift**, on the title screen, is the other way to play: no story, one life. You clear a car, pick one of three upgrades, and get moved to the next car, which has more robots on it than the last one did. The yard and the town count as cars here, so some nights you end up in the rows or at the brine works. Every fifth car is an inspection, which is what the company calls sending the heavy machines. It goes on until you die. Your best round and score are kept, and the campaign's progress is not touched.
+**Night Shift**, on the title screen, is the other way to play: no story, one life. You clear a car, pick one of three upgrades, and get moved to the next car, which has more robots on it than the last one did. There are thirteen places it can send you. The yard, the town and two halls of Head Office count as cars here, so some nights you end up in the rows or at the brine works, and some nights you are filed under Records. Every fifth car is an inspection, which is what the company calls sending the heavy machines. It goes on until you die. Your best round and score are kept, and the campaign's progress is not touched.
 
 You go in with one gun. More turn up in crates along the way, up to three. The company pays in scrip, more for a longer run, and scrip buys four more guns at the company store on the title screen. Every gun also keeps count of what it has destroyed: use one long enough and it gets better parts, and in the end a paint job. Those parts work in the campaign too.
 
@@ -68,6 +70,12 @@ A few things worth knowing:
 - Linemen hang under the cable. Break the trolley and they fall.
 - The brine pans scald for as long as you stand in them. Steam comes up through the grates, and the circle on the ground shows where.
 - The dial beside the objective is the pressure in the town's boilers. It is not a countdown. It is still not good news.
+- In Head Office the hoists are the way up. Step on when the car stops, and it takes you to the next gallery. The small cars that never stop are for stepping on as they pass.
+- The amber plate under a hoist car is its brake. Shoot it and the car lands on whoever is in the pit. It works like the salt: a tick beside the crosshair means somebody is, and what is left of the car makes good cover for a while.
+- When a car comes down, its counterweight goes up, a good deal faster than the car ever did. Stand on the weight, shoot the plate, and you are on the top gallery. An arrow beside the crosshair means it will take you too.
+- The filing stacks in Records roll shut. Red lamps along an aisle mean that aisle is next. It works on robots as well.
+- Ushers ride the hoists and hang a guard over the plate. It only covers the front, so shoot from underneath or from behind. An usher goes down with its car.
+- Registrars plant a steel ledger and stand behind it. Go round it, or drop a car on both. Without the ledger they are much easier to hurt, and in much more of a hurry.
 - Reset game, on the title and pause screens, erases your progress and settings after asking once.
 - If it runs badly, lower the quality in the settings. On automatic it adjusts the resolution by itself.
 
@@ -79,9 +87,11 @@ Everything is made for this project: the vehicles, robots and guns are modelled 
 src/core       physics on moving vehicles, combat, camera, input, game loop
 src/world      the layout of the train and how it moves
 src/render     lighting, post-processing, worn-metal materials
-src/environment  salt flats, the Char, the yard, the town, sky, weather
-src/convoy     the train itself: tracks, doors, gantry, steam, barrels, slag, hammers, wagons, ropeway
-src/player, src/weapons, src/enemies, src/turrets, src/boss, src/auditor, src/dispatch, src/paymaster
+src/environment  salt flats, the Char, the yard, the town, the view from Head Office, sky, weather
+src/convoy     the train itself: tracks, doors, gantry, steam, barrels, slag, hammers, wagons, ropeway,
+               and Head Office: hoists, rolling stacks, a floor that moves
+src/player, src/weapons, src/enemies, src/turrets, src/boss, src/auditor, src/dispatch, src/paymaster,
+src/chairman
 src/fx, src/audio, src/ui, src/mission
 tools          Blender, texture and sound scripts, screenshot and test tools
 docs           architecture, notes per module, credits

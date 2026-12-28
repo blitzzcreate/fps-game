@@ -21,7 +21,8 @@ export class Hoists {
       /** The pit under a car, world space. */ below: (car, out = new Vector3()) => this._pit(car.hoist, out),
       /** How many robots stand where the car would land. */ under: (car) => { let n = 0; const h = car.hoist, d = h.def; robotsOn(ctx, h.P, (l) => { if (Math.hypot(l.x - d.x, l.z - d.z) <= HIT.r && Math.abs(l.y - d.y0) < 1) n++; }); return n; },
       /** Is the player on this car or weight? */ riding: (o) => this._rides(o),
-      /** An usher on the car covers its plate: dir (world) is the side the guard faces; null takes it away. Without a word from anybody the guard follows the yaw of an usher that stands on the car. */ guard: (car, dir) => { car.guard = dir ? (car.guard ?? new Vector3()).copy(dir).setY(0).normalize() : null; },
+      /** An usher on the car covers its plate: dir (world) is the side the guard faces; null takes it away. Without a word from anybody the guard follows the yaw of an usher that stands on the car. */ guard: (car, dir) => { if (!car) return; car.guard = dir ? (car.guard ?? new Vector3()).copy(dir).setY(0).normalize() : null; },
+      /** Would a shot from here (world) at its plate meet the guard? */ guarded: (car, from) => car.kit.node !== null && this._guarded(car, { dir: _c.copy(car.pos).add(car.kit.node.position).sub(from).normalize() }),
       /** Pits something is falling into: [{kind: 'car' | 'weight', hoist, track, pos, a, b (all the same point, platform space), r, t: seconds left}]. Reused: do not keep it. */ lanes: (id) => this.lanes(id),
       /** Once per tick, from the owner. */ update: (dt = 0) => this.update(dt),
     };

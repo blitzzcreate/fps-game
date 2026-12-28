@@ -88,7 +88,7 @@ Triangles: lineman 9,988, bailiff 11,445; 2 draws each. Tests: `npx vitest run t
 
 ## Part five: Head Office
 
-**Requests.** art (convoy): a flush hatch of 1.2 m with its middle on every `climb` marker of the lowest floor (they come up out of the bare floor now), and one in the ceiling over every `drop` marker. ground: `lobby` `desk_9` 0.3 m to the left: a bulwark cannot pass it from the head of `ladder_2` (everybody else can). mission: hoists need `setActive` before `spawn('usher', {hoist})`, else it starts on foot. ui: `enemy:shield` of a registrar carries `ledger` (0..1), if you want to show it.
+**Requests.** art (convoy): a flush hatch of 1.2 m with its middle on every `climb` marker of the lowest floor (they come up out of the bare floor now), and one in the ceiling over every `drop` marker. (Both done, and so is `lobby` `desk_9`.) mission: hoists need `setActive` before `spawn('usher', {hoist})`, else it starts on foot. ui: `enemy:shield` of a registrar carries `ledger` (0..1), if you want to show it.
 
 - **Grids** for `trainCars(5)` with one layer per storey and one more (`nav.lost` counts floors that did not fit: 0). Joined by the steps, cut off where only a hoist goes. The pit of the paternoster is not on them. All grids are ready after about 400 ticks on the title screen (12 portions a tick). `ram` (bailiff, registrar) exists here too.
 - **Bays** are floor at any level. `nav.settle()` follows one that has moved a portion a tick; bodies (feet too, `carry()`) follow at once. Those who vault leave a raised or sunk bay, the heavy ones ride it out.

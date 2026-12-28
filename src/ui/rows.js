@@ -1,5 +1,5 @@
 // One adjustable line: a slider, a switch or a row of choices. Used by the settings and by photo mode. M is the Menus instance.
-import { el } from './dom.js';
+import { el, hover } from './dom.js';
 
 /**
  * d: {label, type: 'range' | 'switch' | 'choice', min, max, step, show(v), options: [[value, label]]}; io: {get(), set(v), focus()}.
@@ -13,5 +13,5 @@ export function row(M, d, { get, set: put, focus }) {
     track.addEventListener('pointerdown', (e) => { n.focus(); track.setPointerCapture(e.pointerId); at(e); }); track.addEventListener('pointermove', (e) => { if (track.hasPointerCapture(e.pointerId)) at(e); }); track.addEventListener('pointerup', () => M.sound('ui_click')); n._adjust = (k) => { set(snap(get() + k * d.step)); M.sound('ui_hover'); };
   } else if (d.type === 'switch') { sw = el('div.sw', el('i')); n.append(sw, val); n._adjust = (k) => { set(k > 0); M.sound('ui_click'); }; n.addEventListener('click', () => { set(!get()); M.sound('ui_click'); }); }
   else { opts = el('div.opts', d.options.map(([v, t]) => el('span', { 'data-v': String(v), onclick: (e) => { e.stopPropagation(); n.focus(); set(v); M.sound('ui_click'); } }, t))); n.append(opts); n._adjust = (k) => { const i = d.options.findIndex((o) => o[0] === get()); set(d.options[(i + k + d.options.length) % d.options.length][0]); M.sound('ui_click'); }; n.addEventListener('click', () => n._adjust(1)); }
-  n.addEventListener('focus', () => { focus?.(); if (!M._quiet) M.sound('ui_hover'); }); n.addEventListener('mouseenter', () => n.focus({ preventScroll: true })); n._paint = paint; paint(); return n;
+  n.addEventListener('focus', () => { focus?.(); if (!M._quiet) M.sound('ui_hover'); }); n.addEventListener('mouseenter', (e) => hover(e, n)); n._paint = paint; paint(); return n;
 }

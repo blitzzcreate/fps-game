@@ -1,0 +1,27 @@
+// Head Office from outside: the model fits the halls it stands round, keeps to its budget, is hidden whenever somebody is in there, and stands on the horizon of Basin Nine where the town is seen from it.
+import { describe, it, expect, beforeAll } from 'vitest'; import fs from 'node:fs'; import { DoubleSide, Group, Object3D, Raycaster, Scene, Vector3 } from 'three';
+import { CARS5 } from '../src/world/layout.js'; import { TOWER_FINISH, TOWN, loadTower, towerMesh } from '../src/environment/office.js'; import { HOME, TownScene, placement } from '../src/environment/town.js'; import { facade, outside } from '../src/mission/facade.js';
+const tris = (o) => { let t = 0; o.traverseVisible((m) => { if (!m.isMesh) return; const g = m.geometry; t += ((g.index?.count ?? g.attributes.position.count) / 3) * (m.isInstancedMesh ? m.count : g.isInstancedBufferGeometry ? g.instanceCount : 1); }); return t; }, V = (x, y, z) => new Vector3(x, y, z), GLASS = 3;
+let near, far; beforeAll(async () => { await loadTower(async (p) => { const b = fs.readFileSync(new URL(`../public/assets/${p}`, import.meta.url)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); }); near = towerMesh('near'); far = towerMesh('far'); });
+
+describe('Head Office from outside', () => {
+  it('is one mesh and one material each time, within budget, and script and shader agree on what things are made of', () => {
+    console.log('near', tris(near), 'far', tris(far)); expect(tris(near)).toBeLessThan(60000); expect(tris(far)).toBeLessThan(10000); for (const m of [near, far]) { expect(m.isMesh && !Array.isArray(m.material)).toBe(true); const k = m.geometry.attributes.masks; let top = 0; for (let i = 0; i < k.count; i++) top = Math.max(top, Math.round(k.getW(i) * 255)); expect(top).toBeLessThan(TOWER_FINISH.length); }
+    const fin = /^FIN = \[(.*)\]$/m.exec(fs.readFileSync(new URL('../tools/blender/office/tower.py', import.meta.url), 'utf8'))[1].split(','); expect(fin.length).toBe(TOWER_FINISH.length);
+  });
+  it('has a window wherever a hall has one, and nothing of it stands in a hall', () => {
+    const r = new Raycaster(), k = near.geometry.attributes.masks, p = near.geometry.attributes.position; near.material.side = DoubleSide; near.updateMatrixWorld(true); let n = 0;
+    for (const c of CARS5) for (const w of c.colliders.filter((q) => /^window_[lr]\d+$/.test(q.name))) { const s = Math.sign(w.c[0]); r.set(V(s * (c.size[0] / 2 + 3), c.at[1] + w.c[1] + 0.7, c.at[2] + w.c[2] + 0.45), V(-s, 0, 0)); const h = r.intersectObject(near)[0]; expect(Math.round(k.getW(h.face.a) * 255), `${c.id} ${w.name}`).toBe(GLASS); expect(Math.abs(h.point.x)).toBeGreaterThan(c.size[0] / 2); n++; } expect(n).toBeGreaterThan(60);
+    const bad = []; for (let i = 0; i < p.count; i++) for (const c of CARS5) { const lid = c.colliders.find((q) => q.kind === 'ceiling'), z = p.getZ(i) - c.at[2], y = p.getY(i) - c.at[1]; if (Math.abs(p.getX(i)) < c.size[0] / 2 - 0.4 && Math.abs(z) < c.size[2] / 2 - 0.4 && y > 0.4 && y < lid.c[1] - lid.s[1] / 2) bad.push(`${c.id} ${p.getX(i).toFixed(1)} ${y.toFixed(1)} ${z.toFixed(1)}`); } expect(bad.slice(0, 5)).toEqual([]);
+  });
+  it('its clocks show the time they are given', () => { near.set(14 * 60 + 38, 5); const { uHands, uT } = near.material.uniforms_; expect((uHands.value.y / (Math.PI * 2)) % 1).toBeCloseTo(38 / 60, 5); expect((uHands.value.x / (Math.PI * 2)) % 1).toBeCloseTo((2 + 38 / 60) / 12, 5); expect(uT.value).toBe(5); });
+  it('facade: null without a screen, hidden until it is asked for, and it gives everything back', () => {
+    expect(facade({ headless: true })).toBe(null); const halls = Object.fromEntries(CARS5.map((c) => [c.id, { object3D: new Object3D() }])), shadow = { isSunShadow: true, wide: 1, focus: null }, ctx = { scene: new Scene(), convoy: { train: 5, get: (id) => halls[id] }, environment: { sun: { shadow } } }, g = facade(ctx), seen = () => CARS5.map((c) => halls[c.id].object3D.visible);
+    expect(g.parent).toBe(ctx.scene); expect(g.visible).toBe(false); expect(g.children.length).toBe(1); outside(ctx, g, false); expect(shadow.wide).toBe(1); for (let i = 0; i < 2; i++) { outside(ctx, g, true); outside(ctx, g, true); expect(g.visible).toBe(true); expect(seen()).toEqual([false, false, false, false]); expect(shadow.wide).toBeGreaterThan(2); outside(ctx, g, false); expect(g.visible).toBe(false); expect(seen()).toEqual([true, true, true, true]); expect([shadow.wide, shadow.focus]).toEqual([1, null]); } outside(ctx, null, true);
+  });
+  it('stands on the horizon of the town, exactly where the town is seen from it, and not when one is in it', () => {
+    const s = new TownScene(new Group()); s.show(1); const before = tris(s.outer); s.raise(far); expect(tris(s.outer) - before).toBe(tris(far)); expect(far.scale.y).toBe(1); s.group.updateMatrixWorld(true); const [c, k, x, z] = placement(TOWN), door = V(0, 0, 104).applyMatrix4(far.matrixWorld); expect(c * door.x + k * door.z + x).toBeCloseTo(0, 6); expect(c * door.z - k * door.x + z).toBeCloseTo(104, 6);
+    for (const e of [V(0, 9.9, 60), V(12, 9.9, -20), V(0, 9.9, -158), V(-20, 34, 150)]) { s.view(e); expect(tris(s.outer)).toBeLessThan(125000); } s.view(V(0, 2, 60)); expect(tris(s.outer)).toBeLessThan(50000); // the fronts hide most of it from the street, but not all
+    expect(far.visible).toBe(true); s.put(TOWN); expect(far.visible).toBe(false); s.put(HOME); expect(far.visible).toBe(true); s.show(0.5); expect(far.scale.y).toBeLessThan(1); s.show(0); expect(tris(s.outer)).toBe(0);
+  });
+});

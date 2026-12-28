@@ -24,4 +24,7 @@ let onPad = false; const fill = (n) => n.replaceChildren(...(onPad && n._pad ? n
 /** pad: the gamepad's names, where a page does not use the bindings of the game. */
 export function caps(keys, pad) { const n = el('span.caps'); n._keys = [].concat(keys); n._pad = pad; fill(n); return n; }
 export function relabel(root, pad) { onPad = pad; root.classList.toggle('pad', pad); for (const n of root.querySelectorAll('.caps')) fill(n); }
+/** Hovering takes the focus, but only a mouse that has moved: one that lies still where a button turns up must not steal the choice from the keyboard (the browser reports an "enter" there too). */
+const still = { x: NaN, y: NaN, n: null }; globalThis.window?.addEventListener?.('mousemove', (e) => { const n = still.n; if (e.screenX === still.x && e.screenY === still.y) return; still.x = e.screenX; still.y = e.screenY; still.n = null; if (n?.isConnected && n.contains(e.target)) n.focus({ preventScroll: true }); }, true);
+export const hover = (e, n = e.currentTarget) => { const moved = e.screenX !== still.x || e.screenY !== still.y; still.n = moved ? null : n; if (moved) n.focus({ preventScroll: true }); };
 export const clock = (s) => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, p = (v) => String(v).padStart(2, '0'); return h ? `${h}:${p(m)}:${p(s % 60)}` : `${m}:${p(s % 60)}`; };
