@@ -4,7 +4,7 @@ import { Color, DoubleSide, MeshStandardMaterial } from 'three'; import { WearMa
 
 const TT = '../models/convoy/town_', T = (name, p) => defineMaterial(`M_t_${name}`, { rough: 0.55, wear: 0.3, rust: 0.16, grime: 0.5, dust: 0.12, ...p });
 /** uTownTime: seconds, moves cloth and brine. uWind: how hard the washing swings. uBoil: 0..1, how fiercely the pans simmer. */
-export const townGlobals = { uTownTime: { value: 0 }, uWind: { value: 1 }, uBoil: { value: 0.25 } };
+export const townGlobals = { uTownTime: { value: 0 }, uWind: { value: 1 }, uBoil: { value: 0.25 }, /* seconds since the shutters began to go up, -1: down */ uShutters: { value: -1 } };
 const swap = (src, a, b, what) => { if (!src.includes(a)) console.warn('[convoy] town material: shader has changed,', what); return src.replace(a, b); };
 const PAT = 'vec4 pnr = texture2D(tPatternNR, pu); vec3 pa = texture2D(tPatternA, pu).rgb;';
 /** Two scanned surfaces in one material: masks.a picks the first (1) or the second (0). */
@@ -61,6 +61,20 @@ class CanvasMaterial extends WearMaterial {
   clone() { return new CanvasMaterial(); }
 }
 defineMaterial('M_t_canvas', () => new CanvasMaterial());
+
+/** Shutters that go up in the ending (shutters.js): drawn up under the lintel. b: metres below it, g: seconds after the start, a: which of two paints. SPAN and TIMES as in tkit.py. */
+const SPAN = 3.0, TIMES = 24;
+class ShutterMaterial extends WearMaterial {
+  constructor() { super({ paint: 0x7c3c28, paint2: 0x8b5139, rough: 0.56, wear: 0.42, rust: 0.16, grime: 0.5, dust: 0.12, bare: 0x8c7d68 }); this.name = 'M_t_shutter'; this.userData.keepMasks = true; Object.assign(this.uniforms_, { uShutters: townGlobals.uShutters }); }
+  onBeforeCompile(s) {
+    super.onBeforeCompile(s); s.vertexShader = swap(s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uShutters;'), '#include <begin_vertex>', `#include <begin_vertex>
+      { float k = clamp((uShutters - masks.g * ${TIMES.toFixed(1)}) / 1.7, 0.0, 1.0); k = k * k * (3.0 - 2.0 * k); transformed.y += masks.b * ${SPAN.toFixed(1)} * 0.93 * k; }`, 'shutters');
+    s.fragmentShader = swap(s.fragmentShader, 'float cav = 1.0 - M.r;', 'float cav = 1.0 - M.r; M.g = 0.1; M.b = 0.2;', 'shutter masks');
+  }
+  customProgramCacheKey() { return 'wearTownShutter'; }
+  clone() { return new ShutterMaterial(); }
+}
+defineMaterial('M_t_shutter', () => new ShutterMaterial());
 
 /** Brine at 104 degrees over a crust of salt: clear green-white water, rafts of crystal, white where it creeps up the rim. g: 0 at the rim, 1 a metre in. */
 class BrineMaterial extends MeshStandardMaterial {

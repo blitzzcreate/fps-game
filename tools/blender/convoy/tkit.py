@@ -3,7 +3,7 @@
 A wall is a Face: a plane with a direction (axis, face, n) that collects openings and is closed into one sheet at the end:
     f = Face(s, 'x', 5.0, -1); f.window(3.2, 1.3); f.door(6, no=4); f.close(2, 14, .4, 4)      # along, height ...
 Positions on it are (along, height, out). covers() finds what stands against it in the layout, so nothing is modelled where nobody can see it.
-Masks (written after the bake, see src/convoy/townmat.js): M_t_wall a = block/limewash (paint2), g = dado; M_t_paving g = salt, b = damp (TSet.street); M_t_canvas a = stripes, b = dye, g = swing; M_t_brine g = distance from the rim.
+Masks (written after the bake, see src/convoy/townmat.js): M_t_wall a = block/limewash (paint2), g = dado; M_t_paving g = salt, b = damp (TSet.street); M_t_canvas a = stripes, b = dye, g = swing; M_t_brine g = distance from the rim; M_t_shutter b = metres below the lintel, g = when it goes up (src/convoy/shutters.js).
 s.soft holds what no bullet should stop on: leaves and washing. Everything stays inside its collider, or is thinner than a hand, or higher than a head.
 """
 import ykit, kit, hp_lib as hp, math, random, json, os, bpy
@@ -23,6 +23,8 @@ def sign(name, at, normal=(0, 0, 1), up=(0, 1, 0), height=.3, offset=.006, **k):
 def swidth(name, h): r = TSIGNS['rects'][name]; return h * r[2] / r[3]
 def wood(size, at=(0, 0, 0), rot=(0, 0, 0), new=False, bevel=0): return timber(size, at, rot, WOOD, bevel, 0, new)
 def wbox(x0, x1, y0, y1, z0, z1, new=False, bevel=0): return wood((x1 - x0, y1 - y0, z1 - z0), ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), new=new, bevel=bevel)
+SHUT = {RED: False, 'M_t_red2': True}   # paints of the shutters that go up in the ending, and whether they are the second paint
+SPAN, WAVE = 3.0, dict(square=(2.0, 5.0), halt=(7.0, 11.0), rows=(8.6, 18.0))   # metres and seconds a byte stands for: SPAN and TIMES in src/convoy/townmat.js. WAVE: from the rear of a section to its front
 def lime(o):
     """Limewash instead of block."""
     for q in hp.flat([o]): q['paint2'] = True
@@ -64,7 +66,7 @@ def covers(sec, axis, face, n, kinds=SOLID, reach=.08, skip=()):
 
 class Face:
     """A wall plane. axis 'x': the plane x = face, along z; 'z': z = face, along x. n: which way it looks (+1, -1)."""
-    def __init__(f, s, axis, face, n, seed=1): f.s, f.axis, f.face, f.n = s, axis, face, n; f.P = _placer(axis, face, n); f.N = (n, 0, 0) if axis == 'x' else (0, 0, n); f.A = (0, 0, 1) if axis == 'x' else (1, 0, 0); f.holes, f.cov, f.rr = [], [], random.Random(seed); f.right = (-n if axis == 'x' else n)   # +1: along grows to the right of somebody looking at it
+    def __init__(f, s, axis, face, n, seed=1): f.s, f.axis, f.face, f.n = s, axis, face, n; f.rr_seed = seed; f.P = _placer(axis, face, n); f.N = (n, 0, 0) if axis == 'x' else (0, 0, n); f.A = (0, 0, 1) if axis == 'x' else (1, 0, 0); f.holes, f.cov, f.rr = [], [], random.Random(seed); f.right = (-n if axis == 'x' else n)   # +1: along grows to the right of somebody looking at it
     def box(f, a0, a1, d0, d1, y0, y1, mat=WHITE, bevel=0, small=False, grid=0): o = pbox(f.P, a0, a1, d0, d1, y0, y1, mat, bevel, grid); (f.s.small if small else f.s.add)(o); return o
     def beam(f, a0, a1, d0, d1, y0, y1, new=False, bevel=0): p, q = f.P(a0, d0, y0), f.P(a1, d1, y1); return f.s.add(wbox(*sorted((p[0], q[0])), *sorted((p[1], q[1])), *sorted((p[2], q[2])), new=new, bevel=bevel))
     def quad(f, a0, a1, y0, y1, d=0, g=0): return ([f.P(a0, d, y0), f.P(a1, d, y0), f.P(a1, d, y1), f.P(a0, d, y1)], f.N, g)
@@ -75,24 +77,40 @@ class Face:
     def bill(f, name, a, y, h=.62, tilt=0): t = math.radians(tilt); f.s.small(sign(name, f.P(a, 0, y), f.N, tuple(Vector((0, 1, 0)) * math.cos(t) + Vector(f.A) * math.sin(t)), height=h, offset=.004))
     def free(f, a0, a1, y0, y1, m=.05): return not any(a0 < c[1] + m and a1 > c[0] - m and y0 < c[3] + m and y1 > c[2] - m for c in [*f.cov, *f.holes])
     # openings
-    def leaf(f, a0, a1, y0, y1, d, mat=RED, slat=.12, t=.045):
+    def rises(f, mat): return mat in SHUT and f.s.sec in WAVE
+    def lift(f, o, mat, a, top):
+        """Hand a shutter over to the material that draws it up under its lintel, house by house."""
+        if not f.rises(mat): return o
+        z = f.P(a, 0, 0)[2]; L = CAR[f.s.sec]['size'][2]; t0, t1 = WAVE[f.s.sec]; r = random.Random(round(f.face * 31 + z * 57)); t = t0 + (t1 - t0) * min(1, max(0, .5 - z / L)) + random.Random(round(f.face * 7 + f.rr_seed)).uniform(-.5, .5) + r.uniform(0, .5)
+        hp.setmat(o, 'M_t_shutter'); attr(o, 't_g', max(.1, t) / 24); attr(o, 't_b', lambda p: min(1, max(0, (top - p[1]) / SPAN)))
+        if SHUT[mat]: o['paint2'] = True
+        return o
+    def behind(f, a0, a1, y0, y1, d, panes=2):
+        """What a raised shutter leaves: a dark window in a white frame, now and then a curtain."""
+        f.s.add(sheet([f.quad(a0, a1, y0, y1, d)[:2]], 'M_t_pane', 'pane')); q = [f.quad(a0 + (a1 - a0) * i / panes - .022, a0 + (a1 - a0) * i / panes + .022, y0, y1, d + .015)[:2] for i in range(1, panes)] + [f.quad(a0, a1, y - .022, y + .022, d + .016)[:2] for y in (y0 + (y1 - y0) * .62,)]
+        if f.rr.random() < .35: q.append(f.quad(a0, a1, y0, y0 + (y1 - y0) * f.rr.uniform(.35, .6), d + .006)[:2])
+        f.s.add(sheet(q, WHITE, 'sash'))
+    def leaf(f, a0, a1, y0, y1, d, mat=RED, slat=.12, t=.045, a=None):
         """Louvred shutter leaf. From afar the slats fold away, so what is behind them has their colour."""
         q = []; w = .07; P = f.P; n = max(3, round((y1 - y0 - 2 * w) / slat)); h = (y1 - y0 - 2 * w) / n
         for b0, b1, c0, c1 in ((a0, a0 + w, y0, y1), (a1 - w, a1, y0, y1), (a0 + w, a1 - w, y0, y0 + w), (a0 + w, a1 - w, y1 - w, y1)): q.append((*f.quad(b0, b1, c0, c1, d)[:2], .18))
         q += [([P(a, d, y0), P(a, d, y1), P(a, d - t, y1), P(a, d - t, y0)], tuple(v * g for v in f.A), .5) for a, g in ((a0, -1), (a1, 1))]
         for i in range(n): b, c = y0 + w + h * i, y0 + w + h * (i + 1); q += [([P(a0 + w, d - .008, b), P(a1 - w, d - .008, b), P(a1 - w, d - t, c), P(a0 + w, d - t, c)], tuple(Vector(f.N) + Vector((0, 1, 0))), 0)]   # between two slats one looks into the dark behind them
-        f.s.add(sheet(q, mat, 'leaf', sharp=20))
+        if f.rises(mat): q.append(f.quad(a0 + w, a1 - w, y0 + w, y1 - w, d - t - .004)[:2])   # closes the gaps once distance folds the slats away
+        f.s.add(f.lift(sheet(q, mat, 'leaf', sharp=20), mat, (a0 + a1) / 2 if a is None else a, y1))
     def window(f, a, y, w=1.0, h=1.45, mat=RED, slat=.12, sill=True, depth=.12):
-        a0, a1 = a - w / 2, a + w / 2; f.holes.append((a0, a1, y, y + h, depth)); m = f.rr.uniform(-.004, .004); f.leaf(a0 + .012, a - .006, y + .02, y + h - .012, -.03 + m, mat, slat); f.leaf(a + .006, a1 - .012, y + .02, y + h - .012, -.03 - m, mat, slat); f.box(a0, a1, -depth, -.09, y, y + h, mat)
+        a0, a1 = a - w / 2, a + w / 2; f.holes.append((a0, a1, y, y + h, depth)); m = f.rr.uniform(-.004, .004); f.leaf(a0 + .012, a - .006, y + .02, y + h - .012, -.03 + m, mat, slat, a=a); f.leaf(a + .006, a1 - .012, y + .02, y + h - .012, -.03 - m, mat, slat, a=a); f.behind(a0, a1, y, y + h, -depth) if f.rises(mat) else f.box(a0, a1, -depth, -.09, y, y + h, mat)
         if sill: lime(f.box(a0 - .08, a1 + .08, -.02, .07, y - .08, y + .012, WALLM, .012 if y < LOW else 0))
-        f.box(a - .02, a + .02, -.03, -.012, y + h * .42, y + h * .5, IRON, small=True)
+        if not f.rises(mat): f.box(a - .02, a + .02, -.03, -.012, y + h * .42, y + h * .5, IRON, small=True)
     def roller(f, a0, a1, y0, y1, mat=RED, rib=.1, depth=.2, sill=0):
         """Shop shutter, right down. sill: height of the boards under a window."""
         f.holes.append((a0, a1, y0, y1, depth)); P = f.P; b = y0 + sill; top = y1 - .3; n = max(4, round((top - b) / rib)); h = (top - b) / n; q = []; d = -.1
         for i in range(n): c = b + h * i; q += [([P(a0 + .05, d, c), P(a1 - .05, d, c), P(a1 - .05, d - .022, c + h * .8), P(a0 + .05, d - .022, c + h * .8)], tuple(Vector(f.N) + Vector((0, .2, 0))), .1), ([P(a0 + .05, d - .022, c + h * .8), P(a1 - .05, d - .022, c + h * .8), P(a1 - .05, d, c + h), P(a0 + .05, d, c + h)], tuple(Vector(f.N) - Vector((0, .5, 0))), 0)]
-        f.s.add(sheet(q, mat, 'roller', sharp=15)); f.box(a0, a1, -depth, -.02, top, y1, 'M_t_red2', .012); [f.box(*sorted((a, a + g * .06)), -depth, -.03, y0, top, IRON) for a, g in ((a0, 1), (a1, -1))]; f.box(a0 + .05, a1 - .05, d - .03, d + .025, b, b + .09, 'M_y_iron', .008)
+        up = f.rises(mat); mid = (a0 + a1) / 2
+        if up: q += [([P(a0 + .05, d + .02, b), P(a1 - .05, d + .02, b), P(a1 - .05, d + .02, b + .09), P(a0 + .05, d + .02, b + .09)], f.N, .4)]; f.behind(a0, a1, b, top, -depth, max(2, round((a1 - a0) / .8)))
+        f.s.add(f.lift(sheet(q, mat, 'roller', sharp=15), mat, mid, top)); f.box(a0, a1, -depth, -.02, top, y1, 'M_t_red2', .012); [f.box(*sorted((a, a + g * .06)), -depth, -.03, y0, top, IRON) for a, g in ((a0, 1), (a1, -1))]; up or f.box(a0 + .05, a1 - .05, d - .03, d + .025, b, b + .09, 'M_y_iron', .008)
         if sill: f.box(a0, a1, -depth, -.05, y0, b - .03, 'M_t_red2'); f.box(a0 - .03, a1 + .03, -depth, .05, b - .05, b, WHITE, .01); k = max(1, round((a1 - a0) / .9)); w = (a1 - a0) / k; [f.box(a0 + w * i + .09, a0 + w * (i + 1) - .09, -.05, -.03, y0 + .1, b - .15, RED, .008) for i in range(k)]
-        f.box((a0 + a1) / 2 - .05, (a0 + a1) / 2 + .05, d + .02, d + .06, b + .02, b + .11, 'M_y_brass', small=True)
+        up or f.box(mid - .05, mid + .05, d + .02, d + .06, b + .02, b + .11, 'M_y_brass', small=True)
     def door(f, a, y=TD, w=1.05, h=2.3, mat=RED, no=None, lamp=False, depth=.16, step=True, fan=False):
         a0, a1 = a - w / 2, a + w / 2; f.holes.append((a0, a1, y, y + h, depth)); P = f.P; d = -.1; t = .07; q = []; k = 5; b0, b1 = a0 + t, a1 - t; top = y + h - t - (.34 if fan else 0); W = (b1 - b0) / k
         for i in range(k): c0, c1 = b0 + W * i, b0 + W * (i + 1); q += [(*f.quad(c0 + .008, c1 - .008, y + .015, top, d)[:2], .08), ([P(c1 - .008, d, y + .015), P(c1, d - .012, y + .015), P(c1, d - .012, top), P(c1 - .008, d, top)], f.N, .3), ([P(c0, d - .012, y + .015), P(c0 + .008, d, y + .015), P(c0 + .008, d, top), P(c0, d - .012, top)], f.N, .3)]
@@ -171,9 +189,10 @@ class TSet(YSet):
                 return v
             G, B = layer('t_g'), layer('t_b')
             if any(m not in (WALLM, 'M_t_paving', 'M_t_brick') for m in mats): mi = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get('material_index', mi); lt = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get('loop_total', lt); q = np.isin(np.repeat(mi, lt), [i for i, k in enumerate(mats) if k not in (WALLM, 'M_t_paving', 'M_t_brick')]); ca = me.color_attributes['masks']; buf = np.empty(n * 4, np.float32); ca.data.foreach_get('color', buf); buf = buf.reshape(-1, 4); buf[q, 0] = .42 + .58 * buf[q, 0]; buf[q, 2] *= .6; ca.data.foreach_set('color', buf.ravel())   # a board whose ends lie under a frame must not go dark all along
-            if not any(m in (WALLM, 'M_t_paving', 'M_t_canvas', 'M_t_brine') for m in mats): continue
+            if not any(m in (WALLM, 'M_t_paving', 'M_t_canvas', 'M_t_brine', 'M_t_shutter') for m in mats): continue
             mi = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get('material_index', mi); lt = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get('loop_total', lt); lm = np.repeat(mi, lt); ca = me.color_attributes['masks']; buf = np.empty(n * 4, np.float32); ca.data.foreach_get('color', buf); buf = buf.reshape(-1, 4); on = lambda m: np.isin(lm, [i for i, k in enumerate(mats) if k == m])
-            for m in (WALLM, 'M_t_canvas', 'M_t_brine'): q = on(m); buf[q, 1] = G[q]
+            for m in (WALLM, 'M_t_canvas', 'M_t_brine', 'M_t_shutter'): q = on(m); buf[q, 1] = G[q]
+            q = on('M_t_shutter'); buf[q, 2] = B[q]
             q = on('M_t_canvas'); buf[q, 2] = B[q]; buf[q, 0] = np.maximum(buf[q, 0], .45); q = on('M_t_paving')
             if q.any(): li = np.empty(n, np.int32); me.loops.foreach_get('vertex_index', li); co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)[li]; g, b = s.street(co[:, 0] + o.location.x, -co[:, 1] - o.location.y); buf[q, 1] = g[q]; buf[q, 2] = b[q]; buf[q, 0] = np.maximum(buf[q, 0], .25)
             q = on(WALLM); buf[q, 0] = .34 + .66 * buf[q, 0]; buf[q, 2] *= .6; q = on('M_t_brick'); buf[q, 0] = .6 + .4 * buf[q, 0]; buf[q, 2] *= .4; ca.data.foreach_set('color', buf.ravel())

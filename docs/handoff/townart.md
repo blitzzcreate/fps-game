@@ -1,7 +1,6 @@
 # Basin Nine (train 4) as a place: art handoff
 
 **Requests**
-- **lead (layout)**: the works are 34 m wide, the rows 30 m. At the rear of `works` (local z 30) there is no collider at x -16.6 to -15 (left) and 15 to 16.6 (right, behind `store_r`): the wall is drawn, but a ray goes through, so the player can walk out on the left. Two `front` colliders, like `wall_rear_l/r` on the square.
 - **hazards**: when a line is cut the whole cable disappears at once (`ropes.js`). If the slack should be seen running out, say where it has got to (`line.cutAt`), and I can draw it.
 - **mission**: keep cameras off the far side of the fronts: there are roofs 4 m deep and then blank backs.
 
@@ -11,6 +10,7 @@
 - `town_tex.py`: `town_{block,plaster,sett,flag,brick}_*.webp` (Poly Haven, CC0) and the atlas `town_signs.webp` with `town_signs.json`. The timber texture is the yard's.
 - `src/convoy/townmat.js`: materials. `M_t_wall` (salt block or limewash, painted dado), `M_t_paving` (setts or flagstones, salt in the joints, damp), `M_t_canvas` (striped or plain, swings), `M_t_brine`, `M_t_brick`, `M_t_wood`, paints. `townGlobals`: time, wind, `uBoil` (follows `boilers.pressure`).
 - `src/convoy/ropes.js`: cables (drawn from the layout's `lines`, strands move with `line.v`), sheaves, pylon and portal lamps (`line.lamp`), the buckets' model.
+- `src/convoy/shutters.js`: on `boilers:vent` the shutters of square, halt and rows go up in that order (2 to 6 s, 7 to 12 s, 8.6 to 18.5 s), timed to `steamGoes`; a reset or another train puts them down. When is baked into the models (`WAVE` in `tkit.py`: changing it means a rebuild), the lifting is done by `M_t_shutter`. Pay hall, works and doors stay shut. Also `convoyArt.shutters.open()`, `.time`.
 
 **Names**
 - `DYN_gate`, `DYN_works_door`, `DYN_heap_1..3` follow their colliders. `panel_*` (extras `own: 1`) is visible while its collider is enabled.
@@ -25,7 +25,7 @@
 
 **How it stays cheap**: as the yard. Cut in 2 or 3 pieces along Z; full within 6 m, coarse from 40 m, small parts from 14 m. With a gate shut and the camera below 7.9 m the section behind it is coarsest, without floor, timber and canvas.
 
-**Numbers**: quality high; render, environment (with its far scenery), convoy, player and FX real, ropeway running, no robots. Calls / thousand triangles; "this" and "others" include shadows.
+**Numbers** (taken before the shutters, which add one draw a piece): quality high; render, environment (with its far scenery), convoy, player and FX real, ropeway running, no robots. Calls / thousand triangles; "this" and "others" include shadows.
 
 | standing | whole frame | this section | of it shadows | other sections | rope and buckets | environment |
 |---|---|---|---|---|---|---|
@@ -42,12 +42,12 @@
 | square, arcade roof | 141 / 400 | 44 / 157 | 14 / 56 | 7 / 48 | 36 / 38 | 21 / 133 |
 | square, bucket | 139 / 394 | 44 / 161 | 15 / 61 | 6 / 39 | 35 / 38 | 21 / 133 |
 
-Exported at full detail: halt 102k, rows 149k, works 143k, square 129k (moving parts included). 9 materials each, the works 12.
+Exported at full detail: halt 100k, rows 147k, works 143k, square 127k (moving parts included). 12 materials at most.
 
 **Test**: `npx vitest run tests/convoy4.art.test.js` (8 s): budgets, names, "what you see is what you stand on" (thousands of probes), cover, surfaces, fronts, detail, cable. Picture: `dev/play.html?shot&real=render,environment,convoy,player,fx`, then `convoy.setTrain(4)`, `setBiome('town', 0)`, `setWeather('noon', 0)`, `convoyArt.ropeway.setActive('rows', true)`.
 
 **Known gaps**
 - Not seen on a real GPU or in motion: cloth, brine and cable were judged in stills.
-- The rows are at 149k of 150k triangles: whoever adds there must take something away.
+- The rows are at 147k of 150k triangles: whoever adds there must take something away.
 - Buckets clip the canvas strips at the tippler and the edge of a portal's hood by a few centimetres on a bend.
 - The bandstand does not break when the Paymaster comes through it.
