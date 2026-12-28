@@ -1,6 +1,6 @@
 # Enemies: handoff
 
-Ten robots with models, procedural animation, behaviour, deaths and tests. `src/enemies/**`, `tools/blender/robots/**`, `public/assets/models/robots/*.glb`, `tests/enemies*.test.js`.
+Twelve robots with models, procedural animation, behaviour, deaths and tests. `src/enemies/**`, `tools/blender/robots/**`, `public/assets/models/robots/*.glb`, `tests/enemies*.test.js`.
 **Requests (part three), lead:** `convoySim.jolt()` should do nothing while `convoy.still` (robots already skip it, see `system.jolt`; other callers would shake the ground).
 
 ## Who is who
@@ -60,6 +60,31 @@ Numbers live in `types.js`. Difficulty scales health, spread, reaction, pauses a
 - **Wagons**: `target.onDamage({weapon: 'wagon', dir, ...})`: thrown along `dir` in pieces (`robot.hitByWagon`), the stoker's tank goes up, the bulwark is staggered 2.2 s and shoved aside. One blow per 0.8 s and robot. The `wagon` collider is an oriented box in `nav.js`, solid from the side; it does not push whoever is in front of it (they are hit instead) and is not in the grid.
 - **Walls**: `climb` comes over the 4.5 m wall and jumps down (or crawls down head first), onto a dock too. `drop` in the shed starts under the roof; `stand` in view becomes a climb there. The thumper fires flat arcs under the roof. New cover: sleepers, drums, parked wagons, docks, buffers, tower legs. Wrecks lie still: no wind when `convoy.still`.
 - Triangles: pointsman 9.3k (budget 9k), coupler 15.9k; 2 draws each.
+
+## Part four: the town
+
+- **Grids** for `trainCars(4)`, made last (all twenty in about 400 ticks on the title screen, 9 portions a tick; what is on stage goes first). Never for `def.noNav`: `system.nav(bucket)` throws, `system.section(P)` gives the ground below, `spawn` uses it. A fourth body size `ram` (the bailiff) exists only in grids of the town and is not enumerable in `CLASSES`; elsewhere a bailiff uses `human`. Unbroken panels are walls for everybody else and cost it about 3 m per cell. Heaps and panels change the grid in place. Pans count as slag. Parapets can be stepped on but are dear.
+- **Stairs and ladders** work for every class, the heavy ones too. Look-outs without a way down: see `town.md`.
+- **Player on a bucket** (`system.aloft`): `Robot.go()` to the player's feet becomes `system.goal(r)`, a place 5 m to the side with a view past the tub, else right below. `Sight` counts tubs. Thumpers hold their fire.
+- **Falling salt**: `hazards.falling(P)` reads `ropeway.lanes(id)`; without it, it works from `bucket:release` and `below`. Robots look up after their `reflex`, so most in the middle are caught.
+- **Entrances**: `climb` comes over the top of the nearest housefront and lands on whatever is open to the sky there (street, low roof, arcade roof). Wasps and menders fly in over the fronts.
+- **Roofs**: lancers and thumpers look for a place up there first (`nav.randomAbove`).
+
+**Lineman** (`lineman.js`, `rope.js`; extends the drudge)
+- `spawn('lineman', {platform, line: 'b', from = 0})`: in along the line, `from` metres along it. Without `line` it is a foot soldier with the trolley on its back. `enemy.hanging` is true while it is on the cable. `s`, `v`, `trolley` (`on, stowed, gone`), `why` (`trolley, arm, cut, end`).
+- The trolley has a pool of its own (as much as its health, times 3 per hit: about 27 raw damage) and takes nothing from the body. Broken: it falls; more than 4 m kills it (`info.type 'fall'`, credited to the shooter), 60 damage to robots within 1.3 m. The hanging arm shot off does the same; the gun arm shot off, a cut line, or 7 s without a view from anywhere on the line (then it rides to an end) make it leap to the nearest roof.
+- It swings out sideways for buckets and can shoot like that. Telegraph `aim`; `enemy:fire.weapon` `lineman`.
+
+**Bailiff** (`bailiff.js`)
+- States `press, gun, ram, wind, burst, off`. Telegraphs `fire`, `melee`, `breach` (with `pos`, `dir`, `panel`); `enemy:fire.weapon` `bailiff` (once per five slugs) and `ram`. The slugs are `bolt` projectiles, so the player's `info.weapon` is `bolt`.
+- Behind a shut panel it stays put until `alert()`, gunfire within 46 m, or a player within 5.5 m. **Mission**: spawn it at the `breach_*` marker, then `alert(pos, radius)`.
+- Salt takes at most 80 % of its full health, so one load never kills a healthy one; 3 s stagger, and x1.5 damage meanwhile, as when off balance.
+- Blue lamp: the scheme's `core` colour; it can be shot off (looks only).
+
+Triangles: lineman 9,988, bailiff 11,445; 2 draws each. Tests: `npx vitest run tests/enemies.town.test.js` (33, about a minute, with the real convoy module). 14 robots cost about 0.65 ms a tick.
+
+**Gaps.** Robots do not drop off roofs or change section. `drop` can land a robot through the path of a bucket. Linemen cannot pass each other. Balance was not played by hand; try first: lineman `rest`, bailiff `gun.rest`, `DOOR` in `nav.js`. Five slugs at close range are 35 damage.
+**Requests.** fx: `breach_dust` gets `time`; `trolley_spark` gets `pos`, `scale`. mission: one or two linemen per line. tests: in `enemies.parts.test.js`, set `g.ctx.rng.s` before the shotgun throw; it depends on the seed (6 of 40 seeds land under its 1.2 m) and the two new entries in `PLATES` shifted it.
 
 ## Testing
 

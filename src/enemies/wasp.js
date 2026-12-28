@@ -43,7 +43,8 @@ export class Wasp extends Robot {
   cleanup() { }
 
   startIntro() { const deck = this.platform.size[1]; this.end = this.pos.clone(); if (this.end.y < deck + 3) { this.end.y = deck + this.rng.range(3.4, 5); this.end.x += (Math.sign(this.end.x) || this.rng.sign()) * 4.5; } const s = Math.sign(this.pos.x) || this.rng.sign(); if (this.ctx.convoy.still) { // over the wall of the yard, and under the roof of the shed
-      this.pos.set(s * (this.nav.W / 2 + 14), deck + 6.6, clamp(this.end.z + 5, 4 - this.nav.L / 2, this.nav.L / 2 - 4)); this.v3.set(-s * 14, 0, -2); this.goal.copy(this.end); return true; }
+      const open = !this.nav.shapes.some((q) => q.kind === 'roof' && q.on && q.over(this.end.x, this.end.z) && q.y0 > this.end.y), top = open ? Math.max(deck + 6.6, ...this.nav.shapes.filter((q) => q.kind === 'front').map((q) => q.y1 + 1.5)) : deck + 6.6; /* the town's fronts are higher */
+      this.pos.set(s * (this.nav.W / 2 + 14), top, clamp(this.end.z + 5, 4 - this.nav.L / 2, this.nav.L / 2 - 4)); this.v3.set(-s * 14, 0, -2); this.goal.copy(this.end); return true; }
     this.pos.set(this.end.x + s * 26, this.end.y - 9, this.end.z + 16); this.v3.set(-s * 14, 9, -6); this.goal.copy(this.end); return true; }
   intro(dt) { this.legT = 1; this.goal.copy(this.end); this.pos.addScaledVector(_v.subVectors(this.end, this.pos), Math.min(1, dt * 0.9)); this.locomote(dt); return this.pos.distanceTo(this.end) < 3 || this.stT > 4; }
   /** A lost fan: it hangs to that side and shudders. */

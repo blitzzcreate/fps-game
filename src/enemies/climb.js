@@ -1,6 +1,9 @@
 // Boarding: robots that were hanging on the hull haul themselves over the deck edge, or in the yard come over the wall and jump down inside.
 import { Vector3 } from 'three';
-import { clamp } from '../core/math.js';
+import { clamp } from '../core/math.js'; import { CLASSES } from './nav.js';
+
+/** Things on the ground that are not in the way of somebody coming down a wall. */
+const COMMON = new Set(['rail', 'deck', 'front', 'parapet', 'bucket', 'pan', 'heap']);
 
 export class Climb {
   constructor(sys) { this.sys = sys; }
@@ -9,6 +12,7 @@ export class Climb {
    * the way, and is not right next to the player or another climber. Markers in the middle of the deck are fine.
    */
   site(r) {
+    if (r.nav.shapes.some((s) => s.kind === 'front')) return this._roofs(r);
     const nav = r.nav, p = r.pos, W = nav.W / 2, deck = nav.P.size[1], key = r.cls, exact = Math.abs(p.x) > W - 0.3, near = nav.nearest(key, clamp(p.x, 1 - W, W - 1), deck, p.z, 3.5), comp = near >= 0 ? nav.comp[key][near] : 0, f = r.T.feet, yard = nav.shapes.some((s) => s.kind === 'yardwall'); let best = null, bs = 1e9;
     for (const side of [1, -1]) {
       if (exact && Math.sign(p.x) !== side) continue; for (let k = 0; k <= 18; k++) {
@@ -17,6 +21,22 @@ export class Climb {
       }
     }
     best ??= { ox: Math.sign(p.x) || 1, oz: 0, ex: (Math.sign(p.x) || 1) * W, ez: p.z, land: near >= 0 ? nav.nodePos(near, new Vector3()) : new Vector3(p.x, deck, p.z) }; let rail = deck; for (const s of nav.shapes) if (s.on && s.solid && (s.kind === 'rail' || s.kind === 'yardwall') && s.y0 < deck + 0.3 && s.dist(best.ex - best.ox * 0.15, best.ez) < 0.25) rail = Math.max(rail, s.y1); return { ...best, deck, rail, wall: yard && rail > deck + 2, base: yard ? Math.max(0.1, rail - 4.4) : deck - 3.3 };
+  }
+  /**
+   * In the town they come over the top of a housefront and down onto whatever lies below, open to the sky: the street, a low roof, the roof of an arcade.
+   * The front may be the wall of the section or stand in the middle of it; whoever climbs starts hidden behind (or inside) it.
+   */
+  _roofs(r) {
+    const nav = r.nav, p = r.pos, key = r.cls, C = CLASSES[key], f = r.T.feet, faces = []; let best = null, bs = 1e9;
+    for (const s of nav.shapes) { if (s.kind !== 'front' || !s.on || s.y0 > nav.P.size[1] + 1) continue; for (const [ox, oz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const at = ox > 0 ? s.x0 : ox < 0 ? s.x1 : oz > 0 ? s.z0 : s.z1, d = ox ? (at - p.x) * ox : (at - p.z) * oz; if (d < -0.3) continue; /* the marker is behind this face */ const a = ox ? s.z0 : s.x0, b = ox ? s.z1 : s.x1, t = ox ? p.z : p.x, off = Math.max(0, a - t, t - b); faces.push({ s, ox, oz, at, a, b, t: clamp(t, a, b), d: d + off * 1.5 }); } }
+    faces.sort((m, n) => m.d - n.d); for (const F of faces.slice(0, 3)) for (let k = 0; k <= 18; k++) {
+      const dt = (k & 1 ? 1 : -1) * Math.ceil(k / 2) * 0.7, t = F.t + dt; if (t < F.a + 0.5 || t > F.b - 0.5) continue; const { ox, oz, s } = F, ex = ox ? F.at + ox * 0.4 : t, ez = ox ? t : F.at + oz * 0.4; if (Math.abs(ox ? ez : ex) > (ox ? nav.L : nav.W) / 2 - 1) continue; let n = -1, y = NaN;
+      for (let d = 0.4 + C.R + 0.06; d < 2.8 && n < 0; d += 0.3) { const x = ex - ox * d, z = ez - oz * d; y = nav.floor(x, z, s.y1 - 1, 0, 30); if (y !== y) continue; n = nav.nearest(key, x, y, z, 0.4); if (n >= 0 && (Math.abs(nav.y[n] - y) > 0.1 || nav.head[n] < 20 || nav.cost[n] > 2)) n = -1; } if (n < 0) continue;
+      if (nav.shapes.some((q) => q !== s && q.on && q.solid && !COMMON.has(q.kind) && q.y1 > y + 0.5 && q.dist(ex - ox * 0.65, ez - oz * 0.65) < (key === 'heavy' ? 1 : 0.4))) continue;
+      let v = F.d + Math.abs(dt) + (Math.abs(y - p.y) > 0.6 ? 3 : 0) + (nav.area[key][nav.comp[key][n]] < 40 ? 8 : 0); if (Math.hypot(f.x - ex, f.z - ez) < 4.5) v += 7; for (const o of this.sys.alive) if (o !== r && o.site && o.mode === 'intro' && Math.hypot(o.site.ex - ex, o.site.ez - ez) < 1.5) v += 5; if (v < bs) { bs = v; best = { ox, oz, ex, ez, rail: s.y1, land: nav.nodePos(n, new Vector3()) }; }
+    }
+    if (!best) { const n = nav.nearest(key, p.x, p.y, p.z, 4), s = faces[0], l = n >= 0 ? nav.nodePos(n, new Vector3()) : p.clone(); best = { ox: s?.ox ?? -1, oz: s?.oz ?? 0, ex: s ? (s.ox ? s.at + s.ox * 0.4 : s.t) : l.x, ez: s ? (s.ox ? s.t : s.at + s.oz * 0.4) : l.z, rail: s?.s.y1 ?? l.y + 4.5, land: l }; }
+    return { ...best, deck: best.land.y, wall: true, base: best.rail - 4.4 };
   }
   /**
    * Track for something that crawls over the edge: up the hull, over the rail, down to the deck. Returns {len, at(t, pos, dir, up)}:
@@ -45,7 +65,7 @@ export class Climb {
     const s = r.site; if (r.hop) { r._hopping(dt); s.grab = Math.max(0, 1 - r.hop?.t * 2.6 || 0); if (!r.hop) { s.grab = 0; return true; } return false; }
     s.t += dt / s.k; const hang = s.rail - 2.42 * (r.def.height / 1.9), top = s.rail - 1.02 * (r.def.height / 1.9), a = clamp(s.t / 0.42, 0, 1), b = clamp((s.t - 0.55) / 0.36, 0, 1), c = clamp((s.t - 0.98) / 0.34, 0, 1), e = (u) => u * u * (3 - 2 * u); s.grab = clamp((s.t - 0.12) / 0.2, 0, 1);
     r.pos.y = s.base + (hang - s.base) * e(a) + (top - hang) * (0.55 * e(b) + 0.45 * e(c)); r.pos.x = s.ex + s.ox * (0.52 - 0.12 * e(c)); r.pos.z = s.ez + s.oz * (0.52 - 0.12 * e(c)); if (!s.clang && s.t > 0.3) { s.clang = 1; this.hands(r, 1, _v); this.sys.step(r, _v, 0.6); }
-    if (s.t > 1.36) { r.startHop(s.land.x, s.land.y, s.land.z); r.hop.pre = 0; r.hop.T = 0.58 * Math.sqrt(s.k); r.hop.h = s.rail > s.deck + 0.3 ? 0.62 : 0.36; if (s.wall) { r.hop.T += 0.4; r.hop.h = 2.85; /* over the top of the wall with the feet clear of it, then a long way down */ } } return false;
+    if (s.t > 1.36) { r.startHop(s.land.x, s.land.y, s.land.z); r.hop.pre = 0; r.hop.T = 0.58 * Math.sqrt(s.k); r.hop.h = s.rail > s.deck + 0.3 ? 0.62 : 0.36; if (s.wall) { const more = Math.max(0, s.rail - s.land.y - 4.5); r.hop.T += 0.4 + 0.05 * more; r.hop.h = 2.85 + 0.4 * more; /* over the top of the wall with the feet clear of it, then a long way down */ } } return false;
   }
   /** Where a hand holds on, platform space. side: -1 left, 1 right. */
   hands(r, side, out) { const s = r.site; return out.set(s.ex - s.ox * 0.1 - s.oz * 0.34 * side * -1, s.rail + 0.03, s.ez - s.oz * 0.1 - s.ox * 0.34 * side); }

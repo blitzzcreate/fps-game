@@ -21,7 +21,7 @@ export class Charges {
 
   // ── where to
   /** The vehicle the charge ends up on: the mender's own, unless the player rides a truck beside it (or it flew over one) and could not walk there. */
-  host(P) { const Q = this.sys.player.platform; if (!Q || Q === P || !Q.enabled || (Q.vehicle?.isCar && P.vehicle?.isCar)) return P; return Q.position.distanceTo(P.position) < (Q.size[2] + P.size[2]) / 2 + 12 ? Q : P; }
+  host(P) { const Q = this.sys.player.platform; if (!Q || Q === P || Q.def?.noNav || !Q.enabled || (Q.vehicle?.isCar && P.vehicle?.isCar)) return P; return Q.position.distanceTo(P.position) < (Q.size[2] + P.size[2]) / 2 + 12 ? Q : P; }
   /** The largest connected piece of floor, for when the player is somewhere else. */
   _main(nav) { if (nav._mainAt !== nav.version) { nav._mainAt = nav.version; const n = new Map(), c = nav.comp.human; let best = 0, most = 0; for (let i = 0; i < c.length; i++) if (c[i]) { const k = (n.get(c[i]) ?? 0) + 1; n.set(c[i], k); if (k > most) { most = k; best = c[i]; } } nav._mainComp = best; } return nav._mainComp; }
   /** Nearest floor a person can stand on and walk to, away from slag, hammers, vents and pours. Platform-local. False if there is none at all. */

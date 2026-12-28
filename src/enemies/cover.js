@@ -2,17 +2,19 @@
 // cover, corner spots behind tall things together with the step that opens a line of fire. All robots on a vehicle share one list;
 // a few spots are re-tested against the player's eye every tick, so choosing a spot is only a matter of scoring.
 import { clamp } from '../core/math.js';
-import { CELL } from './nav.js';
+import { CELL } from './nav.js'; import { TD } from '../world/layout.js';
 
-const KINDS = new Set(['cover', 'crate', 'container', 'bulwark', 'machinery', 'bin', 'tank', 'cabin', 'wall', 'carriage', 'tower', 'house', 'ingot', 'kiln', 'console', 'sleepers', 'cabledrum', 'parked', 'dock', 'buffer', 'towerleg', 'relay']);
+const KINDS = new Set(['cover', 'crate', 'container', 'bulwark', 'machinery', 'bin', 'tank', 'cabin', 'wall', 'carriage', 'tower', 'house', 'ingot', 'kiln', 'console', 'sleepers', 'cabledrum', 'parked', 'dock', 'buffer', 'towerleg', 'relay', 'stall', 'boiler', 'bandstand', 'barricade']);
+/** Heights at which there are roofs to stand on in the town. */
+const ROOFS = [TD + 3.6, TD + 6.8];
 const OFF = 0.5, TALL = 1.42;
 
 export class Covers {
   constructor(nav) { this.nav = nav; this.version = -1; this.spots = []; this.at = 0; }
   _build() {
-    const nav = this.nav, deck = nav.P.size[1], out = []; this.version = nav.built; const yard = nav.P.vehicle?.def.train === 3, near = (n) => { const l = []; for (const m of nav.P.markers.values()) if (m.type === n) l.push(m.pos); return l; }; const barrels = near('barrel'), vents = near('vent');
-    const add = (s, x, z, nx, nz, peeks) => {
-      let y = nav.floor(x, z, deck, 0.3, 1.4); if (yard && s.y0 > deck + 0.5) y = nav.floor(x, z, s.y0, 0.1, 0.1); /* on a loading dock */ else if (y !== y) y = nav.floor(x, z, deck + 3.4, 0.3, 0.3); if (y !== y) return; const h = s.y1 - y; if (h < 0.72 || s.y0 > y + 0.3 || !nav.fits('human', x, y, z)) return; const n = nav.nearest('human', x, y, z, 0.9); if (n < 0 || nav.cost[n] > 3) return; if (out.some((o) => Math.hypot(o.x - x, o.z - z) < 0.55 && Math.abs(o.y - y) < 0.5)) return;
+    const nav = this.nav, deck = nav.P.size[1], out = []; this.version = nav.built; const yard = nav.P.vehicle?.def.train === 3, town = nav.P.vehicle?.def.train === 4, near = (n) => { const l = []; for (const m of nav.P.markers.values()) if (m.type === n) l.push(m.pos); return l; }; const barrels = near('barrel'), vents = near('vent');
+    const add = (s, x, z, nx, nz, peeks, at = null) => {
+      if (town && at === null) { for (const h of [deck, ...ROOFS]) if (s.y0 < h + 0.3 && s.y1 > h + 0.72) add(s, x, z, nx, nz, peeks, h); return; } let y = at === null ? nav.floor(x, z, deck, 0.3, 1.4) : nav.floor(x, z, at, 0.3, 0.3); if (at !== null) { if (y !== y) return; } else if (yard && s.y0 > deck + 0.5) y = nav.floor(x, z, s.y0, 0.1, 0.1); /* on a loading dock */ else if (y !== y) y = nav.floor(x, z, deck + 3.4, 0.3, 0.3); if (y !== y) return; const h = s.y1 - y; if (h < 0.72 || s.y0 > y + 0.3 || !nav.fits('human', x, y, z)) return; const n = nav.nearest('human', x, y, z, 0.9); if (n < 0 || nav.cost[n] > 3) return; if (out.some((o) => Math.hypot(o.x - x, o.z - z) < 0.55 && Math.abs(o.y - y) < 0.5)) return;
       const tall = h > TALL, pk = []; if (tall) for (const [px, pz] of peeks) { const f = nav.floor(px, pz, y, 0.2, 0.2); if (f === f && nav.fits('human', px, f, pz)) pk.push(px, pz); } if (tall && !pk.length) return;
       out.push({ x, y, z, nx, nz, tall, peeks: pk, comp: nav.comp.human[n], shape: s, claim: null, hid: false, view: false, peek: -1, bonus: (barrels.some((b) => Math.hypot(b.x - x, b.z - z) < 2.6) ? 0.9 : 0) - (vents.some((v) => Math.hypot(v.x - x, v.z - z) < 1.6) ? 2.5 : 0) });
     };

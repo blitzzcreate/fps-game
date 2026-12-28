@@ -26,6 +26,18 @@ const BIPED = {
     joints: [['pelvis', 'chest', 'spine', 0.8], ['chest', 'head', 'neck', 1.0], ...['l', 'r'].flatMap((s) => [['chest', `upperarm_${s}`, `upperarm_${s}`, 1.8], [`upperarm_${s}`, `forearm_${s}`, `forearm_${s}`, 1.5], ['pelvis', `thigh_${s}`, `thigh_${s}`, 1.2], [`thigh_${s}`, `shin_${s}`, `shin_${s}`, 1.1], [`shin_${s}`, `foot_${s}`, `foot_${s}`, 0.9]])],
     apart: [['head', 'pelvis', 0.42], ['thigh_l', 'thigh_r', 0.14], ['shin_l', 'shin_r', 0.12], ['foot_l', 'foot_r', 0.15], ...['l', 'r'].flatMap((s) => [['chest', `foot_${s}`, 0.46], ['chest', `shin_${s}`, 0.38], ['chest', `thigh_${s}`, 0.3], ['chest', `forearm_${s}`, 0.26], ['pelvis', `forearm_${s}`, 0.2], ['pelvis', `foot_${s}`, 0.24], ['head', `shin_${s}`, 0.26]])],
   },
+  lineman: {
+    parts: [['pelvis', ['pelvis'], [0, 0.92, 0.03], [0.24, 0.16, 0.18], 14], ['chest', ['chest', 'spine', 'pauldron_l', 'pauldron_r'], [0, 1.27, 0.03], [0.34, 0.36, 0.30], 36], ['head', ['neck', 'head', 'eye'], [0, 1.59, -0.11], [0.24, 0.22, 0.26], 7], ['trolley', ['trolley'], [0, 2.46, 0], [0.18, 0.42, 0.5], 16],
+      ...['l', 'r'].flatMap((s) => limb(s, s === 'l' ? -1 : 1, [['upperarm', ['upperarm'], [0.255, 1.23, 0.03], [0.09, 0.32, 0.1], 4], ['forearm', s === 'l' ? ['forearm', 'hand', 'claw_a!', 'claw_b!'] : ['forearm', 'hand', 'rifle!', 'muzzle!', 'hand_ik!'], s === 'l' ? [0.28, 0.84, 0.0] : [0.28, 0.86, -0.18], s === 'l' ? [0.11, 0.42, 0.13] : [0.1, 0.26, 0.76], 7], ['thigh', ['thigh'], [0.122, 0.74, -0.07], [0.11, 0.32, 0.16], 6], ['shin', ['shin'], [0.13, 0.45, 0], [0.09, 0.3, 0.3], 5], ['foot', ['foot', 'toe'], [0.13, 0.16, 0.04], [0.12, 0.28, 0.28], 4.5]]))],
+    joints: [['pelvis', 'chest', 'spine', 0.8], ['chest', 'head', 'neck', 1.0], ...['l', 'r'].flatMap((s) => [['chest', `upperarm_${s}`, `upperarm_${s}`, 1.9], [`upperarm_${s}`, `forearm_${s}`, `forearm_${s}`, 1.5], ['pelvis', `thigh_${s}`, `thigh_${s}`, 1.2], [`thigh_${s}`, `shin_${s}`, `shin_${s}`, 1.1], [`shin_${s}`, `foot_${s}`, `foot_${s}`, 0.9]])],
+    apart: [['head', 'pelvis', 0.5], ['thigh_l', 'thigh_r', 0.15], ['shin_l', 'shin_r', 0.13], ['foot_l', 'foot_r', 0.16], ...['l', 'r'].flatMap((s) => [['chest', `foot_${s}`, 0.56], ['chest', `shin_${s}`, 0.46], ['chest', `thigh_${s}`, 0.36], ['chest', `forearm_${s}`, 0.3], ['pelvis', `forearm_${s}`, 0.22], ['pelvis', `foot_${s}`, 0.28], ['head', `shin_${s}`, 0.28]])],
+  },
+  bailiff: {
+    parts: [['pelvis', ['pelvis'], [0, 1.02, 0.05], [0.5, 0.28, 0.4], 110], ['chest', ['chest', 'spine', 'neck', 'head', 'eye', 'pauldron_r', 'core'], [0, 1.60, 0.03], [0.9, 0.62, 0.62], 330], ['ram', ['ram'], [-0.42, 1.44, -0.52], [0.62, 0.9, 0.16], 95],
+      ...['l', 'r'].flatMap((s) => limb(s, s === 'l' ? -1 : 1, [['upperarm', ['upperarm'], [0.56, 1.47, 0.07], [0.2, 0.42, 0.22], 28], ['forearm', s === 'l' ? ['forearm', 'hand'] : ['forearm', 'hand', 'muzzle!'], s === 'l' ? [0.55, 1.19, -0.04] : [0.61, 1.05, -0.32], s === 'l' ? [0.2, 0.24, 0.44] : [0.24, 0.3, 0.9], 44], ['thigh', ['thigh'], [0.25, 0.76, -0.03], [0.24, 0.42, 0.28], 48], ['shin', ['shin', 'foot'], [0.28, 0.3, -0.02], [0.3, 0.54, 0.46], 52]]))],
+    joints: [['pelvis', 'chest', 'spine', 0.55], ['chest', 'ram', 'ram', 0.2], ...['l', 'r'].flatMap((s) => [['chest', `upperarm_${s}`, `upperarm_${s}`, 1.3], [`upperarm_${s}`, `forearm_${s}`, `forearm_${s}`, 1.3], ['pelvis', `thigh_${s}`, `thigh_${s}`, 1.0], [`thigh_${s}`, `shin_${s}`, `shin_${s}`, 1.0]])],
+    apart: [['thigh_l', 'thigh_r', 0.32], ['shin_l', 'shin_r', 0.36], ['chest', 'ram', 0.45], ['pelvis', 'ram', 0.45], ...['l', 'r'].flatMap((s) => [['chest', `shin_${s}`, 0.85], ['chest', `thigh_${s}`, 0.6], ['chest', `forearm_${s}`, 0.52], ['pelvis', `forearm_${s}`, 0.42], ['pelvis', `shin_${s}`, 0.45]])],
+  },
   bulwark: {
     parts: [['pelvis', ['pelvis'], [0, 1.1, 0.06], [0.62, 0.36, 0.5], 260], ['chest', ['chest', 'spine', 'neck', 'head', 'eye', 'pauldron_l', 'pauldron_r', 'lid_l', 'lid_r', 'core'], [0, 1.95, 0.05], [1.2, 0.85, 0.95], 700],
       ...['l', 'r'].flatMap((s) => limb(s, s === 'l' ? -1 : 1, [['upperarm', ['upperarm'], [0.78, 1.76, 0.05], [0.3, 0.5, 0.32], 90], ['forearm', s === 'l' ? ['forearm', 'hand'] : ['forearm', 'hand', 'muzzle!'], s === 'l' ? [0.85, 1.34, -0.05] : [0.86, 1.28, -0.35], s === 'l' ? [0.28, 0.45, 0.45] : [0.34, 0.42, 1.2], 130], ['thigh', ['thigh'], [0.32, 0.84, -0.02], [0.32, 0.46, 0.36], 110], ['shin', ['shin', 'foot'], [0.35, 0.3, 0.0], [0.42, 0.56, 0.6], 120]])), ['shield', ['shield'], [-0.5, 1.22, -0.62], [1.3, 1.75, 0.14], 190]],
@@ -50,7 +62,7 @@ export function wreckDefs(J) {
   const all = { ...BIPED, skitter: sk, lancer: la, wasp: wa, thumper: th, mender: me, coupler: co }; for (const t in PLATES) all[t] = { ...all[t], plates: PLATES[t].map((q) => q.def) }; return all;
 }
 
-const G = -17, MU = 0.75, SUB = 3, WIND = 26, ONE = new Vector3(1, 1, 1);
+const G = -17, KICK = 8, MU = 0.75, SUB = 3, WIND = 26, ONE = new Vector3(1, 1, 1);
 const _v = new Vector3(), _r = new Vector3(), _ra = new Vector3(), _rb = new Vector3(), _n = new Vector3(), _c = new Vector3(), _x = new Vector3(), _d = new Vector3(), _q = new Quaternion(), _q2 = new Quaternion(), _m = new Matrix4(), _m2 = new Matrix4();
 /** Rotate q by the small rotation (x,y,z)*2k. */
 const spin = (q, x, y, z, k) => { const a = x * k, b = y * k, c = z * k, qx = q.x, qy = q.y, qz = q.z, qw = q.w; q.set(qx + a * qw + b * qz - c * qy, qy + b * qw + c * qx - a * qz, qz + c * qw + a * qy - b * qx, qw - a * qx - b * qy - c * qz).normalize(); };
@@ -107,7 +119,7 @@ export class Wrecks {
     for (const { a, b, d } of W.apart) { _d.subVectors(a.p, b.p); const l2 = _d.lengthSq(); if (l2 >= d * d || l2 < 1e-8) continue; const l = Math.sqrt(l2), k = ((d - l) / l / (a.im + b.im)) * 0.35; a.p.addScaledVector(_d, k * a.im); a.pp.addScaledVector(_d, k * a.im * 0.9); b.p.addScaledVector(_d, -k * b.im); b.pp.addScaledVector(_d, -k * b.im * 0.9); /* moves them apart without throwing them */ }
     for (const p of parts) if (!p.gone) this._contacts(p, nav, salt, h, wind);
     for (const p of parts) {
-      if (p.gone) continue; p.v.subVectors(p.p, p.pp).multiplyScalar(inv); _q.copy(p.q).multiply(_q2.copy(p.pq).conjugate()); const s = (_q.w < 0 ? -2 : 2) * inv; p.w.set(_q.x * s, _q.y * s, _q.z * s);
+      if (p.gone) continue; p.v.subVectors(p.p, p.pp).multiplyScalar(inv); if (p.touch && p.v.y > KICK) p.v.y = KICK; /* a piece pushed out of the ground is not fired into the sky */ _q.copy(p.q).multiply(_q2.copy(p.pq).conjugate()); const s = (_q.w < 0 ? -2 : 2) * inv; p.w.set(_q.x * s, _q.y * s, _q.z * s);
       if (p.hitV < -1.6) { const vn = p.v.dot(p.hitN), want = -p.hitV * 0.26; if (vn < want) p.v.addScaledVector(p.hitN, want - vn); if (p.hitV < -3) this._clang(W, p); }
     }
     // Joint friction: seized servos at first, loose ones later.

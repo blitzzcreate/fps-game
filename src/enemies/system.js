@@ -7,13 +7,26 @@ const _a = new Vector3(), _b = new Vector3(), _d = new Vector3(), _u = new Vecto
 
 export class System {
   constructor(ctx) {
-    this.ctx = ctx; this.rng = ctx.rng; this.rigs = new RigFactory(ctx); this.navs = new Map(); this.sight = new Sight(this.navs); this.director = new Director(this); this.wrecks = new Wrecks(this, wreckDefs(JOINTS)); this.climb = new Climb(this); /** Hammers, falling slag, burning floor, mortar shells. */ this.hazards = new Hazards(this); /** What menders leave behind. */ this.charges = new Charges(this); /** Sets of points a pointsman is running for. */ this.jobs = new Map(); /** Until when no coupler may hook the player again. */ this.hookFree = 0; this._covers = new Map(); this._views = new Map(); this.list = []; this.alive = []; this.frame = 0; /** When this run (or respawn) began. */ this.since = 0; this.nextId = 1; this.turn = 0;
+    this.ctx = ctx; this.rng = ctx.rng; this.rigs = new RigFactory(ctx); this.navs = new Map(); this.sight = new Sight(this.navs, ctx.convoy.buckets); this.director = new Director(this); this.wrecks = new Wrecks(this, wreckDefs(JOINTS)); this.climb = new Climb(this); /** Hammers, falling slag, burning floor, mortar shells. */ this.hazards = new Hazards(this); /** What menders leave behind. */ this.charges = new Charges(this); /** Sets of points a pointsman is running for. */ this.jobs = new Map(); /** Until when no coupler may hook the player again. */ this.hookFree = 0; this._covers = new Map(); this._views = new Map(); this.list = []; this.alive = []; this.frame = 0; /** When this run (or respawn) began. */ this.since = 0; this.nextId = 1; this.turn = 0;
     /** Snapshot of the player, world space. vel is measured, so it includes the vehicle's own motion. */
     this.player = { alive: true, pos: new Vector3(), eye: new Vector3(), chest: new Vector3(), fwd: new Vector3(0, 0, -1), vel: new Vector3(), prev: new Vector3(), speed: 0, sliding: false, dashing: false, grounded: true, platform: null, health: 100, fresh: true };
   }
-  /** Grids are made in this order: the first train, the trucks, then the second train and the yard. */
-  init() { const C = this.ctx.convoy, train = (n) => C.cars.filter((P) => (P.vehicle?.def.train ?? 1) === n); for (const P of [...train(1), ...C.outriders, ...train(2), ...train(3)]) this.navs.set(P, new Nav(P)); this.hazards.init(); this.charges.init(); }
-  nav(P) { let n = this.navs.get(P); if (!n) this.navs.set(P, (n = new Nav(P))); if (!n.grid) { if (!n.job || n.next._stale()) n.redo(); n.work(); } return n; }
+  /** Grids are made in this order: the first train, the trucks, then the second train, the yard and the town. */
+  init() { const C = this.ctx.convoy, train = (n) => C.cars.filter((P) => (P.vehicle?.def.train ?? 1) === n); for (const P of [...train(1), ...C.outriders, ...train(2), ...train(3), ...train(4)]) this.navs.set(P, new Nav(P)); this.hazards.init(); this.charges.init(); }
+  /** The piece of ground a vehicle without a grid (a bucket of the ropeway) hangs over; any other vehicle is its own. */
+  section(P) { if (!P?.def?.noNav) return P; const b = this.ctx.convoyArt?.ropeway?.buckets?.find((q) => q.vehicle === P), id = b?.platform?.id ?? b?.platform; if (id) return this.ctx.convoy.get(id); return this.ctx.convoy.trainCars(4).find((c) => Math.abs(P.position.z - c.position.z) <= c.size[2] / 2) ?? null; }
+  /** Is the player on a bucket: off every grid, over everybody's heads? */
+  get aloft() { return !!this.player.platform?.def?.noNav; }
+  /**
+   * Where a robot goes that is after a player on a bucket: some metres off to the side, where it can see past the tub, else as close under it as it can walk. Null if there is no such place.
+   * Robot.go() uses it by itself when it is told to go to the player's feet.
+   */
+  goal(r) {
+    const now = this.ctx.time.now, g = (r.under ??= { at: new Vector3(), ok: false, until: -1 }); if (now < g.until) return g.ok ? g.at : null; g.until = now + 0.45; g.ok = false; const N = r.nav, c = r.cls, f = r.T.feet, n0 = N.nearest(c, r.pos.x, r.pos.y, r.pos.z, 1.5); if (n0 < 0) return null; const comp = N.comp[c][n0]; let best = -1, bs = 1e9;
+    for (let i = 0; i < 9; i++) { const a = r.bearing + Math.PI + (i * Math.PI) / 4, R = i < 8 ? 5 : 0, x = clamp(f.x - Math.sin(a) * R, 1 - N.W / 2, N.W / 2 - 1), z = clamp(f.z - Math.cos(a) * R, 1 - N.L / 2, N.L / 2 - 1); let n = -1; for (const y of [N.floor(x, z, f.y, 0.5, 30), N.P.size[1]]) if (y === y && (n = N.nearest(c, x, y, z, 2.5, comp)) >= 0) break; if (n < 0) continue; N.nodePos(n, _a); r.platform.toWorld(_b.copy(_a).setY(_a.y + 1.5), _b); const s = _a.distanceTo(r.pos) + (this.sight.clear(_b, this.player.chest, true) ? 0 : 14) + (N.cost[n] > 2 ? 6 : 0); if (s < bs) { bs = s; best = n; } }
+    if (best < 0) return null; N.nodePos(best, g.at); g.ok = true; return g.at;
+  }
+  nav(P) { if (P.def?.noNav) throw new Error(`[enemies] ${P.id} has no grid`); let n = this.navs.get(P); if (!n) this.navs.set(P, (n = new Nav(P))); if (!n.grid) { if (!n.job || n.next._stale()) n.redo(); n.work(); } return n; }
   covers(P) { let c = this._covers.get(P); if (!c) this._covers.set(P, (c = new Covers(this.nav(P)))); return c; }
   /** The player in a vehicle's own space: {feet, eye, chest, fwd, vel}. */
   view(P) { let v = this._views.get(P); if (!v) { this._views.set(P, (v = { P, feet: new Vector3(), eye: new Vector3(), chest: new Vector3(), fwd: new Vector3(), vel: new Vector3() })); this._see(v); } return v; }
@@ -33,7 +46,7 @@ export class System {
     this.wrecks.update(dt); for (let i = L.length - 1; i >= 0; i--) if (L[i].gone) L.splice(i, 1);
   }
   /** Grids are made and redone a few portions per tick so that it never costs a frame: the player's vehicle first, then down the line. */
-  _survey() { let n = this.navs.get(this.player.platform); if (!n || (n.grid && !n.job)) { n = null; for (const q of this.navs.values()) if (!q.grid || q.job) { n = q; break; } } if (n) { if (!n.job) n.redo(); n.work(8); return; } for (const q of this.navs.values()) { const c = this.covers(q.P); if (c.version !== q.built) return c._build(); } /* then the hiding places, one vehicle per tick */ }
+  _survey() { let n = this.navs.get(this.player.platform); if (!n || (n.grid && !n.job)) { n = null; for (const q of this.navs.values()) if (!q.grid || q.job) { if (q.P.enabled) { n = q; break; } n ??= q; } } /* what is on stage goes first */ if (n) { if (!n.job) n.redo(); n.work(9); return; } for (const q of this.navs.values()) { const c = this.covers(q.P); if (c.version !== q.built) return c._build(); } /* then the hiding places, one vehicle per tick */ }
   _crowd(me) { const n = me.nav; n.crowdClear(); for (const r of this.alive) if (r !== me && r.platform === me.platform && r.mode === 'live' && r.real.lengthSq() < 0.5) n.crowdAdd(r.pos.x, r.pos.y, r.pos.z, 0.55 + r.def.gap * 0.5); }
   /** Keep robots out of each other. The one that is on its way gives way less than the one standing around. */
   _separate(dt) {
@@ -58,7 +71,7 @@ export class System {
   /** A hanging load that is about to sweep over this robot, or null. secs: how far ahead to look. */
   load(r, secs = 0.8) { for (const s of r.nav.dyn) { if (s.kind !== 'load' || !s.on) continue; const v = s.vz || 0, dz = r.pos.z - s.cz, gap = Math.abs(dz) - (s.z1 - s.z0) / 2; if (Math.abs(r.pos.x - s.cx) > (s.x1 - s.x0) / 2 + 0.6 || Math.abs(v) < 0.35 || s.y0 > r.pos.y + r.def.height + 0.3) continue; if (gap < 0.55 || (dz * v > 0 && gap < Math.abs(v) * secs + 0.55)) return s; } return null; }
   /** Can this robot walk to (near) a point of its own vehicle? */
-  reach(r, p, slack = 2) { if (this.player.platform && this.player.platform !== r.platform) return false; const n = r.nav, a = n.nearest(r.cls, r.pos.x, r.pos.y, r.pos.z, 1.5); return a >= 0 && n.nearest(r.cls, p.x, p.y, p.z, slack, n.comp[r.cls][a]) >= 0; }
+  reach(r, p, slack = 2) { if (this.aloft) return !!this.goal(r); if (this.player.platform && this.player.platform !== r.platform) return false; const n = r.nav, a = n.nearest(r.cls, r.pos.x, r.pos.y, r.pos.z, 1.5); return a >= 0 && n.nearest(r.cls, p.x, p.y, p.z, slack, n.comp[r.cls][a]) >= 0; }
 
   // ── attacks
   /**
@@ -91,7 +104,7 @@ export class System {
   jolt(P, o) { if (!this.ctx.convoy.still) this.ctx.convoy.jolt(P.id, o); }
   // ── entrances
   /** How far up a robot that drops in begins: h, or just under the roof if there is one. */
-  sky(r, h) { const p = r.pos; let top = h; for (const s of r.nav.shapes) if (s.kind === 'roof' && s.on && s.over(p.x, p.z) && s.y0 > p.y) top = Math.min(top, s.y0 - p.y - r.def.height - 0.4); return top; }
+  sky(r, h) { const p = r.pos; let top = h; for (const s of r.nav.shapes) if ((s.kind === 'roof' || (s.solid && COVERED.has(s.kind))) && s.on && s.over(p.x, p.z) && s.y0 > p.y + 1) top = Math.min(top, s.y0 - p.y - r.def.height - 0.4); return top; }
   /** Would a robot appearing at this spot pop up in front of the player's eyes? */
   watched(r) {
     const c = this.ctx, g = c.game; if (g.state !== 'playing' || g.cinematic || !this.player.alive || c.time.now - this.since < 1.2) return false; const cam = c.camera; r.platform.toWorld(_a.set(r.pos.x, r.pos.y + 1, r.pos.z), _a); _d.subVectors(_a, this.player.eye); const l = _d.length(); if (l > 48 || _d.dot(this.player.fwd) < l * 0.35) return false; void cam; return this.sight.clear(this.player.eye, _a) || this.sight.clear(this.player.eye, _b.set(_a.x, _a.y + 0.8, _a.z));
@@ -103,4 +116,6 @@ export class System {
   retire(r) { if (r.gone) return; r.gone = true; r.mode = 'dead'; this.wrecks.drop(r); this.rigs.put(r.rig); }
   clear() { this.since = this.ctx.time.now; this.hookFree = 0; this.jobs.clear(); for (const r of this.list) { if (r.alive) { r.alive = r.target.alive = false; this.ctx.combat.unregister(r.target); r.cleanup(); } if (r.spot) r.spot.claim = null; if (!r.gone) { r.gone = true; r.mode = 'dead'; this.rigs.put(r.rig); } } this.wrecks.list.length = 0; this.hazards.clear(); this.list.length = 0; this.alive = []; this.director.reset(); for (const c of this._covers.values()) c.clear(); this.player.fresh = true; }
 }
+/** In the town these may be over somebody's head too. */
+const COVERED = new Set(['house', 'arcade', 'awning', 'pipebridge', 'catwalk', 'bandstand']);
 const NOFX = { stop() {}, set() {} };

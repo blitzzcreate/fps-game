@@ -7,20 +7,34 @@ export const PRESS = { up: 1.5, warn: 0.45, drop: 0.12, down: 0.5, rise: 0.85 };
 const ORDER = ['up', 'warn', 'drop'], MARGIN = 0.55, CLEAR = 0.62; // CLEAR: seconds into the rise until a robot fits underneath
 /** Live rail: seconds of each phase. Robots are off it this long before it warns. */
 export const LIVE = { off: 2.6, warn: 0.6, on: 1.4 }; const EARLY = 0.75;
+/** A bucket: radius that its salt hits, and seconds until it is upside down. */
+const SALT = 2.4, TIP = 0.5, NONE = [];
 const MAX_FIRES = 14, _v = new Vector3(), _w = new Vector3(), _n = { x: 0, z: 0 }, UP = new Vector3(0, 1, 0);
 
 export class Hazards {
-  constructor(sys) { this.sys = sys; this.pours = []; this.fires = []; this.shells = []; this.press = new Map(); this.fireT = 0; /** Roads that are about to be used, by vehicle: {segs, born: Map(road -> since when)}. */ this.roads = new Map(); this.strips = new Map(); }
+  constructor(sys) { this.sys = sys; this.pours = []; /** Bucket loads on their way down: {b, P, x, y, z, r, t, born}. */ this.loads = []; /** Since when each landing place that the ropeway names has been known. */ this.known = new WeakMap(); this.zones = new Map(); this.fires = []; this.shells = []; this.press = new Map(); this.fireT = 0; /** Roads that are about to be used, by vehicle: {segs, born: Map(road -> since when)}. */ this.roads = new Map(); this.strips = new Map(); }
   init() {
     const e = this.sys.ctx.events; e.on('convoy:train', () => this.press.clear());
+    e.on('bucket:release', ({ bucket: b }) => { const P = this.sys.section(b?.vehicle); if (P && b.vehicle) { this.loads.push({ b, P, x: 0, y: 0, z: 0, r: SALT, t: 2.5, born: this.sys.ctx.time.now }); this._aim(this.loads.at(-1)); } }); e.on('bucket:land', ({ bucket: b }) => { this.loads = this.loads.filter((q) => q.b !== b); });
     e.on('ladle:pour', ({ platform, marker, pos, stage, time = 1.4 }) => { if (stage !== 'telegraph') return; const P = typeof platform === 'string' ? this.sys.ctx.convoy.get(platform) : platform, m = P?.markers.get(marker); if (!P || !(m || pos)) return; if (m) _v.copy(m.pos); else P.toLocal(pos, _v); this.pours.push({ P, x: _v.x, y: _v.y, z: _v.z, r: m?.def?.r ?? m?.r ?? 1.5, t: time + 1.2 + 4 }); });
   }
-  clear() { for (const f of this.fires) f.fx.stop(); for (const s of this.shells) s.ring?.stop?.(); this.pours.length = this.fires.length = this.shells.length = 0; this.press.clear(); this.roads.clear(); this.strips.clear(); }
+  clear() { for (const f of this.fires) f.fx.stop(); for (const s of this.shells) s.ring?.stop?.(); this.loads.length = this.pours.length = this.fires.length = this.shells.length = 0; this.press.clear(); this.roads.clear(); this.strips.clear(); }
 
   update(dt) {
     for (const h of this.press.values()) h.fresh = false;
     for (let i = this.pours.length - 1; i >= 0; i--) if ((this.pours[i].t -= dt) <= 0) this.pours.splice(i, 1);
+    for (let i = this.loads.length - 1; i >= 0; i--) { const q = this.loads[i]; if ((q.t -= dt) <= 0) this.loads.splice(i, 1); else if (q.b.state === 'tipping') this._aim(q); }
     this._fires(dt); this._shells(dt);
+  }
+  /** Where salt, or a bucket that has been cut down, is about to land on this piece of ground: the ropeway says so itself (`lanes`), else it is worked out from bucket:release. */
+  falling(P) {
+    if (P.vehicle?.def.train !== 4) return NONE; let L = null; try { L = this.sys.ctx.convoyArt?.ropeway?.lanes?.(P.id); } catch { /* not there yet */ } if (!L) return this.loads; if (!L.length) return NONE; const now = this.sys.ctx.time.now;
+    let z = this.zones.get(P); if (!z) this.zones.set(P, (z = { at: -1, list: [] })); if (z.at === this.sys.frame) return z.list; z.at = this.sys.frame; z.list = L.map((l) => { const p = l.pos ?? l.a; if (!this.known.has(p)) this.known.set(p, now); return { P, x: p.x, y: p.y, z: p.z, r: l.r ?? SALT, born: this.known.get(p) }; }); return z.list;
+  }
+  /** Where the load of a bucket that is turning over will come down: it travels on until it is upside down. */
+  _aim(q) {
+    const R = this.sys.ctx.convoyArt?.ropeway, left = Math.max(0, TIP - (this.sys.ctx.time.now - q.born)), v = q.b.vehicle.vehicle?.vel; let p = null; try { p = R?.below?.(q.b, _v); } catch { /* not there yet */ } if (!p) p = _v.copy(q.b.pos ?? q.b.vehicle.position); else if (p !== _v) _v.copy(p);
+    if (v) { _v.x += v.x * left; _v.z += v.z * left; } q.P.toLocal(_v, _w); q.x = _w.x; q.y = _w.y; q.z = _w.z;
   }
 
   // ── hammers
@@ -43,8 +57,8 @@ export class Hazards {
         const near = p.z - z0 < z1 - p.z ? -1 : 1, way = Math.abs(w.z) > 0.3 ? Math.sign(w.z) : near, far = way > 0 ? z1 - p.z : p.z - z0; if (far / fast < left - 0.1) { const v = Math.max(Math.abs(w.z), Math.min(fast, left < 9 ? far / Math.max(0.15, left - 0.3) : 0), r.def.walk); w.z = way * Math.min(v, fast); } else { w.set(0, 0, near * fast); r.eyeBoost = Math.max(r.eyeBoost, 0.3); }
       } else { const v = Math.min(fast, Math.max(Math.abs(w.z), 2.3)); if (left - 0.2 < (z1 - z0) / v) { w.set(0, 0, 0); r.held = true; } else w.z = Math.sign(w.z) * v; }
     }
-    for (const q of this.pours) {
-      if (q.P !== r.platform || Math.abs(q.y - p.y) > 1.2) continue; let dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz); if (d < 0.1) { dx = Math.sign(-q.x || 1) * 0.1; dz = 0; d = 0.1; } const R = q.r + 0.75; if (d < R) { const v = Math.max(r.def.run, 2.6); w.set((dx / d) * v, 0, (dz / d) * v); continue; }
+    const F = this.falling(r.platform); for (const q of F.length ? [...F, ...this.pours] : this.pours) {
+      if (q.P !== r.platform || Math.abs(q.y - p.y) > 1.2) continue; if (q.born !== undefined && this.sys.ctx.time.now - q.born < (r.def.reflex ?? 0.6) / Math.sqrt(this.sys.ctx.difficulty.tempo)) continue; /* has not looked up yet */ let dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz); if (d < 0.1) { dx = Math.sign(-q.x || 1) * 0.1; dz = 0; d = 0.1; } const R = q.r + 0.75; if (d < R) { const v = Math.max(r.def.run, 2.6); w.set((dx / d) * v, 0, (dz / d) * v); continue; }
       if (d < R + 0.5) { const n = (w.x * dx + w.z * dz) / d; if (n < 0) { w.x -= (dx / d) * n; w.z -= (dz / d) * n; } } // slide around the edge
     }
   }

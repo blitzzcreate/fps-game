@@ -36,7 +36,7 @@ export class Mender extends Wasp {
     // Hover on the far side of it as the player sees it, a little to one side, and never still.
     if ((this.legT -= dt) <= 0) { this.legT = r.range(1, 2.2); this.off = clamp(this.off + r.range(-0.9, 0.9), -1.1, 1.1); this.high = r.range(2.1, 3); }
     if (from) { const dx = from.x - T.feet.x, dz = from.z - T.feet.z, l = Math.hypot(dx, dz) || 1, a = Math.atan2(dx, dz) + this.off * 0.7, gap = this.part ? 3.6 : 3; void l; const floor = this.part ? this.platform.size[1] : Math.min(from.y, this.pos.y + 1); this.goal.set(from.x + Math.sin(a) * gap, floor + this.high, from.z + Math.cos(a) * gap); }
-    else { const a = Math.atan2(this.pos.x - T.feet.x, this.pos.z - T.feet.z) + this.off * 0.3; this.goal.set(T.feet.x + Math.sin(a) * 13, this.platform.size[1] + this.high + 1, T.feet.z + Math.cos(a) * 13); }
+    else { const a = Math.atan2(this.pos.x - T.feet.x, this.pos.z - T.feet.z) + this.off * 0.3; this.goal.set(T.feet.x + Math.sin(a) * 13, Math.max(this.platform.size[1], T.feet.y - 1) + this.high + 1, T.feet.z + Math.cos(a) * 13); }
     const W = this.nav.W / 2 + 2.5, L = this.nav.L / 2 + 1; this.goal.x = clamp(this.goal.x, -W, W); this.goal.z = clamp(this.goal.z, -L, L);
     if (Math.hypot(this.goal.x - T.feet.x, this.goal.z - T.feet.z) < 4) { const a = this.bearing + Math.PI; this.goal.x = T.feet.x - Math.sin(a) * 7; this.goal.z = T.feet.z - Math.cos(a) * 7; } // pushed into a corner: over the player's head rather than into their hands
     // Someone holding their aim on it for a while makes it slip sideways.

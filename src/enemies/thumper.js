@@ -28,7 +28,7 @@ export class Thumper extends Robot {
   think(dt) {
     const r = this.rng, D = this.sys.director, tempo = this.ctx.difficulty.tempo, M = this.def.mortar; this.cool -= dt; this.moveCd -= dt; this.low = damp(this.low, this.dug ? 1 : this.wantLow, this.dug ? 7 : 5, dt); if (!this.aware) { this.wantLow = 0.6; return; } if (this.react > 0) { this.react -= dt; return; } const close = this.dist < M.min && Math.abs(this.T.feet.y - this.pos.y) < 4;
     switch (this.st) {
-      case 'idle': if (this._fine()) this.set('plant'); else this.set('fold'); break;
+      case 'idle': if (this._fine() && !this._climb()) this.set('plant'); else this.set('fold'); break;
       case 'plant': if (this.going) this.halt(); this.speed = 0; this.wantLid = 0; if (this.stT > 0.35 && !this.thud) { this.thud = true; this.body.hs.kick(-1.6); this.sys.sound('thumper_plant', { node: this.root }); this.sys.impact(this, 0.45); } if (this.stT > 0.75) { this.thud = false; this.blind = 0; this.set('ready'); } break;
       case 'ready': { // tube up, waiting for its turn
         if (close) { this.set('fold'); break; } this.wantLid = 0; if (this.stT < 0.3 || this.cool > 0) break; if ((this.arcT -= dt) <= 0) { this.arcT = 0.2; this.solve(0); } if (!this.shot.ok) { this.blind += dt; if (this.blind > 2.5) { this.blind = 0; this.set('fold'); } break; } this.blind = 0;
@@ -39,17 +39,19 @@ export class Thumper extends Robot {
         const T = M.reload / tempo; this.wantLid = this.stT > 0.15 && this.stT < T - 0.45 ? 1 : 0; if (close && this.stT > 0.5) { this.set('fold'); break; } if (this.stT > T) { this.cool = r.range(0.2, 0.9) / tempo; if (this.rounds >= 2 && r.chance(0.5) && !this._fine(true)) this.set('fold'); else this.set('ready'); } break; }
       case 'fold': this.wantLid = 0; this.wantLow = 0.1; if (this.stT > 0.5) { this.set('walk'); this.moveCd = 0; } break;
       case 'walk': { // on its feet, and helpless
-        const flee = this.dist < M.min + 2; this.haste = flee ? 1 : 0.65; this.speed = this.going ? this.def.run * this.haste : 0; this.face = this.bearing; if (!this.going && !this.needPath && this.moveCd <= 0) { if (this.stT > 0.2 && this._fine()) { this.set('plant'); break; } this.moveCd = 0.7; this.relocate(flee); } if (this.stT > 9 && !close) this.set('plant'); break; }
+        const flee = this.dist < M.min + 2; this.haste = flee ? 1 : 0.65; this.speed = this.going ? this.def.run * this.haste : 0; this.face = this.bearing; if (!this.going && !this.needPath && this.moveCd <= 0) { if (this.stT > 0.2 && this._fine() && !this._climb()) { this.set('plant'); break; } this.moveCd = 0.7; this.relocate(flee); } if (this.stT > (this.up ? 16 : 9) && !close) this.set('plant'); break; }
     }
   }
+  /** In the town it goes for the roofs first, once: it sees and reaches more from there. */
+  _climb() { const y = this.nav.roofs; return !this.up && y !== null && this.pos.y < y && this.dist > 10; }
   /** Is this a place to shoot from: far enough away, open sky, not in the way of a hammer? again: be choosier. */
   _fine(again = false) { const p = this.pos, n = this.nav.node(p.x, p.y, p.z), d = this.dist; return d > this.def.mortar.min + (again ? 6 : 3) && d < this.def.mortar.max && this._sky(p.x, p.y, p.z) && !(n >= 0 && this.nav.cost[n] > 2.5); }
   _sky(x, y, z) { for (const s of this.nav.shapes) if (s.on && s.solid && s.y0 > y + 1.6 && !(s.kind === 'roof' && s.y0 > y + ROOM) && s.dist(x, z) < 0.7) return false; return true; }
   /** Somewhere far from the player with nothing overhead; height counts double. */
   relocate(away) {
     const T = this.T, N = this.nav, c = this.cls, n0 = N.nearest(c, this.pos.x, this.pos.y, this.pos.z, 1.5); if (n0 < 0) return; const comp = N.comp[c][n0]; let best = -1, bs = -1e9;
-    for (let i = 0; i < 34; i++) { const n = N.random(c, this.rng, comp); if (n < 0) break; if (N.tight[c][n] || N.cost[n] > 2) continue; N.nodePos(n, _v); const d = Math.hypot(_v.x - T.feet.x, _v.z - T.feet.z), w = Math.hypot(_v.x - this.pos.x, _v.z - this.pos.z); if (d < this.def.mortar.min + 2 || w < 1 || !this._sky(_v.x, _v.y, _v.z)) continue; const t = clamp(((T.feet.x - this.pos.x) * (_v.x - this.pos.x) + (T.feet.z - this.pos.z) * (_v.z - this.pos.z)) / (w * w || 1), 0, 1), px = this.pos.x + (_v.x - this.pos.x) * t - T.feet.x, pz = this.pos.z + (_v.z - this.pos.z) * t - T.feet.z; const s = Math.min(d, 26) * 0.6 - w * (away ? 0.22 : 0.35) + (_v.y - T.feet.y) * 1.3 - (Math.hypot(px, pz) < 3 && this.dist > 3 ? 8 : 0) + this.rng.range(0, 2); if (s > bs) { bs = s; best = n; } }
-    if (best < 0) return; this.rounds = 0; N.nodePos(best, _v); this.go(_v.x, _v.y, _v.z, this.def.run * this.haste);
+    for (let i = 0; i < 34; i++) { const roof = N.roofs !== null && i < 20, n = roof ? N.randomAbove(c, this.rng, comp, N.roofs + (i & 1 ? 3 : 0)) : N.random(c, this.rng, comp); if (n < 0) { if (roof) continue; break; } if (N.tight[c][n] || N.cost[n] > 2) continue; N.nodePos(n, _v); const d = Math.hypot(_v.x - T.feet.x, _v.z - T.feet.z), w = Math.hypot(_v.x - this.pos.x, _v.z - this.pos.z); if (d < this.def.mortar.min + 2 || w < 1 || !this._sky(_v.x, _v.y, _v.z)) continue; const t = clamp(((T.feet.x - this.pos.x) * (_v.x - this.pos.x) + (T.feet.z - this.pos.z) * (_v.z - this.pos.z)) / (w * w || 1), 0, 1), px = this.pos.x + (_v.x - this.pos.x) * t - T.feet.x, pz = this.pos.z + (_v.z - this.pos.z) * t - T.feet.z; const s = Math.min(d, 26) * 0.6 - w * (away ? 0.22 : 0.35) + (_v.y - T.feet.y) * 1.3 - (Math.hypot(px, pz) < 3 && this.dist > 3 ? 8 : 0) + this.rng.range(0, 2); if (s > bs) { bs = s; best = n; } }
+    this.up = true; if (best < 0) return; this.rounds = 0; N.nodePos(best, _v); this.go(_v.x, _v.y, _v.z, this.def.run * this.haste);
   }
   cancel() { this.salvo = 0; this.wantLid = 0; if (this.st !== 'idle') this.set(this.dug ? 'plant' : 'walk'); }
   blocked() { this.moveCd = 0.4; }
@@ -63,7 +65,7 @@ export class Thumper extends Robot {
    * and an arc that gets there. Writes this.shot.
    */
   solve(k) {
-    const S = this.sys, p = S.player, M = this.def.mortar, s = this.shot; s.ok = false; if (!p.alive) return s; const P = p.platform ?? this.platform, fresh = this.canSee || this.lostT < 5; if (fresh) _a.copy(p.pos); else this.platform.toWorld(this.last, _a); const lead = fresh && k ? 0.16 * k : 0, land = (x, z) => this.ctx.physics.raycast(_u.set(x, _a.y + 8, z), DOWN, 14, { solidOnly: true, platforms: [P], salt: false });
+    const S = this.sys, p = S.player, M = this.def.mortar, s = this.shot; s.ok = false; if (!p.alive || S.aloft) return s; /* nobody lobs a shell at a bucket that is gone before it lands */ const P = p.platform ?? this.platform, fresh = this.canSee || this.lostT < 5; if (fresh) _a.copy(p.pos); else this.platform.toWorld(this.last, _a); const lead = fresh && k ? 0.16 * k : 0, land = (x, z) => this.ctx.physics.raycast(_u.set(x, _a.y + 8, z), DOWN, 14, { solidOnly: true, platforms: [P], salt: false });
     _v.set(p.vel.x, 0, p.vel.z).multiplyScalar(lead * 1.75); if (_v.length() > 3) _v.setLength(3); let h = lead ? land(_a.x + _v.x, _a.z + _v.z) : null; const h0 = land(_a.x, _a.z); if (!h || !h0 || Math.abs(h.point.y - h0.point.y) > 0.6) h = h0; if (!h) return s; P.toLocal(h.point, s.at); s.P = P; this.muzzleAt(_w); const d = Math.hypot(h.point.x - _w.x, h.point.z - _w.z); if (d < M.min || d > M.max || this.dist < M.min) return s;
     s.T = (M.flight[0] + (M.flight[1] - M.flight[0]) * smoothstep(M.min, 34, d)) / Math.sqrt(this.ctx.difficulty.tempo); for (const g of this.nav.shapes.some((q) => q.kind === 'roof') ? LOW : G) if (this._arc(_w, h.point, s.T, g)) { s.g = g; s.ok = true; break; } this.want = Math.atan2(-(s.at.x - this.pos.x), -(s.at.z - this.pos.z)); if (P !== this.platform) { this.platform.toLocal(h.point, _v); this.want = Math.atan2(-(_v.x - this.pos.x), -(_v.z - this.pos.z)); }
     if (s.ok) { const vy = (h.point.y - _w.y) / s.T + (s.g * s.T) / 2; this.lay = clamp(Math.atan2(vy, d / s.T), 0.75, 1.4); } return s;

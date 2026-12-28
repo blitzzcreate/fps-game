@@ -8,7 +8,7 @@ const _v = new Vector3(), _w = new Vector3(), _d = new Vector3(), _m = new Matri
 
 export class Robot {
   constructor(sys, type, o) {
-    this.sys = sys; this.ctx = sys.ctx; this.type = type; this.def = TYPES[type]; this.tag = o.tag ?? null; this.platform = o.P; this.nav = sys.nav(o.P); this.cls = this.def.cls; this.rng = sys.rng; this.id = sys.nextId++;
+    this.sys = sys; this.ctx = sys.ctx; this.type = type; this.def = TYPES[type]; this.tag = o.tag ?? null; this.platform = o.P; this.nav = sys.nav(o.P); this.cls = this.def.cls === 'ram' && !this.nav.pass?.ram ? 'human' : this.def.cls; this.rng = sys.rng; this.id = sys.nextId++;
     this.maxHealth = this.health = this.def.health * this.ctx.difficulty.health; this.alive = true; /** wait (not here yet), intro, live, dying (dead but still on its feet), dead */ this.mode = 'wait'; this.wait = o.delay ?? 0; this.introKind = o.intro; this.marker = o.marker ?? null;
     this.pos = o.pos.clone(); this.vel = new Vector3(); this.vy = 0; this.yaw = o.ry ?? 0; this.yawRate = 0; this.home = this.pos.clone(); this.t = this.rng.range(0, 10); this.st = 'idle'; this.stT = 0;
     // Senses.
@@ -17,7 +17,7 @@ export class Robot {
     this.path = new Path(); this.dest = new Vector3(); this.going = false; this.needPath = false; this.pathWait = 0; this.speed = 0; this.push = new Vector3(); this.knock = new Vector3(); this.real = new Vector3(); this.stuckT = 0; this.stuckN = 0; this.stuckAt = this.pos.clone(); this.hop = null; this.face = null; this.moveT = 0;
     this.stun = 0; this.tokenKind = 'rifle'; this.hurtT = 9; this.recent = 0; this.fxT = 0; this.flick = 1; this.eyeBoost = 0; this.dieT = 0;
     this.rig = sys.rigs.get(o.rig ?? type); this.root = this.rig.root; /** Pieces that can be shot off for show. */ this.plates = new Plates(this); this.build(); this.target = { team: 'enemy', alive: false, root: this.root, platform: o.P, radius: this.def.bounds.r, center: new Vector3(0, this.def.bounds.y, 0), blastRadius: this.def.bounds.r * 0.45, hitboxes: this.hitboxes(), enemy: this, aimPoint: (out) => this.centre(out), velocity: (out) => o.P.dirToWorld(this.real, out).multiplyScalar(this.real.length()), onDamage: (i) => this.damage(i) };
-    if (this.pos.y > -90) { if (!this.def.flies && this.introKind !== 'climb' && this.nav.slagAt(this.pos.x, this.pos.y, this.pos.z)) { const n = this.nav.nearest(this.cls, this.pos.x, this.pos.y, this.pos.z, 3); if (n >= 0) this.nav.nodePos(n, this.pos); this.home.copy(this.pos); this.stuckAt.copy(this.pos); } const f = this.nav.floor(this.pos.x, this.pos.z, this.pos.y, 0.5, 1.2); if (f === f && this.introKind !== 'fly' && this.introKind !== 'climb') this.pos.y = f; } this.root.matrixWorld.makeTranslation(this.pos.x, this.pos.y, this.pos.z).premultiply(o.P.matrix);
+    if (this.pos.y > -90 && this.introKind !== 'line') { if (!this.def.flies && this.introKind !== 'climb' && this.nav.slagAt(this.pos.x, this.pos.y, this.pos.z)) { const n = this.nav.nearest(this.cls, this.pos.x, this.pos.y, this.pos.z, 3); if (n >= 0) this.nav.nodePos(n, this.pos); this.home.copy(this.pos); this.stuckAt.copy(this.pos); } const f = this.nav.floor(this.pos.x, this.pos.z, this.pos.y, 0.5, 1.2); if (f === f && this.introKind !== 'fly' && this.introKind !== 'climb') this.pos.y = f; } this.root.matrixWorld.makeTranslation(this.pos.x, this.pos.y, this.pos.z).premultiply(o.P.matrix);
   }
   // ── to be filled in by each type
   build() {} hitboxes() { return []; } think() {} animate() {} late() {} flinch() {} startIntro() { return false; } intro() { return true; } cleanup() {} onAware() {}
@@ -58,7 +58,7 @@ export class Robot {
   wake(quiet = false) { if (this.aware || !this.alive) return; this.aware = true; this.react = this.rng.range(0.25, 0.6) / this.ctx.difficulty.tempo; this.ctx.events.emit('enemy:alert', { enemy: this }); this.onAware(); if (!quiet) this.sys.spread(this, 15); }
 
   // ── getting around
-  go(x, y, z, speed) { if (!this.going || Math.hypot(x - this.dest.x, z - this.dest.z) > 0.3 || Math.abs(y - this.dest.y) > 0.5) { this.dest.set(x, y, z); this.needPath = true; this.pathWait = 0; } this.going = true; this.speed = speed; }
+  go(x, y, z, speed) { if (this.sys.aloft) { const f = this.T.feet; if (x === f.x && y === f.y && z === f.z) { const g = this.sys.goal(this); if (g) { x = g.x; y = g.y; z = g.z; } } } if (!this.going || Math.hypot(x - this.dest.x, z - this.dest.z) > 0.3 || Math.abs(y - this.dest.y) > 0.5) { this.dest.set(x, y, z); this.needPath = true; this.pathWait = 0; } this.going = true; this.speed = speed; }
   halt() { this.going = false; this.needPath = false; this.speed = 0; this.path.clear(); }
   /** Called by the system when it is this robot's turn to plan. */
   plan() { this.needPath = false; const p = this.pos; if (this.hop) { this.needPath = true; return; } if (!this.nav.path(this.cls, p.x, p.y, p.z, this.dest.x, this.dest.y, this.dest.z, this.path, this.def.route)) { this.path.clear(); this.going = false; this.blocked?.(); } this.stuckAt.copy(p); this.stuckT = 0; }

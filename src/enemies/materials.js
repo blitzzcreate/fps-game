@@ -26,6 +26,10 @@ export const SCHEMES = { // core: colour of the glowing core, orange unless give
   // The yard's staff, seen in daylight: a hi-vis lime nobody else wears, and the green of a shunting engine with yellow and black ends. Some ballast dust.
   pointsman: { paint: 0x9aae0f, dark: 0x1a1c1e, accent: 0xc2360f, wear: 0.8, grime: 0.7, dust: 0.12 },
   coupler: { paint: 0x1f4a2c, dark: 0x191c1d, accent: 0xd8a010, wear: 1.05, grime: 0.9, dust: 0.14 },
+  // Head Office's people, seen in hard noon light against white walls and sky. The lineman wears what is hung on cables so that aircraft see it: red with white bands. The bailiff
+  // comes in black enamel with brass and cream plates and carries the company's ink blue lamp.
+  lineman: { paint: 0xa3200f, dark: 0x1c1f22, accent: 0xd8a010, wear: 0.6, grime: 0.5, dust: 0.1 },
+  bailiff: { paint: 0x1b2026, dark: 0x101215, accent: 0x9a7432, wear: 0.42, grime: 0.5, dust: 0.16, core: new Color(0.012, 0.05, 1.0) },
 };
 const _c = new Color(), EYE = new Color(1.0, 0.045, 0.004), LAMP = new Color(1.0, 0.76, 0.48), CORE = new Color(1.0, 0.3, 0.03);
 
