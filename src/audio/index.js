@@ -4,7 +4,7 @@
 // Files are rendered by tools/audio (see docs/handoff/audio.md).
 import { Vector3 } from 'three';
 import { Bank } from './bank.js';
-import { CHAR, LATE, YARD } from './defs.js';
+import { CHAR, LATE, TOWN, YARD } from './defs.js';
 import { Engine, INERT } from './engine.js';
 import { Beds } from './beds.js';
 import { Music } from './music.js';
@@ -12,7 +12,7 @@ import { Speech } from './dialogue.js';
 import { wire } from './reactions.js';
 import durations from './voice-durations.json';
 
-const HERS = /^(auditor_|press_|foundry_|ladle_move|brake_squeal|train_pass|ash_wind)/, ROBOTS = /^(stoker_|thumper_|mender_|fire_loop|burn_hurt|slag_sizzle)/, _l = new Vector3();
+const HERS = /^(auditor_|press_|foundry_|ladle_move|brake_squeal|train_pass|ash_wind)/, ROBOTS = /^(stoker_|thumper_|mender_|fire_loop|burn_hurt|slag_sizzle)/, /** what of the yard the town has no use for */ RAILS = /^(wagon_|tanker_|points_|live_|shock_|yard_|dispatch_|matins_|master_lever|pointsman_|coupler_)/, /** and what it has */ SHARED = /^(step_concrete|imp_concrete|gate_move|signal_clunk)/, _l = new Vector3();
 const STORE_GUNS = ['riveter', 'ladle', 'notice', 'splicer'];
 
 export function create(ctx) {
@@ -20,7 +20,9 @@ export function create(ctx) {
   if (ctx.headless || !Ctx) return { play: () => INERT, music(s) { quiet.state = s; }, get musicState() { return quiet.state; }, voice: (id) => durations[id] ?? 0, stopVoice() {}, unlock() {}, stats: () => ({}), update() {}, lateUpdate() {}, reset() {} };
   const bank = new Bank(), eng = new Engine(ctx, bank), music = new Music(eng, bank), beds = new Beds(ctx, eng), speech = new Speech(eng, bank), react = wire(ctx, eng, music, beds); let held = false, hush = false, /** which later sounds have been asked for: the gun deck and Foreman, the second train, the store guns */ far = false, store = false, look = 0, char = false, back = 0;
   let yard = false, gone = 0, landed = false; /** The yard's own sounds, and those of the second train's robots, which work there too; the Auditor and the foundry can go. */
-  const toYard = () => { if (yard || !eng.live) return; yard = true; bank.preloadSounds('yard'); bank.preloadSounds('char', ROBOTS); speech.prefetchYard(); if (char) { char = false; bank.forget(HERS); } if (far) { far = false; bank.forget(LATE); } };
+  const toYard = () => { if (yard || !eng.live) return; yard = true; if (town) { town = false; bank.forget(TOWN); } bank.preloadSounds('yard'); bank.preloadSounds('char', ROBOTS); speech.prefetchYard(); if (char) { char = false; bank.forget(HERS); } if (far) { far = false; bank.forget(LATE); } };
+  let town = false; /** Basin Nine: its own sounds, a few of the yard's. Robots of the second train may work there, so they stay; the yard's go. */
+  const toTown = () => { if (town || !eng.live) return; town = true; bank.preloadSounds('town'); bank.preloadSounds('yard', SHARED); bank.preloadSounds('char', ROBOTS); speech.prefetchTown(); eng.addRoom('street', 'ir/street.mp3'); eng.addRoom('house', 'ir/house.mp3'); if (char) { char = false; bank.forget(HERS); } if (yard) { yard = false; bank.forget(RAILS); } if (far) { far = false; bank.forget(LATE); } };
   /** The first silence: from landing in the throat until the first bell. Anywhere else, or if nothing happens for long, there is music. */
   const arrive = (dt) => { if (ctx.convoy.train !== 3) { landed = false; music.rest(false); return; } if (landed || !music.resting) return; const P = ctx.player?.body?.platform; gone += dt; if (ctx.game.cinematic) return; if (gone > 50 || (P && (P.id !== 'throat' || P.toLocal(ctx.player.body.pos, _l).z < 6))) { landed = true; music.rest(false); } };
   const toChar = () => { if (char || !eng.live) return; char = true; bank.preloadSounds('char'); };
@@ -28,17 +30,18 @@ export function create(ctx) {
   const toStore = () => { if (!store) { store = true; bank.preloadSounds('store'); } }, armed = () => { const has = (id) => { try { return !!ctx.armoury?.owned?.(id); } catch { return false; } }; return STORE_GUNS.some((id) => ctx.weapons?.carried?.includes?.(id) || has(id)); };
   const api = {
     /** play(name, {pos | node | platform, volume, rate, loop, delay, bus, fade, low, offset}) -> {stop(fade), set({volume, rate, pos, low}, smoothing)} */
-    play(name, o) { if (!eng.live) return INERT; if (name === 'door_move' && ctx.convoy.train === 3) name = 'gate_move'; /* the same doors, other makers */ if (name === 'boss_horn') react.S.hornAt = eng.now; const v = eng.play(name, o); if (v !== INERT && v.spatial && v.dist < 60) eng.judge(v); return v; },
+    play(name, o) { if (!eng.live) return INERT; if (name === 'door_move' && ctx.convoy.train >= 3) name = 'gate_move'; /* the same doors, other makers */ if (name === 'boss_horn') react.S.hornAt = eng.now; const v = eng.play(name, o); if (v !== INERT && v.spatial && v.dist < 60) eng.judge(v); return v; },
     music(state, seconds = 2) { music.set(state, seconds); }, get musicState() { return music.want; },
-    /** Speak a line of src/mission/script.json. Returns its length in seconds. */ voice(id) { return speech.say(id); }, stopVoice() { speech.stop(0.08); },
+    /** Speak a line of src/mission/script.json. Returns its length in seconds. */ voice(id) { // Head Office is announced by the chime, whoever forgets to ring it
+      if (id === 'office_notice' && eng.live && eng.now - (eng.last.get('curfew_chime') ?? -99) > 6) { api.play('curfew_chime'); return speech.say(id, 1.7); } return speech.say(id); }, stopVoice() { speech.stop(0.08); },
     /** Call from any user gesture; safe to call often. An AudioContext may be passed in (tests use an OfflineAudioContext). */
     unlock(given, out) {
       if (!eng.ac) { try { eng.start(given ?? new Ctx({ latencyHint: 'interactive' }), out); } catch (e) { console.warn('[audio] no sound:', e.message); return; } bank.preloadSounds(); speech.prefetch(0, 6); speech.prefetchStore(); if (armed()) toStore(); } // loading twice is harmless: the bank knows what it has
       if (eng.ac.state === 'suspended' && eng.ac.resume && !given) eng.ac.resume().catch(() => {});
     },
     /** Muffled hearing after a blast, 0..1. */ deafen(k) { eng.deafen(k); }, stats: () => eng.stats(), engine: eng, bank, score: music,
-    update(dt, realDt) { if (!eng.live) return; const st = ctx.game.state, run = ctx.game.mode === 'run', p = st === 'paused' || st === 'choosing'; if (p !== held) { held = p; eng.setPaused(p); } if ((st === 'paused') !== hush) { hush = !hush; speech.pause(hush); } /* while an upgrade is picked the world stands still, but Lark talks on */ eng.update(dt, realDt); beds.update(dt, realDt); react.update(dt, realDt); music.update(dt, realDt); speech.update(dt, realDt); if (!store && (look -= realDt) <= 0) { look = 0.5; if (armed()) toStore(); } if (!far && ctx.convoy.train === 1 && ctx.player?.body && ctx.player.body.pos.z < 12) { far = true; bank.preloadSounds('late'); } if (!yard && (ctx.convoy.train === 3 || ctx.environment?.biome === 'yard' || music.want === 'dawn')) toYard(); arrive(realDt); if (!char && ctx.convoy.train !== 3 && ctx.environment?.biome !== 'yard' && (run || ctx.convoy.train === 2 || ctx.environment?.biome === 'char' || music.want === 'interlude')) toChar(); if (char && ctx.convoy.train === 2 && far) { far = false; bank.forget(LATE); } // a new run on the first train: let the second one's sounds go, once it is clear that this is no respawn
-      back = (char || yard) && !run && ctx.convoy.train === 1 && ctx.game.state === 'playing' && ctx.environment?.biome !== 'char' && ctx.environment?.biome !== 'yard' && music.want !== 'interlude' && music.want !== 'dawn' ? back + realDt : 0; if (back > 6) { back = 0; char = yard = false; bank.forget(CHAR); bank.forget(YARD); } },
+    update(dt, realDt) { if (!eng.live) return; const st = ctx.game.state, run = ctx.game.mode === 'run', p = st === 'paused' || st === 'choosing'; if (p !== held) { held = p; eng.setPaused(p); } if ((st === 'paused') !== hush) { hush = !hush; speech.pause(hush); } /* while an upgrade is picked the world stands still, but Lark talks on */ eng.update(dt, realDt); beds.update(dt, realDt); react.update(dt, realDt); music.update(dt, realDt); speech.update(dt, realDt); if (!store && (look -= realDt) <= 0) { look = 0.5; if (armed()) toStore(); } if (!far && ctx.convoy.train === 1 && ctx.player?.body && ctx.player.body.pos.z < 12) { far = true; bank.preloadSounds('late'); } if (!yard && (ctx.convoy.train === 3 || ctx.environment?.biome === 'yard' || music.want === 'dawn')) toYard(); if (!town && (ctx.convoy.train === 4 || ctx.environment?.biome === 'town' || music.want === 'curfew')) toTown(); arrive(realDt); if (!char && ctx.convoy.train < 3 && ctx.environment?.biome !== 'yard' && (run || ctx.convoy.train === 2 || ctx.environment?.biome === 'char' || music.want === 'interlude')) toChar(); if (char && ctx.convoy.train === 2 && far) { far = false; bank.forget(LATE); } // a new run on the first train: let the second one's sounds go, once it is clear that this is no respawn
+      back = (char || yard || town) && !run && ctx.convoy.train === 1 && ctx.game.state === 'playing' && ctx.environment?.biome !== 'char' && !['yard', 'town'].includes(ctx.environment?.biome) && !['interlude', 'dawn', 'curfew'].includes(music.want) ? back + realDt : 0; if (back > 6) { back = 0; char = yard = town = false; bank.forget(CHAR); bank.forget(YARD); bank.forget(TOWN); } },
     reset() { react.reset(); beds.reset(); eng.stopAll((v) => v.bus !== 'ui' && !Object.values(beds.loops).includes(v), 0.25); eng.deaf = eng.deafNext = 0; speech.stop(); music.heat = 0; },
   };
   for (const n of ['store:buy', 'requisition:offer', 'requisition']) ctx.events.on(n, () => eng.live && toStore());

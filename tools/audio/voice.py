@@ -1,4 +1,4 @@
-"""Radio dialogue. Speaks every line of src/mission/script.json with Kokoro (Apache-2.0), then builds the five characters:
+"""Radio dialogue. Speaks every line of src/mission/script.json with Kokoro (Apache-2.0), then builds the characters:
   LARK     dry and quick, over a hand-held radio: band limit, clipping, squelch, cockpit noise, small dropouts
   FOREMAN  calm and corporate over the train's speakers; from foreman_boss_1 on it is the excavator talking
   AUDITOR  a cool, exact woman whose pitch hardly moves, over the Vesper's speakers between two clicks of a counter; from auditor_boss_1 on
@@ -7,6 +7,9 @@
            raised. From dispatch_boss_1 on it is the tower itself: closer, relays clacking in its pauses, its two-tone gong (B, G) under the words.
            High where Foreman is low, a man where the Auditor is a woman, no chime in front where the PA has one
   PA       recorded announcement through a horn speaker, after a chime
+  OFFICE   Head Office. The same woman as the PA, because the PA was never a recording: no chime in front, nearer, the wide middle of the horn instead of
+           its nose, and the other poles of the town a street behind her. From office_boss_1 on she sits in the Paymaster's vault: a steel room round the
+           words and coin running through a counter under them, which steps back while she speaks and hurries when she pauses
 Usage: python voice.py [id ...]   Raw takes are cached in $HP_AUDIO_TMP/raw. Writes public/assets/audio/voice/*.mp3 and durations.json."""
 import hashlib, json, sys
 import numpy as np
@@ -39,7 +42,13 @@ LARK = dict(
     lark_matins_1=D(1.1, 0.2, (0.2, 0.42)), lark_matins_2=D(1.05, 0.05, (0.24, 0.46)), lark_yard=D(1.04, 0, (0.26, 0.5)), lark_wagons=D(1.14, 0.7, (0.14, 0.28)), lark_points=D(1.07, 0.15, (0.2, 0.4)), lark_points_hit=D(1.06, 0.45, (0.2, 0.34)),
     lark_pointsmen=D(1.13, 0.5, (0.14, 0.3)), lark_couplers=D(1.1, 0.4, (0.16, 0.32)), lark_sorting_clear=D(1.07, 0, (0.22, 0.4)), lark_live=D(1.09, 0.2, (0.2, 0.38)), lark_depot_clear=D(1.03, 0.05, (0.26, 0.5)), lark_tower=D(1.0, 0, (0.3, 0.56)),
     lark_dispatch=D(1.12, 0.5, (0.14, 0.3)), lark_dispatch_2=D(1.13, 0.7, (0.12, 0.26)), lark_dispatch_3=D(1.12, 0.65, (0.13, 0.28)), lark_matins_go=D(1.14, 0.85, (0.11, 0.24)), lark_win3_1=D(1.12, 0.65, (0.14, 0.34)), lark_master=D(1.04, 0.25, (0.26, 0.44)),
-    lark_win3_2=D(1.0, 0, (0.32, 0.6)), lark_hurt_wagon=D(1.06, 0.1, (0.24, 0.42)), lark_hurt_live=D(1.15, 0.7, (0.14, 0.24)), lark_hooked=D(1.18, 1.0, (0.09, 0.16)), lark_respawn_4=D(1.05, 0, (0.26, 0.44)))
+    lark_win3_2=D(1.0, 0, (0.32, 0.6)), lark_hurt_wagon=D(1.06, 0.1, (0.24, 0.42)), lark_hurt_live=D(1.15, 0.7, (0.14, 0.24)), lark_hooked=D(1.18, 1.0, (0.09, 0.16)), lark_respawn_4=D(1.05, 0, (0.26, 0.44)),
+    # Part four. Late morning and no breakfast. Cheerful for one line, then quieter than she has ever been; the boss lines are quick because they have to be
+    lark_breakfast=D(1.02, 0, (0.28, 0.54)), lark_office_1=D(1.04, 0.1, (0.28, 0.5)), lark_office_2=D(1.07, 0.3, (0.2, 0.38)), lark_buckets=D(1.05, 0.05, (0.24, 0.42)), lark_drop_hit=D(1.05, 0.3, (0.3, 0.42)), lark_ropeway=D(1.06, 0.1, (0.22, 0.42)),
+    lark_drop_self=D(1.02, 0, (0.24, 0.4)), lark_linemen=D(1.13, 0.55, (0.14, 0.28)), lark_bailiffs=D(1.1, 0.45, (0.16, 0.32)), lark_rows_clear=D(1.06, 0, (0.24, 0.42)), lark_works=D(1.11, 0.3, (0.18, 0.34)), lark_works_clear=D(1.1, 0.2, (0.2, 0.36)),
+    lark_square=D(1.04, 0.3, (0.28, 0.56)), lark_paymaster=D(1.13, 0.6, (0.14, 0.28)), lark_paymaster_2=D(1.14, 0.75, (0.12, 0.26)), lark_paymaster_3=D(1.13, 0.7, (0.12, 0.28)), lark_boilers=D(1.17, 0.95, (0.1, 0.2)),
+    lark_win4_1=D(1.1, 0.6, (0.16, 0.36)), lark_whistle=D(1.0, 0.1, (0.36, 0.6)), lark_win4_2=D(0.98, 0, (0.34, 0.62)), lark_hurt_brine=D(1.15, 0.65, (0.14, 0.24)), lark_hurt_steam=D(1.18, 0.9, (0.1, 0.18)), lark_hurt_salt=D(1.05, 0, (0.26, 0.44)),
+    lark_respawn_5=D(1.05, 0, (0.26, 0.46)))
 FORE = dict(foreman_hello=D(0.96, 0, (0.34, 0.5)), foreman_refinery=D(0.97, 0, (0.34, 0.5)), foreman_sever=D(0.96, 0, (0.4, 0.6)), foreman_trucks=D(0.94), foreman_crane=D(0.96, 0, (0.4, 0.62)), foreman_gundeck=D(0.97),
     foreman_boss_1=D(0.95), foreman_boss_2=D(0.8), foreman_p1_a=D(0.97), foreman_p1_b=D(0.97, 0, (0.32, 0.5)), foreman_arm=D(0.95), foreman_p3=D(0.95), foreman_die=D(0.86, 0, (0.5, 0.7)))
 # She never hurries and never rises: even speed, even pauses, as if reading down a column.
@@ -48,6 +57,10 @@ AUDIT = dict(auditor_hello=D(0.95, 0, (0.38, 0.5)), auditor_slag=D(0.95, 0, (0.4
 # Every sentence is an announcement: brisk inside, then a pause exactly as long as the last one. It is not in a hurry; the trains are.
 DISP = dict(dispatch_call=D(1.04, 0, (0.40, 0.46)), dispatch_throat=D(1.04, 0, (0.42, 0.48)), dispatch_sorting=D(1.0, 0, (0.55, 0.62)), dispatch_depot=D(1.0, 0, (0.52, 0.6)),
     dispatch_boss_1=D(1.0, 0, (0.46, 0.52)), dispatch_p1=D(1.02, 0, (0.40, 0.44)), dispatch_p2=D(0.98, 0, (0.55, 0.62)), dispatch_p3=D(0.96, 0, (0.50, 0.58)), dispatch_die=D(0.86, 0, (0.75, 0.9)))
+# A counter clerk with the ledger open. She never hurries; the pauses are where she turns the page. Dead level, and a shade slower once she can be seen
+OFF = dict(office_notice=D(0.98, 0, (0.40, 0.56)), office_halt=D(1.0, 0, (0.42, 0.52)), office_rows=D(0.97, 0, (0.42, 0.58)), office_works=D(0.98, 0, (0.44, 0.54)),
+    office_boss_1=D(0.97, 0, (0.46, 0.6)), office_p1=D(0.96, 0, (0.5, 0.58)), office_p2=D(0.94), office_p3=D(0.95, 0, (0.46, 0.56)), office_die=D(0.88, 0, (0.7, 0.95)), office_closed=D(0.96, 0, (0.5, 0.6)))
+VAULT = [l['id'] for l in SCRIPT if l['speaker'] == 'OFFICE']; VAULT = set(VAULT[VAULT.index('office_boss_1'):]) if 'office_boss_1' in VAULT else set()
 TOWER = [l['id'] for l in SCRIPT if l['speaker'] == 'DISPATCH']; TOWER = set(TOWER[TOWER.index('dispatch_boss_1'):]) if 'dispatch_boss_1' in TOWER else set()
 CRANE = [l['id'] for l in SCRIPT if l['speaker'] == 'AUDITOR']; CRANE = set(CRANE[CRANE.index('auditor_boss_1'):]) if 'auditor_boss_1' in CRANE else set()
 BOSS = [l['id'] for l in SCRIPT if l['speaker'] == 'FOREMAN']; BOSS = set(BOSS[BOSS.index('foreman_boss_1'):]) if 'foreman_boss_1' in BOSS else set()
@@ -172,11 +185,39 @@ def pa(x, d, r):
     y = y + ring(y, bar(612, r, 0.12, 2500, ratios=DISC[:6])) * 0.025; out = y.copy()
     for t, g, f in ((0.047, 0.09, 3000), (0.118, 0.075, 2400), (0.203, 0.055, 1900), (0.33, 0.035, 1500)): add(out, lp(y, f), t, g)
     hum = bp(sine(100, len(y) / SR) + 0.5 * sine(300, len(y) / SR) + 0.4 * sine(700, len(y) / SR), 90, 2000) * 0.0011; out += hum * curve(len(y) / SR, (0, 0), (0.01, 1), (len(y) / SR - 0.4, 1), (len(y) / SR, 0)); return limit(hp(tail(out, -50), 60, 2), -1.0)
+def office(x, d, r):
+    """The PA's horns with a person leaning into them: no chime, one relay as the circuit opens, less nose and more chest, the next streets a moment behind."""
+    x = comp(hp(x, 120), -26, 5, 0.003, 0.1); x = x / np.percentile(np.abs(x), 99.7); m = sat(np.concatenate([np.zeros(N(0.16)), x, np.zeros(N(1.1))]), 1.3, 0.12); m = speaker(m, 240, 6000, ((420, 2, 1.0), (880, 2.5, 2.0), (1750, 2.5, 1.5), (2900, 5, 1.2))); m = m + ring(m, bar(612, r, 0.10, 2500, ratios=DISC[:6])) * 0.018; L = len(m) / SR; pk = np.abs(m).max()
+    y = horns_of(m, r, ((0.105, 0.085, 2600), (0.24, 0.07, 1900), (0.43, 0.05, 1400)), 0.075); add(y, lp(counter(r, 1200), 3600), 0.0, 0.22 * pk); add(y, lp(counter(r, 1100), 3000), L - 1.0, 0.16 * pk)
+    hum = bp(sine(100, L) + 0.5 * sine(300, L) + 0.4 * sine(700, L), 90, 2000) * 0.0014 * curve(L, (0, 0), (0.02, 1), (L - 1.0, 1), (L - 0.95, 0), (L, 0)); return limit(hp(tail(y + hum, -48, 0.3), 70, 2), -1.0)
+def coinbank(r, n=14):
+    """Scrip tokens: a small thick brass disc each, struck on its edge by the next one."""
+    f = r.uniform(3100, 5200, n); return [norm(ring(hitpulse(N(0.12), 0.0005, 0.00012), (np.array([1, 1.73, 2.33]) * k, np.array([1, 0.6, 0.4]), np.array([0.07, 0.045, 0.03]) * r.uniform(0.5, 1.3))), 0) + 0.35 * norm(modal(0.12, [k * 0.31], [1], [0.018], 0.5), 0) for k in f]
+def office_boss(x, d, r, mode=''):
+    """Inside the strongroom. Her voice keeps its middle clean; four metres of riveted plate ring a little with it, the room is short and hard, and the pay drum
+    goes on counting. mode: 'die' runs voice and counter down together; 'empty' is the vault afterwards, with next to nothing left in it to count."""
+    x = comp(hp(x, 100), -28, 6, 0.003, 0.09); x = x / np.percentile(np.abs(x), 99.7)
+    if mode == 'die': n0 = len(x); u = np.arange(int(n0 * 1.4)) / n0; sp = 1 - 0.36 * np.clip((u - 0.45) / 0.75, 0, 1) ** 1.4; p = np.cumsum(sp); p = p[p < n0 - 2]; x = warp(x, p)
+    n = len(x); dur = n / SR; e = smooth(np.minimum(follow(x, 0.008, 0.10) / np.percentile(np.abs(x), 97), 1), 0.02); clear = unit(peak(hp(x, 800, 2), 2800, 6, 0.8)); low = unit(lp(vocode(x, saw(98.0, dur) + 0.6 * saw(146.8, dur), 14, 80, 1100), 520, 3))
+    y = unit(x) * 0.74 + clear * 0.80 + low * 0.34; y = sat(y * 0.36, 1.35, 0.06); y = speaker(y, 130, 8200, ((300, 2.5, 1.2), (1700, 1.5, 1.2))); pre, post = np.zeros(N(0.34)), np.zeros(N(2.0)); y = np.concatenate([pre, y, post]); e = np.concatenate([pre, e, post]); gap = 1 - 0.78 * e; L = len(y) / SR; lv = rms(y[N(0.34):N(0.34) + n])
+    walls = (np.array([73, 118, 171, 236, 318, 437, 611, 842, 1190.]) * r.uniform(0.985, 1.015, 9), np.array([.8, 1, 1, .9, .8, .6, .5, .35, .25]), np.array([.9, .85, .8, .7, .6, .5, .4, .3, .2])); st = unit(ring(hp(y, 90), walls)) * lv; box = decay_ir(1.0, [(140, .8, .8), (450, .75, 1), (1500, .55, .9), (5000, .3, .5)], r, 1, 0.012, 0.004); w = 0.30 * st + 0.44 * unit(conv(hp(y, 150), box)[:len(y)]) * lv
+    for k in range(1, 7): add(w, hp(lp(y, 5200 * 0.82 ** k), 220), 0.0256 * k, 0.16 * 0.74 ** k)  # the length of the vault, there and back
+    cn = np.zeros(len(y)); bk = coinbank(r); t = 0.02; k = 0; end = L - 0.55
+    while t < end and not (mode == 'empty' and k > 5):
+        i = min(int(t * SR), len(e) - 1); slow = 1 + 17 * max(0, t / end - 0.35) ** 2 if mode == 'die' else 1; step = 0.40 + 0.7 * r.random() if mode == 'empty' else (0.082 if e[i] > 0.2 else 0.050) * slow * r.uniform(0.9, 1.1)
+        add(cn, bk[int(r.integers(len(bk)))], t, (0.7 if k % 10 else 1.2) * r.uniform(0.6, 1))
+        if k % 10 == 0 and mode != 'empty': add(cn, norm(lp(counter(r, 1500), 5000), 0), t, 1.0)
+        t += step; k += 1
+    cn = unit(cn) * lv * (0.15 + 0.12 * gap) if mode != 'empty' else norm(cn, 0) * lv * 0.7; motor = sum(np.sin(phase(np.full(len(y), 49.0 * j))) * a for j, a in ((1, .7), (2, 1), (3, .5), (6, .2))) * lv * (0.0 if mode == 'empty' else 0.05) * curve(L, (0, 0), (0.1, 1), (L - 1.2, 1 if mode != 'die' else 0.1), (L - 0.3, 0), (L, 0))
+    return limit(hp(tail(highshelf(y + w * gap * 0.62 + cn + motor, 7000, -2), -46, 0.4), 55, 2), -1.0)
 
 def render(l):
     i, who = l['id'], l['speaker']; r = rng('voice', i); d = (LARK if who == 'LARK' else FORE).get(i) or D(1.1 if who == 'LARK' else 0.96); text = d['say'] or l['text']
     if who == 'LARK': raw = speak(text, {'af_heart': 1.0}, d['speed'], 'en-us'); return raw, lark(pauses(raw, *d['gap']), d, r)
     if who == 'PA': raw = speak(text, {'bf_emma': 1.0}, 1.0, 'en-gb'); return raw, pa(pauses(raw, 0.3, 0.45), d, r)
+    if who == 'OFFICE':
+        d = OFF.get(i) or D(0.97, 0, (0.42, 0.54)); die = i == 'office_die'; v = {'bf_emma': 1.0}; raw = sentences(text, v, d['speed'], d['gap'], r) if die else speak(text, v, d['speed'], 'en-gb'); x = raw if die else pauses(raw, *d['gap'])
+        return raw, office_boss(x, d, r, {'office_die': 'die', 'office_closed': 'empty'}.get(i, '')) if i in VAULT else office(x, d, r)
     if who == 'DISPATCH':
         d = DISP.get(i) or D(1.0, 0, (0.45, 0.52)); raw = sentences(text, {'bm_fable': 0.6, 'bm_daniel': 0.4}, d['speed'], d['gap'], r); x = exact(raw, 0.62, 3.6); return raw, dispatch_boss(x, d, r, i == 'dispatch_die') if i in TOWER else dispatch(x, d, r)
     if who == 'AUDITOR':

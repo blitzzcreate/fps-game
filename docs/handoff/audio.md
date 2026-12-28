@@ -1,6 +1,6 @@
 # Audio: handoff
 
-Everything the player hears: 286 effects, 142 spoken lines, 59 music stems and cues, 3 reverbs, and the runtime that mixes them. 51.4 MB (1011 files), all rendered by scripts in `tools/audio`; no samples used. The second train, Night Shift, the armoury and the Terminus have their own sections at the end.
+Everything the player hears: 346 effects, 176 spoken lines, 78 music stems and cues, 5 reverbs, and the runtime that mixes them. 65.4 MB (1229 files), all rendered by scripts in `tools/audio`; no samples used. The second train, Night Shift, the armoury, the Terminus and Basin Nine (part four) have their own sections at the end.
 
 **Requests to the lead:** none that block. See "For others" in the Terminus section.
 
@@ -160,3 +160,37 @@ Added: 51 effects (`sfx_yard.py`, `sfx_dispatch.py`), 19 stems (`music_yard.py`,
 **Measured.** `check.py`: 1011 files, no remarks. Tests: `npx vitest run tests/audio`, 26 pass (new: names, groups and packs, every event with thin payloads, the silence). Captured in Chrome with the real yard, robots and Dispatch, without the mission's own lines and music (88 s): no page errors, at most 24 voices, peak -1.8 dBFS, no clipping. The silence sits at -30 to -37 LUFS, the first bell 14 dB above it, the yard fight at -16, Dispatch at -17.8, -16.6 and -13.9 by phase. `dispatch_descend` and `dispatch_die` were timed against the real module. Music states with all layers: -16.9 to -18.2 LUFS in fights, `yard_explore` -23 to -26. Intelligibility (STOI): Dispatch over the horns 0.72 to 0.76 (PA 0.76), as the tower 0.68 to 0.73; Lark's calm lines 0.86 to 0.88.
 
 **Known gaps.** Nobody has listened to any of it. Start with `wagon_bell`, heard more than anything else in the chapter; `yard_amb_loop` alone for a minute; `dispatch_p1` and `dispatch_die` (the least clear lines); `yard_hi` over a long fight; `dispatch_lamps`, once per order of wagons. The mission's cutscenes were not captured with sound.
+
+## Part four: Basin Nine
+Added: 60 effects (`sfx_town.py`, `sfx_paymaster.py`; 163 files, 4.2 MB), 19 stems (`music_town.py`, 8.1 MB), 34 lines (1.6 MB), 2 reverbs (`ir.py street house`). 13.95 MB; total 65.4, budget in the test now 66. No older file was rendered again (checksums).
+
+**What sounds when** (`src/audio/town.js`, called from `reactions.js`; `beds.js`, `index.js`):
+| event or state | sound |
+|---|---|
+| train 4 | `town_amb_loop`, half as loud indoors and during the boss; now and then a `shutter_rattle` somewhere near. Reverb: `street` between walls (less on roofs and in the square), `house` in rooms, `steel` in the boiler house |
+| `ropeway.lines`, `buckets` (polled) | `ropeway_loop` at the 3 nearest supports within 45 m while the line is `running` and has buckets; `bucket_pass` as a bucket crosses a support (`s` passes it) |
+| `bucket:release` / `land` / `fall`, then `gone` | `plate_ping` (only `by` player), `bucket_tip`, `salt_fall` from 0.38 s until it lands / `salt_land` / `bucket_crash` where it was last |
+| `ropeway:hold`, `ropeway:cut`; the player stands on `bucket_*` | `ropeway_hold`; `cable_snap`; `bucket_creak_loop` |
+| `panel:breach`; `vent:burst` | `panel_breach`, `bailiff_stagger` if one did it; a knock and a hiss, then `steam_column` |
+| `boilers.pressure` | `boiler_loop` louder and faster; `boiler_strain_loop` from 0.35; `safety_valve` now and then above 0.55, four in a row when a pressure above 0.5 falls fast |
+| `whistle.pulled` turns true | `whistle_cord`, `works_whistle` 0.62 s later (15.7 s; let go at 10.2) |
+| `player:damage` weapon `brine`, `steam` / `salt` | `scald_hurt`, one per 0.45 s, never `hurt` / `hurt` and a dull thump |
+| `lineman`, `bailiff` | trolley loop by speed; falling faster than 2.5 m/s ends it and plays `lineman_fall`; telegraph `breach`: two `panel_thud`; fire `melee` or `ram`: `bailiff_ram` |
+| `paymaster:attack` by name | beam; payout, fan (then `paymaster_dry`, once, whether or not `dry` is sent); strafe, gun (one `paymaster_coin_guns` per `coin_slug` projectile between start and end); stamp; charge; pillar; swat; climb; throw (end: crash and salt at `pos`); fall; door; notice, call: horn; anything else: `paymaster_servo` |
+| `paymaster:part` | `seal*`, `knee*`, `door*`, `rivet*`, `core`/`drum`; others count as a seal |
+| `paymaster:phase` | horn; `paymaster_climb` 1.2 s into phase 2, `paymaster_fall` 0.8 s and `paymaster_door_off` 3.2 s into phase 3, each only if its module has not played it |
+| the Paymaster moves | `paymaster_step` every 1.5 m, only while its module plays none |
+| `paymaster:dying` / 9.6 s later or `dead` | `paymaster_die` (lamps from 1.4, legs 5.0, 5.7, 6.3, 6.8, belly 8.3, bolts 9.3) / `coin_spill_loop` for 9 s |
+
+`paymaster_charge` winds up for 0.9 s and is stretched to the telegraph. `voice('office_notice')` rings `curfew_chime` first if nobody has in the last 6 s, and returns 1.7 s more. `door_move` becomes `gate_move` here too.
+
+**How it differs.** The trains are steel under wind, the yard gravel under a sky; here plaster, timber and salt take the ring out of everything and every sound has two walls to come back from. The Paymaster is hollow iron and steam with money in it.
+**Music.** 96 BPM, in C without a third, because the announcement chime (G, D) is neither sad nor glad over it. Harmonium, zither, plucked bass, frame drums, shutters and doors, on the ropeway's 3 + 3 + 2. The Paymaster walks on four feet, one late, with the chime in the brass and a counter in tens. The whistle moves the G to G sharp: E major, the key of `victory`. `python music_town.py [stem] [--jobs 2]`.
+**Head Office.** The PA's voice (`bf_emma`), no chime, wider and nearer; from `office_boss_1` in a steel room with coin running through a counter that steps back under the words. `office_die` runs down; in `office_closed` a few last coins drop.
+
+**Loading.** `TOWN` in `defs.js` and `tools/pack-audio.mjs` (`sfx-town.bin`, `voice-town.bin`), fetched at train 4, the town biome or the `curfew` music. Night Shift: if `rows` and `works` join the bag, add `town_combat` to `RUN_NEXT`.
+
+**Measured.** `check.py`: 1229 files, no remarks. In Chrome with hand-fired events and stubs (104 s): no errors, 16 voices, peak -2.3 dBFS; calm street -29 LUFS (`town_reed` went up 2 dB after that), fights -19, a load of salt -18, the boss -18 to -20, the whistle -15. Intelligibility (STOI): Head Office on the horns 0.76 to 0.79 (PA 0.76, Dispatch 0.72), in the vault 0.72 to 0.79, Lark 0.80 to 0.90.
+
+**Known gaps.** Nobody has listened to it. Start with `works_whistle` over `whistle`, `salt_land`, `office_p1`, `ropeway_loop` for a minute. Not heard against the real ropeway, Paymaster or mission: they did not exist yet.
+**Requests.** Paymaster: name attacks as above, send `reason: 'pillar'` with `paymaster:stagger`, keep the dying to the times above. Enemies: `enemy.hanging = false` when a lineman leaves the cable. Mission: do not play `works_whistle` before the cord has been pulled.

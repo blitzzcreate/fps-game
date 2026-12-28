@@ -53,6 +53,8 @@ export class Engine {
     this.send = G(1); this.rooms = {}; for (const [k, file] of Object.entries({ open: 'ir/open.mp3', steel: 'ir/steel.mp3', trench: 'ir/trench.mp3' })) { const cv = ac.createConvolver(), inp = G(k === 'open' ? 1 : 0); this.send.connect(inp); inp.connect(cv); cv.connect(G(k === 'open' ? 0.9 : 0.8, this.world)); this.rooms[k] = { inp, cv, w: k === 'open' ? 1 : 0 }; this.bank.load(file, 60).then((e) => { if (e.buffer) cv.buffer = e.buffer; }); }
     for (let i = 0; i < HRTF_VOICES; i++) this.pool.hrtf.push(this._channel('hrtf')); this.applySettings(); return this;
   }
+  /** One more place to be, made when somebody first gets there: `surround` fades between whatever rooms exist. */
+  addRoom(k, file, level = 0.9) { if (!this.ac || this.rooms[k]) return; const ac = this.ac, cv = ac.createConvolver(), inp = ac.createGain(), out = ac.createGain(); inp.gain.value = 0; out.gain.value = level; this.send.connect(inp); inp.connect(cv); cv.connect(out); out.connect(this.world); this.rooms[k] = { inp, cv, w: 0 }; this.bank.load(file, 60).then((e) => { if (e.buffer) cv.buffer = e.buffer; }); }
   _channel(kind) {
     const ac = this.ac, gain = ac.createGain(), low = ac.createBiquadFilter(), send = ac.createGain(); low.type = 'lowpass'; low.Q.value = 0.25; low.frequency.value = 20000; gain.gain.value = 0; send.gain.value = 0; gain.connect(low); low.connect(send); send.connect(this.send); let out = low;
     if (kind !== 'flat') { const p = (out = ac.createPanner()); p.panningModel = kind === 'hrtf' ? 'HRTF' : 'equalpower'; p.distanceModel = 'inverse'; p.maxDistance = 4000; low.connect(p); } return { kind, gain, low, send, out, bus: null };
@@ -145,6 +147,6 @@ export class Engine {
   _blocked(v) { _a.subVectors(this.earPos, v.pos); const d = _a.length(); if (d < 1) return false; _b.copy(v.pos).addScaledVector(_a, 0.35 / d); _b.y += 0.25; return !this.ctx.physics.clearLine(_b, this.earPos); }
   /** One-shots are judged once, at birth, if it matters (called by play for loud or lasting sounds). */
   judge(v) { if (v.spatial && v.def.occ > 0 && v.dist > 2.5) v.occ = v.occT = this._blocked(v) ? 1 : 0; }
-  surround(open, steel, trench) { const t = this.now; for (const [k, w] of [['open', open], ['steel', steel], ['trench', trench]]) { const r = this.rooms[k]; if (Math.abs(r.w - w) > 0.03) { r.w = w; r.inp.gain.setTargetAtTime(w, t, 0.25); } } }
+  surround(open, steel, trench, street = 0, house = 0) { const t = this.now; for (const [k, w] of [['open', open], ['steel', steel], ['trench', trench], ['street', street], ['house', house]]) { const r = this.rooms[k]; if (r && Math.abs(r.w - w) > 0.03) { r.w = w; r.inp.gain.setTargetAtTime(w, t, 0.25); } } }
   stats() { return { voices: this.voices.filter((v) => v.ch).length, tracked: this.voices.length, started: this.started, dropped: this.dropped, stolen: this.stolen, decodedMB: Math.round(this.bank.bytes / 1e5) / 10, queue: this.bank.queue.length, reduction: this.comp ? [Math.round(this.comp.reduction * 10) / 10, Math.round(this.lim.reduction * 10) / 10] : null, state: this.ac?.state }; }
 }

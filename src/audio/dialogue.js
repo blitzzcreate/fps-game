@@ -1,4 +1,4 @@
-// Radio, Foreman, the Auditor, Dispatch and deck announcements: one line at a time, everything else steps back while someone talks.
+// Radio, Foreman, the Auditor, Dispatch, Head Office and deck announcements: one line at a time, everything else steps back while someone talks.
 import durations from './voice-durations.json';
 const ORDER = Object.keys(durations);
 export class Speech {
@@ -12,10 +12,12 @@ export class Speech {
   prefetchStore() { for (const id of ORDER) if (/^lark_(store_|loadout)/.test(id)) { const f = this.file(id); if (f) this.bank.load(f, 40); } }
   /** Things Lark says in the yard when something has just gone wrong. */
   prefetchYard() { for (const id of ORDER) if (/^lark_(hurt_wagon|hurt_live|hooked|respawn_4|points_hit|wagons|points)$/.test(id)) { const f = this.file(id); if (f) this.bank.load(f, 42); } }
-  /** Start a line; returns its length in seconds even when there is no sound yet. */
-  say(id) {
-    const d = this.duration(id), f = this.file(id); if (!this.eng.live || !f) return d; this.stop(0.05); const c = (this.cur = { id, left: d + 0.05, src: null, g: null, at: 0 });
-    this.bank.load(f, 99).then((e) => { if (this.cur !== c || !e.buffer) return; const ac = this.eng.ac; c.g = ac.createGain(); const m = this.bank.voices[id]; c.g.gain.value = 10 ** ((LEVEL[id.split('_')[0]] ?? -15.5) / 20 - (m.loud?.[0] ?? -8) / 20); c.g.connect(this.eng.bus.voice); c.src = ac.createBufferSource(); c.src.buffer = e.buffer; c.src.connect(c.g); if (LEVEL_VERB[id.split('_')[0]]) { c.s = ac.createGain(); c.s.gain.value = LEVEL_VERB[id.split('_')[0]]; c.src.connect(c.s); c.s.connect(this.eng.send); } c.src.start(0, this.bank.lead(e.buffer, m.dur[0])); c.src.onended = () => { c.g.disconnect(); c.s?.disconnect(); }; });
+  /** The same for the town. */
+  prefetchTown() { for (const id of ORDER) if (/^lark_(hurt_brine|hurt_steam|hurt_salt|respawn_5|drop_hit|drop_self|buckets|linemen|bailiffs|boilers)$/.test(id)) { const f = this.file(id); if (f) this.bank.load(f, 42); } }
+  /** Start a line; returns its length in seconds even when there is no sound yet. wait: seconds before the first word (a chime), counted in. */
+  say(id, wait = 0) {
+    const d = this.duration(id) + wait, f = this.file(id); if (!this.eng.live || !f) return d; this.stop(0.05); const c = (this.cur = { id, left: d + 0.05, src: null, g: null, at: 0 });
+    const at = this.eng.now; this.bank.load(f, 99).then((e) => { if (this.cur !== c || !e.buffer) return; const ac = this.eng.ac; c.g = ac.createGain(); const m = this.bank.voices[id]; c.g.gain.value = 10 ** ((LEVEL[id.split('_')[0]] ?? -15.5) / 20 - (m.loud?.[0] ?? -8) / 20); c.g.connect(this.eng.bus.voice); c.src = ac.createBufferSource(); c.src.buffer = e.buffer; c.src.connect(c.g); if (LEVEL_VERB[id.split('_')[0]]) { c.s = ac.createGain(); c.s.gain.value = LEVEL_VERB[id.split('_')[0]]; c.src.connect(c.s); c.s.connect(this.eng.send); } c.src.start(wait ? Math.max(0, at + wait) : 0, this.bank.lead(e.buffer, m.dur[0])); c.src.onended = () => { c.g.disconnect(); c.s?.disconnect(); }; });
     this.prefetch(ORDER.indexOf(id) + 1); return d;
   }
   stop(fade = 0.08) { const c = this.cur; this.cur = null; if (!c?.src) return; const t = this.eng.now; c.g.gain.setTargetAtTime(0, t, fade / 3); c.s?.gain.setTargetAtTime(0, t, fade / 3); try { c.src.stop(t + fade * 1.5); } catch { /* ended */ } }
@@ -23,4 +25,4 @@ export class Speech {
   pause(on) { const c = this.cur; if (c?.src) c.src.playbackRate.setValueAtTime(on ? 0 : 1, this.eng.now); if (c?.g) { if (on) c.lvl = c.g.gain.value; c.g.gain.setTargetAtTime(on ? 0 : c.lvl, this.eng.now, 0.015); } this.held = on; }
   update(dt, realDt) { const c = this.cur; if (c && !this.held) { c.left -= realDt; if (c.left <= 0) this.cur = null; } this.eng.speaking = !!this.cur; }
 }
-const LEVEL = { lark: -12.5, foreman: -12, auditor: -12.5, dispatch: -12.5, pa: -14 }, LEVEL_VERB = { foreman: 0.05, auditor: 0.06, dispatch: 0.05, pa: 0.10 };
+const LEVEL = { lark: -12.5, foreman: -12, auditor: -12.5, dispatch: -12.5, pa: -14, office: -12.5 }, LEVEL_VERB = { office: 0.06, foreman: 0.05, auditor: 0.06, dispatch: 0.05, pa: 0.10 };

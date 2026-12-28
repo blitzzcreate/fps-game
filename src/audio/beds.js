@@ -21,7 +21,7 @@ export class Beds {
   /** How boxed in the listener is, one or two rays a tick. */
   _surroundings() {
     const { ctx, eng } = this, n = RAYS.length; for (let k = 0; k < 2; k++) { const i = (this.ray = (this.ray + 1) % n), h = ctx.physics.raycast(eng.earPos, RAYS[i], 16, { salt: false, solidOnly: true }); this.near[i] = h ? h.distance : 16; }
-    let e = 0; for (let i = 0; i < 8; i++) e += clamp01(1 - this.near[i] / 9); const up = Math.max(clamp01(1 - this.near[8] / 8), clamp01(1 - this.near[9] / 8)); return clamp01(e / 8 * 1.5 + up * 0.35);
+    let e = 0; for (let i = 0; i < 8; i++) e += clamp01(1 - this.near[i] / 9); const up = Math.max(clamp01(1 - this.near[8] / 8), clamp01(1 - this.near[9] / 8)); this.roof = clamp01(1 - this.near[8] / 8) * clamp01(1 - this.near[9] / 8); return clamp01(e / 8 * 1.5 + up * 0.35);
   }
   update(dt, realDt) {
     this.dt = dt; const { ctx, eng } = this, st = ctx.game.state; if (st === 'loading' || !eng.live) return; const cam = eng.earPos, C = ctx.convoy, body = ctx.player?.body, k = clamp(C.speed / CONFIG.speed, 0, 1.3), cine = ctx.cameraRig.overridden;
@@ -29,10 +29,11 @@ export class Beds {
     // Distance to the edge of whatever is underfoot
     let edge = 0; if (P) { P.toLocal(cam, _l); edge = smoothstep(2.6, 0.5, Math.min(P.size[0] / 2 - Math.abs(_l.x), P.size[2] / 2 - Math.abs(_l.z))); } else edge = 1; this.edge = damp(this.edge, edge, 4, realDt);
     const flying = body && !body.grounded && !ctx.player.mounted && !cine; this.air = damp(this.air, flying ? clamp01(body.airTime * 1.8) : 0, flying ? 6 : 5, realDt); const sp = body && !cine ? Math.hypot(body.vel.x, body.vel.z) : 0;
-    if ((this.tick = (this.tick ?? 0) + 1) % 2 === 0) { const e = this._surroundings(); this.enclosed = damp(this.enclosed, e, 3, realDt * 2); const tr = P?.id === 'gundeck' && cam.y < 7.9 && Math.abs(_l.x - 2.7) < 1.2 ? 1 : 0; this.trench = damp(this.trench, tr, 6, realDt * 2); eng.surround(1 - 0.55 * this.enclosed, smoothstep(0.15, 0.75, this.enclosed) * (1 - this.trench), this.trench); }
+    if ((this.tick = (this.tick ?? 0) + 1) % 2 === 0) { const e = this._surroundings(); this.enclosed = damp(this.enclosed, e, 3, realDt * 2); const tr = P?.id === 'gundeck' && cam.y < 7.9 && Math.abs(_l.x - 2.7) < 1.2 ? 1 : 0; this.trench = damp(this.trench, tr, 6, realDt * 2); if (C.train === 4) this._places(P, realDt * 2); else eng.surround(1 - 0.55 * this.enclosed, smoothstep(0.15, 0.75, this.enclosed) * (1 - this.trench), this.trench); }
     // The yard: no engine, no tracks, no wind of our own making. The cut hides the change, so it is quick
     this.still = damp(this.still, C.still ? 1 : 0, 3, realDt); if (C.still && this.still > 0.99) this.still = 1; const run = 1 - this.still; this.shed = damp(this.shed, P?.id === 'depot' ? 1 : 0, 2.5, realDt); const fighting = ctx.dispatch?.active && !ctx.dispatch.dead;
-    this._bed('yard_amb_loop', C.still && st !== 'menu' ? this.still * (1 - 0.45 * this.shed) * (fighting ? 0.55 : 1) : 0, { low: lerp(16000, 1500, this.shed), tc: 0.6 });
+    this._bed('yard_amb_loop', C.still && C.train !== 4 && st !== 'menu' ? this.still * (1 - 0.45 * this.shed) * (fighting ? 0.55 : 1) : 0, { low: lerp(16000, 1500, this.shed), tc: 0.6 });
+    const town = C.train === 4, within = this.within ?? 0; this._bed('town_amb_loop', town && st !== 'menu' ? this.still * (1 - 0.5 * within) * (ctx.paymaster?.active && !ctx.paymaster.dead ? 0.5 : 1) : 0, { low: lerp(16000, 1300, within), tc: 0.6 });
     // Part two has its own air (wind over glass, ash) and its own floor (draught fans, furnaces, a hammer that never stops)
     const two = C.train === 2; this.char = damp(this.char, ctx.environment?.biome === 'char' ? 1 : 0, 0.8, realDt); const ch = this.char;
     // The prime mover sits at the front: the walk forward is a walk into its noise
@@ -46,10 +47,15 @@ export class Beds {
     const slowing = clamp01((this.v0 ?? C.speed) - C.speed > 0 && dt > 0 ? ((this.v0 - C.speed) / dt) * 0.8 : 0); this.v0 = C.speed; this.brake = damp(this.brake ?? 0, slowing * smoothstep(1, 7, C.speed), 2.5, realDt); this._bed('brake_loop', inPlay && this.brake > 0.02 ? this.brake : 0, { rate: 0.75 + 0.25 * k, tc: 0.3 });
     this._riders(P); this._spots(inPlay); this._slag(inPlay && two, cam); if (inPlay && st !== 'paused' && st !== 'choosing') this._incidents(realDt, cam); this._battery(dt);
   }
+  /** The town: streets between plaster walls, rooms, the brick shed over the boilers, and the wide square; up on the roofs the walls fall away. */
+  _places(P, dt) {
+    const id = P?.id ?? this.lastPlace ?? 'halt', bucket = /^bucket_/.test(id), here = bucket ? this.lastPlace ?? 'rows' : (this.lastPlace = id); if (P && !bucket) P.toLocal(this.eng.earPos, _l); const y = P && !bucket ? _l.y : 6, k = (this.within = damp(this.within ?? 0, smoothstep(0.12, 0.4, this.roof ?? 0), 4, dt)), high = smoothstep(3.4, 7, y), base = { square: 0.45, works: 0.55 }[here] ?? 0.95, street = (1 - k) * base * (1 - 0.65 * high);
+    this.eng.surround((1 - k) * (1 - 0.7 * street), here === 'works' ? k : 0, 0, street, here === 'works' ? 0 : k);
+  }
   /** 1 above or beside a running car, falling off with distance; severed cars go quiet as they slow down. */
   _carBelow(cam) { let best = 0; for (const v of this.ctx.convoy.vehicles.values()) { if (!v.isCar || v.hidden) continue; const s = v.platform.size, dx = Math.max(0, Math.abs(cam.x - v.platform.position.x) - s[0] / 2), dz = Math.max(0, Math.abs(cam.z - v.platform.position.z) - s[2] / 2), d = Math.hypot(dx, dz), run = v.severed ? clamp01(1 - v.fallV / this.ctx.convoy.speed) : 1; best = Math.max(best, run * 14 / (14 + d)); } return best; }
   _riders(P) {
-    for (const v of this.ctx.convoy.vehicles.values()) { if (v.isCar) continue; let h = this.riders.get(v.id); const on = !v.hidden && v.platform.enabled; if (!on) { h?.stop?.(0.4); this.riders.delete(v.id); continue; } const mine = P === v.platform; if (!h || h.state === 'done') { h = this.eng.play('outrider_loop', { platform: v.platform, pos: _w.copy(v.platform.position).setY(2.6), loop: true, bus: 'ambience' }); if (!h.set) continue; this.riders.set(v.id, h); } const push = 1 + clamp((this.ctx.convoy.speed - v.vel.z) / CONFIG.speed - 1, -0.4, 0.5) * 0.9; h.set({ volume: mine ? 0.8 : 1, rate: push }, 0.2); }
+    for (const v of this.ctx.convoy.vehicles.values()) { if (v.isCar || /^bucket_/.test(v.id)) continue; let h = this.riders.get(v.id); const on = !v.hidden && v.platform.enabled; if (!on) { h?.stop?.(0.4); this.riders.delete(v.id); continue; } const mine = P === v.platform; if (!h || h.state === 'done') { h = this.eng.play('outrider_loop', { platform: v.platform, pos: _w.copy(v.platform.position).setY(2.6), loop: true, bus: 'ambience' }); if (!h.set) continue; this.riders.set(v.id, h); } const push = 1 + clamp((this.ctx.convoy.speed - v.vel.z) / CONFIG.speed - 1, -0.4, 0.5) * 0.9; h.set({ volume: mine ? 0.8 : 1, rate: push }, 0.2); }
   }
   _spots(on) {
     this.spots ??= []; SPOTS.forEach(([id, col, name, volume, rate], i) => { const P = this.ctx.convoy.get(id), h = this.spots[i]; if (!on || !P?.enabled) { h?.stop?.(0.4); this.spots[i] = null; return; } if (h && h.state !== 'done') return; const c = P.collider(col); if (c) { const v = this.eng.play(name, { platform: P, pos: P.toWorld(_w.copy(c.center)), loop: true, volume, rate, fade: 0.4 }); this.spots[i] = v.set && v.state ? v : null; } });
@@ -63,6 +69,9 @@ export class Beds {
   }
   /** Couplings knocking and steel complaining. Thunder belongs to the lightning in the environment module. */
   _incidents(dt, cam) {
+    if (this.ctx.convoy.train === 4) { // somebody lets down a shutter: they are in there, and they are not coming out
+      if ((this.nextShunt -= dt) > 0) return; this.nextShunt = 16 + Math.random() * 22; if (this.within > 0.3 || this.ctx.paymaster?.active) return; const s = Math.random() < 0.5 ? 1 : -1; _w.set(cam.x + s * (9 + Math.random() * 10), cam.y + 1.5, cam.z - 14 + Math.random() * 20); this.eng.play('shutter_rattle', { pos: _w, volume: 0.6 + 0.4 * Math.random(), low: 5000 }); return;
+    }
     if (this.ctx.convoy.still) { // somebody else's wagons, beyond the wall
       if ((this.nextShunt -= dt) > 0) return; this.nextShunt = 11 + Math.random() * 16; const s = Math.random() < 0.5 ? 1 : -1, far = 50 + Math.random() * 70, n = 1 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) { _w.set(cam.x + s * far, 1.5, cam.z + (Math.random() - 0.5) * 120 + i * 9); this.eng.play('coupler_clank', { pos: _w, volume: 1.8 * 0.8 ** i, rate: 0.72 + Math.random() * 0.1, delay: i * 0.31, low: 1400 }); } return;
     }
@@ -76,5 +85,5 @@ export class Beds {
     const c = (this._car ??= this.ctx.convoy.get('gundeck')?.collider('battery_carriage')); if (!c || dt <= 0) return; const z = c.center.z, v = Math.abs(z - (this._cz ?? z)) / dt; this._cz = z; this.cv = damp(this.cv ?? 0, Math.min(v, 14), 10, dt); let h = this.loops.battery; if (this.cv < 0.15) { if (h) { h.stop(0.25); this.loops.battery = null; } return; }
     if (!h || h.state === 'done') h = this.loops.battery = this.eng.play('battery_slide_loop', { platform: 'gundeck', pos: this.ctx.convoy.get('gundeck').toWorld(c.center, _w), loop: true, volume: 0 }); h.set?.({ volume: clamp01(this.cv / 6) ** 0.7, rate: 0.6 + this.cv * 0.055, pos: this.ctx.convoy.get('gundeck').toWorld(c.center, _w) }, 0.06);
   }
-  reset() { this.fall = this.air = 0; this.nextGroan = 6; this.nextShunt = 14; for (const h of this.riders.values()) h.stop?.(0.2); this.riders.clear(); for (const h of this.spots ?? []) h?.stop?.(0.2); this.spots = []; for (const s of this.pools) s.h?.stop?.(0.2); this.pools = []; this.poolsOf = null; this.nextEmber = 1; this.floor = 0; this._cz = undefined; this.cv = 0; }
+  reset() { this.fall = this.air = 0; this.nextGroan = 6; this.nextShunt = 14; for (const h of this.riders.values()) h.stop?.(0.2); this.riders.clear(); for (const h of this.spots ?? []) h?.stop?.(0.2); this.spots = []; for (const s of this.pools) s.h?.stop?.(0.2); this.pools = []; this.poolsOf = null; this.nextEmber = 1; this.floor = 0; this._cz = undefined; this.cv = 0; this.within = 0; this.lastPlace = null; }
 }
