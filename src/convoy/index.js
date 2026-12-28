@@ -1,10 +1,10 @@
 // The convoy you walk on: vehicle models, everything on them that moves, and the hazards built into them.
 import './materials.js';
-import { VehicleArt } from './vehicle.js'; import { Lamps } from './lamps.js'; import { Door } from './doors.js'; import { Gantry } from './gantry.js'; import { Vents } from './vents.js'; import { Barrels } from './barrels.js'; import { Couplings } from './couplings.js'; import { endWorker } from './lod.js'; import { Ridges } from './ridges.js'; import { Slag } from './slag.js'; import { Ladles } from './ladles.js'; import { Presses } from './presses.js'; import { Brake } from './brake.js'; import { Yard } from './yard/index.js'; import { Matins } from './matins.js'; import { Portals } from './portals.js'; import { Shafts } from './shafts.js'; import { Cabinets } from './cabinets.js'; import { Master } from './brake.js'; import { blockout } from './blockout.js';
+import { VehicleArt } from './vehicle.js'; import { Lamps } from './lamps.js'; import { Door } from './doors.js'; import { Gantry } from './gantry.js'; import { Vents } from './vents.js'; import { Barrels } from './barrels.js'; import { Couplings } from './couplings.js'; import { endWorker } from './lod.js'; import { Ridges } from './ridges.js'; import { Slag } from './slag.js'; import { Ladles } from './ladles.js'; import { Presses } from './presses.js'; import { Brake } from './brake.js'; import { Yard } from './yard/index.js'; import { Town } from './town/index.js'; import { Matins } from './matins.js'; import { Portals } from './portals.js'; import { Shafts } from './shafts.js'; import { Cabinets } from './cabinets.js'; import { Master } from './brake.js'; import { blockout } from './blockout.js'; import { Ropes } from './ropes.js';
 
 export function create(ctx) {
   const lamps = new Lamps(ctx), arts = [...ctx.convoy.vehicles.values()].map((v) => new VehicleArt(ctx, v, lamps)), byId = new Map(arts.map((a) => [a.id, a])); const cars = arts.filter((a) => a.vehicle.isCar);
-  const barrels = new Barrels(ctx, arts), vents = new Vents(ctx, arts), couplings = new Couplings(ctx, cars), ridges = new Ridges(ctx, cars), doors = new Map(), slag = new Slag(ctx, arts), ladles = new Ladles(ctx, arts), presses = new Presses(ctx, arts), brake = new Brake(ctx, byId.get('vesper')), yard = new Yard(ctx, arts), matins = new Matins(ctx, lamps), portals = new Portals(ctx, arts, () => yard.wagons.list), shafts = new Shafts(ctx, byId.get('depot')), master = new Master(ctx, byId.get('tower')), cabinets = new Cabinets(ctx, byId.get('tower')); let gantry = null, needEmitters = true;
+  const barrels = new Barrels(ctx, arts), vents = new Vents(ctx, arts), couplings = new Couplings(ctx, cars), ridges = new Ridges(ctx, cars), doors = new Map(), slag = new Slag(ctx, arts), ladles = new Ladles(ctx, arts), presses = new Presses(ctx, arts), brake = new Brake(ctx, byId.get('vesper')), yard = new Yard(ctx, arts), town = new Town(ctx, vents, (id, name) => byId.get(id)?.node(name) ?? null), matins = new Matins(ctx, lamps), portals = new Portals(ctx, arts, () => yard.wagons.list), shafts = new Shafts(ctx, byId.get('depot')), master = new Master(ctx, byId.get('tower')), cabinets = new Cabinets(ctx, byId.get('tower')), ropes = new Ropes(ctx, arts, lamps, () => town.ropeway); let gantry = null, needEmitters = true;
   for (const a of arts) for (const c of a.platform.colliders) if (c.kind === 'door' && c.tags.includes('dynamic')) doors.set(`${a.id}/${c.name}`, new Door(ctx, a.platform, c));
   const door = (id, name, target, seconds) => { const d = doors.get(`${id}/${name}`); if (!d) { console.warn(`[convoy] no door ${id}/${name}`); return 0; } return d.move(target, seconds); };
   const api = {
@@ -16,7 +16,7 @@ export function create(ctx) {
     isOpen: (id, name) => !!doors.get(`${id}/${name}`)?.open,
     couplingBlast: () => couplings.blast(),
     gantry: { setActive: (on = true) => gantry?.setActive(on), get active() { return !!gantry?.active; }, /** Platform-local z of the gantry and its state. */ get z() { return gantry?.z ?? 0; }, get state() { return gantry?.state ?? 'none'; }, get speed() { return gantry?.v ?? 0; } },
-    vents: { setActive: (id, on = true) => vents.setActive(id, on), list: vents.list },
+    vents: { setActive: (id, on = true) => vents.setActive(id, on), list: vents.list, /** One column of steam out of a grate: telegraph_circle, then vent:burst. */ burst: (id, marker, o) => town.burst(id, marker, o) },
     barrels: barrels.list, explodeBarrel: (b) => barrels.explode(b),
     /** Part two (the Vesper). They run only while train 2 is on stage and are switched on again by a reset. */
     slag: { /** Troughs: [{name, platform, collider, center, half}] in platform space. */ zones: (id) => slag.zones(id), /** The trough that holds a point (feet, platform space), or null. */ at: (platform, local) => slag.at(platform, local) },
@@ -25,20 +25,22 @@ export function create(ctx) {
     /** Part three (the Terminus, train 3): section 15 of the contract. */
     points: yard.points, wagons: yard.wagons, live: yard.live, matins: matins.api,
     /** The big lever of the master console in front of Dispatch's tower. pull() returns the seconds until it is home (0 if it already is). */ master: { pull: () => master.pull(), get pulled() { return master.pulled; } },
+    /** Part four (Basin Nine, train 4): section 16 of the contract. */
+    ropeway: town.ropeway, pans: town.pans, panels: town.panels, boilers: town.boilers, whistle: town.whistle,
     brake: { pull: () => brake.pull(), get pulled() { return brake.pulled; } },
     /** Named node of a vehicle's models (locators included), or null. */
     node: (id, name) => byId.get(id)?.node(name) ?? null,
     async init() {
       const breathe = () => (ctx.headless ? null : new Promise((r) => setTimeout(r))); // let the loading bar move between cars
-      for (const v of ctx.convoy.buckets) v.platform.object3D.add(blockout(v.platform)); // the ropeway's buckets, until convoy/town/ gives them a model
-      for (const a of arts) { a.build(); await breathe(); } const crane = byId.get('crane'); if (crane?.platform.collider('gantry_load')) { gantry = new Gantry(ctx, crane); gantry.build(); } barrels.build(); vents.build(); couplings.build(); presses.build(); ladles.build(); brake.build(); yard.build(); matins.build(); portals.build(); shafts.build(); master.build(); cabinets.build(); lamps.build();
+      for (const v of ctx.convoy.buckets) v.platform.object3D.add(blockout(v.platform)); // the ropeway's buckets, if their model is missing (ropes.js)
+      for (const a of arts) { a.build(); await breathe(); } const crane = byId.get('crane'); if (crane?.platform.collider('gantry_load')) { gantry = new Gantry(ctx, crane); gantry.build(); } barrels.build(); vents.build(); couplings.build(); presses.build(); ladles.build(); brake.build(); yard.build(); ropes.build(); town.build(); matins.build(); portals.build(); shafts.build(); master.build(); cabinets.build(); lamps.build();
       if (!ctx.headless) { const jobs = Promise.all([...arts, Object.assign(matins, { id: 'matins' })].map((a) => a.buildLods().catch((e) => console.warn('[convoy] no LODs for', a.id, e)))).then(endWorker); if (ctx.params.has('shot')) await jobs; } ctx.events.on('reset', () => { needEmitters = true; }); ctx.events.on('convoy:train', () => gantry?.reset()); api.update(0);
     },
     update(dt) {
       if (needEmitters && dt > 0) { needEmitters = false; for (const a of arts) a.stopEmitters(); /* updateEmitters starts them again on whatever is on stage */ }
-      for (const d of doors.values()) d.update(dt); if (gantry?.platform.enabled) gantry.update(dt); if (gantry) byId.get('crane').localSpeed = -gantry.v; vents.update(dt); slag.update(dt); ladles.update(dt); presses.update(dt); brake.update(dt); yard.update(dt); matins.update(dt); portals.update(dt); shafts.update(dt); master.update(dt); cabinets.update(dt); barrels.update(dt); for (const a of arts) { a.update(dt); a.updateEmitters(dt, ctx.camera.position); } couplings.update(dt); ridges.update(dt); lamps.update(dt);
+      for (const d of doors.values()) d.update(dt); if (gantry?.platform.enabled) gantry.update(dt); if (gantry) byId.get('crane').localSpeed = -gantry.v; vents.update(dt); slag.update(dt); ladles.update(dt); presses.update(dt); brake.update(dt); yard.update(dt); town.update(dt); ropes.update(dt); matins.update(dt); portals.update(dt); shafts.update(dt); master.update(dt); cabinets.update(dt); barrels.update(dt); for (const a of arts) { a.update(dt); a.updateEmitters(dt, ctx.camera.position); } couplings.update(dt); ridges.update(dt); lamps.update(dt);
     },
-    reset() { lamps.reset(); for (const d of doors.values()) d.reset(); gantry?.reset(); vents.reset(); slag.reset(); ladles.reset(); presses.reset(); brake.reset(); yard.reset(); matins.reset(); portals.reset(); master.reset(); cabinets.reset(); barrels.reset(); couplings.reset(); ridges.reset(); for (const a of arts) a.reset(); },
+    reset() { lamps.reset(); for (const d of doors.values()) d.reset(); gantry?.reset(); vents.reset(); slag.reset(); ladles.reset(); presses.reset(); brake.reset(); yard.reset(); town.reset(); ropes.reset(); matins.reset(); portals.reset(); master.reset(); cabinets.reset(); barrels.reset(); couplings.reset(); ridges.reset(); for (const a of arts) a.reset(); },
   };
   return api;
 }

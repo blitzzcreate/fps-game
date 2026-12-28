@@ -1,16 +1,18 @@
-// Core support for the town (train 4): buckets as platforms, the stand-in ropeway, and the real player on its roofs.
-import { describe, it, expect } from 'vitest'; import { Vector3 } from 'three'; import { bootHeadless, errorsDuring } from './helpers.js';
-import { Physics, makeBody } from '../src/core/physics.js'; import { ConvoySim } from '../src/world/convoySim.js'; import { Events } from '../src/core/events.js'; import { BUCKET, TD } from '../src/world/layout.js'; import { createRopeway } from '../src/stubs/ropeway.js'; import { CONFIG } from '../src/core/config.js';
+// Core support for the town (train 4): buckets as platforms (under the stand-in ropeway and under the real one), the stand-in, and the real player on its roofs. The real hazards: town.test.js.
+import { describe, it, expect, beforeAll } from 'vitest'; import { Vector3 } from 'three'; import { bootHeadless, errorsDuring } from './helpers.js';
+import { Physics, makeBody } from '../src/core/physics.js'; import { ConvoySim } from '../src/world/convoySim.js'; import { Events } from '../src/core/events.js'; import { BUCKET, TD } from '../src/world/layout.js'; import { createRopeway } from '../src/stubs/ropeway.js'; import { Ropeway } from '../src/convoy/town/ropeway.js'; import { CONFIG } from '../src/core/config.js';
 
 const R1 = TD + 3.6, G = CONFIG.gravity;
-const world = (section) => { const ctx = { events: new Events() }; ctx.physics = new Physics(ctx.events); ctx.convoy = new ConvoySim(ctx); ctx.convoy.setTrain(4); ctx.rope = createRopeway(ctx); if (section) ctx.rope.setActive(section, true); return ctx; };
+const MAKE = { 'stand-in': createRopeway, real: (ctx) => new Ropeway(ctx, ctx.convoy.trainCars(4)).api }; let make = createRopeway;
+const world = (section) => { const ctx = { events: new Events() }; ctx.physics = new Physics(ctx.events); ctx.convoy = new ConvoySim(ctx); ctx.convoy.setTrain(4); ctx.combat = { targets: new Set(), register() {}, unregister() {} }; ctx.rope = make(ctx); if (section) ctx.rope.setActive(section, true); return ctx; };
 const top = (b) => b.pos.y - BUCKET.drop;
 /** Put a body on a bucket and let it settle. */
 const board = (c, b, dt, x = 0, z = 0) => { const m = makeBody(); m.pos.set(b.pos.x + x, top(b) + 0.02, b.pos.z + z); for (let i = 0; i < 20; i++) step(c, m, dt); return m; };
 /** One tick of somebody who stands still: feet hold on to what is under them, as the player's and the robots' do. */
 const step = (c, m, dt) => { c.convoy.update(dt); if (m.grounded) m.vel.set(0, m.vel.y, 0); m.vel.y -= G * dt; c.physics.moveBody(m, dt); };
 
-describe('buckets as platforms', () => {
+describe.each(Object.keys(MAKE))('buckets as platforms, %s ropeway', (kind) => {
+  beforeAll(() => { make = MAKE[kind]; });
   it('exist for train 4 only, are no cars and no outriders, and are put away by setTrain and reset', () => {
     const c = world('halt'), C = c.convoy; expect(C.buckets.length).toBe(12); expect(C.get('bucket_3').collider('tub').half.toArray()).toEqual([0.85, 0.5, 0.85]); expect(C.get('bucket_3').def.noNav).toBe(true); expect(C.get('bucket_12').marker('plate')).toBeTruthy(); const ids = [...C.vehicles.keys(), ...C.cars.map((p) => p.id), ...C.outriders.map((p) => p.id)]; expect(ids.some((n) => /bucket/.test(n))).toBe(false); expect(C.outriders.length).toBe(3); expect(C.cars.length).toBe(17);
     const on = () => C.buckets.filter((v) => v.platform.enabled).length; expect(on()).toBeGreaterThan(4); expect(on()).toBe(c.rope.buckets.length); C.setTrain(1); expect(on()).toBe(0); C.update(1 / 60); expect(c.rope.buckets.length).toBe(0); C.setTrain(4); expect(on()).toBe(0); c.rope.setActive('rows', true); expect(on()).toBeGreaterThan(8); C.reset(); expect(on()).toBe(0); expect(C.train).toBe(1); expect(C.still).toBe(false);
@@ -47,7 +49,7 @@ describe('the stand-in ropeway', () => {
 });
 
 describe('the real player in the town', () => {
-  const boot = async () => { const g = await bootHeadless('player', { models: false }); g.start(); g.ctx.enemies.clear(); g.ctx.convoy.setTrain(4); g.ctx.player.god = true; return g; };
+  const boot = async (real = 'player') => { const g = await bootHeadless(real, { models: false }); g.start(); g.ctx.enemies.clear(); g.ctx.convoy.setTrain(4); g.ctx.player.god = true; return g; };
   /** Look from a to b (local) and hold forward; jump when against something. True once the feet are at height y. */
   const climb = (g, id, from, to, y, { sprint = false, max = 6 } = {}) => { const P = g.ctx.convoy.get(id), p = g.ctx.player; p.teleport(P.toWorld(new Vector3(...from)), Math.atan2(from[0] - to[0], from[2] - to[1]), 0); g.step(5); let best = -9; const bot = (g.ctx.input.bot = { move: { x: 0, y: 1 }, look: { x: 0, y: 0 }, down: { sprint } }); for (let i = 0; i < max * 60; i++) { const l = P.toLocal(p.body.pos); p.yaw = Math.atan2(l.x - to[0], l.z - to[1]); bot.move.y = Math.hypot(l.x - to[0], l.z - to[1]) > 0.5 ? 1 : 0; bot.down.jump = i % 24 < 12; g.step(1); if (p.body.grounded) best = Math.max(best, l.y); if (p.body.grounded && Math.abs(l.y - y) < 0.08) { g.ctx.input.bot = null; return true; } } g.ctx.input.bot = null; return `highest ${best.toFixed(2)}, stands at ${P.toLocal(p.body.pos).toArray().map((v) => v.toFixed(2))}`; };
   it('gets up to every low roof that has no stairs: awnings and crates, by jumping and climbing', async () => {
@@ -55,8 +57,8 @@ describe('the real player in the town', () => {
     for (const [id, from, to, y] of up) expect(climb(g, id, from, to, y), `${id} ${from} -> ${to}`).toBe(true);
   }, 60000);
   it('cannot climb the barricade from the street, from the crates before it, or from a heap of salt', async () => { const g = await boot(), T = TD + 5; for (const [x, z] of [[-4.2, -8.4], [0.4, -7.4], [3, -9.6], [-1, -9.6]]) { const h = g.ctx.physics.groundBelow(g.ctx.convoy.get('halt').toWorld(new Vector3(x, 3, z)), 5); expect(climb(g, 'halt', [x, h.point.y + 0.02, z], [x, -14], T, { sprint: true, max: 3 }), `from ${x},${z}`).not.toBe(true); } const c = g.ctx.convoy.get('halt').collider('heap_1'); c.center.set(1, TD + 0.55, -9.6); c.enabled = true; c.refresh(); expect(climb(g, 'halt', [1, TD + 1.12, -9.6], [1, -14], T, { max: 3 })).not.toBe(true); }, 60000);
-  it('steps on a passing bucket, rides over the barricade and steps off', async () => {
-    const g = await boot(), { ctx } = g, R = ctx.convoyArt.ropeway, P = ctx.convoy.get('halt'), p = ctx.player, l = new Vector3(); R.setActive('halt', true); g.teleport('halt', 'step_a_on1', -90); const look = (x, z) => { P.toLocal(p.body.pos, l); p.yaw = Math.atan2(l.x - x, l.z - z); }; let b = null, high = 0, t = 0; const bot = (ctx.input.bot = { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, down: {} });
+  for (const real of ['player', 'convoy,player']) it(`steps on a passing bucket, rides over the barricade and steps off (${real})`, async () => {
+    const g = await boot(real), { ctx } = g, R = ctx.convoyArt.ropeway, P = ctx.convoy.get('halt'), p = ctx.player, l = new Vector3(); R.setActive('halt', true); g.teleport('halt', 'step_a_on1', -90); const look = (x, z) => { P.toLocal(p.body.pos, l); p.yaw = Math.atan2(l.x - x, l.z - z); }; let b = null, high = 0, t = 0; const bot = (ctx.input.bot = { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, down: {} });
     while (!b && t++ < 600) { g.step(1); b = R.buckets.find((x) => { P.toLocal(x.pos, l); return Math.abs(l.x - 3.7) < 0.1 && l.z > 5.7 && l.z < 6.3; }); } expect(b).toBeTruthy();
     for (let i = 0; i < 60; i++) { const q = P.toLocal(b.pos, new Vector3()); look(q.x, q.z); bot.move.y = Math.hypot(l.x - q.x, l.z - q.z) > 0.25 ? 0.7 : 0; g.step(1); } expect(p.body.platform).toBe(b.vehicle); bot.move.y = 0; for (t = 0; t < 1200; t++) { g.step(1); P.toLocal(p.body.pos, l); high = Math.max(high, l.y); if (l.z < -20.6) break; expect(p.body.platform).toBe(b.vehicle); } expect(high).toBeGreaterThan(TD + 6.2);
     bot.move.y = 1; for (let i = 0; i < 45; i++) { look(8, l.z - 0.6); g.step(1); } ctx.input.bot = null; g.step(20); expect(p.body.platform).toBe(P); expect(P.toLocal(p.body.pos).y).toBeCloseTo(R1, 1); expect(p.health).toBe(p.maxHealth);

@@ -3,7 +3,7 @@
 import { Box3, Frustum, Group, Matrix4, Object3D, Quaternion, Sphere, Vector3 } from 'three';
 import { mergeStatic as merge, buildBulletMesh, toSkinned } from '../core/geometry.js';
 import { noise1, Spring, clamp } from '../core/math.js';
-import { palettize } from './palette.js'; import { bare, plain, shadowCaster, simplify, withIndex } from './lod.js'; import { buildCloth, buildTracks, CableSet } from './motion.js'; import { blockout, blockoutMesh } from './blockout.js'; import { addClutterColliders, clutterMeshes } from './clutter.js'; import { isYard } from './deck.js'; import { YD } from '../world/layout.js';
+import { palettize } from './palette.js'; import { bare, plain, shadowCaster, simplify, withIndex } from './lod.js'; import { buildCloth, buildTracks, CableSet } from './motion.js'; import { blockout, blockoutMesh } from './blockout.js'; import { addClutterColliders, clutterMeshes } from './clutter.js'; import { deckOf, isYard } from './deck.js'; 
 
 const ANIM = /^(WHEEL|FAN|SWING|SHAKE|BEACON|DRAWBAR|JOINT)/, X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), _q = new Quaternion(), _q2 = new Quaternion(), _v = new Vector3(), TAU = Math.PI * 2;
 /** Colliders whose looks are not ours: rolling wagons, levers and live rail belong to yard/, the legs of the signal tower to dispatch. */
@@ -11,7 +11,7 @@ const HAZARD = new Set(['wagon', 'lever', 'live', 'towerleg']);
 /** Of a small moving thing only the big metal parts throw a shadow: each caster is drawn once more per shadow tile. */
 const heavyOnly = (root) => root.traverse((m) => { if (m.isMesh && !/pal_(metal|armor)/.test(m.material.name)) m.castShadow = false; });
 const extentZ = (meshes) => { let a = Infinity, b = -Infinity; for (const m of meshes) { m.geometry.computeBoundingBox(); a = Math.min(a, m.geometry.boundingBox.min.z); b = Math.max(b, m.geometry.boundingBox.max.z); } return [a, b]; };
-/** Materials of things that are lower than the walls. */ const LOW = /ballast|y_wood|walkway|pal_rubber|pal_armor|M_decal$|M_props/, _f = new Frustum(), _m = new Matrix4(), _b = new Box3();
+/** Materials of things that are lower than the walls. */ const LOW = /ballast|y_wood|walkway|pal_rubber|pal_armor|M_decal$|M_props|t_paving|t_wood|t_canvas|t_brine|M_decal_t/, _f = new Frustum(), _m = new Matrix4(), _b = new Box3();
 const hasMesh = (o, skip) => { if (o.isMesh) return true; for (const c of o.children) if (!skip?.(c) && hasMesh(c, skip)) return true; return false; };
 const mergeStatic = (o, opts = {}) => (hasMesh(o, opts.skip) ? merge(o, opts) : { meshes: [], triangles: 0 });
 /** Named node, as opposed to the mesh holders the exporter adds. */
@@ -19,7 +19,7 @@ const isNode = (o) => !o.isMesh && !/__mesh/.test(o.name) && !/__mesh/.test(o.pa
 const animAncestor = (o, root) => { for (let p = o.parent; p && p !== root; p = p.parent) if (isNode(p) && (ANIM.test(p.name) || p.name.startsWith('DYN_') || p.userData.own)) return p; return null; };
 const inDyn = (o) => { for (let p = o.parent; p; p = p.parent) if (p.name?.startsWith('DYN_')) return p; return null; };
 
-const EXTRA = [['slag', (m) => m.userData.slag], ['gravel', (m) => /ballast|stone/.test(m.name)], ['concrete', (m) => /concrete|y_wood/.test(m.name)]];
+const EXTRA = [['slag', (m) => m.userData.slag], ['gravel', (m) => /ballast|stone/.test(m.name)], ['concrete', (m) => /concrete|y_wood/.test(m.name)], ['plaster', (m) => /t_wall/.test(m.name)], ['paving', (m) => /t_paving/.test(m.name)], ['wood', (m) => /t_wood|t_canvas/.test(m.name)]];
 /** Bullet mesh that also knows molten slag, ballast and concrete: each goes last, so its triangles are one range. */
 function bulletMesh(solid, root) {
   const rest = [], own = EXTRA.map(() => []); for (const m of solid) { const i = EXTRA.findIndex(([, is]) => is(m.material)); (i < 0 ? rest : own[i]).push(m); }
@@ -54,10 +54,10 @@ export class VehicleArt {
     if (animTop.length) { const g = new Group(); g.name = 'moving'; root.add(g); g.updateMatrixWorld(true); for (const o of animTop) g.attach(o); const { skinned } = toSkinned(g), L = P.size[2]; for (const m of skinned) { m.boundingSphere = new Sphere(new Vector3(0, 6, 0), L * 0.5 + 10); m.computeBoundingSphere = () => {}; m.frustumCulled = true; } this.moving = skinned; if (this.yard) for (const m of skinned) m.castShadow = false; part(skinned, this.vehicle.isCar && !this.yard); }
     // Doors, gantries, carriages: one group each, positioned at their collider.
     for (const [name, o] of dynNodes) { const c = P.collider(name); let moving = false; o.traverse((k) => { if (k !== o && isNode(k) && ANIM.test(k.name)) moving = true; }); root.attach(o); if (moving) for (const m of toSkinned(o, { radius: 9 }).skinned) m.boundingSphere.center.set(0, 0, 0); else mergeStatic(o); if (this.yard) heavyOnly(o); if (c) this.dyn.push({ c, o }); }
-    for (const o of owned) { root.attach(o); for (const m of toSkinned(o, { radius: 4 }).skinned) m.boundingSphere.center.set(0, 1.5, 0); heavyOnly(o); }
+    for (const o of owned) { root.attach(o); for (const m of toSkinned(o, { radius: 4 }).skinned) m.boundingSphere.center.set(0, 1.5, 0); heavyOnly(o); const c = P.collider(o.name); if (c?.kind === 'panel') { dynNodes.set(o.name, o); this.dyn.push({ c, o }); } /* gone when a bailiff has come through */ }
     // Everything else, per model file. NS_ nodes are small detail: no shadows, hidden from afar.
     const small = nodes.filter((o) => o.name.startsWith('NS_') && o.parent); this.details = []; if (this.yard) for (const o of small) { const { meshes } = mergeStatic(o); for (const m of meshes) m.castShadow = false; if (meshes.length) this.details.push({ o, z: extentZ(meshes) }); } else if (small.length) { this.detail = new Group(); this.detail.name = 'detail'; for (const o of small) this.detail.attach(o); mergeStatic(this.detail); for (const m of this.detail.children) if (m.isMesh) m.castShadow = false; }
-    const extra = clutterMeshes(ctx.assets, P, this.vehicle.def.train === 2 ? scenes[scenes.length - 1] : null); if (extra) scenes[scenes.length - 1]?.add(extra); const keep = new Set([...dynNodes.values(), ...owned]), statics = []; if (this.yard && scenes[0]) for (const o of nodes) if (/^static_\d+$/.test(o.name)) { const { meshes } = mergeStatic(o); if (!meshes.length) continue; part(meshes, false, extentZ(meshes)); statics.push(...meshes); keep.add(o); for (const m of meshes) if (m.material.userData.keepMasks) m.castShadow = false; }
+    const extra = clutterMeshes(ctx.assets, P, this.vehicle.def.train === 2 ? scenes[scenes.length - 1] : null); if (extra) scenes[scenes.length - 1]?.add(extra); const keep = new Set([...dynNodes.values(), ...owned]), statics = []; if (this.yard && scenes[0]) for (const o of nodes) if (/^static_\d+$/.test(o.name)) { const { meshes } = mergeStatic(o); if (!meshes.length) continue; part(meshes, false, extentZ(meshes)); statics.push(...meshes); keep.add(o); for (const m of meshes) if (/ballast/.test(m.material.name) || m.material.userData.ground) m.castShadow = false; } else if (/^soft_\d+$/.test(o.name)) { /* leaves and washing: no bullet stops on them, so they stay out of the statics */ const { meshes } = mergeStatic(o); if (meshes.length) part(meshes, false, extentZ(meshes)); keep.add(o); }
     for (const d of this.details) keep.add(d.o);
     scenes.forEach((sc, i) => { if (!sc) return; const { meshes } = mergeStatic(sc, { skip: (o) => keep.has(o) }); part(meshes, i === 0 && scenes.length > 1); statics.push(...meshes); }); this.statics = statics; if (this.detail) root.add(this.detail); if (this.tracks) root.add(this.tracks.mesh);
     if (cables.length) this.cables = new CableSet(root, cables);
@@ -69,7 +69,7 @@ export class VehicleArt {
   }
   /** Coarser index buffers for distance, and a single shadow caster. Runs in the background; until it is done the full meshes are used. */
   async buildLods(background = true) {
-    if (this.yard) { for (const p of this.parts) if (p.z) { p.box = new Box3(); for (const m of p.meshes) p.box.union(m.geometry.boundingBox); p.meshes.forEach((m) => this._cull(m, p.box)); } for (const p of this.parts) await this._buildLods([p], background, { shadowError: 0.05, farError: 0.16, floor: YD + 0.085 }); this.lods = true; return; } await this._buildLods(this.parts, background); this.lods = true;
+    if (this.yard) { for (const p of this.parts) if (p.z) { p.box = new Box3(); for (const m of p.meshes) p.box.union(m.geometry.boundingBox); p.meshes.forEach((m) => this._cull(m, p.box)); } for (const p of this.parts) await this._buildLods([p], background, { shadowError: 0.05, farError: 0.16, floor: deckOf(this.platform) + 0.085 }); this.lods = true; return; } await this._buildLods(this.parts, background); this.lods = true;
   }
   async _buildLods(parts, background, opts = {}) {
     const slots = parts.flatMap((p) => p.meshes.map((m, i) => ({ p, i, m, cast: this.statics.includes(m) && m.castShadow && !m.material.transparent }))); if (!slots.length) return;
@@ -93,8 +93,8 @@ export class VehicleArt {
   }
   /** 0: in the open. 1: this section lies ahead (-Z) of a shut gate between it and the camera, 2: behind one. Its shadows fall towards -Z, so in case 2 they still count. */
   _shut(l) {
-    const L = this.platform.size[2] / 2; if (l.y > 5.2 || Math.abs(l.x) > 20 || Math.abs(l.z) <= L) return 0; const { ctx } = this, cars = (this._cars ??= ctx.convoy.trainCars(this.vehicle.def.train)), me = cars.indexOf(this.platform), z = this.platform.position.z + l.z, at = cars.findIndex((P) => Math.abs(z - P.position.z) <= P.size[2] / 2); if (at < 0) return 0;
-    for (let i = Math.min(me, at); i < Math.max(me, at); i++) for (const c of cars[i].colliders) if (c.kind === 'door' && c.aabb.min.y < YD + 0.05) return me > at ? 1 : 2; return 0;
+    const L = this.platform.size[2] / 2; const town = this.vehicle.def.train === 4; /* what divides the town's sections is 7.9 m high */ if (l.y > (town ? 7.9 : 5.2) || Math.abs(l.x) > (town ? 22 : 20) || Math.abs(l.z) <= L) return 0; const { ctx } = this, cars = (this._cars ??= ctx.convoy.trainCars(this.vehicle.def.train)), me = cars.indexOf(this.platform), z = this.platform.position.z + l.z, at = cars.findIndex((P) => Math.abs(z - P.position.z) <= P.size[2] / 2); if (at < 0) return 0;
+    for (let i = Math.min(me, at); i < Math.max(me, at); i++) for (const c of cars[i].colliders) if (c.kind === 'door' && c.aabb.min.y < deckOf(this.platform) + 0.05) return me > at ? 1 : 2; return 0;
   }
   /** A piece is as long as the yard is wide, so its bounding sphere nearly always reaches into view. Its box is tested with the camera that draws it. */
   _cull(m, box) { if (m.isSkinnedMesh) return; m.onBeforeRender = (r, s, cam, g) => { _f.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); g.setDrawRange(0, _f.intersectsBox(_b.copy(box).applyMatrix4(this.platform.matrix)) ? Infinity : 0); }; }

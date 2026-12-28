@@ -637,7 +637,7 @@ const works = () => {
   return {
     id: 'works', name: 'Brine Works', size: [W, TD, L], lines,
     colliders: [
-      ...street(W, L, { gate: ['works_door', 3.6] }), ...pylons(lines), ...heaps(),
+      ...street(W, L, { gate: ['works_door', 3.6] }), /* the works are 4 m wider than the rows behind them: close the two corners */ span('wall_rear_l', 'front', -W / 2 + 0.4, -14.6, TD, TD + FRONT, L / 2 - 0.4, L / 2, PL), span('wall_rear_r', 'front', 14.6, W / 2 - 0.4, TD, TD + FRONT, L / 2 - 0.4, L / 2, PL), ...pylons(lines), ...heaps(),
       pan(1, -13.6, -4.4, 13.8, 21.4), pan(2, -13.6, -4.4, -7.6, 10.8), pan(3, 4.4, 11.3, 10, 21.4), pan(4, 4.4, 9.2, -7.6, 7),
       // Pipe bridges: the long one down the left side, one across the causeway to the line, a short one on the right.
       slope('stairs_l', 'stairs', -8.3, 1.8, 28.4, TD, 22.2, R1, { surface: 'grate' }), bridge('bridge_l', -9.2, -7.4, -10.4, 22.2), bridge('bridge_x', -7.4, 7.4, -3, -1.2), bridge('bridge_end', 7.4, 9.1, -5, 1), slope('stairs_r', 'stairs', 12.55, 1.7, 12.4, TD, 6.2, R1, { surface: 'grate' }), bridge('bridge_r', 11.7, 13.4, -9.8, 6.2),

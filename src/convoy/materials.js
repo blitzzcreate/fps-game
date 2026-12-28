@@ -77,3 +77,5 @@ class BallastMaterial extends WearMaterial {
 defineMaterial('M_y_ballast', () => new BallastMaterial());
 let signs = null; defineMaterial('M_decal_y', () => (signs ??= new MeshStandardMaterial({ map: sharedTexture(YT + 'signs', true), transparent: true, roughness: 0.4, metalness: 0.02, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })));
 defineMaterial('M_y_pane', () => new MeshStandardMaterial({ color: 0xb9c4bd, transparent: true, opacity: 0.2, roughness: 0.25, metalness: 0, depthWrite: false, side: DoubleSide })); defineMaterial('M_glow_violet', hot(0xa58cff, 2.2));
+// ── Basin Nine.
+import './townmat.js';

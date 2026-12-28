@@ -17212,6 +17212,38 @@
      ]
     },
     {
+     "name": "wall_rear_l",
+     "type": "box",
+     "kind": "front",
+     "c": [
+      -15.6,
+      5.9,
+      29.8
+     ],
+     "s": [
+      2,
+      11,
+      0.4
+     ],
+     "surface": "plaster"
+    },
+    {
+     "name": "wall_rear_r",
+     "type": "box",
+     "kind": "front",
+     "c": [
+      15.6,
+      5.9,
+      29.8
+     ],
+     "s": [
+      2,
+      11,
+      0.4
+     ],
+     "surface": "plaster"
+    },
+    {
      "name": "pylon_d1",
      "type": "box",
      "kind": "pylon",

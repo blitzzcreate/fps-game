@@ -35,7 +35,7 @@ export class Biped {
     /** Additive pose written by the robot each tick, in radians and metres. */ this.pose = { x: 0, y: 0, z: 0, pitch: 0, yaw: 0, roll: 0, sPitch: 0, cPitch: 0, cYaw: 0, cRoll: 0, hPitch: 0, hYaw: 0, hRoll: 0 }; this.seed = Math.random() * 1000; this.reset(0, 0, 0, 0);
   }
   reset(x, y, z, yaw) {
-    this.y = y; this.phase = Math.random(); this.moving = false; this.pvx = this.pvz = 0; this.af = this.ar = 0; this.t = 0; this.drag = { l: 0, r: 0 }; this.hobble = 0; this.drop = 0; this.crouch = 0; this.speed = 0; this.air = 0; this.px = x; this.pz = z; for (const s of [this.hs, this.leanP, this.leanR, this.fl, this.hf, this.shove]) s.reset(0);
+    this.y = y; this.phase = Math.random(); this.moving = false; this.pvx = this.pvz = 0; this.af = this.ar = 0; this.t = 0; this.drag = { l: 0, r: 0 }; this.hobble = 0; this.drop = 0; this.crouch = 0; this.speed = 0; /** 0 walking .. 1 running. Robots read it before the first torso(). */ this.run = 0; this.air = 0; this.px = x; this.pz = z; for (const s of [this.hs, this.leanP, this.leanR, this.fl, this.hf, this.shove]) s.reset(0);
     const cy = Math.cos(yaw), sy = Math.sin(yaw); for (const l of this.legs) { l.reset(); l.pos.set(x + l.home.x * cy + l.home.z * sy, y, z - l.home.x * sy + l.home.z * cy); l.yaw = l.fromYaw = l.toYaw = yaw; } for (const s of 'lr') this.arms[s].gone = false; this.clearPose();
   }
   clearPose() { const p = this.pose; for (const k in p) p[k] = 0; }

@@ -2,7 +2,7 @@
 import { AdditiveBlending, Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, BufferAttribute, Mesh, ShaderMaterial, Vector3, Matrix4 } from 'three';
 import { clamp, damp, noise1 } from '../core/math.js';
 
-const COLORS = { white: 0xffe2b8, sodium: 0xff9a3c, amber: 0xffa030, orange: 0xff6a18, red: 0xff2410, green: 0x5cff7a, cyan: 0x6fdcff }, _v = new Vector3(), _d = new Vector3(), _n = new Vector3(), _m = new Matrix4();
+const COLORS = { white: 0xffe2b8, sodium: 0xff9a3c, amber: 0xffa030, orange: 0xff6a18, red: 0xff2410, green: 0x5cff7a, cyan: 0x6fdcff, /* Head Office's own light */ ink: 0x1a34ff }, _v = new Vector3(), _d = new Vector3(), _n = new Vector3(), _m = new Matrix4();
 const VERT = /* glsl */`
 attribute vec4 iPos; attribute vec4 iCol; varying vec2 vUv; varying vec3 vCol;
 void main() {
