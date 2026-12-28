@@ -42,12 +42,12 @@ Object.assign(K, {
 });
 
 // ── the ground under everything
-const LIGHT = { salt: [0.86, 0.81, 0.74], spray: [0.95, 0.91, 0.85], grit: [0.95, 0.91, 0.85] }, DARK = { salt: ASH, spray: [0.075, 0.072, 0.075], grit: [0.04, 0.038, 0.04] }, /** Ballast: grey dust with a little rust in it, darker stones. */ YARD = { salt: [0.215, 0.19, 0.165], spray: [0.25, 0.23, 0.208], grit: [0.16, 0.147, 0.135] }, /** Indoors: what has settled on the cornices of Head Office since it was built. */ HALL = { salt: [0.44, 0.41, 0.365], spray: [0.52, 0.49, 0.44], grit: [0.42, 0.395, 0.355] };
+const LIGHT = { salt: [0.86, 0.81, 0.74], spray: [0.95, 0.91, 0.85], grit: [0.95, 0.91, 0.85] }, DARK = { salt: ASH, spray: [0.075, 0.072, 0.075], grit: [0.04, 0.038, 0.04] }, /** Ballast: grey dust with a little rust in it, darker stones. */ YARD = { salt: [0.215, 0.19, 0.165], spray: [0.25, 0.23, 0.208], grit: [0.16, 0.147, 0.135] }, /** Indoors: what has settled on the cornices of Head Office since it was built. */ HALL = { salt: [0.44, 0.41, 0.365], spray: [0.52, 0.49, 0.44], grit: [0.42, 0.395, 0.355] }, /** Rock salt underground: white, a little pink. */ PIT = { salt: [0.78, 0.75, 0.71], spray: [0.84, 0.81, 0.77], grit: [0.8, 0.76, 0.72] };
 /** Smoke of explosions: blacker at night, where the long exposure would turn it milky. */
 const BLACK = { smoke: [...T.smokeBig.tint], blast: [...T.blast.tint], pop: [...T.pop.tint] };
-const mix3 = (n, i, k, y, h) => { let g = LIGHT[n][i] + (DARK[n][i] - LIGHT[n][i]) * k; g += (YARD[n][i] - g) * y; return g + (HALL[n][i] - g) * h; };
-/** k: 0 = white salt, 1 = black grit and grey ash; y: 1 = the grey ballast of the yard; h: 1 = the dust of the halls. The templates share these colour arrays, so writing them once recolours every effect. */
-export function tintGround(k, y = 0, h = 0) { for (let i = 0; i < 3; i++) { SALT[i] = mix3('salt', i, k, y, h); SPRAY[i] = mix3('spray', i, k, y, h); GRIT[i] = mix3('grit', i, k, y, h); const q = 1 - 0.5 * k; T.smokeBig.tint[i] = BLACK.smoke[i] * q; T.blast.tint[i] = BLACK.blast[i] * q; T.pop.tint[i] = BLACK.pop[i] * q; } }
+const mix3 = (n, i, k, y, h, p) => { let g = LIGHT[n][i] + (DARK[n][i] - LIGHT[n][i]) * k; g += (YARD[n][i] - g) * y; g += (HALL[n][i] - g) * h; return g + (PIT[n][i] - g) * p; };
+/** k: 0 = white salt, 1 = black grit and grey ash; y: 1 = the grey ballast of the yard; h: 1 = the dust of the halls; p: 1 = the pit. The templates share these colour arrays, so writing them once recolours every effect. */
+export function tintGround(k, y = 0, h = 0, p = 0) { for (let i = 0; i < 3; i++) { SALT[i] = mix3('salt', i, k, y, h, p); SPRAY[i] = mix3('spray', i, k, y, h, p); GRIT[i] = mix3('grit', i, k, y, h, p); const q = 1 - 0.5 * k; T.smokeBig.tint[i] = BLACK.smoke[i] * q; T.blast.tint[i] = BLACK.blast[i] * q; T.pop.tint[i] = BLACK.pop[i] * q; } }
 
 /** A light that belongs to an emitter for as long as nothing stronger needs the slot. Asks again twice a second. */
 const _lo = { color: FIRE, peak: 10, radius: 6, hold: true, flick: 0.4, platform: null };

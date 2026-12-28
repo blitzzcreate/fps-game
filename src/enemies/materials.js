@@ -33,6 +33,9 @@ export const SCHEMES = { // core: colour of the glowing core, orange unless give
   // Indoors, in lamplight against oiled wood and grey concrete, and kept clean. The usher in claret livery with brass buttons; the registrar in ink-navy enamel with a clerk's green eyeshade, its ledger bound in red.
   usher: { paint: 0x780f22, dark: 0x171a22, accent: 0xc79232, wear: 0.4, grime: 0.42, dust: 0.03 },
   registrar: { paint: 0x2c4468, dark: 0x171a1e, accent: 0x1c7a48, own: { warn: 0x560f0d }, wear: 0.5, grime: 0.5, dust: 0.05 },
+  // The pit's: older than anybody else's, mended, and salted white. The shotfirer in putty with a red bag that says what is in it; the hewer in the ochre of mine machinery. Its floodlight is the core colour, warm: plain white belongs to Number One.
+  shotfirer: { paint: 0xa89a78, dark: 0x1e2020, accent: 0xb8240f, own: { warn: 0xa0140c }, wear: 0.95, grime: 0.8, dust: 0.5 },
+  hewer: { paint: 0xa06c14, dark: 0x1f2123, accent: 0xc9b68c, wear: 1.15, grime: 0.95, dust: 0.6, core: new Color(1.0, 0.66, 0.34) },
 };
 const _c = new Color(), EYE = new Color(1.0, 0.045, 0.004), LAMP = new Color(1.0, 0.76, 0.48), CORE = new Color(1.0, 0.3, 0.03);
 

@@ -37,3 +37,15 @@ export function* standInChairman(m, phase = 1) {
   }
   e.emit('chairman:dying', { pos }); yield 8; e.emit('chairman:dead', {});
 }
+/** And for Number One. The roof, the main and the drum's bay do what they would do in the fight. */
+export function* standInNumberOne(m, phase = 1) {
+  const e = m.ctx.events, A = m.ctx.convoyArt, P = m.ctx.convoy.get('face'), pos = P.toWorld(new Vector3(0, 1.6, -29.5), new Vector3()), part = (name, at = pos) => e.emit('numberone:part', { name, pos: at }), ring = (count, pattern, id) => e.emit('numberone:bells', { count, pattern, id }), open = (on) => e.emit('numberone:stagger', { on }), props = (fn, what) => m._try(() => fn(A.props), what); console.warn('[mission] numberone not available, using a timed stand-in'); e.emit('numberone:start', {});
+  for (let p = phase; p <= 3; p++) {
+    e.emit('numberone:phase', { phase: p }); ring(...{ 1: [3, [3], 'pit_boss_1'], 2: [4, [2, 2], 'pit_boss_2'], 3: [9, [9], 'pit_boss_3'] }[p]);
+    if (p === 1) for (const i of [1, 2, 3]) { const down = () => A.props?.get?.('face', `p${i}`)?.state !== 'up'; yield* m.until(down, i === 3 ? 15 : 9); if (!down()) props((R) => R?.release?.('face', `p${i}`, 'script'), 'roof'); yield 2.2; part(`pump_${i}`, P.markerWorld(`pump_${i}`)); if (i === 1) ring(6, [3, 3], 'pit_p1'); }
+    if (p === 2) { m.main('face', false, 1); for (const name of ['knuckle_l', 'slew_l', 'knuckle_r', 'slew_r']) { yield 5; props((R) => R?.release?.('face', { knuckle_l: 'f5', slew_l: 'f3', knuckle_r: 'f8', slew_r: 'f12' }[name], 'script'), 'roof'); yield 2.4; part(name); if (name === 'slew_l') ring(2, [2], 'pit_p2'); } }
+    if (p === 3) { m.main('face', true, 1); for (let i = 1; i <= 3; i++) { yield* m.until(() => A.props?.get?.('face', 'k')?.state === 'down', 5); open(true); yield 5; part(`core_${i}`); open(false); props((R) => R?.set?.('face', 'k'), 'king prop'); } }
+    yield 1.5;
+  }
+  e.emit('numberone:dying', { pos }); yield 7.5; ring(2, [1, 1], 'pit_die'); yield 2.5; e.emit('numberone:dead', {});
+}

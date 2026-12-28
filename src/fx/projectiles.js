@@ -17,12 +17,15 @@ const STYLE = {
   /** One gob in the ladle's stream. */ slag: { color: MOLTEN, width: 0.07, tail: 0.5, core: 7, halo: 0.42, glow: 1.5 },
   /** A token on edge in an ink-blue streak. No halo sprite: a pay-out has a hundred of them in the air. */ coin_slug: { body: 'token', spin: 0, size: 1.15, color: INK, width: 0.1, tail: 1.1, core: 7.5, halo: 0, glow: 2.4 },
   /** A message canister, lobbed end over end: brass, a window of ink. */ tube_canister: { body: 'canister', spin: 4, size: 1.5, color: INK, width: 0.13, tail: 1.7, core: 7.5, halo: 1.1, glow: 1.5, trail: { life: 0.55, step: 0.4, w0: 0.05, w1: 0.26, alpha: 0.5, color: [0.10, 0.16, 0.42] } },
+  /** A blasting stick, thrown end over end: its red lamp is what one sees of it. */ stick: { body: 'stick', spin: 6, size: 1.35, blink: [1, 0.13, 0.03], color: [1, 0.2, 0.04], width: 0.045, tail: 1.2, core: 6, halo: 0.5, glow: 1.4, trail: { life: 0.5, step: 0.3, w0: 0.02, w1: 0.12, alpha: 0.35, color: [0.6, 0.57, 0.54] } },
+  /** Cut salt off the shearer. The picks leave it hot along the cut, so it can be followed in the dark. */ block: { body: 'block', spin: 1.3, size: 1, ember: 26, trail: { life: 0.9, step: 0.5, w0: 0.16, w1: 0.45, alpha: 0.34, hot: 0.1, glow: 0.3, color: [0.76, 0.73, 0.69] } },
+  /** What a hewer throws off its head. */ chip: { body: 'stone', spin: 7, size: 4.5, color: [1, 0.72, 0.42], width: 0.03, tail: 1.1, core: 4.5, halo: 0, glow: 0.9 },
   debris: { body: 'lump', spin: 7, size: 1, trail: { life: 1.2, step: 0.5, w0: 0.08, w1: 0.4, alpha: 0.8, hot: 0.2, color: [0.13, 0.12, 0.11] } },
 };
 const _d = new Vector3(), _a = new Vector3(), _b = new Vector3();
 export class Projectiles {
   constructor(ctx, fx) { this.ctx = ctx; this.fx = fx; this.open = new Set(); ctx.events.on('projectile:spawn', ({ p }) => this._begin(p)); ctx.events.on('projectile:end', ({ p }) => this._end(p)); }
-  _begin(p) { if (p._fx) return p._fx; const st = STYLE[p.kind] ?? STYLE.bolt, f = (p._fx = { st, trail: null, start: p.pos.clone(), roll: rnd() * 6.28, acc: rnd(), last: 0 }); if (st.trail) { f.trail = this.fx.trails.open(p.pos, { ...st.trail, sun: 1 }); if (f.trail) this.open.add(f.trail); } return f; }
+  _begin(p) { if (p._fx) return p._fx; const st = p.kind === 'bolt' && p.source?.type === 'hewer' ? STYLE.chip : STYLE[p.kind] ?? STYLE.bolt, f = (p._fx = { st, trail: null, start: p.pos.clone(), roll: rnd() * 6.28, acc: rnd(), last: 0 }); if (st.trail) { f.trail = this.fx.trails.open(p.pos, { ...st.trail, sun: 1 }); if (f.trail) this.open.add(f.trail); } return f; }
   _end(p) { const f = p._fx; if (f?.trail) { this.fx.trails.move(f.trail, p.pos); this.fx.trails.close(f.trail); this.open.delete(f.trail); f.trail = null; } }
   reset() { this.open.clear(); }
   update(dt) {

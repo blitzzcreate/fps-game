@@ -1,5 +1,5 @@
 // The renderer. One frame:
-//   shadows → opaque world (HDR, MSAA) → ambient occlusion → FX layer (reads scene depth) → light shafts, [depth of field], [sunbeams indoors]
+//   shadows → opaque world (HDR, MSAA) → ambient occlusion → FX layer (reads scene depth) → light shafts, [depth of field], [sunbeams indoors, the cap lamp's beam in the pit]
 //   → first-person layer (own small shadow map) → eye adaptation, bloom → grade and tone map → SMAA → upscale, sharpen, grain.
 // API: renderer, draw(realDt), setQuality(level), quality, setGrade(name, seconds), pulse({flash, chroma, vignette, desat, blur, time}),
 //      setDof({focus, aperture}|null), setExposure(stops), look() / setLook(look), capture() -> Promise<Blob|null>, sunVisibility, stats(), fxUniforms {tDepth, uHasDepth, uResolution, uNearFar}.
@@ -7,9 +7,9 @@ import { AdditiveBlending, Color, CustomBlending, DataTexture, DepthTexture, Dir
 import { EdgeDetectionMode, SMAAEffect, SMAAPreset } from 'postprocessing'; import { N8AOPostPass } from 'n8ao';
 import { CONFIG } from '../core/config.js'; import { LAYERS } from '../core/layers.js'; import { clamp01, damp } from '../core/math.js';
 import { fogSwitch } from './atmosphere.js'; import { SunShadow, ViewShadow, bounceAt, forceBounce, shelterAt, keepShadow, restoreShadow } from './lighting.js'; import { setMaxAnisotropy } from './materials.js';
-import { Pass, colorTarget } from './fullscreen.js'; import { Bloom } from './bloom.js'; import { Grade } from './grade.js'; import { Shafts } from './shafts.js'; import { Beams } from './beams.js'; import { hallAt, room } from './interior.js'; import { Dof } from './dof.js'; import { Exposure } from './exposure.js'; import { Pulse } from './pulse.js'; import { Governor, GpuTimer, LEVELS, TIERS, guessTier } from './quality.js'; import { FINAL_FRAG } from './final.js';
+import { Pass, colorTarget } from './fullscreen.js'; import { Bloom } from './bloom.js'; import { Grade } from './grade.js'; import { Shafts } from './shafts.js'; import { Beams } from './beams.js'; import { LampDust } from './lampdust.js'; import { PIT_LOOK, PitLight } from './pit.js'; import { hallAt, room } from './interior.js'; import { Dof } from './dof.js'; import { Exposure } from './exposure.js'; import { Pulse } from './pulse.js'; import { Governor, GpuTimer, LEVELS, TIERS, guessTier } from './quality.js'; import { FINAL_FRAG } from './final.js';
 
-const inert = () => ({ fxUniforms: null, sunVisibility: 1, quality: 'high', renderer: null, pulse() {}, setGrade() {}, setDof() {}, setExposure() {}, look: () => null, setLook() {}, capture: async () => null, setQuality() {}, draw() {}, stats: () => ({ calls: 0, triangles: 0, ms: 0, scale: 1 }) });
+const inert = () => ({ pit: { share: 0, night: 0, lamps: [], add: (o) => ({ level: 1, ...o, off() {} }), reset() {} }, fxUniforms: null, sunVisibility: 1, quality: 'high', renderer: null, pulse() {}, setGrade() {}, setDof() {}, setExposure() {}, look: () => null, setLook() {}, capture: async () => null, setQuality() {}, draw() {}, stats: () => ({ calls: 0, triangles: 0, ms: 0, scale: 1 }) });
 
 export async function create(ctx) {
   if (ctx.headless) return inert();
@@ -23,7 +23,7 @@ export async function create(ctx) {
   const fxUniforms = { tDepth: { value: null }, uHasDepth: { value: 1 }, uResolution: { value: new Vector2(1, 1) }, uNearFar: { value: new Vector2(camera.near, camera.far) } };
   const copy = new Pass('varying vec2 vUv; uniform sampler2D tMap; void main() { gl_FragColor = texture2D(tMap, vUv); }', { tMap: null });
   const over = new Pass('varying vec2 vUv; uniform sampler2D tMap; void main() { gl_FragColor = texture2D(tMap, vUv); }', { tMap: null }, { blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor });
-  const bloom = new Bloom(), grade = new Grade(), shafts = new Shafts(), beams = new Beams(), dof = new Dof(), eye = new Exposure(), gov = new Governor(), timer = shot ? null : new GpuTimer(gl);
+  const bloom = new Bloom(), grade = new Grade(), shafts = new Shafts(), beams = new Beams(), dust = new LampDust(), pit = new PitLight(ctx), dof = new Dof(), eye = new Exposure(), gov = new Governor(), timer = shot ? null : new GpuTimer(gl);
   const final = new Pass(FINAL_FRAG, { tMap: null, tWeights: null, uTexel: { value: new Vector2() }, uOut: { value: new Vector2() }, uGrain: 0.02, uSharp: 0.2, uUp: 0.45, uSeed: { value: new Vector2() } }, { defines: { SMAA: 1 } });
   const smaa = new SMAAEffect({ preset: SMAAPreset.HIGH, edgeDetectionMode: EdgeDetectionMode.LUMA }); smaa.initialize(r, false, UnsignedByteType);
   /** Stands in for the scene depth while the first-person layer is drawn into the target that owns the real one. */ const noDepth = new DataTexture(new Float32Array([1]), 1, 1, RedFormat, FloatType); noDepth.needsUpdate = true;
@@ -31,7 +31,7 @@ export async function create(ctx) {
 
   let level = 'high', tier = TIERS.high, auto = settings.quality === 'auto';
   const api = {
-    renderer: r, fxUniforms, grade, bloom, shafts, /** Sunbeams in the halls of Head Office; the environment sets their strength. */ beams, dof, eye, ao, governor: gov, gpu, sunVisibility: 1,
+    renderer: r, fxUniforms, grade, bloom, shafts, /** Sunbeams in the halls of Head Office; the environment sets their strength. */ beams, /** Light underground: pit.add({node, length, angle, color, power}) hangs a real lamp on a machine; .night 0..1 is how far the eye has opened in the dark. */ pit, /** The cap lamp's beam. */ dust, dof, eye, ao, governor: gov, gpu, sunVisibility: 1,
     /** 'auto' | 'low' | 'medium' | 'high' | 'ultra' */ setQuality(l) { auto = l === 'auto'; applyTier(auto ? (shot ? 'high' : guessTier(gpu, innerWidth * innerHeight * Math.min(devicePixelRatio, 1.5) ** 2)) : LEVELS.includes(l) ? l : 'high'); },
     get quality() { return level; }, get auto() { return auto; }, get tier() { return tier; },
     setGrade(name, seconds = 1) { grade.set(name, seconds); },
@@ -50,7 +50,7 @@ export async function create(ctx) {
 
   function applyTier(l) {
     level = l; tier = TIERS[l]; gov.reset(); smaa.applyPreset(SMAAPreset[tier.smaa]); r.capabilities && setMaxAnisotropy(Math.min(tier.aniso, r.capabilities.getMaxAnisotropy())); ctx.assets.anisotropy = tier.aniso;
-    const c = ao.configuration; if (tier.ao) { c.halfRes = !tier.aoFull; c.aoSamples = tier.ao; c.denoiseSamples = tier.aoDenoise; c.denoiseRadius = 12; } const s = sunLight()?.shadow; if (s?.isSunShadow) tuneShadow(s); viewSun.castShadow = tier.viewShadow > 0; if (tier.viewShadow) viewSun.shadow.mapSize.set(tier.viewShadow, tier.viewShadow); viewSun.shadow.filter = tier.filter; resize(true); events.emit('render:quality', { level: l, tier });
+    const c = ao.configuration; if (tier.ao) { c.halfRes = !tier.aoFull; c.aoSamples = tier.ao; c.denoiseSamples = tier.aoDenoise; c.denoiseRadius = 12; } const s = sunLight()?.shadow; if (s?.isSunShadow) tuneShadow(s); viewSun.castShadow = tier.viewShadow > 0; if (tier.viewShadow) viewSun.shadow.mapSize.set(tier.viewShadow, tier.viewShadow); viewSun.shadow.filter = tier.filter; pit.shadows = tier.viewShadow >= 1024; resize(true); events.emit('render:quality', { level: l, tier });
   }
   function tuneShadow(s) { if (s.mapSize.x !== tier.shadow) { s.mapSize.set(tier.shadow, tier.shadow); } s.filter = tier.filter; s.farEvery = shot ? 1 : tier.farEvery; }
 
@@ -61,7 +61,7 @@ export async function create(ctx) {
     const cap = shot ? 1 : Math.min(1, Math.sqrt(tier.maxPixels / (outW * outH))), s = cap * (auto && !shot ? gov.scale : 1), w = Math.max(2, Math.round((outW * s) / 2) * 2), h = Math.max(2, Math.round((outH * s) / 2) * 2); if (!force && w === W && h === H) return;
     W = w; H = h; size.set(W, H); disposeTargets(); const hdr = { type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false, stencilBuffer: false }, samples = Math.min(tier.msaa, r.capabilities.maxSamples);
     rtMain = new WebGLRenderTarget(W, H, { ...hdr, depthBuffer: true, samples }); rtMain.depthTexture = new DepthTexture(W, H, UnsignedIntType); rtMain.depthTexture.minFilter = rtMain.depthTexture.magFilter = NearestFilter; rtHDR = colorTarget(W, H);
-    rtLDR = colorTarget(W, H, { type: UnsignedByteType }); bloom.setSize(W, H, tier.bloom); shafts.setSize(W, H); beams.setSize(W, H, tier.beams); dof.setSize(W, H); smaa.setSize(W, H); if (tier.ao) { ao.setSize(W, H); ao.setDepthTexture(rtMain.depthTexture); }
+    rtLDR = colorTarget(W, H, { type: UnsignedByteType }); bloom.setSize(W, H, tier.bloom); shafts.setSize(W, H); beams.setSize(W, H, tier.beams); dust.pass.define('STEPS', tier.beams.shift > 1 ? 5 : 9); dof.setSize(W, H); smaa.setSize(W, H); if (tier.ao) { ao.setSize(W, H); ao.setDepthTexture(rtMain.depthTexture); }
     fxUniforms.tDepth.value = rtMain.depthTexture; fxUniforms.uResolution.value.set(W, H); final.u.uTexel.value.set(1 / W, 1 / H); final.u.uOut.value.set(outW, outH); final.u.uUp.value = W < outW ? 1 : 0.45; grade.pass.u.uTexel.value.set(1 / W, 1 / H);
     for (const c of [camera, viewCamera]) { c.aspect = cssW / cssH; c.updateProjectionMatrix(); } grade.pass.u.uAspect.value = cssW / cssH;
   }
@@ -81,7 +81,7 @@ export async function create(ctx) {
   const lightLayers = (o) => { if (o.isLight) o.layers.enable(LAYERS.FX); };
 
   // Shaders compile in the background before the first picture, so the page never freezes; the menu is already up by then.
-  let warm = shot && !ctx.params.has('prewarm') ? 2 : 0; const passes = [copy, over, bloom.first, bloom.down, bloom.up, grade.pass, final, eye.shrink, eye.follow, ...beams.passes, shafts.mask, shafts.b1, shafts.b2, shafts.tint, dof.d, dof.g, dof.m];
+  let warm = shot && !ctx.params.has('prewarm') ? 2 : 0; const passes = [copy, over, bloom.first, bloom.down, bloom.up, grade.pass, final, eye.shrink, eye.follow, ...beams.passes, dust.pass, shafts.mask, shafts.b1, shafts.b2, shafts.tint, dof.d, dof.g, dof.m];
   function warmUp() {
     warm = 1; ctx.environment?.beforeDraw?.(); scene.traverse(lightLayers); r.setRenderTarget(rtMain); const jobs = [r.compileAsync(scene, camera), r.compileAsync(viewScene, viewCamera), ...passes.map((p) => r.compileAsync(p.mesh, camera))];
     Promise.race([Promise.all(jobs), new Promise((ok) => setTimeout(ok, 12000))]).catch((e) => console.error('[render] warm-up', e)).finally(() => { warm = 2; events.emit('render:ready', {}); });
@@ -91,16 +91,16 @@ export async function create(ctx) {
     if (lost || gl.isContextLost()) return; if (warm < 2) { if (!warm) warmUp(); r.setRenderTarget(null); r.clear(true, false, false); return; } const t0 = performance.now(); if (!shot && gov.sample(realDt, timer.seconds) && auto) resize(); if (gov.wantLower && auto) { gov.wantLower = false; if (level !== 'low') applyTier(LEVELS[LEVELS.indexOf(level) - 1]); } timer?.begin();
     ctx.environment?.beforeDraw?.();
     const sun = sunLight(); if (sun && !sun.shadow.isSunShadow && sun.castShadow) { const old = sun.shadow; sun.shadow = new SunShadow(); old.dispose?.(); tuneShadow(sun.shadow); }
-    if (++lightScan % 30 === 1) scene.traverse(lightLayers); sun?.shadow.step?.(camera); r.info.reset();
+    if (++lightScan % 30 === 1) scene.traverse(lightLayers); if (sun?.shadow.isSunShadow) sun.shadow.lamp = pit.casting ? pit : null; sun?.shadow.step?.(camera); r.info.reset();
 
     // Opaque world.
-    const mask = camera.layers.mask; camera.layers.set(LAYERS.WORLD); r.shadowMap.needsUpdate = !!sun && sun.intensity > 0.02; r.setRenderTarget(rtMain); r.clear(true, true, false); r.render(scene, camera); const I = r.info.render; last.world = I.calls;
+    const mask = camera.layers.mask; camera.layers.set(LAYERS.WORLD); r.shadowMap.needsUpdate = !!sun && (sun.intensity > 0.02 || pit.casting); r.setRenderTarget(rtMain); r.clear(true, true, false); r.render(scene, camera); const I = r.info.render; last.world = I.calls;
     // Ambient occlusion, or a plain copy: the FX pass needs a target that is not the one owning the depth texture.
     if (tier.ao && !api.noAO) ao.render(r, rtMain, rtHDR); else { copy.u.tMap.value = rtMain.texture; copy.render(r, rtHDR); }
     // Particles, beams, dust. No depth buffer here: shaders compare with fxUniforms.tDepth.
     fxUniforms.uNearFar.value.set(camera.near, camera.far); camera.layers.set(LAYERS.FX); const wu = scene.matrixWorldAutoUpdate; scene.matrixWorldAutoUpdate = false; r.setRenderTarget(rtHDR); let n = I.calls; r.render(scene, camera); last.fx = I.calls - n; scene.matrixWorldAutoUpdate = wu; camera.layers.mask = mask;
     // Everything that needs the world's depth comes before the first-person layer, which then reuses the big multisampled target.
-    const sh = tier.shafts && sun ? shafts.render(r, rtMain.depthTexture, camera, sunDir, api.shaftStrength ?? 1) : 0, out = dof.active ? dof.render(r, rtHDR.texture, rtMain.depthTexture, camera) : rtHDR, hdr = out.texture; if (sun) beams.render(r, rtMain.depthTexture, camera, sun, sunDir, ctx.time.now, out);
+    const sh = tier.shafts && sun ? shafts.render(r, rtMain.depthTexture, camera, sunDir, api.shaftStrength ?? 1) : 0, out = dof.active ? dof.render(r, rtHDR.texture, rtMain.depthTexture, camera) : rtHDR, hdr = out.texture; if (sun) beams.render(r, rtMain.depthTexture, camera, sun, sunDir, ctx.time.now, out); dust.render(r, rtMain.depthTexture, camera, pit.on ? pit.cap * pit.share : 0, ctx.time.now, out);
     // First-person weapon, lit by the same sun and sky, darkened in shade.
     last.view = 0; if (viewScene.visible && viewScene.children.length > 2) {
       q.copy(camera.quaternion).invert(); if (sun) { viewSun.position.copy(sunDir).applyQuaternion(q); viewSun.color.copy(sun.color); viewSun.intensity = sun.intensity * api.sunVisibility * (api.viewSunScale ?? 0.85); }
@@ -115,14 +115,14 @@ export async function create(ctx) {
   };
 
   /** Everything that takes time happens here, once per game tick; draw() only shows the state. */
-  api.update = (dt, realDt) => { updateSunVisibility(realDt); grade.update(realDt); pulse.update(realDt); unseen += realDt; };
+  api.update = (dt, realDt) => { updateSunVisibility(realDt); grade.update(realDt); pit.update(realDt, camera); grade.night = pit.night * pit.share * PIT_LOOK.open; pulse.update(realDt); unseen += realDt; };
   api.init = async () => {
     if (!ctx.environment?.sun) { // environment module is a stub: give the scene a plain sun and sky so it can still be judged
       const { HDRLoader } = await import('three/addons/loaders/HDRLoader.js'); const t = await new HDRLoader().loadAsync('assets/hdri/dev_1k.hdr'); t.mapping = EquirectangularReflectionMapping; scene.environment = new PMREMGenerator(r).fromEquirectangular(t).texture; scene.environmentIntensity = 0.8; scene.background = t;
       fallbackSun = new DirectionalLight(new Color(...CONFIG.sunColor), 5.2); fallbackSun.position.copy(CONFIG.sunDir).multiplyScalar(100); fallbackSun.castShadow = true; scene.add(fallbackSun, fallbackSun.target);
     }
   };
-  api.reset = () => { pulse.clear(); dof.set(null); eye.fresh = true; grade.pass.u.uFlashCol.value.set(1.6, 1.45, 1.2); };
+  api.reset = () => { pulse.clear(); pit.reset(); dof.set(null); eye.fresh = true; grade.pass.u.uFlashCol.value.set(1.6, 1.45, 1.2); };
   addEventListener('resize', () => resize()); events.on('settings:change', ({ key, value }) => { if (key === 'quality') api.setQuality(value); });
   ctx.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; }); ctx.canvas.addEventListener('webglcontextrestored', () => { lost = false; W = H = 0; timer?.reset(); eye.fresh = true; resize(true); events.emit('render:restored', {}); });
   api.setQuality(ctx.params.get('q') ?? settings.quality); return api;

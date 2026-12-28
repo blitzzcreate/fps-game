@@ -110,3 +110,15 @@ Part one (sky, storm, salt, ruts, far haulers) is described in `render.md`.
 
 **Requests**
 - FX: `inSun()` in `fx/util.js` should let rays through colliders of kind `window` unless `part === 'screen'`; now everything indoors counts as shade.
+
+
+## Part six: the pit and the pithead
+**API**
+- `setBiome('pit', seconds)`: no sky, sun, ground or scenery; whatever weather is set, the pit has its own (`below()` in `index.js`), so the order of `setBiome` and `setWeather` does not matter. `setWeather('underground')` goes with it, for the grade.
+- `setBiome('pithead', seconds)`: the biome `office` with the headframe standing at x -37, z 62 (`PITHEAD`), 34 m high. The goods sidings run between its legs. The tower itself is still the mission's (`facade.js`). By day use `afternoon`, for the end `evening`: a low red sun on the left, a little behind (7.5 degrees), the town on the right full in its light. `evening` also works in the biome `town`.
+- `headframe(turnsPerSecond, now)` and `ropeway(0..1, now)`: the winding wheels and the far buckets coast to what they are asked for, or jump there. `ropeTime` is how many seconds the far buckets have run; the ones that hang from the near tower follow `ctx.time.now` in `facade.js`. `reset()` sets everything going again.
+- In the pit `skyLight` and `sky.u.uGround` speak of the light at the camera, lamps included.
+
+**Where things are**: `pithead.js` (`use(scene)` takes the model: nodes `WHEEL_*` turn about their thinnest axis; a plain headframe stands in while `convoy/pit_headframe.glb` is missing), `halos.js` (glow in the dust at all lamps, one draw). The light itself is `src/render/pit.js`, see `render.md`.
+
+**Testing**: `tests/environment.pit.test.js`. The outside stays under 100k triangles with the headframe (28k): while that is in the picture the small things of the town, the goods on the right and the pylons are not drawn (`fromBelow()`).

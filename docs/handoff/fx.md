@@ -16,7 +16,7 @@ Everything in section 8 of the contract works through `ctx.fx.spawn(name, opts)`
 `tracer, impact, explosion, projectile:*, weapon:fire` (flash on `viewMuzzle`, view light, barrel smoke, brass on `weapon:casing`, world light at `muzzle`), `enemy:fire, raider:fire, turret:fire, enemy:death, enemy:step` (weight > 0.35), `player:step/land/slide/dash/leap/salt, convoy:bump`.
 Explosions shake the camera and pulse the screen when close. A blocked shot shows through its `impact` with surface `shield`. Decals are skipped on targets and on `dynamic` colliders. `raider:death`, `boss:*` do nothing here: call `combat.explode` or `spawn`. Projectiles: `bolt, heavybolt, grenade, rocket, missile, shell, harpoon, lance, plasma, debris`; optional `p.scale`, `p.color`. The harpoon's cable is not drawn.
 ## How it works
-Files: `effects.js` (templates `T`, sparks `K`, recipes: tune looks here), `foundry.js` + `reactions.js` (part two), `terminus.js` + `yard.js` (part three), `town.js` + `coin.js` + `square.js` (part four), `office.js` + `paper.js` + `tower.js` (part five), `feel.js` (store guns);
+Files: `effects.js` (templates `T`, sparks `K`, recipes: tune looks here), `foundry.js` + `reactions.js` (part two), `terminus.js` + `yard.js` (part three), `town.js` + `coin.js` + `square.js` (part four), `office.js` + `paper.js` + `tower.js` (part five), `pit.js` + `deep.js` + `spots.js` (part six), `feel.js` (store guns);
 `puffs.js` (lit sprites, glows and flashes in one sorted draw call, simulated on the CPU), `sparks.js`, `lines.js`, `trails.js`, `marks.js` (decals, telegraphs), `debris.js`, `casings.js`, `riders.js`, `lights.js`;
 `view.js` (first-person side), `projectiles.js`, `index.js` (API, events), `shaders.js`, `textures.js`.
 - Smoke, blast, dust, fire and steam are real fluid simulations (`tools/blender/fx/fluid.cpp`, driven by `tools/textures/fx_flipbooks.py`; Mantaflow is broken in this Blender wheel). Each sheet stores light arriving from six directions, opacity, heat and motion vectors, so sprites take the sun, sky and muzzle flashes correctly in every weather and blend between frames. `fx_misc.py` and `fx_decals.py` make the rest. Total about 7 MB. Nothing third-party.
@@ -114,6 +114,31 @@ Files: `office.js` (recipes, `InkMarks`), `paper.js` (`Paper`: loose sheets), `t
 - **Known gaps.** Sheets go through walls and cabinets (they only stay inside the hall and land on colliders). Never seen on a GPU. The part-five looks were tuned mostly over grey boxes, before the halls had their art; check dust brightness once more against the finished ones.
 - **Requests.** None. Not measured: draw calls of a full frame with everything on. New draws while in use: sheets and canister bodies, one each, plus shadow.
 - Tests: `tests/fx.office.test.js`. Look at it: `/dev/fx.html?shot&train=5&biome=office&weather=afternoon&real=fx,render,environment,convoy&place=lobby:0,0.4,-8&fx=lift_crash` (`biome` and `weather` are new; all names of parts three to five are on the buttons).
+## Part six: Number One Pit
+Files: `pit.js` (recipes, `drawBeams`), `deep.js` (what plays by itself), `spots.js` (beams that light dust). **Dust is lit point by point** by `hpPitAir()` of `src/render/pit.js` (what the salt carries, mains, cap lamp, machines' lamps); no sun below. So a cloud is only a shape in the dark, and whatever must be seen with every lamp out brings its own fire: sparks, and a flash from the pool of five lights.
+
+| name | options (besides pos, dir, normal, node, platform, scale) |
+|---|---|
+| `roof_dust` (loop, `life` = the warning), `roof_drop` (the 0.3 s), `roof_fall`, `roof_settle`, `fall_slump` | `pos` the middle of the bay on its floor, `width, length, height`, `kind` room or road; `roof_fall` also `bare`. Dust goes where eight rays find room |
+| `prop_kick` | `pos` its foot, `height, hydraulic`. `prop_ping`: `pos` the plate |
+| `subside_dust {strength, seconds}`, `roof_trickle {radius}` | round the camera |
+| `belt_dust {to, speed, rate}`, `belt_reverse {to}`, `breaker_dust`, `breaker_feed {what: robot, player, salt}` | belts: from and to in the way they run |
+| `main_on / main_off {seconds}` with `platform` | the lamps in a run away from `pos`; `lamp_catch`, `lamp_fade` for one |
+| `lamp_beam` | `length` 20, `angle` = half of it in radians or all of it in degrees (above 1.6), `color`, `rate`. Without `dir`: the way of the lamp that `render.pit` has on that node, else its -Z. Ends at whatever stands in it, one line each, no draw call; lights no walls |
+| `fall_cut` | `dir` into the fall or `normal` out of it; 0.5 s, or `life` |
+| `drum_sparks` (`length` 1.5), `drum_choke` (3.4) | loops; `along` the axis, `radius` 0.8; without `dir` along +Z |
+| `charge_blink` (`life` 1.6), `charge_burst {dud}`, `chip_spray`, `muzzle_hewer {length}`, `bell_ring`, `cage_sparks`, `cage_land`, `switch_spark`, `salt_scuff` | |
+| plain | `stick_burst, block_land, pump_burst, lamp_break (color), impact_rocksalt / rubble / belt / timber` (= wood) |
+
+- Projectiles `stick`, `block`, `chip`; a hewer's `bolt` is drawn as a chip. `housing_burst` has no ink in biome `pit`.
+- **Reacts to** `prop:ping roof:warn/fall/set fall:clear subside belt:set/state breaker:feed lights:set cage:* bell:pull player:lamp`, `enemy:blast / lamp / telegraph / fire / death` of `shotfirer`, `hewer`, `numberone:start/phase/attack (strike, rob)/hurt/part/open/lock/stagger/bells/dying/dead`. An owner may spawn the same thing: it is drawn once. By itself: motes and glitter where there is light, dust on belts that run within 26 m, a trickle now and then.
+- **Leaving train 6** ends every effect and voids everything planned (`leave()` in `deep.js`); a test goes in and out three times.
+- `SLOTS` is 60. New draws while in use: slabs, blocks, sticks, one each plus shadow for the first two.
+- **Costs** (Node, quality high): worst case at the face (four bays every 0.7 s, blocks, three beams, pump) about 1200 sprites of 1600, 3 lines, 260 bodies. Bays that fall within the same second share the dust of about two. Overdraw estimate peaks at 10 screens there, budget 5: `nearK` then thins what is near the camera.
+- **Differs**: new names `roof_drop, switch_spark, lamp_catch, lamp_fade, cage_land, salt_scuff, roof_trickle, housing_burst_pit`; `lights.lamps()` entries with `own` are never switched.
+- Look at it: `/dev/fx.html?shot&real=fx,render,environment&train=6&biome=pit&weather=underground&place=landing:0,4.4,9.9`, then `fxg.c.convoyArt.props.release('landing', 'n1', 'player')`. The cap lamp sits on the player: teleport them to the camera. Tests: `tests/fx.pit.test.js`.
+- **Requests.** enemies: spit chips as kind `chip` (then they also burst as salt). dev: the gallery's buttons in `dev/fx.js` lack the names of this part.
+- **Known gaps.** See Known gaps below: never on a GPU. Dust is not shaded by pillars from the cap lamp. Dust goes through thin things.
 ## Feel pass
 Tests: `tests/fx.feel.test.js`, `tests/enemies.parts.test.js`, `feel` in `tests/player.test.js`. No number that decides a fight is read or written here.
 - **Store guns:** `slag_stream {from, dir, speed 22, gravity 9, life, width}` (`set({from, dir})` every tick, ends 0.3 s after the last call), `slag_pool {radius, seconds}`, `arc_beam {from, to, power, link}` (link 0 main arc, 1.. jumps), `rivet {pos, dir, node}` (until `stop()`, at most 64), `muzzle_riveter / ladle / notice / splicer` (from `weapon:fire`; `stream: true` means no flash), `casing_notice {count}`, `impact_brick`, `slag_splat`, `splice`, `part_off {robot}`, `punch`. Every `casing_*` takes `view`.

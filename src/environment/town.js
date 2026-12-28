@@ -232,6 +232,7 @@ export const HOME = { turn: 0, from: [0, 0], to: [0, 0] };
 export const placement = ({ turn, from, to }) => { const c = Math.cos(turn), s = Math.sin(turn); return turn === 0 && !from[0] && !from[1] && !to[0] && !to[1] ? [1, 0, 0, 0] : [c, s, to[0] - c * from[0] - s * from[1], to[1] - c * from[1] + s * from[0]]; };
 /** The clock on the pay hall (tools/blender/convoy/town.py), minutes after midnight. */ const NOON = 11 * 60 + 52;
 /** Small things on the roofs, which nobody makes out from a hundred metres up and away. */
+const SMALL = new Set(['tank', 'trestle', 'bucket', 'sections']);
 const FINE = new Set(['junk', 'wash', 'stove', 'cistern', 'hut', 'horns', 'roof_shadow', 'trestle_shadow']);
 /** The sections themselves belong to src/convoy and are not there when the town is looked at from Head Office: plain shapes fill the gap. */
 function sections() {
@@ -243,7 +244,7 @@ function sections() {
 export class TownScene {
   /** shade: shared uniform with the colour of shadows on the ground; fxU: the renderer's uniforms for the FX layer (no drifts without it). */
   constructor(group, { light = { uSunCol: { value: new Color() }, uSkyE: { value: new Color() } }, dust = null, shade = { uShade: { value: new Color() } }, fxU = null } = {}) {
-    const outer = group; group = new Group(); group.name = 'env_town'; outer.add(group); this.outer = outer; /** Everything in it stands in the town's own metres; put() says where that is. */ this.group = group; this.away = false; this.kinds = []; this.share = -1; /** The camera is in the street, behind the housefronts. */ this.walled = false; this.t = 0; /** Pressure shown, 0..1; it follows convoyArt.boilers.pressure. */ this.pressure = 0.2; const r = new RNG(909);
+    const outer = group; group = new Group(); group.name = 'env_town'; outer.add(group); this.outer = outer; /** Everything in it stands in the town's own metres; put() says where that is. */ this.group = group; this.away = false; this.kinds = []; this.share = -1; /** The camera is in the street, behind the housefronts. */ this.walled = false; this.t = 0; /** Seconds the ropeway has run, and how fast it does, 0..1 (rope() asks for another). */ this.roped = 0; this.ropeRate = this.ropeWant = 1; /** Pressure shown, 0..1; it follows convoyArt.boilers.pressure. */ this.pressure = 0.2; const r = new RNG(909);
     this.u = { tTown: { value: null }, uT: { value: 0 }, /** cos, sin of the turn. */ uTurn: { value: new Vector4(1, 0, 0, 0) } }; /** Shadows on white roofs. */ this.roofShade = { uShade: { value: new Color() } }; this.paint = paintMat(this.u); this.house = houseMat(this.u); this.sm = shadowMat(shade); this.rm = roofShadowMat(this.roofShade);
     const front = (l, high) => l.sort((a, b) => peeks(b.x, b.z, high(b)) - peeks(a.x, a.z, high(a))), H = (this.houses = front(streets(r), (h) => h.y + 0.45)), g = houseGeo(); g.setAttribute('iHouse', new InstancedBufferAttribute(new Float32Array(H.flatMap((h) => [h.w, h.d, h.y, h.seed])), 4)); this.add('house', g, this.house, H.map((h) => ({ x: h.x, z: h.z, top: h.y + 0.45 })), { low: true });
     this.add('house_shadow', box(1, 1, 1, 0, 0.5, 0), this.sm, H.filter((h) => Math.abs(h.x) < 130 && h.z < 210 && h.z > -290).map((h) => ({ x: h.x, z: h.z, s: [h.w, h.y + 0.45, h.d] })), { low: true, order: 5 });
@@ -283,19 +284,23 @@ export class TownScene {
   show(share) {
     if (share === this.share) return; this.share = share; if (share > 0.001) for (const k of this.kinds) { if (k === this.buckets) continue; k.items.forEach((o, i) => { const up = smoothstep(0, 0.35, share * 1.35 - o.h), s = o.s ?? [1, 1, 1], y = o.y ?? 0; k.mesh.setMatrixAt(i, _m.compose(_p.set(o.x, share >= 1 ? y : y - (1 - up) * (y + 4), o.z), o.q, _s.set(s[0], Math.max(s[1] * up, 1e-4), s[2]))); }); k.mesh.instanceMatrix.needsUpdate = true; } if (this.tower) this.tower.scale.y = Math.max(smoothstep(0, 1, share), 1e-4); this._hide();
   }
-  _hide() { const on = this.share > 0.001, all = this.share > 0.98; for (const k of this.kinds) { k.mesh.count = k.low && this.walled ? k.tall : k.items.length; k.mesh.visible = on && k.mesh.count > 0 && (k !== this.buckets || all) && (k === this.stand ? this.away : !(this.away && FINE.has(k.name))); } this.cable.visible = all; this.cast.visible = all && !this.away; if (this.tower) this.tower.visible = on && !this.away; }
+  /** Looked at across the ground from the foot of the tower, not down from its windows: shadows lying in the streets cannot be seen. 2: the headframe is in the picture too, and what is small over there makes room for it. */
+  fromBelow(k) { if ((this.distant ?? 0) === k) return; this.distant = k; this._hide(); }
+  _hide() { const on = this.share > 0.001, all = this.share > 0.98; for (const k of this.kinds) { k.mesh.count = k.low && this.walled ? k.tall : k.items.length; k.mesh.visible = on && k.mesh.count > 0 && (k !== this.buckets || all) && (k === this.stand ? this.away : !(this.away && (FINE.has(k.name) || this.distant && /_shadow$/.test(k.name) || this.distant > 1 && SMALL.has(k.name)))); } this.cable.visible = all && !(this.away && this.distant > 1); this.cast.visible = all && !this.away; if (this.tower) this.tower.visible = on && !this.away; }
   /** Before drawing: what cannot be seen from the street is left out. eye: the camera. */
   view(eye) { if (this.share <= 0.001) return; const w = !this.away && eye.y < STREET && inside(eye); if (w !== this.walled) { this.walled = w; this._hide(); } }
   /** Every stack and safety valve lets go. */
   vent(seconds = 16) { this.release = { at: this.t, seconds }; }
   /** Forget pressure and release (a new run). */
-  calm() { this.release = null; this.pressure = 0.2; this.tower?.set(NOON); }
+  calm() { this.ropeRate = this.ropeWant = 1; this.release = null; this.pressure = 0.2; this.tower?.set(NOON); }
+  /** Let the ropeway run (1) or bring it to rest (0); it coasts for a few seconds, or changes at once. */
+  rope(run = 1, now = false) { this.ropeWant = clamp01(run); if (now) this.ropeRate = this.ropeWant; }
   /** pressure: 0..1, wind: the wind in the air, steam: 0..1 drifts on the square, px: height of the screen over its angle, for the cables. */
   update(dt, { pressure = 0.2, wind, steam = 0, px = 0.001 } = {}) {
     if (this.share <= 0.001) { if (this.steam) this.steam.mesh.visible = false; if (this.drift) this.drift.mesh.visible = false; return; }
-    this.t = (this.t + dt) % 7200; if (this.release && this.t < this.release.at) this.release = null; this.pressure = damp(this.pressure, clamp01(pressure), 0.8, dt); this.u.uT.value = this.t; this.wireU.uPx.value = px;
+    this.t = (this.t + dt) % 7200; this.ropeRate = Math.abs(this.ropeWant - this.ropeRate) < 0.003 ? this.ropeWant : damp(this.ropeRate, this.ropeWant, 1.1, dt); this.roped = (this.roped + dt * this.ropeRate) % 7200; if (this.release && this.t < this.release.at) this.release = null; this.pressure = damp(this.pressure, clamp01(pressure), 0.8, dt); this.u.uT.value = this.t; this.wireU.uPx.value = px;
     if (this.steam) { const u = this.steam.u; this.steam.mesh.visible = true; u.uT.value = this.t; u.uShow.value = this.share; u.uP.value = this.pressure; u.uWind.value.set(wind?.x ?? 0, wind?.z ?? 0, 0, 0); u.uVent.value.set(this.release?.at ?? -1e4, this.release?.seconds ?? 1, 0, 0); }
     if (this.drift) { const u = this.drift.u, a = steam * this.share; this.drift.mesh.visible = a > 0.01; u.uT.value = this.t; u.uAmount.value = a; }
-    if (this.buckets.mesh.visible) { const m = this.buckets.mesh; this.beads.forEach(([q, s0], i) => { const s = (((s0 + this.t * SPEED) % q.total) + q.total) % q.total; let k = 1; while (k < q.len.length - 1 && q.len[k] < s) k++; const a = q.pts[k - 1], b = q.pts[k], l = q.len[k] - q.len[k - 1], t = (s - q.len[k - 1]) / l, sag = 0.0016 * l * l * t * (1 - t) * 0.6; _p.set(lerp(a[0], b[0], t), lerp(a[1], b[1], t) - sag, lerp(a[2], b[2], t)); _q.setFromAxisAngle(UP, Math.atan2(b[0] - a[0], b[2] - a[2])); m.setMatrixAt(i, _m.compose(_p, _q, _s.set(1, 1, 1))); }); m.instanceMatrix.needsUpdate = true; }
+    if (this.buckets.mesh.visible) { const m = this.buckets.mesh; this.beads.forEach(([q, s0], i) => { const s = (((s0 + this.roped * SPEED) % q.total) + q.total) % q.total; let k = 1; while (k < q.len.length - 1 && q.len[k] < s) k++; const a = q.pts[k - 1], b = q.pts[k], l = q.len[k] - q.len[k - 1], t = (s - q.len[k - 1]) / l, sag = 0.0016 * l * l * t * (1 - t) * 0.6; _p.set(lerp(a[0], b[0], t), lerp(a[1], b[1], t) - sag, lerp(a[2], b[2], t)); _q.setFromAxisAngle(UP, Math.atan2(b[0] - a[0], b[2] - a[2])); m.setMatrixAt(i, _m.compose(_p, _q, _s.set(1, 1, 1))); }); m.instanceMatrix.needsUpdate = true; }
   }
 }

@@ -103,6 +103,21 @@
 - **Gaps**: never played by a person. The bulwark in `records_big` and the galleries of `counting_big` are the hardest places. Night Shift in the tower was played only by the script.
 - **Requests.** None open: `office_combat` is in `RUN_NEXT`, and `facade.js` shows a real outside now.
 
+## Part six
+- **Beats** (`sections/landing.js, beltroad.js, rooms.js, face.js`, shared bits in `pit.js`): `subsidence, landing, landing_mid, beltroad, beltroad_mid, beltroad_big, rooms, rooms_mid, rooms_big, face, numberone, numberone_2, numberone_3, bell, ending`. `subsidence` saves as `landing`. The ending is filmed in the town at `evening` now.
+- **`pit.js`**: `inPit` (fresh start: doors shut, belts of this district only, lamp on), `onCage`, `rideCage` (looks at `cage.state`; `ride()` resolving false sends it off again, twice at most), `roofGuide`/`fight` (marker on the plate while a robot stands under a bay and the player does not), `climb` (plate, then the ledge; puts the roof back if there is no fall), `back` (whoever drops off a ledge on the wrong side is shown the way up again), `rideBelt`, `turnGuide`, `goDown`, `shutUp`.
+- **Goals** can carry `roof` (the bay of a plate) and `ride: {belt, on, off}` or `{heap, on, at, to}`; both bots need them.
+- **Waves**: `belt` (rides in; waits until the belt runs inwards at full speed). Turned round by the player, nobody else gets on: whoever has `or` comes on foot after 5 s, the others do not come. A switch is locked until the first robot is on its belt.
+- **Lamp and mains**: the lamp is taken in the lamp room, then the main of the landing goes out. From there every start has it; it is taken away at the top of the shaft. The rooms stay lit after a death once the box has been thrown.
+- **Once is enough**: `crewDown, lowDown, crossDown, footDown, firstDown, secondDown, darkDown, halfDown, boxOn`. On hard the guard of the lower belt road comes alone.
+- **Number One**: `numberone:bells` with the id of a line makes the mission say that line, once a run; `rings()` says it if the bell does not come. `pit_p3` is said by the mission alone. While a boom is stuck (`rob`, `start`) the marker sits on the prop of `over`.
+- **Report**: `stats.roofs, buried, fed`. **Saves**: `v: 6`; whoever had finished part five finds chapters 1 to 23 open and "Continue" at the landing.
+- **Cutscenes** (`cinematics6.js`): `subsidence` (5 shots), `lampsOut`, `district` (first look, from `cam_<district>`), `numberoneArrives`, `numberoneFalls`, `oneBell`.
+- **Pilot, every module of the pit real (not fx, audio, render, environment), cutscenes skipped, normal**: four complete runs, 12 to 14.4 min, 4 to 7 deaths, most of them at the breaker. Hard, pieced together from earlier runs: belt road 6.5 min, 7 deaths; the rooms to the bell 9 min, 6 deaths. Before the big fights were split it died 30 times at the breaker on hard and 25 in the dark rooms.
+- **Tests**: `npx vitest run tests/mission.test.js -t "part six"` (30 s), `tests/mission.cinematics.test.js -t "part six"`.
+- **Gaps**: never played by a person. **Night Shift in the pit is not done** (`beltroad`, `rooms`, their problems and inspection). "part five, real player" now stops at `subsidence`; it gets stuck in Records or the Counting House about every second or third time, in the Counting House with the old pilot too.
+- **Requests.** None open.
+
 ## Night Shift (`src/mission/run/`)
 - `index.js` the loop, score and end of a run; `waves.js` budget, problems, inspections (pure functions, easy to tune); `arenas.js` start, weather, hazards and entrances per car, the shuffled bag. It uses the campaign's runner, encounters and dialogue. Nothing in it reacts while `run.active` is false.
 - `mission.startRun()`, `mission.run` (always the same object): `{active, round, car, kind, score, kills, time, multiplier, picking, scrip, best}`. After a death the numbers stay for the report; `reset()` clears them. `best` during a run is the record from before it.

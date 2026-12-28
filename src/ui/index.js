@@ -52,7 +52,7 @@ export function create(ctx) {
     const mine = pick; mine.open = true; ctx.game.choose(); flow.release(); hud.run.hush(); toggle(root, 'choosing', true); mine.done = (id) => { if (pick !== mine) return; menus._play(() => { if (pick !== mine) return; pick = null; toggle(root, 'choosing', false); for (const k of ['Digit1', 'Digit2', 'Digit3', 'Space']) ctx.input.keys?.delete(k); /* the key that chose must not also change weapon or jump */ ctx.game.chosen(); mine.resolve(id); }); };
     menus.open('perk', mine); menus.sound('perk_offer');
   };
-  ctx.events.on('run:over', (r) => { over = r; }); ctx.events.on('scrip', (p) => { paid = p; });
+  ctx.events.on('run:start', () => hud.tally.clear()); ctx.events.on('run:over', (r) => { over = r; }); ctx.events.on('scrip', (p) => { paid = p; });
   const pause = () => { ctx.game.pause(); flow.release(); };
   // Listened to directly, so that a quick tap between two slow frames still counts. Escape itself belongs to the browser: it ends the pointer lock, and flow.js pauses then.
   document.addEventListener('keydown', (e) => { if (ctx.game.state === 'playing' && !e.repeat && !e.ctrlKey && !e.metaKey && (e.code === 'KeyP' || e.code === 'Escape')) { e.preventDefault(); e.stopImmediatePropagation(); pause(); } }, { capture: true });
@@ -68,6 +68,6 @@ export function create(ctx) {
   ctx.events.on('photo', ({ on }) => menus.photo(!!on));
 
   let info = null; ctx.events.on('player:death', (p) => { info = p.info; deaths = ctx.mission.stats?.deaths ?? deaths + 1; }); let deadTimer = 0;
-  ctx.events.on('state', ({ state }) => { clearTimeout(deadTimer); if (state === 'menu') { flow.release(); menus.open('title'); } else if (state === 'playing') menus.close(); else if (state === 'paused') menus.open('pause'); else if (state === 'dead') deadTimer = setTimeout(() => { if (ctx.game.state !== 'dead') return; if (ctx.game.mode === 'run') { flow.release(); menus.open('report', { r: over, info, paid }); } else menus.open('dead', { info, n: ctx.mission.stats?.deaths ?? deaths }); }, 900); else if (state === 'victory') { flow.release(); menus.open('victory', { ...ctx.mission.stats }); toggle(root, 'cine', false); } });
+  ctx.events.on('state', ({ state }) => { clearTimeout(deadTimer); if (state === 'menu') { flow.release(); menus.open('title'); } else if (state === 'playing') menus.close(); else if (state === 'paused') menus.open('pause'); else if (state === 'dead') deadTimer = setTimeout(() => { if (ctx.game.state !== 'dead') return; if (ctx.game.mode === 'run') { flow.release(); menus.open('report', { r: over, info, paid }); } else menus.open('dead', { info, n: ctx.mission.stats?.deaths ?? deaths }); }, 900); else if (state === 'victory') { flow.release(); menus.open('victory', { roofs: hud.tally.roofs, buried: hud.tally.buried, fed: hud.tally.fed, ...ctx.mission.stats }); toggle(root, 'cine', false); } });
   return api;
 }

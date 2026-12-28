@@ -1,7 +1,7 @@
 // First-person side of the guns: flash on the weapon model, barrel smoke and brass from the eject port.
 import { Matrix4, PointLight, Quaternion, Vector3, Vector4 } from 'three';
 import { CELL as C, SHEET as S, Env, O, Puffs } from './puffs.js';
-import { damp } from '../core/math.js';
+import { damp } from '../core/math.js'; import { spotUniforms } from './spots.js';
 import { perp, rnd, rr, cone } from './util.js';
 
 const HOT = [1, 0.52, 0.2], CYAN = [0.32, 0.82, 1], SLAG = [1, 0.4, 0.07], CASE = { kestrel: 'brass', anvil: 'hull', notice: 'slug' };
@@ -33,7 +33,7 @@ const SIDES = [1, -1], _p = new Vector3(), _d = new Vector3(), _r = new Vector3(
 
 export class ViewFx {
   constructor(ctx, fx, { uniforms, haze, lights }) {
-    this.ctx = ctx; this.fx = fx; this.sun = new Vector3(0, 1, 0); this.u = { ...uniforms, uHasDepth: { value: 0 }, uNear: { value: 0.01 }, uNearK: { value: 1 }, tScene: { value: null }, uHazeOn: { value: 0 }, uSunDir: { value: this.sun }, uLP: { value: Array.from({ length: lights }, () => new Vector4(0, -99, 0, 1)) }, uLC: { value: Array.from({ length: lights }, () => new Vector3()) } };
+    this.ctx = ctx; this.fx = fx; this.sun = new Vector3(0, 1, 0); this.u = { ...uniforms, uHasDepth: { value: 0 }, uNear: { value: 0.01 }, uNearK: { value: 1 }, tScene: { value: null }, uHazeOn: { value: 0 }, uSunDir: { value: this.sun }, ...spotUniforms(), uLP: { value: Array.from({ length: lights }, () => new Vector4(0, -99, 0, 1)) }, uLC: { value: Array.from({ length: lights }, () => new Vector3()) } };
     this.puffs = new Puffs({ cap: 96, uniforms: this.u, haze, lights, motion: false, view: true }); this.puffs.mesh.renderOrder = 100; this.puffs.budget = 99; ctx.viewScene.add(this.puffs.mesh); this.light = new PointLight(0xffffff, 0, 3, 2); this.light.name = 'fx_view_light'; ctx.viewScene.add(this.light);
     /** Two frames particles can ride: 0 the muzzle, 1 the world as seen from the moving camera. */ this.frames = [{ delta: new Matrix4() }, { delta: new Matrix4() }]; this.prevMuzzle = new Matrix4(); this.prevCam = new Matrix4(); this.first = true; this.muzzle = null; this.E = new Env(); this.E.platform = 0; this.heat = 0; this.since = 9; this.acc = 0; this.lt = 0; this.ll = 1; this.lp = 0; this.wind = new Vector3(); this.queue = []; this.ejects = new WeakMap(); this.style = STYLE.kestrel; /** Has a gun ever said when its brass leaves (weapon:casing)? Until then it follows the shot. */ this.told = false;
   }

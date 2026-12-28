@@ -12,7 +12,7 @@ export class Climb {
    * the way, and is not right next to the player or another climber. Markers in the middle of the deck are fine.
    */
   site(r) {
-    if (r.nav.tower) return this._hall(r); if (r.nav.shapes.some((s) => s.kind === 'front')) return this._roofs(r);
+    if (r.nav.indoor) return this._hall(r); if (r.nav.shapes.some((s) => s.kind === 'front')) return this._roofs(r);
     const nav = r.nav, p = r.pos, W = nav.W / 2, deck = nav.P.size[1], key = r.cls, exact = Math.abs(p.x) > W - 0.3, near = nav.nearest(key, clamp(p.x, 1 - W, W - 1), deck, p.z, 3.5), comp = near >= 0 ? nav.comp[key][near] : 0, f = r.T.feet, yard = nav.shapes.some((s) => s.kind === 'yardwall'); let best = null, bs = 1e9;
     for (const side of [1, -1]) {
       if (exact && Math.sign(p.x) !== side) continue; for (let k = 0; k <= 18; k++) {

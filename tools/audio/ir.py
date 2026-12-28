@@ -1,5 +1,6 @@
 """Impulse responses for the reverb sends: open flats, between steel, down in the service trench; for Basin Nine a street between plastered houses and a
-room in one of them; for Head Office a hall in marble and concrete, and the boardroom. python ir.py [name ...]"""
+room in one of them; for Head Office a hall in marble and concrete, and the boardroom; for Number One Pit a
+roadway in salt and the old rooms. python ir.py [name ...]"""
 from parts import *
 import dsp
 def trench(r):
@@ -23,8 +24,17 @@ def hall(r):
 def board(r):
     """The same building with a carpet, forty chairs in leather and curtains to the floor: a few late, soft returns and next to nothing after them."""
     d = .8; e = taps(d, [(t, g, f, p) for t, g, f, p in ((.031, .55, 3200, -.8), (.047, .5, 2700, .8), (.064, .42, 2400, 0), (.079, .34, 2000, -.5), (.118, .25, 1500, .6), (.152, .16, 1200, -.2))]); x = fit(decay_ir(d, [(90, .75, .9), (250, .62, 1), (800, .42, .6), (2500, .24, .28), (7000, .12, .08)], r, 2, .012, .01), e.shape[-1]); return x / np.abs(x).max() * .5 + e
+def roadway(r):
+    """Four metres square and as long as you like: a dense, bright-ish slap out of raw salt, a flutter from floor to roof, and what is left goes away down the road and does not come back."""
+    d = 1.3; L = [(t, .72 * .84 ** k, 6200 * .90 ** k, r.uniform(-1, 1)) for k, t in enumerate(np.cumsum(r.uniform(.0075, .0135, 18)))]; e = taps(d, L)
+    for k in range(1, 9): add(e, stereo(lp(fades(np.eye(1, N(.01))[0], 0, .001), 4200 * .88 ** k, 1), .5 * (-1) ** k), .0233 * k, .30 * .76 ** k)
+    x = fit(decay_ir(d, [(90, 1.0, .9), (260, 1.1, 1), (800, .85, .8), (2500, .5, .45), (7000, .22, .18)], r, 2, .008, .008), e.shape[-1]); return x / np.abs(x).max() * .55 + e
+def cavern(r):
+    """The old rooms: forty by seventy metres, ten high, pillars the size of houses. The first answer is late, no two walls are the same distance away, and the last three seconds are a hum."""
+    d = 3.8; e = taps(d, [(t * r.uniform(.98, 1.02), .50 * .87 ** k, 4200 * .92 ** k, r.uniform(-1, 1)) for k, t in enumerate((.026, .037, .052, .068, .083, .104, .131, .158, .192, .23, .28, .34, .41, .52))])
+    x = fit(decay_ir(d, [(70, 3.4, .8), (200, 3.3, 1), (600, 2.5, .85), (1800, 1.5, .5), (5000, .7, .22), (11000, .3, .08)], r, 2, .03, .05), e.shape[-1]); return x / np.abs(x).max() * .62 + e
 if __name__ == '__main__':
-    import sys; want = sys.argv[1:]; out = {'open': flats(2.8, 900, 0.8, 2.2, 1.15), 'steel': steelroom(1.1, 901, 150, 2), 'trench': trench(rng('trench')), 'street': street(rng('street')), 'house': house(rng('house')), 'hall': hall(rng('hall')), 'board': board(rng('board'))}
+    import sys; want = sys.argv[1:]; out = {'open': flats(2.8, 900, 0.8, 2.2, 1.15), 'steel': steelroom(1.1, 901, 150, 2), 'trench': trench(rng('trench')), 'street': street(rng('street')), 'house': house(rng('house')), 'hall': hall(rng('hall')), 'board': board(rng('board')), 'road': roadway(rng('roadway')), 'cavern': cavern(rng('cavern'))}
     for k, x in out.items():
         if want and k not in want: continue
         x = fades(norm(x, -1), 0, 0.05); e = dict(files=[f'ir/{k}.mp3'], dur=[round(x.shape[-1] / SR, 4)]); mp3(OUT / f'ir/{k}.mp3', x, 3); write_wav(TMP / 'wav' / f'ir_{k}.wav', x); dsp._pending[k] = e

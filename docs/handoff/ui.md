@@ -81,3 +81,19 @@ The campaign's interface is described in `mission.md`. This is what the run mode
 - **Tests**: `npx vitest run tests/ui.office.test.js` (15 s), only the interface real. `ui.town.test.js` no longer insists on exactly eighteen chapters.
 - **Needs from others**: `locked` on the entries of `hoists.list` (the stand-in has it, section 17 does not mention it); a car's and a weight's `hoist` is the entry of `list`, with its `weight`.
 - **Gaps**: judged on the grey blockout and the stand-ins, from still pictures. The elevation is only on the pause and chapters pages, there is none on the display during play. Chromium only, simulated gamepad.
+
+# Part six: the interface
+
+- **`section.js`**: the pit from the side, from `LAYOUT.cars6`, on the pause and chapters pages when `convoy.train === 6`; ahead is to the right. `pitSection({boss, scale})`, `markPit(svg, {pos, yaw, goal, cage, bays, belts, mains, district, open})` (world metres), `trackPit(svg, ctx)` reads all of it from the game. Belts amber with chevrons the way they run, a breaker is a jaw, a belt across the picture a ring; falls bone; a district without its main is black. Above the station the shaft is drawn shorter than it is.
+- **`pitsign.js`**: beside the crosshair at a yield plate (`DROP THE ROOF`, `SHUT THE ROAD`) and at a belt's switch plate. States in this order: `locked`, `under` (cross: the player would be hit), `hit` (tick), `''`. `pitInSight()`, `pitState()`, `pitWords()` work without a page. Pumps, a boom's `targetParts` under a bay (`rig.at`) and the drum under `k` in phase 3 count as hit.
+  - `BayFrame` draws the bay that plate would drop as a frame over the picture, amber, red if the player stands in it.
+  - `RoofWarning`: when the bay over the player is `warn` or `falling`, "THE ROOF IS COMING DOWN" and an arrow to the nearest side without a wall.
+- **`pithud.js`**: `LampGlyph` under the health bar: Lamp on, Lamp off, Unseen (`player.dark` for 1.2 s, no robot within 9 m and none that has its lamp on the player, `enemy.lights()`). `PitHints`: `lamp, roof, climb, ride, reverse, main`, by what the player stands at or looks at. The mission's own hints go first and count towards how often a thing is said (`mission.hints.told`, `learned`). `Bells`: strokes as discs, the meaning under them once Lark has read the card (`lark_pit_cage`, `lark_numberone*`, or a checkpoint after `landing`). `numberone:bells` shows by itself only while nobody speaks. `Tally` for the report.
+- **Boss bar**: `bossBar({boss: 'numberone'})`, or by itself on `numberone:start`. Part names it knows: `pump_1..3`, `slew_l|r, knuckle_l|r, lamp_l|r`, `drum` (or `core`), `king_prop`.
+- **Lamp key**: T, d-pad down. A value in `PAD_ACTIONS` can now be a list; that button is the second gun too, and loses its label on the gun slots while a lamp is worn.
+- **Menus**: 26 chapters in two columns of thirteen, tighter from the 23rd on. The report is headed "End of the shift" and has two more cells when there is something in them. Causes of death, tips, title line.
+- **Fixed on the way**: the rule for warnings in the menus (`.warn`) also hit the health at half: it grew and moved. It is `p.warn` now.
+- **Tests**: `npx vitest run tests/ui.pit.test.js` (30 s), only the interface real.
+- **Needs from others**: *mission*: `roofs`, `buried`, `fed` in `newStats()`, if the report is to survive a reload; without them the interface counts since the run was started or taken up.
+- **Differs**: the section only, no plan beside it. "Unseen" speaks for the robots, not for Number One's lamps.
+- **Gaps**: judged from still pictures. Chromium only, simulated gamepad, never played by hand.

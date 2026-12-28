@@ -1,8 +1,8 @@
 # Audio: handoff
 
-Everything the player hears: 405 effects, 216 spoken lines, 98 music stems and cues, 7 reverbs, and the runtime that mixes them. 80.7 MB (1454 files), all rendered by scripts in `tools/audio`; no samples used. The second train, Night Shift, the armoury, the Terminus, Basin Nine (part four) and Head Office (part five) have their own sections at the end.
+Everything the player hears: 469 effects, 260 lines, 118 music stems and cues, 9 reverbs, and the runtime that mixes them. 96.3 MB (1690 files), all rendered by scripts in `tools/audio`; no samples used. The second train, Night Shift, the armoury, the Terminus, Basin Nine (part four), Head Office (part five) and Number One Pit (part six) have their own sections at the end.
 
-**Requests to the lead:** none that block. See "For others" in the Terminus section.
+**Requests to the lead:** none that block. See "For others" in the Terminus section and "Requests" in part six.
 
 ## Runtime (`src/audio`)
 - `index.js` API · `engine.js` voices, buses, master · `defs.js` **the mix table** · `reactions.js` events -> sounds · `beds.js` engine, tracks, wind, outriders, storm · `music.js` + `score.js` adaptive score · `dialogue.js` lines · `bank.js` files.
@@ -225,3 +225,35 @@ What a module plays itself merges within the gap or is only filled in if missing
 **Measured.** `check.py`: 1454 files, no remarks. Music with all layers: explore -21 LUFS, fights -17, the Chairman -17.6 to -18.0 (part four: -21.7, -17, -17.6 to -18.0). Intelligibility of the lines alone (STOI): the hall speakers 0.87 to 0.88, the secretary in the room 0.96, `office_meeting` 0.79, the Chairman against his own dry voice 0.93 and up. Headless tests run it against the real hoists, stacks, doors and Chairman, each sound once.
 
 **Known gaps.** Nobody has listened to it, and it was not captured in Chrome this time. Start with `lift_crash`, `hoist_motor_loop` for a minute, `office_type` under a fight, `stack_bell`, the first words of `chair_boss_1`. His short sentences ("Falls.", "New.", "Item.") are single words to the voice model, which is where it is weakest. `chair_boss_1` and `chair_boss_3` last 14 s.
+
+## Part six: Number One Pit
+Added: 64 effects (`sfx_pit.py`, `sfx_numberone.py`), 20 stems (`music_pit.py`), 44 lines (37 spoken, 7 bell signals), 2 reverbs (`ir.py road cavern`). 15.6 MB; total 96.3, budget in the test now 97. No older file was rendered again (checksums; only `voice/durations.json` grew).
+
+**What sounds when** (`src/audio/pit.js`, called from `reactions.js`; `beds.js`, `index.js`):
+| event or state | sound |
+|---|---|
+| train 6 | `pit_amb_loop`, coloured per district; reverb `road` or `cavern` by the height of the roof over the camera; every 5 to 17 s a `roof_tick`, sometimes a far `roof_creak`; `shaft_wind_loop` at the shaft |
+| `prop:ping`; `roof:warn`; `roof:fall` | `prop_ping`; `prop_kick` at each prop and `roof_warn` under the roof (cut off by the fall), `roof_creak` too if there is more than a second; `roof_fall` |
+| `fall:clear`; `roof:set`; `subside` | `fall_slump`; `numberone_lock` (or a soft `prop_kick`); `subside`, by strength and seconds, then ticks |
+| `belts.list` (polled), `belt:set`, `belt:state` | `belt_loop` at the nearest place on each belt, `breaker_loop` at its mouth; `belt_switch`; `belt_start`, `belt_stop`. On a belt `belt_ride_loop`; `flaps` when the player or a robot comes through an air door |
+| `cage:move`, `cage:stop` | `cage_gate`, `cage_loop` by speed; `cage_stop`, `cage_gate` |
+| `lights:set`; `player:lamp` | `main_on`, `main_off` at the box; `lamp_click` |
+| `shotfirer`, `hewer` | telegraph `charge`, throw, step, death; `enemy:blast` `blow`, `dud` and a stick's explosion: `stick_burst` instead of `exp_small`. Tracks by speed, head, `enemy:cut`: `hewer_cut_loop` and `fall_cut_loop`. Beeps, swing and the lamp are played by `src/enemies` |
+| `numberone:attack` by name | block (lands with the sound it left with, lower); strike (blow 0.1 s after `start`); sweep; rob; row, fan; choke; anything else: `numberone_servo` |
+| `numberone:part`, `lock`, `open`, `hurt`, `phase` 3 | pump, housing, all four joints: `numberone_booms_dead`; collar; a clunk; `numberone_cowl_off`, then `numberone_drum_loop` while it is not staggered |
+| `numberone:dying` | `numberone_die`, cut to `src/numberone/finale.js` (drum down by 4.7 s, chocks 3.0 to 4.6, lamps 5.6, 6.6, 8.7): tell audio if those change |
+| `bell:pull` or `bell.pulled` | `bell_wire`, and `pit_bell` on the beat on which `one_bell` starts |
+
+**Signals.** `numberone:bells`: if the mission speaks the `id` as a line, the line is heard, with `numberone_horn` under the first stroke of the three `pit_boss_*`. Everything else (`raise`, `lower`, `rage`, a line already said, Night Shift) is rung stroke by stroke with `pit_bell`. In `voice.py` the lines are struck from `bells`: 0.62 s between strokes, 1.3 s between groups, `count: false` uneven, `slow` 2.7 s with a weak last one.
+
+**Music.** 96 BPM on A: the bell is an E all through the chapter and no bass agrees until `one_bell` (A to E, an amen). Men humming, picks, sledge, tubs, chain; the hymn stops a bar short. Phase one rings three, phase two two and two, phase three just rings. New in `score.js`: `top: true` starts a state at its first bar. `subsidence` and `one_bell` have it.
+
+**Voices.** Head Office below ground is on an old loudspeaker (`tannoy`), a shade lower; `office_pit`, `office_pit_order` and `office_pit_last` in the room, as in the tower.
+
+**Loading.** `PIT` in `defs.js`, fetched at the `subsidence` music, the pit biome or train 6; the tower's sounds go on train 6, its robots and the town's stay. `pit_combat` is in `RUN_NEXT`.
+
+**Measured.** `check.py`: 1690 files, no remarks. Length and loudness of steps, impacts, loops, deaths, breaks and beds lie in or within 2 dB of the range of the older ones of their class; steps on rubble are 0.06 s longer. Music, all layers: explore -22.6 LUFS, fights -17.7 and -16.9, Number One -17.7 to -18.0, `one_bell` -20.0 (part five: -21.0, -17.2, -17.6 to -18.0, -20.5). Intelligibility (an own STOI script, since pystoi is not installed; 19 of the 37 spoken lines): Lark 0.82 to 0.86, the loudspeaker 0.80 to 0.82, the room 0.96; the same script gives part five's hall speakers 0.87.
+
+**Requests.** Lead: `tools/pack-audio.mjs` does not know the pit yet, so a build puts its effects in `sfx.bin` and its lines in `voice.bin` and `voice-town.bin`: everything works, but the first download is larger. Copy `PIT` there, add `PIT_VOICE = /^(pit_|office_pit|lark_(pit_|numberone|win6_|bell|hurt_roof|hurt_breaker|respawn_6))/` asked before the others, and the packs `sfx-pit.bin` (after `sfx-office.bin`) and `voice-pit.bin` (last). `tests/audio.test.js` accepts both states.
+
+**Known gaps.** Nobody has listened to it, and it was not captured in Chrome. Start with `pit_bell` and `pit_boss_1`, `roof_warn` into `roof_fall`, `pit_hymn`, `belt_loop` for a minute, `hewer_cut_loop`. `adjourned`, `whistle` and `terminus` tell a story from bar one as well, but start wherever the grid happens to be; `top: true` would mend that, and is left to the lead because it changes parts that are done.

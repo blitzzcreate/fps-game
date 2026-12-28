@@ -80,3 +80,19 @@ Draw calls at `high`, all modules real, both shadow tiles every frame: tail 158,
 - **Grades** `office` and `blackout`.
 - **For the art**: outer walls and ceilings must cast shadows, glass and blinds must not.
 - Known gaps: windows out of step with the rest (last one in Records and in the Counting House) are missing from reflections. Reflections do not know galleries or furniture. Never seen on a real GPU.
+
+## Part six: underground
+- **`pit.js`** is all the light of the pit, for every lit material (`lighting.js` puts it in the chunks). Nothing in it is a three.js light: no recompiling when a lamp comes on, one branch on a uniform above ground. The environment sets `ctx.render.pit.share`; numbers are in `PIT_LOOK`.
+  - *What the salt carries*: a dim even light, a little different on every side of a block. With every lamp out the eye opens 1.5 stops in two seconds (`pit.night`, `grade.night`) and closes in a third of a second. Turn `dim` and `open` if it is too dark or too bright.
+  - *Mains and lamps that burn by themselves*: a 3D texture (36 x 18 x 204, 1 MB) worked out from the layout with the salt in the way, 40 to 220 ms a district, one district a tick, right after the cut into the pit. It lights what moves and what has no baked light. A shader with the lamps baked in says `hpLampsBaked = 1.0;` before the lights (`convoy/pitmat.js` does).
+  - *Cap lamp*: on the player's head (it stays there in cutscenes and photo mode), a full cone of about 32 degrees with a soft edge, dim spill to 72 degrees, half strength at 7 m, ends at 38 m, a small lag. On `high` and `ultra` it casts shadows: it borrows the first tile of the sun's map (`SunShadow.lamp`), from 1.6 m on: nearer, the simplified casters of the districts would cut into the beam. The gun gets the same light in its own space.
+  - *Lamps of machines*: `const h = ctx.render.pit.add({node, dir, length, angle, color, power})`, or `pos` in place of `node`; `h.level` 0..1, `h.off()`. `dir` is in the node's frame (default -Z), `angle` the full cone in degrees, `power` irradiance close by (cap lamp 5.2). The four that matter most are lit, pillars stop them. A reset takes all down; a level above 0 hangs one up again. Standing in a beam closes the eye again. **Do not add SpotLights or PointLights.**
+- **For effects**: `PIT_GLSL` and `pitUniforms`: `hpPitAir(world)` is the light on a grain of dust; `ctx.render.pit.light` the same at the camera, `airAt(p)` anywhere on the CPU.
+- **`lampdust.js`**: the cap lamp's beam in the dust, one full-screen pass (`pitDust` in the weather). Other beams are FX's `lamp_beam`.
+- **Muzzle flashes** are the point lights FX has always had; they work in the pit unchanged.
+- **Grades** `pit` and `evening`.
+- **Cost**, `rooms`, software WebGL, 960x540 on `high`, best of nine frames on a busy machine, in ms: the same view under the old sun path 823, pit dark 799, main on 987, lamp and main 1245, with the lamp's shadow map 1337 (43 more draws), four machine lamps on top no measurable difference. `low`: 788, 502, 718, 942. Only good for comparing with each other.
+- **Differs from section 18**: a main is not six real lights near the camera but the field above plus pit art's bake, and there is no shadow from single lamps of a main on robots. Field and bake are two sums for the same lamps: change a lamp in the layout and only the field follows by itself.
+- **Known gaps**: falls and dropped props do not stand in the light of a main, and a road fall lets machine lamps through (only `pillar`s stop them). The simplified casters sometimes throw a lumpy shadow along a wall close beside the player. Never seen on a real GPU.
+- **Testing**: `tests/render.pit.test.js`. In the page: `const c = __game.ctx; c.environment.setBiome('pit', 0); c.environment.setWeather('underground', 0); c.player.giveLamp(); c.convoyArt.lights.set('rooms', true, 0)`, then step two seconds.
+

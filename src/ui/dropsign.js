@@ -1,13 +1,14 @@
 // Beside the crosshair while the player looks at a release plate. A bucket's: a tub that tips, and a tick when something hostile stands where its load would land.
+// In the pit: the yield plate of a prop and the switch of a belt (pitsign.js), with a cross when the player would be hit.
 // The brake plate of a hoist car: the same tick for its pit, an arrow up when the player stands on its counterweight, a lock while the plate answers to nobody.
 import { Vector3 } from 'three'; import { LIFT } from '../world/layout.js';
-import { damp } from '../core/math.js'; import { setText, svg, toggle } from './dom.js';
+import { damp } from '../core/math.js'; import { setText, svg, toggle } from './dom.js'; import { pitInSight, pitState, pitWords } from './pitsign.js';
 
 const REACH = 70, SALT = 2.4 /* metres round the landing point */, VAULT = 2.2 /* half the Paymaster */, _v = new Vector3(), _d = new Vector3(), _p = new Vector3(), _q = new Vector3();
 /** The plate in world space. */
 const plate = (b, out) => { const m = b.vehicle?.marker?.('plate')?.pos; return m ? out.copy(b.pos).add(m) : out.copy(b.pos).setY(b.pos.y - 0.3); };
 /** How far off the crosshair a plate is: 0 dead on, 1 as far as counts (about a hand's width close by, a little more far off), Infinity when it is out of reach or something solid hides it. */
-function aim(ctx, eye, dir, at, limit) {
+export function aim(ctx, eye, dir, at, limit) {
   _v.copy(at).sub(eye); const d = _v.length(); if (d > REACH || d < 0.2) return Infinity; const s = Math.acos(Math.min(1, _v.dot(dir) / d)) / Math.max(0.022, Math.atan2(0.6, d)); if (s >= limit) return Infinity;
   return ctx.physics.raycast(eye, _v.divideScalar(d), Math.max(0.1, d - 0.4), { solidOnly: true }) ? Infinity : s;
 }
@@ -45,12 +46,15 @@ const pic = (d, w, cls = '') => svg(`g.way.on${cls}`, svg('path.o', { d, 'stroke
 export class DropSign {
   constructor(ctx, root) {
     this.ctx = ctx; this.title = svg('text', { x: 26, y: -3 }); this.sub = svg('text.sub', { x: 26, y: 16 }); this.tick = pic('M-13 9L-3 20L16 -8', 5, '.tick');
+    this.slab = svg('g.slab', pic('M-14 -18H14L9 -8H-9Z', 2.8), pic('M0 -2V17M-7 10L0 18L7 10', 2.8)); this.strap = svg('g.strap', pic('M-14 -7H9M3 -13L10 -7L3 -1', 2.8), pic('M14 9H-9M-3 3L-10 9L-3 15', 2.8)); this.cross = pic('M-11 -11L11 11M11 -11L-11 11', 5, '.cross');
     this.tub = svg('g.tub', pic('M0 -20V-12M-11 -9L6 -15L11 -2L-6 4Z', 2.8), pic('M-9 12V20M-1 10V22M7 8V16', 2.4)); this.cage = svg('g.cage', pic('M-9 -20V-4H9V-20M-9 -12H9', 2.8), pic('M0 3V19M-7 12L0 20L7 12', 2.8)); this.up = pic('M0 20V-16M-12 -5L0 -18L12 -5', 5, '.up'); this.lock = svg('g.lock', pic('M-7 -2V-9A7 7 0 0 1 7 -9V-2', 3), pic('M-11 -2H11V15H-11ZM0 4V9', 3));
-    this.el = svg('g.road.drop', { transform: 'translate(62 44)', opacity: '0' }, svg('rect.plate', { x: -21, y: -26, width: 176, height: 52 }), this.tub, this.cage, this.tick, this.up, this.lock, this.title, this.sub); root.append(this.el); this.clear(); ctx.events.on('chairman:lock', () => (this.t = 0)); // he locks a plate while one is aiming at it: say so in the same frame
+    this.el = svg('g.road.drop', { transform: 'translate(62 44)', opacity: '0' }, (this.plate = svg('rect.plate', { x: -21, y: -26, width: 176, height: 52 })), this.tub, this.cage, this.slab, this.strap, this.tick, this.cross, this.up, this.lock, this.title, this.sub); root.append(this.el); this.clear(); ctx.events.on('chairman:lock', () => (this.t = 0)); // he locks a plate while one is aiming at it: say so in the same frame
   }
   clear() { this.t = 0; this.a = 0; /** The bucket or the hoist car whose plate is in the crosshair. */ this.at = null; this.state = ''; this._o = '0'; this.el.setAttribute('opacity', '0'); }
+  /** at: {bay, prop, dist} or {belt, dist}. */
+  _pit(p) { this.at = pitInSight(this.ctx, p.eyePos, p.forward, aim); if (!this.at) return; const q = this.at.prop?.pos; this.at.dist = q ? q.distanceTo(p.body.pos) : 0; this.state = pitState(this.ctx, this.at); this.words = pitWords(this.ctx, this.at, this.state); }
   update(dt) {
-    const { ctx } = this, p = ctx.player, live = p.alive && !p.mounted && ctx.game.state === 'playing' && !ctx.game.cinematic; if (!live) this.at = null; else if ((this.t -= dt) <= 0) { this.t = 0.08; this.lift = ctx.convoy.train === 5; this.at = (this.lift ? brakeInSight : plateInSight)(ctx, p.eyePos, p.forward); if (this.at) this.state = this.lift ? brakeState(ctx, this.at) : onTarget(ctx, this.at) ? 'hit' : ''; }
-    this.a = damp(this.a, this.at ? 1 : 0, this.at ? 22 : 12, dt); const o = this.a < 0.02 ? '0' : this.a.toFixed(2); if (o !== this._o) { this._o = o; this.el.setAttribute('opacity', o); } if (!this.at) return; for (const k of ['hit', 'up', 'locked']) toggle(this.el, k, this.state === k); toggle(this.el, 'cab', this.lift); setText(this.title, !this.lift ? 'DROP THE SALT' : this.state === 'locked' ? 'LOCKED' : 'DROP THE CAR'); setText(this.sub, SAYS[this.state]);
+    const { ctx } = this, p = ctx.player, live = p.alive && !p.mounted && ctx.game.state === 'playing' && !ctx.game.cinematic; if (!live) this.at = null; else if ((this.t -= dt) <= 0) { this.t = 0.08; this.lift = ctx.convoy.train === 5; this.pit = ctx.convoy.train === 6; if (this.pit) this._pit(p); else { this.at = (this.lift ? brakeInSight : plateInSight)(ctx, p.eyePos, p.forward); if (this.at) this.state = this.lift ? brakeState(ctx, this.at) : onTarget(ctx, this.at) ? 'hit' : ''; } }
+    this.a = damp(this.a, this.at ? 1 : 0, this.at ? 22 : 12, dt); const o = this.a < 0.02 ? '0' : this.a.toFixed(2); if (o !== this._o) { this._o = o; this.el.setAttribute('opacity', o); } if (!this.at) return; for (const k of ['hit', 'up', 'locked', 'under']) toggle(this.el, k, this.state === k); toggle(this.el, 'cab', this.lift); toggle(this.el, 'bay', !!this.at.bay); toggle(this.el, 'belt', !!this.at.belt); if (!this.pit) this.plate.setAttribute('width', '176'); if (this.at.bay || this.at.belt) { const [a, b] = this.words; this.plate.setAttribute('width', this.at.belt ? '226' : '190'); setText(this.title, a); setText(this.sub, b); return; } setText(this.title, !this.lift ? 'DROP THE SALT' : this.state === 'locked' ? 'LOCKED' : 'DROP THE CAR'); setText(this.sub, SAYS[this.state]);
   }
 }

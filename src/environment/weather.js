@@ -3,7 +3,7 @@
 // Night weathers ('night', 'ashfall') use the same slots: sun* is then the moon, which stands behind-right of the convoy.
 import { CONFIG } from '../core/config.js';
 /** Compass angle of a direction, as atan2(z, x). */
-const bearing = (x, z) => Math.atan2(z, x), SUN = bearing(CONFIG.sunDir.x, CONFIG.sunDir.z), MOON = bearing(0.70, 0.71), DAWN = bearing(-0.40, -0.92), MORNING = bearing(-0.50, 0.866), NOON = bearing(0.62, -0.785), AFTERNOON = bearing(-0.90, -0.436);
+const bearing = (x, z) => Math.atan2(z, x), SUN = bearing(CONFIG.sunDir.x, CONFIG.sunDir.z), MOON = bearing(0.70, 0.71), DAWN = bearing(-0.40, -0.92), MORNING = bearing(-0.50, 0.866), NOON = bearing(0.62, -0.785), AFTERNOON = bearing(-0.90, -0.436), EVENING = bearing(-0.95, 0.31);
 const W = (o) => ({
   grade: 'day', storm: 0,
   sun: 5.2, sunColor: [1.0, 0.84, 0.66], sunEl: 26.1, disc: 1,
@@ -21,6 +21,7 @@ const W = (o) => ({
   fire: 0.6, // glow of the Char's cracks and fissures, 1 = at night
   // Head Office (render/interior.js), radiances: the sky seen through a window, what is left of the light after many bounces, the sun thrown back up by the floor, the emergency lamps; blinds of the boardroom 0..1; how much the old glass takes from what one sees outside; sunbeams (light scattered per metre) and motes in the air
   roomSky: [1.15, 1.30, 1.55], roomFill: [0.245, 0.24, 0.235], roomBounce: [0.40, 0.33, 0.24], roomInk: [0.010, 0.035, 0.24], blind: 0, beams: 0, motes: 0, glass: 0,
+  pitDust: 0, // the pit: light the cap lamp's beam throws back per metre
   ash: 0, embers: 0, bolts: 0, wrecks: 0, // falling ash, sparks on the wind (0..1), strikes by themselves (1 = as often as in the storm); smoke from burning wrecks round the yard
   ...o });
 const STORM = { grade: 'storm', sunColor: [1.0, 0.58, 0.29], skyTint: [1.0, 0.66, 0.40], g: 0.62, driftCol: [0.60, 0.43, 0.27], glint: 0, veilCol: [1.0, 0.94, 0.9], airTint: [1.0, 0.96, 0.92] };
@@ -43,6 +44,10 @@ export const WEATHER = {
   // Part five. The same day, two hours on: the sun has come round to the left, a little ahead, 41 degrees up, so that it lies most of the way across a hall. 'blackout' is that light through shut blinds: outside nothing changes.
   afternoon: W({ grade: 'office', sun: 10, sunColor: [1.0, 0.90, 0.74], sunEl: 41, az: AFTERNOON, disc: 1, high: 1, sky: 0.44, skyTint: [0.96, 1.0, 1.03], skyE: [1.05, 1.20, 1.52], env: 1, haze: [0.78, 0.86, 0.98], glow: [0.80, 0.68, 0.50], density: 1 / 4600, falloff: 1 / 230, g: 0.72, dust: [0.6, 0.56, 0.5], dustDensity: 1 / 4200, dustFalloff: 1 / 9, clear: 90, shimmer: 1, fire: 0, wind: [0.3, 0, 13.1], dustBoost: 0, drift: 0, wet: 0.7, glint: 0.8, shafts: 0, beams: 0.0075, motes: 1, glass: 0.56 }),
   blackout: W({ grade: 'blackout', sun: 10, sunColor: [1.0, 0.90, 0.74], sunEl: 41, az: AFTERNOON, disc: 1, high: 1, sky: 0.44, skyTint: [0.96, 1.0, 1.03], skyE: [1.05, 1.20, 1.52], env: 1, haze: [0.78, 0.86, 0.98], glow: [0.80, 0.68, 0.50], density: 1 / 4600, falloff: 1 / 230, g: 0.72, dust: [0.6, 0.56, 0.5], dustDensity: 1 / 4200, dustFalloff: 1 / 9, clear: 90, shimmer: 1, fire: 0, wind: [0.3, 0, 13.1], dustBoost: 0, drift: 0, wet: 0.7, glint: 0.8, shafts: 0, roomFill: [0.086, 0.092, 0.112], roomInk: [0.014, 0.060, 0.50], blind: 1, beams: 0.012, motes: 0.8, glass: 0.56 }),
+  // Part six. 'underground' goes with the biome 'pit' and is forced by it: no light of its own at all (render/pit.js says what there is), black-brown air. 'evening' is the pithead twenty-four hours after the drop: a low red sun on the left,
+  // a little behind, so that whoever looks from the town side has the headframe against it, and the town on the right takes it full in the face. Still air.
+  underground: W({ grade: 'pit', sun: 0, sunColor: [1, 1, 1], sunEl: 41, az: AFTERNOON, disc: 0, sky: 0, skyB: 0, skyE: [0, 0, 0], env: 1, haze: [0.0052, 0.0044, 0.0036], glow: [0, 0, 0], density: 1 / 62, falloff: 1 / 4000, g: 0.5, dust: [0, 0, 0], dustDensity: 1e-9, dustFalloff: 1 / 9, clear: 3, fire: 0, wind: [0, 0, 13], drift: 0, wet: 0, glint: 0, shafts: 0, pitDust: 0.0010 }),
+  evening: W({ grade: 'evening', sun: 7.2, sunColor: [1.0, 0.47, 0.19], sunEl: 7.5, az: EVENING, disc: 1.5, skyMix: 1, skyB: 0.34, skyTintB: [1.32, 0.72, 0.50], skyE: [0.30, 0.30, 0.46], env: 1.25, haze: [0.125, 0.088, 0.105], glow: [1.75, 0.62, 0.13], density: 1 / 4600, falloff: 1 / 190, g: 0.78, dust: [0.24, 0.14, 0.11], dustDensity: 1 / 3000, dustFalloff: 1 / 9, clear: 60, veil: 0.35, tear: 0.62, veilCol: [0.62, 0.56, 0.70], anti: 1.5, fire: 0, wind: [0.4, 0, 13.2], dustBoost: 0, drift: 0, driftCol: [0.60, 0.50, 0.42], wet: 0.5, glint: 0.8, shafts: 1.2 }),
 };
 /** The share of a weather's wind that a train at full speed makes itself, m/s towards +Z. It goes when the train stops. */
 export const AIRSTREAM = 13;

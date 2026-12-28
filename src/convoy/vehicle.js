@@ -12,6 +12,7 @@ const HAZARD = new Set(['wagon', 'lever', 'live', 'towerleg', /* drawn on the ca
 const heavyOnly = (root) => root.traverse((m) => { if (m.isMesh && !/pal_(metal|armor)/.test(m.material.name)) m.castShadow = false; });
 const extentZ = (meshes) => { let a = Infinity, b = -Infinity; for (const m of meshes) { m.geometry.computeBoundingBox(); a = Math.min(a, m.geometry.boundingBox.min.z); b = Math.max(b, m.geometry.boundingBox.max.z); } return [a, b]; };
 /** Materials of things that are lower than the walls. */ const LOW = /ballast|y_wood|walkway|pal_rubber|pal_armor|M_decal$|M_props|t_paving|t_wood|t_canvas|t_brine|M_decal_t/, _f = new Frustum(), _m = new Matrix4(), _b = new Box3();
+/** Number One's body is its own (src/numberone): the chocks, the cowl, the shearer and the pumps are not drawn here, neither is a cage that is not there. */ const NUMBERONE = new Set(['chock', 'shearer', 'pump']), foreign = (P, c) => HAZARD.has(c.kind) || (P.def.train === 6 && NUMBERONE.has(c.kind));
 const hasMesh = (o, skip) => { if (o.isMesh) return true; for (const c of o.children) if (!skip?.(c) && hasMesh(c, skip)) return true; return false; };
 const mergeStatic = (o, opts = {}) => (hasMesh(o, opts.skip) ? merge(o, opts) : { meshes: [], triangles: 0 });
 /** Named node, as opposed to the mesh holders the exporter adds. */
@@ -19,7 +20,7 @@ const isNode = (o) => !o.isMesh && !/__mesh/.test(o.name) && !/__mesh/.test(o.pa
 const animAncestor = (o, root) => { for (let p = o.parent; p && p !== root; p = p.parent) if (isNode(p) && (ANIM.test(p.name) || p.name.startsWith('DYN_') || p.userData.own)) return p; return null; };
 const inDyn = (o) => { for (let p = o.parent; p; p = p.parent) if (p.name?.startsWith('DYN_')) return p; return null; };
 
-const EXTRA = [['slag', (m) => m.userData.slag], ['gravel', (m) => /ballast|stone/.test(m.name)], ['concrete', (m) => /concrete|y_wood/.test(m.name)], ['plaster', (m) => /t_wall/.test(m.name)], ['paving', (m) => /t_paving/.test(m.name)], ['wood', (m) => /t_wood|t_canvas|o_wood/.test(m.name)], ['marble', (m) => /o_marble/.test(m.name)], ['lino', (m) => /o_lino/.test(m.name)], ['carpet', (m) => /o_carpet/.test(m.name)], ['paper', (m) => /o_files/.test(m.name)]];
+const EXTRA = [['slag', (m) => m.userData.slag], ['gravel', (m) => /ballast|stone/.test(m.name)], ['concrete', (m) => /concrete|y_wood/.test(m.name)], ['plaster', (m) => /t_wall/.test(m.name)], ['paving', (m) => /t_paving/.test(m.name)], ['wood', (m) => /t_wood|t_canvas|o_wood|p_wood/.test(m.name)], ['marble', (m) => /o_marble/.test(m.name)], ['lino', (m) => /o_lino/.test(m.name)], ['carpet', (m) => /o_carpet/.test(m.name)], ['paper', (m) => /o_files/.test(m.name)], ['rocksalt', (m) => /p_salt|p_floor/.test(m.name)], ['belt', (m) => /p_belt/.test(m.name)]];
 /** Bullet mesh that also knows molten slag, ballast and concrete: each goes last, so its triangles are one range. */
 function bulletMesh(solid, root) {
   const rest = [], own = EXTRA.map(() => []); for (const m of solid) { const i = EXTRA.findIndex(([, is]) => is(m.material)); (i < 0 ? rest : own[i]).push(m); }
@@ -30,7 +31,7 @@ function bulletMesh(solid, root) {
 export class VehicleArt {
   constructor(ctx, vehicle, lamps) {
     this.ctx = ctx; this.vehicle = vehicle; this.platform = vehicle.platform; this.id = vehicle.id; this.lamps = lamps; this.seed = vehicle.idx * 17 + 3;
-    /** A hall of Head Office: a yard section with walls and a ceiling, unseen from any other hall unless the door between is open. */ this.hall = vehicle.def.train === 5; /** A section of the yard: one model, no chassis, nothing below the floor, and it never moves. */ this.yard = isYard(this.platform); this.models = this.yard ? [`convoy/${{ 4: 'town', 5: 'office' }[vehicle.def.train] ?? 'yard'}_${this.id}`] : vehicle.isCar ? [`convoy/chassis_${this.id}`, `convoy/${this.id}`] : [`convoy/${this.id}`]; for (const m of this.models) ctx.assets.loadModel(m); ctx.assets.loadModel('props/clutter'); addClutterColliders(this.platform);
+    /** A hall of Head Office or a district of the pit: a yard section with walls and a ceiling, unseen from any other one unless the door between is open. */ this.hall = vehicle.def.train >= 5; /** A section of the yard: one model, no chassis, nothing below the floor, and it never moves. */ this.yard = isYard(this.platform); this.models = this.yard ? [`convoy/${{ 4: 'town', 5: 'office', 6: 'pit' }[vehicle.def.train] ?? 'yard'}_${this.id}`] : vehicle.isCar ? [`convoy/chassis_${this.id}`, `convoy/${this.id}`] : [`convoy/${this.id}`]; for (const m of this.models) ctx.assets.loadModel(m); ctx.assets.loadModel('props/clutter'); addClutterColliders(this.platform);
     this.dyn = []; this.spins = []; this.swings = []; this.shakes = []; this.emitters = []; this.locators = new Map(); this.tracks = null; this.cables = null; this.dist = 0; this.t = this.seed; this.sx = new Spring(26, 1.6); this.sz = new Spring(26, 1.6); this.lastRoll = this.lastPitch = this.lastHeave = 0; this.detail = null; /** Speed of wheels that belong to a moving part (gantry) instead of the ground. */ this.localSpeed = 0; this.parts = []; this.statics = []; this.cloths = []; this.emitting = false; this.moving = null; this.lods = false;
   }
   build() {
@@ -65,8 +66,8 @@ export class VehicleArt {
     if (cables.length) this.cables = new CableSet(root, cables);
     for (const c of cloths) root.add(c.mesh);
     // Fallbacks.
-    const using = ctx.game?.using ?? {}, blocks = []; if (!top) { const b = blockout(P, (c) => !(chassis && c.kind === 'hull') && c.kind !== 'barrel' && c.kind !== 'clutter' && !HAZARD.has(c.kind)); root.add(b); blocks.push(...b.children); } if (!chassis && this.vehicle.isCar && top) { const b = blockout(P, (c) => c.kind === 'hull'); root.add(b); blocks.push(...b.children); }
-    for (const c of P.colliders) if (c.tags.includes('dynamic') && !HAZARD.has(c.kind) && !dynNodes.has(c.name) && !(c.kind === 'carriage' && (top || using.turrets === 'real'))) { const o = new Object3D(); o.name = `DYN_${c.name}`; const m = blockoutMesh(c, true); m.quaternion.identity(); o.add(m); root.add(o); this.dyn.push({ c, o }); }
+    const using = ctx.game?.using ?? {}, blocks = []; if (!top) { const b = blockout(P, (c) => !(chassis && c.kind === 'hull') && c.kind !== 'barrel' && c.kind !== 'clutter' && c.solid !== false && !foreign(P, c)); root.add(b); blocks.push(...b.children); } if (!chassis && this.vehicle.isCar && top) { const b = blockout(P, (c) => c.kind === 'hull'); root.add(b); blocks.push(...b.children); }
+    for (const c of P.colliders) if (c.tags.includes('dynamic') && !foreign(P, c) && !(this.hall && c.kind === 'fall' && top) /* pitart.js lays them */ && !dynNodes.has(c.name) && !(c.kind === 'carriage' && (top || using.turrets === 'real'))) { const o = new Object3D(); o.name = `DYN_${c.name}`; const m = blockoutMesh(c, true); m.quaternion.identity(); o.add(m); root.add(o); this.dyn.push({ c, o }); }
     P.object3D.add(root); P.object3D.updateMatrixWorld(true); const solid = [...statics, ...blocks].filter((m) => !m.material.transparent || /glass/.test(m.material.name)); if (solid.length && (top || chassis)) P.setVisualMesh(bulletMesh(solid, P.object3D));
   }
   /** Coarser index buffers for distance, and a single shadow caster. Runs in the background; until it is done the full meshes are used. */
@@ -96,7 +97,7 @@ export class VehicleArt {
   }
   /** Is anything of this hall to be seen? From inside it, through an open door from the next one, or from outside the tower. */
   _seen(l) {
-    const { ctx } = this, halls = (this._cars ??= ctx.convoy.trainCars(5)), me = halls.indexOf(this.platform), z = this.platform.position.z + l.z, y = this.platform.position.y + l.y, at = halls.findIndex((P) => Math.abs(z - P.position.z) <= P.size[2] / 2 && Math.abs(l.x) < P.size[0] / 2 && y > P.position.y - 1 && y < P.position.y + 22);
+    const { ctx } = this, halls = (this._cars ??= ctx.convoy.trainCars(this.vehicle.def.train)), me = halls.indexOf(this.platform), z = this.platform.position.z + l.z, y = this.platform.position.y + l.y, at = halls.findIndex((P) => Math.abs(z - P.position.z) <= P.size[2] / 2 && Math.abs(l.x) < P.size[0] / 2 && y > P.position.y - 1 && y < P.position.y + (this.vehicle.def.train === 6 ? 44 : 22));
     if (at < 0 || at === me) return true; if (Math.abs(at - me) > 1) return false; const door = halls[Math.min(at, me)].colliders.find((c) => c.kind === 'door' && c.tags.includes('dynamic')); return !door || !door.enabled || door.center.y > door.def.c[1] + 0.02;
   }
   /** 0: in the open. 1: this section lies ahead (-Z) of a shut gate between it and the camera, 2: behind one. Its shadows fall towards -Z, so in case 2 they still count. */

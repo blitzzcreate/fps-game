@@ -1,7 +1,7 @@
 // Things that hurt whoever stands in the wrong place: the Vesper's drop hammers and ladles (owned by the convoy art, robots only keep out
 // of their way), the yard's wagons and live rail (likewise), burning patches of floor left by stokers, and the thumpers' shells on their way down,
 // and what moves in Head Office: falling cars, the rolling stacks of Records, the drawers and the floor of the boardroom.
-import { Vector3 } from 'three'; import { clamp } from '../core/math.js'; import { TRACK_HALF, LIFT } from '../world/layout.js';
+import { Vector3 } from 'three'; import { clamp } from '../core/math.js'; import { TRACK_HALF, LIFT } from '../world/layout.js'; import { CLASSES } from './nav.js';
 
 /** Length of each phase of a hammer's cycle, seconds. Blow at the end of 'drop'. */
 export const PRESS = { up: 1.5, warn: 0.45, drop: 0.12, down: 0.5, rise: 0.85 };
@@ -15,20 +15,20 @@ export const STACK = { open: 2.6, warn: 0.7 };
 const MAX_FIRES = 14, _v = new Vector3(), _w = new Vector3(), _n = { x: 0, z: 0 }, _soft = { x0: 0, x1: 0, z0: 0, z1: 0 }, UP = new Vector3(0, 1, 0);
 
 export class Hazards {
-  constructor(sys) { this.sys = sys; this.pours = []; /** Bucket loads on their way down: {b, P, x, y, z, r, t, born}. */ this.loads = []; /** Since when each landing place that the ropeway names has been known. */ this.known = new WeakMap(); this.zones = new Map(); this.fires = []; this.shells = []; this.press = new Map(); this.fireT = 0; /** Roads that are about to be used, by vehicle: {segs, born: Map(road -> since when)}. */ this.roads = new Map(); this.strips = new Map(); /** Marked ground in the boardroom: {x0, x1, z0, z1, y, born, until, key}. */ this.marks = new Map(); /** What falls down the hoistways, by hall. */ this.pits = new Map(); /** Since when each stack has been in its phase. */ this.rolls = new Map(); }
+  constructor(sys) { this.sys = sys; this.pours = []; /** Bucket loads on their way down: {b, P, x, y, z, r, t, born}. */ this.loads = []; /** Since when each landing place that the ropeway names has been known. */ this.known = new WeakMap(); this.zones = new Map(); this.fires = []; this.shells = []; this.press = new Map(); this.fireT = 0; /** Roads that are about to be used, by vehicle: {segs, born: Map(road -> since when)}. */ this.roads = new Map(); this.strips = new Map(); /** Marked ground in the boardroom: {x0, x1, z0, z1, y, born, until, key}. */ this.marks = new Map(); /** What falls down the hoistways, by hall. */ this.pits = new Map(); /** Since when each stack has been in its phase. */ this.rolls = new Map(); /** Bays of the pit whose roof is coming down, by district; and those that have just come down on somebody. */ this.roofs = new Map(); this.buried = []; }
   init() {
     const e = this.sys.ctx.events; e.on('convoy:train', () => this.press.clear());
     e.on('bucket:release', ({ bucket: b }) => { const P = this.sys.section(b?.vehicle); if (P && b.vehicle) { this.loads.push({ b, P, x: 0, y: 0, z: 0, r: SALT, t: 2.5, born: this.sys.ctx.time.now }); this._aim(this.loads.at(-1)); } }); e.on('bucket:land', ({ bucket: b }) => { this.loads = this.loads.filter((q) => q.b !== b); });
-    this._towerEvents(e);
+    this._towerEvents(e); e.on('roof:fall', ({ platform, bay }) => { const P = this.sys.ctx.convoy.get(platform?.id ?? platform); if (P) this.buried.push({ P, bay, t: 0.4 }); });
     e.on('ladle:pour', ({ platform, marker, pos, stage, time = 1.4 }) => { if (stage !== 'telegraph') return; const P = typeof platform === 'string' ? this.sys.ctx.convoy.get(platform) : platform, m = P?.markers.get(marker); if (!P || !(m || pos)) return; if (m) _v.copy(m.pos); else P.toLocal(pos, _v); this.pours.push({ P, x: _v.x, y: _v.y, z: _v.z, r: m?.def?.r ?? m?.r ?? 1.5, t: time + 1.2 + 4 }); });
   }
-  clear() { for (const f of this.fires) f.fx.stop(); for (const s of this.shells) s.ring?.stop?.(); this.loads.length = this.pours.length = this.fires.length = this.shells.length = 0; this.press.clear(); this.roads.clear(); this.strips.clear(); this.marks.clear(); this.pits.clear(); this.rolls.clear(); }
+  clear() { for (const f of this.fires) f.fx.stop(); for (const s of this.shells) s.ring?.stop?.(); this.loads.length = this.pours.length = this.fires.length = this.shells.length = 0; this.press.clear(); this.roads.clear(); this.strips.clear(); this.marks.clear(); this.pits.clear(); this.rolls.clear(); this.roofs.clear(); this.buried.length = 0; }
 
   update(dt) {
     for (const h of this.press.values()) h.fresh = false;
     for (let i = this.pours.length - 1; i >= 0; i--) if ((this.pours[i].t -= dt) <= 0) this.pours.splice(i, 1);
     for (let i = this.loads.length - 1; i >= 0; i--) { const q = this.loads[i]; if ((q.t -= dt) <= 0) this.loads.splice(i, 1); else if (q.b.state === 'tipping') this._aim(q); }
-    this._fires(dt); this._shells(dt);
+    this._fires(dt); this._shells(dt); for (let i = this.buried.length - 1; i >= 0; i--) { const q = this.buried[i]; if ((q.t -= dt) <= 0 || this._dig(q)) this.buried.splice(i, 1); }
   }
   /** Where salt, or a bucket that has been cut down, is about to land on this piece of ground: the ropeway says so itself (`lanes`), else it is worked out from bucket:release. */
   falling(P) {
@@ -155,6 +155,29 @@ export class Hazards {
   /** Nobody stops in an aisle, whatever they were doing there. */
   _flush(r, left, far, fast) { if (left > far / fast + 1.6) return false; if (!r.flushT || this.sys.ctx.time.now > r.flushT) { r.flushT = this.sys.ctx.time.now + 1.5; r.flushed?.(); } r.eyeBoost = Math.max(r.eyeBoost, 0.3); return true; }
 
+  // ── the pit
+  /** Pieces of roof that are about to come down in this district, once per tick, with the time since when. */
+  bays(P) {
+    let R = this.roofs.get(P); if (!R) this.roofs.set(P, (R = { at: -1, list: [], known: new Map() })); if (R.at === this.sys.frame) return R.list; R.at = this.sys.frame; R.list.length = 0; let L = null; try { L = this.sys.ctx.convoyArt?.props?.danger?.(P.id); } catch { /* not there yet */ } for (const k of R.known.keys()) if (!L?.includes(k)) R.known.delete(k);
+    for (const b of L ?? []) { let q = R.known.get(b); if (!q) R.known.set(b, (q = { x0: b.rect[0], z0: b.rect[1], x1: b.rect[2], z1: b.rect[3], floor: b.floor ?? b.def?.floor ?? P.size[1], roof: b.roof, born: this.sys.ctx.time.now })); R.list.push(q); } return R.list;
+  }
+  /** Is this place (district space) under one of them? */
+  falls_(P, p) { for (const q of this.bays(P)) if (p.x > q.x0 - 0.4 && p.x < q.x1 + 0.4 && p.z > q.z0 - 0.4 && p.z < q.z1 + 0.4 && p.y > q.floor - 0.6 && p.y < q.roof) return true; return false; }
+  /** Like tower(): nobody walks in under a roof that is coming down. Whoever is there already has to look up first; when the player has shot the prop that is too late for most, after a charge there is time. */
+  pit(r, w) {
+    if (r.airborne || r.st === 'charge' || r.st === 'rush' || r.st === 'burst') return; const p = r.pos, now = this.sys.ctx.time.now, k = Math.sqrt(this.sys.ctx.difficulty.tempo);
+    for (const q of this.bays(r.platform)) { if (p.y < q.floor - 0.6 || p.y > q.roof) continue; const inside = p.x > q.x0 && p.x < q.x1 && p.z > q.z0 && p.z < q.z1; if (inside && now - q.born < this._looks(r, q) / k) continue; if (this._leave(r, w, q, inside ? 0.1 : r.def.gap * 0.55)) return; }
+  }
+  /** The heap or the block is there: those who are still alive under it come out beside it. True when that has been seen to. */
+  _dig({ P, bay }) {
+    const N = this.sys.navs.get(P), c = this.sys.ctx.convoyArt?.props?.get?.(P.id, bay)?.fall; if (!c?.enabled || !N?.grid) return false; N.refresh(); const s = N.dyn.find((q) => q.c === c); if (!s) return true;
+    for (const r of this.sys.alive) {
+      if (r.platform !== P || r.def.flies || r.mode !== 'live' || r.hop || r.airborne) continue; const p = r.pos, R = CLASSES[r.cls].R; if (!s.blocks(p.y, r.def.height, p.z) || s.dist(p.x, p.z) >= R) continue; let best = -1, bd = 1e9; const box = Math.max(s.x1 - s.x0, s.z1 - s.z0) / 2 + 3;
+      for (let x = s.cx - box; x <= s.cx + box; x += 0.5) for (let z = s.cz - box; z <= s.cz + box; z += 0.5) { if (s.dist(x, z) < R + 0.05) continue; const n = N.node(x, p.y, z, 0.4); if (n < 0 || !N.pass[r.cls][n]) continue; const d = Math.hypot(x - p.x, z - p.z); if (d < bd && s.dist(N.nodePos(n, _w).x, _w.z) >= R) { bd = d; best = n; } }
+      if (best < 0) continue; N.nodePos(best, _w); r.startHop(_w.x, _w.y, _w.z); r.hop.pre = 0; r.hop.T = Math.min(r.hop.T, 0.5); r.hop.h = 0.3;
+    } return true;
+  }
+
   // ── burning floor
   /** Set a patch of a vehicle's floor on fire (platform-local position). */
   ignite(r, x, y, z, { radius = 1.15, life = 3.6, dps = 10 } = {}) {
@@ -172,9 +195,9 @@ export class Hazards {
    * Lob a shell from a world point onto a point of a vehicle (platform-local), to land there after T seconds whatever the vehicle does meanwhile.
    * The flight is solved anew every tick; the core only sees an ordinary projectile with gravity.
    */
-  lob(r, { from, P, at, T, gravity, radius, damage }) {
+  lob(r, { from, P, at, T, gravity, radius, damage, kind = 'mortar' }) {
     const world = P.toWorld(at, new Vector3()), ring = this.sys.fx('telegraph_circle', { pos: world.clone(), normal: UP.clone(), radius, time: T, platform: P }); const s = { P, at: at.clone(), rem: T, ring, p: null };
-    s.p = this.sys.ctx.combat.spawnProjectile({ kind: 'mortar', pos: from, vel: this._launch(from, world, T, gravity, new Vector3()), team: 'enemy', damage: 0, radius: 0.1, life: T + 1.5, gravity, source: r, splash: { radius, damage, kind: 'small' }, onHit: () => ring.stop(), data: { at: world, time: T, platform: P } }); this.shells.push(s); return s;
+    s.p = this.sys.ctx.combat.spawnProjectile({ kind, pos: from, vel: this._launch(from, world, T, gravity, new Vector3()), team: 'enemy', damage: 0, radius: 0.1, life: T + 1.5, gravity, source: r, splash: { radius, damage, kind: 'small' }, onHit: () => ring.stop(), data: { at: world, time: T, platform: P } }); this.shells.push(s); return s;
   }
   /** Launch velocity for the core's integrator (gravity first, then the step, at 60 ticks a second). */
   _launch(a, b, T, g, out, dt = 1 / 60) { return out.set((b.x - a.x) / T, (b.y - a.y) / T + (g * (T + dt)) / 2, (b.z - a.z) / T); }

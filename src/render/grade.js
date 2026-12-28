@@ -29,6 +29,10 @@ export const GRADES = {
   // Part five: indoors. Tuned for the hall and not for the windows: a wall in the shade shows at about 40% of white, a floor in the sun at 85%, and what is outside stays below white.
   office: G({ exposure: 0.98, key: -3.1, wb: [0.975, 1.0, 1.04], slope: [1.10, 1.09, 1.08], offset: [-0.008, -0.008, -0.007], power: [1.40, 1.40, 1.40], sat: 1.10, shadow: [0.0016, 0.0020, 0.0032], high: [1.02, 1.0, 0.96], bloom: 0.7, vig: 0.15, chroma: 0.10, grain: 0.35 }),
   blackout: G({ exposure: 1.06, key: -3.4, wb: [1.0, 1.0, 1.0], slope: [1.08, 1.08, 1.09], offset: [-0.004, -0.004, -0.004], power: [1.34, 1.34, 1.31], sat: 1.16, shadow: [0.0016, 0.0026, 0.0062], high: [1.03, 1.0, 0.95], bloom: 0.65, vig: 0.18, chroma: 0.12, grain: 0.45 }),
+  // Part six. The pit: black shadows that still hold shape, warm lamplight with a long shoulder. Tuned for a salt wall ten metres off in the cap lamp; with every lamp out the eye opens further by itself (PIT_LOOK.open).
+  pit: G({ exposure: 1.35, key: -4.9, wb: [1.0, 1.0, 1.01], slope: [1.09, 1.08, 1.08], offset: [-0.006, -0.006, -0.005], power: [1.34, 1.34, 1.32], sat: 1.10, shadow: [0.0008, 0.0008, 0.0010], high: [1.02, 1.0, 0.96], bloom: 0.75, vig: 0.24, chroma: 0.14, grain: 0.6 }),
+  // Twenty-four hours after the drop: the same red sun as over the Meridian, but still air and pale walls to catch it.
+  evening: G({ exposure: 0.62, key: -2.7, wb: [1.0, 1.0, 1.01], slope: [1.08, 1.06, 1.05], offset: [-0.004, -0.004, -0.003], power: [1.42, 1.42, 1.42], sat: 1.14, shadow: [0.0004, 0.0010, 0.0045], high: [1.02, 1.0, 0.95], bloom: 1.05, vig: 0.2, chroma: 0.14, grain: 0.4 }),
 };
 const KEYS = Object.keys(GRADES.day), flat = (g) => KEYS.flatMap((k) => g[k]), OFF = {}; { let o = 0; for (const k of KEYS) { OFF[k] = o; o += Array.isArray(GRADES.day[k]) ? 3 : 1; } }
 
@@ -65,7 +69,7 @@ void main() {
 export class Grade {
   constructor() {
     this.pass = new Pass(FRAG, { tEye: null, uEye: { value: [-2.6, 0.3, -0.28, 0.5] }, tHDR: null, tBloom: null, tShafts: null, uTexel: { value: new Vector2() }, uLens: { value: new Vector2(0.5, 0.5) }, uExposure: 1, uBloom: 1, uVig: 0, uChroma: 0, uAspect: 1.78, uSat: 1, uShafts: 1, uDesat: 0, uBlur: 0, uFlash: 0, uFade: 1, uWB: { value: new Vector3(1, 1, 1) }, uSlope: { value: new Vector3(1, 1, 1) }, uOffset: { value: new Vector3() }, uPower: { value: new Vector3(1, 1, 1) }, uShadow: { value: new Vector3() }, uHigh: { value: new Vector3(1, 1, 1) }, uFlashCol: { value: new Vector3(1.6, 1.45, 1.2) }, uVigCol: { value: new Vector3(0.05, 0.03, 0.03) } });
-    this.name = 'day'; this.cur = flat(GRADES.day); this.from = this.cur.slice(); this.to = this.cur.slice(); this.t = 1; this.dur = 0; /** Extra stops, set by photo mode. */ this.bias = 0;
+    this.name = 'day'; this.cur = flat(GRADES.day); this.from = this.cur.slice(); this.to = this.cur.slice(); this.t = 1; this.dur = 0; /** Extra stops, set by photo mode. */ this.bias = 0; /** Stops the eye has opened in the dark of the pit; the renderer sets it. */ this.night = 0;
   }
   get(k, i = 0) { return this.cur[OFF[k] + i]; }
   set(name, seconds = 1) { const g = GRADES[name]; if (!g) return console.warn('[render] unknown grade', name); if (name === this.name && this.t >= 1) return; this.name = name; this.from = this.cur.slice(); this.to = flat(g); this.t = seconds > 0 ? 0 : 1; this.dur = seconds; if (this.t === 1) this.cur = this.to.slice(); }
@@ -76,6 +80,6 @@ export class Grade {
   /** pulse: {chroma, vignette, desat, blur, flash} current values. */
   apply(p) {
     const u = this.pass.u, v = (n, k) => u[n].value.set(this.get(k), this.get(k, 1), this.get(k, 2)); v('uWB', 'wb'); v('uSlope', 'slope'); v('uOffset', 'offset'); v('uPower', 'power'); v('uShadow', 'shadow'); v('uHigh', 'high');
-    u.uExposure.value = 2 ** (this.get('exposure') + this.bias); u.uEye.value[0] = this.get('key'); u.uBloom.value = this.get('bloom'); u.uVig.value = this.get('vig') + p.vignette; u.uChroma.value = (this.get('chroma') + p.chroma * 6) * 0.02; u.uSat.value = this.get('sat'); u.uDesat.value = p.desat; u.uBlur.value = p.blur * 0.35; u.uFlash.value = p.flash;
+    u.uExposure.value = 2 ** (this.get('exposure') + this.bias + this.night); u.uEye.value[0] = this.get('key'); u.uBloom.value = this.get('bloom'); u.uVig.value = this.get('vig') + p.vignette; u.uChroma.value = (this.get('chroma') + p.chroma * 6) * 0.02; u.uSat.value = this.get('sat'); u.uDesat.value = p.desat; u.uBlur.value = p.blur * 0.35; u.uFlash.value = p.flash;
   }
 }

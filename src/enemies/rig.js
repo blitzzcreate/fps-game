@@ -30,7 +30,7 @@ export class RigFactory {
   _base(type) {
     let b = this.base.get(type); if (b) return b; const src = this.ctx.assets.instance(`robots/${type}`); let root = src;
     if (root) { const have = new Set(); root.traverse((o) => have.add(o.name)); const miss = Object.keys(JOINTS[type]).filter((n) => !have.has(n)); if (miss.length) { console.warn(`[enemies] robots/${type}.glb lacks ${miss.join(', ')}; using the placeholder`); root = null; } }
-    const isModel = !!root; root ??= placeholder(type); b = toSkinned(root, { radius: { bulwark: 2.4, lancer: 2.2, stoker: 2.1, coupler: 2.4, lineman: 2.7, bailiff: 2.1, usher: 2.4, registrar: 2.3 }[type] ?? 1.6 }); b.isModel = isModel;
+    const isModel = !!root; root ??= placeholder(type); b = toSkinned(root, { radius: { bulwark: 2.4, lancer: 2.2, stoker: 2.1, coupler: 2.4, lineman: 2.7, bailiff: 2.1, usher: 2.4, registrar: 2.3, hewer: 2.9 }[type] ?? 1.6 }); b.isModel = isModel;
     const junk = []; b.root.traverse((o) => { if (!o.isMesh && /__mesh/.test(o.name) && !o.children.length) junk.push(o); }); for (const o of junk) { o.removeFromParent(); b.nodes.delete(o.name); }
     this.base.set(type, b); return b;
   }

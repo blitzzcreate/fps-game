@@ -4,13 +4,14 @@
 // Both share the light's orientation, so the wide tile's coordinates are a scale and offset of the first tile's.
 // Bounce: the environment map has bright salt below the horizon. On the deck that light is blocked by the car, and on the
 // side away from the sun the salt lies in the convoy's own shadow; hpBounce() estimates how much really arrives.
+// Number One Pit has no sun and no sky: pit.js says what light there is; the cap lamp borrows the first tile of the map (SunShadow.lamp).
 // Head Office is an interior: interior.js says what light there is in its halls, and the shadow map is fitted to them (updateMatrices).
-import { DoubleSide, Frustum, LightShadow, Matrix4, Object3D, OrthographicCamera, ShaderChunk, ShaderLib, Vector3, Vector4 } from 'three';
-import { ROOM_GLSL, enterRoom, fitHall, hallAt, leaveRoom, room, roomLight, roomUniforms } from './interior.js';
+import { DoubleSide, Frustum, LightShadow, Matrix4, Object3D, OrthographicCamera, PerspectiveCamera, ShaderChunk, ShaderLib, Vector3, Vector4 } from 'three';
+import { ROOM_GLSL, enterRoom, fitHall, hallAt, leaveRoom, room, roomLight, roomUniforms } from './interior.js'; import { CONE, NEAR, PIT_DIRECT, PIT_GLSL, PIT_LOOK, pitUniforms, pitView, pitWorld } from './pit.js';
 
 const N = 9;
 const L = new Float32Array(N * 4);
-export const lightUniforms = { uHpLight: { value: L }, ...roomUniforms };
+export const lightUniforms = { uHpLight: { value: L }, ...roomUniforms, ...pitUniforms };
 
 export const SHADOW_GLSL = /* glsl */`
 #ifndef HP_LIGHT_U
@@ -56,6 +57,7 @@ vec2 hpSunShadow2(sampler2DShadow m, vec2 size, vec3 c0, vec3 n) {
 export const BOUNCE_GLSL = /* glsl */`
 ${SHADOW_GLSL}
 ${ROOM_GLSL}
+${PIT_GLSL}
 /** Share of the sky that reaches a world point: 1 outdoors, less under the roof of a hall, least in the middle of it. */
 float hpShelter(vec3 p) {
   if (uHpLight[8].x <= 0.0) return 1.0; float dx = uHpLight[7].y - abs(p.x - uHpLight[7].x), dz = min(p.z - uHpLight[7].z, uHpLight[7].w - p.z); if (min(dx, dz) < -3.0) return 1.0;
@@ -89,7 +91,7 @@ ${PCF}
 `;
   must('lights_fragment_begin', 'directionalLightShadow = directionalLightShadows[ i ];', /* glsl */`directionalLightShadow = directionalLightShadows[ i ];
 		#ifdef HP_SUN_SHADOW
-		if ( directLight.visible && receiveShadow ) { vec3 hpN = normalize( ( vec4( hpGeoNormal, 0.0 ) * viewMatrix ).xyz ); directLight.color *= hpSunIn( hpSunShadow2( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, vDirectionalShadowCoord[ i ].xyz, hpN ), cameraPosition + ( vec4( geometryPosition, 0.0 ) * viewMatrix ).xyz ); }
+		if ( directLight.visible && receiveShadow && ! hpPitOn() ) { vec3 hpN = normalize( ( vec4( hpGeoNormal, 0.0 ) * viewMatrix ).xyz ); directLight.color *= hpSunIn( hpSunShadow2( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, vDirectionalShadowCoord[ i ].xyz, hpN ), cameraPosition + ( vec4( geometryPosition, 0.0 ) * viewMatrix ).xyz ); }
 		#else`);
   must('lights_fragment_begin', 'directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;', 'directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;\n\t\t#endif');
   // Geometry normal for the shadow offset (the shading normal is too noisy).
@@ -99,6 +101,8 @@ vec3 hpGeoNormal = normal;
 #else
 vec3 hpGeoNormal = normalize( vNormal ) * ( gl_FrontFacing ? 1.0 : - 1.0 );
 #endif`);
+  // The lamps of the pit come after three's own lights and before the indirect ones.
+  ShaderChunk.lights_pars_begin += PIT_GLSL; must('lights_fragment_begin', '#if defined( RE_IndirectDiffuse )', `${PIT_DIRECT}\n#if defined( RE_IndirectDiffuse )`);
   // Ground bounce.
   must('envmap_physical_pars_fragment', 'vec3 getIBLIrradiance( const in vec3 normal ) {', /* glsl */`${BOUNCE_GLSL}
 	float hpBounceHere = 1.0, hpShelterHere = 1.0;
@@ -109,10 +113,16 @@ vec3 hpGeoNormal = normalize( vNormal ) * ( gl_FrontFacing ? 1.0 : - 1.0 );
 	#endif
 	vec3 getIBLIrradiance( const in vec3 normal ) {`);
   must('envmap_physical_pars_fragment', 'vec4 envMapColor = textureLod( envMap, envMapRotation * worldNormal, ENVMAP_MAX_LOD );', /* glsl */`vec3 hpDir = envMapRotation * worldNormal; vec4 envMapColor = textureLod( envMap, hpDir, ENVMAP_MAX_LOD );
+			if ( hpPitOn() ) { vec3 hpDim = hpPitDim( worldNormal );
+				if ( hpLampsBaked < 0.5 ) hpDim += hpPitGlow( hpWorldPos(), worldNormal );
+				return PI * hpDim; }
 			vec3 hpAt = hpWorldPos(); hpBounceHere = hpBounce( hpAt ); hpShelterHere = hpShelter( hpAt );
 			envMapColor.rgb = max( envMapColor.rgb - uHpLight[4].rgb * ( 0.5 - 0.5 * hpDir.y ) * ( 1.0 - hpBounceHere ), vec3( 0.0 ) ) * mix( sqrt( hpShelterHere ), hpShelterHere, 0.5 + 0.5 * hpDir.y );
 			{ int hpK = hpHall( hpAt ); if ( hpK >= 0 ) return PI * hpRoomLight( hpK, hpAt, worldNormal ) * envMapIntensity; }`); // the floor sends more up than the roof lets down
   must('envmap_physical_pars_fragment', 'vec4 envMapColor = textureLod( envMap, envMapRotation * reflectVec, roughnessToMip( roughness ) );', /* glsl */`vec3 hpDir = envMapRotation * reflectVec; vec4 envMapColor = textureLod( envMap, hpDir, roughnessToMip( roughness ) );
+			if ( hpPitOn() ) { vec3 hpDim = hpPitDim( reflectVec );
+				if ( hpLampsBaked < 0.5 ) hpDim += hpPitGlow( hpWorldPos(), reflectVec );
+				return hpDim * 0.7; }
 			{ float hpW = 0.03 + 0.9 * roughness * roughness, hpLow = 1.0 - smoothstep( - hpW, hpW, hpDir.y ); envMapColor.rgb = max( envMapColor.rgb - uHpLight[4].rgb * hpLow * ( 1.0 - hpBounceHere ), vec3( 0.0 ) ) * hpShelterHere; vec3 hpAt = hpWorldPos(); int hpK = hpHall( hpAt ); if ( hpK >= 0 ) return hpRoomMirror( hpK, hpAt, reflectVec, roughness, envMapColor.rgb ) * envMapIntensity; }`);
   for (const k in ShaderLib) if (ShaderLib[k].uniforms?.directionalLights || ShaderLib[k].uniforms?.envMap) Object.assign(ShaderLib[k].uniforms, lightUniforms);
 }
@@ -128,18 +138,20 @@ export class SunShadow extends LightShadow {
   constructor() {
     super(new OrthographicCamera(-5, 5, 5, -5, 0.5, 500)); this.isDirectionalLightShadow = this.isSunShadow = true; this._viewportCount = 2; this._frameExtents.set(2, 1); this._viewports = [new Vector4(0, 0, 1, 1), new Vector4(1, 0, 1, 1)];
     this.cams = [this.camera, new OrthographicCamera()]; this.frustums = [(this._frustum = new SizedFrustum(0.05)), new SizedFrustum(0.6)]; this.range = 340; this.back = 190; this.normalBias = 0; this.bias = 0; this.radius = 1;
-    /** Width of each tile in metres. */ this.near = 28; this.far = 132; this.filter = 2; this.focus = null; this.wide = 1; /** Redraw the wide tile every n frames; it holds distant, mostly static things. */ this.farEvery = 1; this.n = 0; this.last = null; /** The hall the camera is in: the wide tile then holds that hall and stands still. */ this.hall = null;
+    /** Width of each tile in metres. */ this.near = 28; this.far = 132; this.filter = 2; this.focus = null; this.wide = 1; /** Redraw the wide tile every n frames; it holds distant, mostly static things. */ this.farEvery = 1; this.n = 0; this.last = null; /** The hall the camera is in: the wide tile then holds that hall and stands still. */ this.hall = null; /** The cap lamp {pos, dir} while it has the map to itself: one tile, seen from the lamp. */ this.lamp = null; this.lampCam = new PerspectiveCamera(CONE, 1, NEAR, PIT_LOOK.cap.reach);
   }
   /** Call once per frame before rendering: decides whether the wide tile is redrawn. A cut, a fast turn or a new map forces it. */
   step(view) {
+    if (this.lamp) { this.last = null; this._viewportCount = 1; return; }
     const p = view.position, d = _f.set(0, 0, -1).applyQuaternion(view.quaternion), l = this.last, hall = hallAt(p), jump = !l || hall !== this.hall || !this.map || this.map.width !== this.mapSize.x * 2 || (p.x - l[0]) ** 2 + (p.y - l[1]) ** 2 + (p.z - l[2]) ** 2 > 9 || d.x * l[3] + d.y * l[4] + d.z * l[5] < 0.985 || this.wide !== l[6];
     this.hall = hall; const far = jump || ++this.n >= this.farEvery; if (far) { this.n = 0; this.last = [p.x, p.y, p.z, d.x, d.y, d.z, this.wide]; } this._viewportCount = far ? 2 : 1;
   }
-  getCamera(i) { return this.cams[i]; }
+  getCamera(i) { return this.lamp ? this.lampCam : this.cams[i]; }
   getFrustum(i) { return this.frustums[i]; }
   /** sunDir points towards the sun. Called by three.js while it renders the map. */
   updateMatrices(light, view) {
-    if (!view) return; const d = _t.copy(light.position).sub(light.target.position).normalize(); _r.crossVectors(_up, d).normalize(); _u.crossVectors(d, _r);
+    if (!view) return; if (this.lamp) { const c = this.lampCam, { pos, dir } = this.lamp; c.position.copy(pos); c.up.copy(Math.abs(dir.y) > 0.98 ? _f.set(0, 0, 1) : _up); c.lookAt(_c.copy(pos).add(dir)); c._reversedDepth = this.camera._reversedDepth; c.updateProjectionMatrix(); c.updateMatrixWorld(true); this._updateMatrix(c, this.matrix, this.frustums[0]); if (this.map) { const px = this.mapSize.x; this.map.scissorTest = true; this.map.scissor.set(0, 0, px, px); } return; }
+    const d = _t.copy(light.position).sub(light.target.position).normalize(); _r.crossVectors(_up, d).normalize(); _u.crossVectors(d, _r);
     _f.set(0, 0, -1).applyQuaternion(view.quaternion); const fl = Math.hypot(_f.x, _f.z), fx = _f.x, fz = _f.z, looking = Math.max(fl, 0.25); const px = this.mapSize.x, far = this.far * this.wide, sizes = [this.near * Math.min(this.wide, 2.2), far], ahead = [sizes[0] * 0.34, sizes[1] * 0.36], hall = this.hall; if (hall) sizes[1] = fitHall(hall, _r, _u, _mid);
     const count = this._viewportCount; if (this.map) { this.map.scissorTest = count === 1; this.map.scissor.set(0, 0, px, px); } // clearing one tile must not touch the other
     for (let i = 0; i < count; i++) {
@@ -171,7 +183,7 @@ export class ViewShadow extends LightShadow {
 }
 const _spare = new Frustum(), _keep = new Float32Array(16);
 /** The view layer borrows the shadow uniforms of the world. Wrap its draw in these two. */
-export const keepShadow = () => { _keep.set(L.subarray(0, 16)); leaveRoom(); }; export const restoreShadow = () => { L.set(_keep, 0); enterRoom(); };
+export const keepShadow = () => { _keep.set(L.subarray(0, 16)); leaveRoom(); pitView(); }; export const restoreShadow = () => { L.set(_keep, 0); enterRoom(); pitWorld(); };
 
 /** Bounce parameters. salt: linear radiance of the ground half of the environment map. */
 export function setBounce({ salt, deckY = 7, halfWidth = 7, zFront = -178, zRear = 104, shaded = 0.42, deck = 0.3, sunSide = -1, below = 0.2, force = -1 } = {}) {

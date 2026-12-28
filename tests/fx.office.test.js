@@ -72,7 +72,7 @@ describe('fx, part five', () => {
   });
 
   it('marks stick to every platform of the tower, and the sun comes through the windows', async () => {
-    const { c, P, at, fx } = await tower(), R = fx.riders; expect(c.convoy.lifts.length).toBe(18); for (const v of c.convoy.lifts) expect(R.slot(v.platform ?? v), v.id).toBeGreaterThan(0); expect(R.slot(P)).toBeGreaterThan(0); expect(R.uniform.value.length).toBeGreaterThan(c.physics.platforms.length - c.convoy.trainCars(6).length); /* the four districts of the pit need slots 55 to 58: the fx agent of part six raises SLOTS in riders.js and takes the subtraction out */
+    const { c, P, at, fx } = await tower(), R = fx.riders; expect(c.convoy.lifts.length).toBe(18); for (const v of c.convoy.lifts) expect(R.slot(v.platform ?? v), v.id).toBeGreaterThan(0); expect(R.slot(P)).toBeGreaterThan(0); expect(R.uniform.value.length).toBeGreaterThan(c.physics.platforms.length);
     const { inSun } = await import('../src/fx/util.js'), w = P.colliders.find((x) => x.kind === 'window' && x.def.part !== 'screen'), side = Math.sign(w.center.x) || 1, p = at(w.center.x - side * 1, w.center.y, w.center.z), dir = new Vector3(side, 0.05, 0).normalize(); expect(inSun(c.physics, p, dir)).toBe(true); expect(inSun(c.physics, p, UP)).toBe(false);
     const Q = c.convoy.get('records'), s = Q.colliders.find((x) => x.kind === 'window' && x.def.part === 'screen'), thin = s.half.x < s.half.z, d = new Vector3(thin ? 1 : 0, 0, thin ? 0 : 1); expect(inSun(c.physics, Q.toWorld(s.center, new Vector3()).addScaledVector(d, -0.5), d)).toBe(false);
   });

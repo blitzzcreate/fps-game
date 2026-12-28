@@ -1,6 +1,6 @@
 # Enemies: handoff
 
-Fourteen robots with models, procedural animation, behaviour, deaths and tests. `src/enemies/**`, `tools/blender/robots/**`, `public/assets/models/robots/*.glb`, `tests/enemies*.test.js`.
+Sixteen robots with models, procedural animation, behaviour, deaths and tests. `src/enemies/**`, `tools/blender/robots/**`, `public/assets/models/robots/*.glb`, `tests/enemies*.test.js`.
 **Requests (part three), lead:** `convoySim.jolt()` should do nothing while `convoy.still` (robots already skip it, see `system.jolt`; other callers would shake the ground).
 
 ## Who is who
@@ -103,6 +103,19 @@ Triangles: lineman 9,988, bailiff 11,445; 2 draws each. Tests: `npx vitest run t
 **Differs from section 17**: a dropped car kills the registrar outright (260 would leave it 20), it is not staggered. A wall of a dead registrar falls with it. No ledger on a bay or in the paternoster's pit.
 Triangles: usher 7,961, registrar 14,745; 2 draws each. Tests: `npx vitest run tests/enemies.office.test.js` (41, two minutes, with the real convoy module).
 **Gaps.** Balance not played by hand; try first: `punch.rest`, `ledger.rest`, `ride.rest`. A robot thrown at an edge never falls down the well. An usher that is spawned on a car appears there, in view or not.
+
+## Part six: Number One Pit
+
+- **Grids** for `trainCars(6)`: all ready after about 510 ticks on the title screen. Nobody stands on a belt or goes through an air door on foot; small and human sizes leap over a belt, heavy ones stay on their side. `NO_FLOOR` as asked, plus `shearer`. When a prop, a heap or a road changes, the grid follows within 10 ticks and everybody on the way plans again. A sixth body size `cut` (the hewer) exists only where there are road bays; elsewhere it is `heavy`.
+- **Belts** (`rider.js`): `spawn(type, {platform, belt})`, any type (those that fly simply come in there). They queue for the mouth, ride at the speed of the belt at any frame rate, and step off at the first free place after 6 m, or when the belt has stood still for 1.5 s. Anybody else who lands on a belt is carried and gets off after about 1.6 times their `reflex`. Breaker deaths come from the convoy module (`info.weapon 'breaker'`).
+- **Falls** (`hazards.js`, `pit()`): robots under a bay in `props.danger()` look up after 1.15 to 2.3 times their `reflex`: too late for most when the player shot the prop, early enough after a charge. Nobody walks in under one. `weapon: 'roof'` ignores shields and weak spots, staggers survivors 2.4 s (hewer 3 s), and they come out beside the heap.
+- **The dark** (`Robot._dark`, `DARK` in `robot.js`): as in section 18. Lost, a robot has `astray` set and its `T` is a ghost at the place where it last saw the player, so every brain works on that; it fires there for 6 s (error divided by 0.35), then looks 4 to 9 m around. `robot.lights()`: has it a lamp on the player.
+- **Shotfirer** (`shotfirer.js`, `blasts.js`): telegraphs `charge` (`pos, bay, prop`), `stick` (`pos`, when it leaves the hand); `enemy:fire.weapon` `shotfirer`; player damage `stick` 30, `satchel` 60 within 4 m. The satchel goes off only when the killing hit is on it. Two never want the same bay.
+- **Hewer** (`hewer.js`): telegraphs `cut` (`pos, bay`), `fire`, `melee`; `enemy:fire.weapon` `hewer`, `cutter`; projectiles `chip`; player damage `chip` 6, `cutter` 28. Hits on the lamp count for the lamp and for the hewer. Its light is a handle of `ctx.render.pit`. It takes the way round if that is about 6 m or less longer than cutting.
+- **Events** new: `enemy:blast {stage: 'plant' | 'off' | 'dud' | 'blow', enemy, platform, bay, prop, pos}`, `enemy:cut {enemy, on, platform, bay, pos}`, `enemy:lamp {enemy, on: false, pos}`.
+- Triangles: shotfirer 8,926, hewer 13,850; 2 draws each. Tests: `npx vitest run tests/enemies.pit.test.js` (40, under a minute on a quiet machine). Fourteen robots cost no more than in the tower; a fall costs one tick a few ms more, for the grid.
+- **Differs**: a bailiff has 260 health on normal, so a fall of 260 kills it and it is never seen staggered. `climb` is always a hole in the floor, never down from a bench. A `stand` in view takes the nearest hatch of the same level.
+- **Gaps.** Balance not played by hand; try first: `charge.rest`, `stick.rest`, `gun.rest`, `DARK.fire`. Tall ones (bulwark, bailiff, stoker) that find no place before an air door would ride through its lintel. Wrecks on a belt lie still. Wasps may fly through an air door. Seen in still pictures only (one with the real art of `rooms`), never in motion.
 
 ## Testing
 

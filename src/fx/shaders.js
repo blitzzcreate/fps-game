@@ -1,5 +1,7 @@
 // GLSL shared by every FX material: soft depth, flipbooks and six-way lighting. Haze (vec4 fxHaze(world, eye): colour, amount) comes from src/render/atmosphere.js.
 
+import { SPOT_GLSL } from './spots.js'; import { PIT_GLSL } from '../render/pit.js';
+
 /** Fragment: depth fade against the opaque scene. With uHasDepth 1 the pass has no depth buffer, so this is also the occlusion test. */
 export const DEPTH = /* glsl */`
 uniform highp sampler2D tDepth; uniform float uHasDepth; uniform vec2 uResolution, uNearFar;
@@ -8,6 +10,7 @@ float softFade(float z, float soft) { return uHasDepth > 0.5 ? clamp((sceneZ() -
 `;
 
 export const PUFF_VERT = /* glsl */`
+${PIT_GLSL}${SPOT_GLSL}
 attribute vec4 iA, iB, iC, iD, iE; // pos,size | rot,aspect,frame,sheet | tint,alpha | emission,heat,soft,erode | axis,mode+sun*0.9
 uniform vec3 uSunDir; uniform vec4 uLP[NL]; uniform vec3 uLC[NL]; uniform float uNear, uNearK, uHot;
 varying vec2 vUv; varying float vZ, vFade; varying vec4 vHaze; flat varying vec4 vC, vD; flat varying vec3 vSunL, vBy, vPt, vM;
@@ -22,6 +25,7 @@ void main() {
   vFade = mode < 1.5 ? smoothstep(uNear * 0.25 + s * 0.42 * uNearK, uNear + s * 1.35 * uNearK, dist) : 1.0;
   vHaze = fxHaze(w, cameraPosition); vC = iC; vD = iD; vM = vec3(iB.z, iB.w, sun); vSunL = vec3(dot(uSunDir, R), dot(uSunDir, U), dot(uSunDir, F)); vBy = vec3(R.y, U.y, F.y);
   vPt = vec3(0.0); for (int i = 0; i < NL; i++) { vec3 d = uLP[i].xyz - c; float l = length(d), a = max(0.0, 1.0 - l / max(uLP[i].w, 0.01)); vPt += uLC[i] * a * a / (0.35 + l * l * 0.25); }
+  if (hpPitOn()) vPt += hpPitAir(c) * 3.2; vPt += fxSpots(c); // underground: what the salt carries, the mains, the cap lamp, machines
   vPt = vPt * uHot * uHot / (1.0 + 0.45 * max(vPt.r, max(vPt.g, vPt.b))); // a light inside its own fireball must not bleach it
   if (iC.w <= 0.0 && iD.x <= 0.0 || s <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`;
@@ -139,7 +143,7 @@ void main() {
     #include <colorspace_fragment>
     return;
   }
-  if (t > 8.5) { // 9: salt falling out of a tub, 10: steam roaring out of a grate, 11: rope. Lit bodies with a sunny and a shaded side. vCol = brightness, share of sun, opacity
+  if (t > 8.5 && t < 11.5) { // 9: salt falling out of a tub, 10: steam roaring out of a grate, 11: rope. Lit bodies with a sunny and a shaded side. vCol = brightness, share of sun, opacity
     float y = vUv.y, l = vUv.x * vLen; vec3 k = vCol / max(uHot, 1e-3); float body, ny = y, shade = 1.0, wrap = 0.0;
     if (t < 9.5) { // the pattern belongs to the salt: it is measured from the head and falls with it
       float q = (1.0 - vUv.x) * vLen; vec4 n1 = texture2D(tNoise, vec2(y * 0.24 + vSeed, q * 0.055)), n2 = texture2D(tNoise, vec2(y * 0.85 - vSeed, q * 0.13 + 0.3)); float r = n1.r - 0.5, f = n2.g - 0.5;
@@ -151,6 +155,14 @@ void main() {
     } else { float n = texture2D(tNoise, vec2(l * 0.9 + y * 0.35, 0.37)).g; body = smoothstep(1.0, 0.75, abs(y)); shade = 0.6 + 0.6 * n; }
     float sun = max(0.0, (vLit.x * ny + vLit.y * sqrt(1.0 - ny * ny) + wrap) / (1.0 + wrap)); c = k.r * mix(vec3(0.90, 0.95, 1.06), vec3(1.0), shade) * shade * (uSunCol * k.g * (0.14 + 0.86 * sun) + uAmbM * (0.55 + 0.35 * shade));
     a = clamp(body * k.b, 0.0, 1.0) * softFade(vZ, vD.w) * smoothstep(0.25, 1.1, vZ); if (a < 0.004) discard; c = mix(c, vHaze.rgb, vHaze.a) * a; gl_FragColor = vec4(c, a);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    return;
+  }
+  if (t > 11.5) { // 12: a lamp's beam in the dust, from the lamp (a) to where it ends (b). amp: how far away the light has halved
+    float u = vUv.x, l = u * vLen, y = vUv.y; vec4 n1 = texture2D(tNoise, vec2(l * 0.045 - uTime * 0.012, y * 0.16 + vSeed)), n2 = texture2D(tNoise, vec2(l * 0.13 + uTime * 0.02, y * 0.42 * (0.4 + u) - vSeed + uTime * 0.015));
+    float prof = clamp(1.0 - y * y, 0.0, 1.0); prof *= prof; prof = prof * 0.6 + 0.4 * prof * prof * prof; float dust = 0.55 + 0.9 * (n1.r * 0.6 + n2.g * 0.4); float r = l / max(vD.z, 0.1);
+    a = prof * dust * smoothstep(0.0, 0.015, u) * pow(1.0 - u, 0.8) / (1.0 + r * r) * softFade(vZ, vD.w) * smoothstep(0.2, 2.6, vZ); c *= a * (1.0 - vHaze.a * 0.6); if (max(c.r, max(c.g, c.b)) < 0.0012) discard; gl_FragColor = vec4(c, 0.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     return;

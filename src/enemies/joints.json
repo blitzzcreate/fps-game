@@ -98,5 +98,20 @@
     "thigh_l": [-0.21, 0.92, 0.03, "pelvis"], "shin_l": [-0.25, 0.53, -0.08, "thigh_l"], "foot_l": [-0.25, 0.14, 0.06, "shin_l"],
     "thigh_r": [0.21, 0.92, 0.03, "pelvis"], "shin_r": [0.25, 0.53, -0.08, "thigh_r"], "foot_r": [0.25, 0.14, 0.06, "shin_r"],
     "ledger": [0, 0.82, -0.90, null], "leaf": [0, 0.82, -0.85, "ledger"]
+  },
+  "shotfirer": {
+    "pelvis": [0, 0.74, 0.02, null], "spine": [0, 0.82, 0.03, "pelvis"], "chest": [0, 0.92, 0.02, "spine"], "neck": [0, 1.15, -0.05, "chest"], "head": [0, 1.24, -0.08, "neck"],
+    "eye": [0, 1.32, -0.235, "head"], "horn": [0.12, 1.4, -0.03, "head"], "satchel": [-0.17, 0.86, 0.08, "pelvis"], "core": [-0.3, 0.835, -0.02, "satchel"], "upperarm_l": [-0.205, 1.1, 0.0, "chest"],
+    "forearm_l": [-0.255, 0.87, 0.05, "upperarm_l"], "hand_l": [-0.25, 0.655, -0.045, "forearm_l"], "claw_a": [-0.215, 0.6, -0.075, "hand_l"], "claw_b": [-0.285, 0.6, -0.075, "hand_l"], "upperarm_r": [0.205, 1.1, 0.0, "chest"],
+    "forearm_r": [0.255, 0.87, 0.05, "upperarm_r"], "hand_r": [0.25, 0.655, -0.045, "forearm_r"], "stick": [0.25, 0.625, -0.05, "hand_r"], "muzzle": [0.25, 0.625, -0.16, "stick"], "thigh_l": [-0.105, 0.72, 0.01, "pelvis"],
+    "shin_l": [-0.125, 0.475, -0.13, "thigh_l"], "foot_l": [-0.125, 0.25, 0.125, "shin_l"], "toe_l": [-0.125, 0.045, -0.015, "foot_l"], "thigh_r": [0.105, 0.72, 0.01, "pelvis"], "shin_r": [0.125, 0.475, -0.13, "thigh_r"],
+    "foot_r": [0.125, 0.25, 0.125, "shin_r"], "toe_r": [0.125, 0.045, -0.015, "foot_r"]
+  },
+  "hewer": {
+    "body": [0, 0.52, 0, null], "turret": [0, 0.98, -0.2, "body"], "boom": [0, 1.06, -0.5, "turret"], "cutter": [0, 1.0, -1.78, "boom"], "muzzle": [0, 1.0, -2.12, "boom"],
+    "eye": [0.2, 1.3, -0.56, "turret"], "lamp": [0, 1.58, -0.42, "turret"], "core": [0, 1.58, -0.53, "lamp"], "tail": [0, 0.9, 1.2, "body"], "track_l": [-0.66, 0.3, 0, "body"],
+    "wheel_lf": [-0.66, 0.3, -0.95, "track_l"], "wheel_lb": [-0.66, 0.3, 0.95, "track_l"], "lug_l": [-0.66, 0.03, 0, "track_l"], "lug_lt": [-0.66, 0.57, 0, "track_l"], "fender_l": [-0.66, 0.66, 0, "track_l"],
+    "track_r": [0.66, 0.3, 0, "body"], "wheel_rf": [0.66, 0.3, -0.95, "track_r"], "wheel_rb": [0.66, 0.3, 0.95, "track_r"], "lug_r": [0.66, 0.03, 0, "track_r"], "lug_rt": [0.66, 0.57, 0, "track_r"],
+    "fender_r": [0.66, 0.66, 0, "track_r"]
   }
 }

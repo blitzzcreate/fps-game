@@ -81,3 +81,4 @@ defineMaterial('M_y_pane', () => new MeshStandardMaterial({ color: 0xb9c4bd, tra
 import './townmat.js';
 // ── Head Office.
 import './officemat.js';
+import './pitmat.js';

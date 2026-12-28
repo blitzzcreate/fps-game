@@ -13,7 +13,7 @@ export class Music {
   /** Change state. seconds: cross-fade time; the change lands on the next bar, or the next beat for sudden moments. */
   set(state, seconds = 2) {
     if (!STATES[state] && state !== 'none') return; this.want = state; if (!this.eng.live) { this.pending = seconds; return; } if (state === this.state) return; const S = this.resting && state === 'yard_explore' ? { layers: {} } : STATES[state] ?? { layers: {} }, t = this.eng.now; this.state = state;
-    if (this.live.size === 0 && !this.cue) this.t0 = t + 0.06; const grid = S.on === 'beat' ? BEAT : S.on === 'now' ? 0 : BAR; let at = grid ? this.t0 + Math.ceil((t + 0.04 - this.t0) / grid) * grid : t + 0.03; if (at - t > grid) at -= grid;
+    if (this.live.size === 0 && !this.cue) this.t0 = t + 0.06; const grid = S.on === 'beat' ? BEAT : S.on === 'now' ? 0 : BAR; let at = grid ? this.t0 + Math.ceil((t + 0.04 - this.t0) / grid) * grid : t + 0.03; if (at - t > grid) at -= grid; if (S.top) this.t0 = at; /* a piece that tells something is heard from its first bar; whoever leaves does not care where the grid begins */ /** when the last change lands */ this.at = at;
     for (const [stem, L] of this.live) if (!(stem in S.layers)) this._fade(L, 0, at, S.cut ?? seconds, true);
     if (this.cue) { this._fade(this.cue, 0, at, S.cut ?? Math.min(seconds, 1.5), true); this.cue = null; }
     for (const stem in S.layers) this._bring(stem, S.layers[stem], at, seconds); if (S.cue) this._cue(S.cue, S.on === 'now' ? t + 0.03 : at);

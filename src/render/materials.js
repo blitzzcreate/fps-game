@@ -3,6 +3,7 @@
 // WearMaterial layers scanned rust, bare metal, grime and salt dust over a base coat, driven by per-vertex masks baked
 // in Blender (attribute "masks", exported as COLOR_0):  R ambient occlusion · G edge wear · B grime · A primary/secondary paint.
 // Models are UV-mapped in metres, so the same four textures work at every scale.
+import './lighting.js'; // its chunks have to be in place before anything compiles
 import { BufferAttribute, Color, MeshStandardMaterial, MeshPhysicalMaterial, MeshBasicMaterial, RepeatWrapping, SRGBColorSpace, NoColorSpace, Texture, TextureLoader, Vector4, FrontSide } from 'three';
 
 const TEX = 'assets/textures/';

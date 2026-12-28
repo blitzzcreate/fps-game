@@ -1,0 +1,14 @@
+// The glow that hangs in the dust round every lamp of the pit, one instanced draw on the FX layer: lamps too far away or too many to be real lights still look lit. Brightness follows the mains (render/pit.js, levels).
+import { AdditiveBlending, BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial, Vector4 } from 'three';
+import { ATMO_GLSL, atmoUniforms } from '../render/atmosphere.js'; import { DISTRICTS } from '../render/pit.js'; import { LAYERS } from '../core/layers.js';
+const VERT = /* glsl */`${ATMO_GLSL} attribute vec4 iAt; uniform vec4 uLevel; varying vec2 vUv; varying float vA, vZ;
+void main() { int k = int(iAt.w); float on = k > 3 ? 1.0 : uLevel[k]; vec3 r = iAt.xyz - cameraPosition; float d = length(r); vec4 v = viewMatrix * vec4(iAt.xyz, 1.0); v.xyz -= normalize(v.xyz) * min(0.25, d * 0.5); v.xy += position.xy * 0.95; vUv = position.xy; vZ = -v.z; vA = on * atmoTransmittance(r) * smoothstep(0.5, 2.5, d); gl_Position = vA > 0.002 ? projectionMatrix * v : vec4(2.0, 2.0, 2.0, 1.0); }`;
+const FRAG = /* glsl */`varying vec2 vUv; varying float vA, vZ; uniform highp sampler2D tDepth; uniform vec2 uResolution, uNearFar; uniform float uHasDepth;
+void main() { float r = length(vUv); if (r > 1.0) discard; float d = texture2D(tDepth, gl_FragCoord.xy / uResolution).x, Z = uHasDepth > 0.5 ? uNearFar.x * uNearFar.y / max(uNearFar.y - d * (uNearFar.y - uNearFar.x), 1e-6) : 1e4; float a = vA * clamp((Z - vZ) / 0.5 + 0.5, 0.0, 1.0), k = 1.0 - r; gl_FragColor = vec4(vec3(1.0, 0.60, 0.27) * a * (0.16 * k * k + 1.1 * exp(-r * r * 90.0)), 1.0); }`;
+export class Halos {
+  constructor(group, fxU) {
+    const A = []; DISTRICTS.forEach((D, i) => { for (const m of D.def.markers) if (m.type === 'light') A.push(m.p[0] + D.at[0], m.p[1] + D.at[1], m.p[2] + D.at[2], m.own ? 9 : i); }); const g = new InstancedBufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('iAt', new InstancedBufferAttribute(new Float32Array(A), 4)); g.instanceCount = this.count = A.length / 4;
+    this.u = { ...atmoUniforms, uLevel: { value: new Vector4() }, tDepth: fxU?.tDepth ?? { value: null }, uHasDepth: fxU?.uHasDepth ?? { value: 0 }, uResolution: fxU?.uResolution ?? { value: null }, uNearFar: fxU?.uNearFar ?? { value: null } }; this.mesh = new Mesh(g, new ShaderMaterial({ uniforms: this.u, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthTest: false, depthWrite: false, blending: AdditiveBlending, fog: false })); this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.layers.set(LAYERS.FX); this.mesh.name = 'env_pit_halos'; group.add(this.mesh);
+  }
+  update(on, levels) { this.mesh.visible = on; if (on) this.u.uLevel.value.set(...levels); }
+}

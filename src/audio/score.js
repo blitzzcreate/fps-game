@@ -1,7 +1,7 @@
-// What plays when. The stems are rendered by tools/audio/music.py (part one, in E), music_char.py (part two, in D) music_yard.py (part three, in G), music_town.py (part four, in C, until the whistle) and music_office.py (part five, on B, until the gavel): 96 BPM, 4/4, all on the same grid.
+// What plays when. The stems are rendered by tools/audio/music.py (part one, in E), music_char.py (part two, in D) music_yard.py (part three, in G), music_town.py (part four, in C, until the whistle) music_office.py (part five, on B, until the gavel) and music_pit.py (part six, on A, until the bell): 96 BPM, 4/4, all on the same grid.
 // level: loudness in dB LUFS at the music bus. In a state, a number is an offset to that level; {db, heat: [from, to]} fades the layer in
 // as the fight heats up (0 calm .. 1 mayhem). cue: a one-shot instead of loops. hit: a one-shot on top at the change.
-// on: where the change lands ('bar' default, 'beat', 'now'). next: states worth decoding in advance; it is no rule, any state may follow any other.
+// on: where the change lands ('bar' default, 'beat', 'now'). top: the grid starts anew with it, so it is heard from its first bar. next: states worth decoding in advance; it is no rule, any state may follow any other.
 export const BPM = 96, BEAT = 60 / BPM, BAR = BEAT * 4;
 export const STEMS = {
   drone: { level: -27 }, pulse: { level: -25 }, guitar: { level: -24 }, intro_swell: { level: -21.5 },
@@ -26,10 +26,14 @@ export const STEMS = {
   meeting: { level: -23 }, office_air: { level: -29 }, office_minutes: { level: -24 }, office_clock: { level: -27.5 }, office_type: { level: -27 }, office_stinger: { level: -18 },
   office_drums: { level: -21.5 }, office_bass: { level: -24 }, office_brass: { level: -24 }, office_hi: { level: -26 },
   chair1_drums: { level: -21.5 }, chair1_low: { level: -24.5 }, chair1_top: { level: -23 }, chair2_drums: { level: -21.5 }, chair2_low: { level: -24.5 }, chair2_top: { level: -23 }, chair3_drums: { level: -21.5 }, chair3_bass: { level: -24.5 }, chair3_top: { level: -22 }, adjourned: { level: -20.5 },
+  // Part six: Number One Pit, Number One, one bell
+  subsidence: { level: -23 }, pit_air: { level: -29.5 }, pit_strokes: { level: -27.5 }, pit_hymn: { level: -26 }, pit_pulse: { level: -26 }, pit_stinger: { level: -18.5 },
+  pit_drums: { level: -21.5 }, pit_bass: { level: -24 }, pit_men: { level: -24 }, pit_hi: { level: -26 },
+  one1_drums: { level: -21.5 }, one1_low: { level: -24.5 }, one1_top: { level: -23 }, one2_drums: { level: -21.5 }, one2_low: { level: -24.5 }, one2_top: { level: -23 }, one3_drums: { level: -21.5 }, one3_bass: { level: -24.5 }, one3_top: { level: -22 }, one_bell: { level: -20 },
   aud_clock: { level: -24.5 }, aud1_drums: { level: -22 }, aud1_low: { level: -24 }, aud2_drums: { level: -21.5 }, aud2_low: { level: -25 }, aud2_top: { level: -23 }, aud3_drums: { level: -21.5 }, aud3_bass: { level: -24.5 }, aud3_top: { level: -22 },
 };
-/** Between two shifts of a Night Shift the next car may be on either train, in the town or in the tower: these are kept ready then (the _high states use the same stems). */
-export const RUN_NEXT = ['combat', 'char_combat', 'town_combat', 'office_combat', 'death'];
+/** Between two shifts of a Night Shift the next car may be on either train, in the town, in the tower or in the pit: these are kept ready then (the _high states use the same stems). */
+export const RUN_NEXT = ['combat', 'char_combat', 'town_combat', 'office_combat', 'pit_combat', 'death'];
 export const STATES = {
   menu: { layers: { drone: 0, guitar: 0 }, next: ['intro', 'explore'] },
   intro: { layers: { drone: 0, intro_swell: 0, guitar: -5 }, next: ['explore', 'combat'] },
@@ -75,7 +79,16 @@ export const STATES = {
   chairman_1: { layers: { chair1_drums: 0, chair1_low: 0, chair1_top: 0, office_hi: { db: -2, heat: [0.5, 0.9] } }, hit: 'office_stinger', next: ['chairman_2'] },
   chairman_2: { layers: { chair2_drums: 0, chair2_low: 0, chair2_top: 0 }, next: ['chairman_3'] },
   chairman_3: { layers: { chair3_drums: 0, chair3_bass: 0, chair3_top: 0 }, next: ['adjourned', 'death'] },
-  adjourned: { layers: { adjourned: 0 }, on: 'beat', next: ['victory'] },
+  adjourned: { layers: { adjourned: 0 }, on: 'beat', next: ['victory', 'subsidence'] },
+  // Number One Pit. Mostly nothing: the hymn hums in one half of its forty seconds, the bell in the other; a heart and a pick start when somebody has seen somebody. The bell rings three in phase one, two and two in phase two, and just rings in phase three; `one_bell` starts with the stroke itself.
+  subsidence: { layers: { subsidence: 0, pit_air: -3 }, top: true, next: ['pit_explore', 'pit_combat'] },
+  pit_explore: { layers: { pit_air: 0, pit_strokes: 0, pit_hymn: 0, pit_pulse: { db: -1, heat: [0.06, 0.4] } }, next: ['pit_combat', 'pit_combat_high'] },
+  pit_combat: { layers: { pit_air: -4, pit_drums: 0, pit_bass: 0, pit_men: { db: -0.5, heat: [0.25, 0.7] }, pit_hi: { db: -1, heat: [0.45, 0.9] } }, hit: 'pit_stinger', on: 'beat', next: ['pit_combat_high', 'pit_explore'] },
+  pit_combat_high: { layers: { pit_drums: 1, pit_hi: 0, pit_bass: 0.5, pit_men: 0.5 }, next: ['pit_combat', 'pit_explore'] },
+  numberone_1: { layers: { one1_drums: 0, one1_low: 0, one1_top: 0, pit_hi: { db: -2, heat: [0.5, 0.9] } }, hit: 'pit_stinger', next: ['numberone_2'] },
+  numberone_2: { layers: { one2_drums: 0, one2_low: 0, one2_top: 0, pit_air: -3 }, next: ['numberone_3'] },
+  numberone_3: { layers: { one3_drums: 0, one3_bass: 0, one3_top: 0 }, next: ['one_bell', 'pit_explore', 'death'] },
+  one_bell: { layers: { one_bell: 0 }, on: 'beat', top: true, cut: 3, next: ['victory'] },
   victory: { layers: {}, cue: 'victory', on: 'beat', cut: 0.6 },
   death: { layers: {}, cue: 'death', on: 'now', cut: 0.5 },
 };

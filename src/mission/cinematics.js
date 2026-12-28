@@ -2,7 +2,7 @@
 // A camera in the 'ground' frame is therefore carried past the train by the desert.
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Object3D, Vector3 } from 'three';
 import { clamp01, ease, lerp, noise1, smoothstep } from '../core/math.js';
-import { partTwoScenes } from './cinematics2.js'; import { partThreeScenes } from './cinematics3.js'; import { partFourScenes } from './cinematics4.js'; import { partFiveScenes } from './cinematics5.js';
+import { partTwoScenes } from './cinematics2.js'; import { partThreeScenes } from './cinematics3.js'; import { partFourScenes } from './cinematics4.js'; import { partFiveScenes } from './cinematics5.js'; import { partSixScenes } from './cinematics6.js';
 
 const _v = new Vector3(), CRUISE = -1.2;
 /** Where the skiff holds still over the stern: sideways, so that its port door looks up the train. Clear of the mast and the winch. */
@@ -116,4 +116,4 @@ export class Cinematics {
   }
   reset() { this.still = false; this._outside(false); if (this.skiff) this.skiff.visible = false; }
 }
-Object.assign(Cinematics.prototype, partTwoScenes, partThreeScenes, partFourScenes, partFiveScenes);
+Object.assign(Cinematics.prototype, partTwoScenes, partThreeScenes, partFourScenes, partFiveScenes, partSixScenes);

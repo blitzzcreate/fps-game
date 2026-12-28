@@ -2,22 +2,25 @@
 // and dying. Subclasses add a brain (think), a body (animate) and weapons (late). Positions are platform-local throughout.
 import { Vector3, Matrix4 } from 'three';
 import { clamp, damp, smoothstep, wrapPi, noise1 } from '../core/math.js';
-import { TYPES } from './types.js'; import { Plates } from './parts.js'; import { Path } from './nav.js'; import { load, carried } from './passenger.js';
+import { TYPES } from './types.js'; import { Plates } from './parts.js'; import { Path } from './nav.js'; import { load, carried } from './passenger.js'; import { mount, riding, conveyed } from './rider.js';
 
 const _v = new Vector3(), _w = new Vector3(), _d = new Vector3(), _m = new Matrix4(), _k = new Vector3();
 
+/** The dark rule (section 18): nearer than this they see you anyway; seconds until they have lost you, until they stop shooting at the place, and until they look somewhere else. */
+export const DARK = { near: 9, lose: 1.2, fire: 6, look: 1.6 };
+
 export class Robot {
   constructor(sys, type, o) {
-    this.sys = sys; this.ctx = sys.ctx; this.type = type; this.def = TYPES[type]; this.tag = o.tag ?? null; this.platform = o.P; this.nav = sys.nav(o.P); this.cls = this.def.cls === 'ram' && !this.nav.pass?.ram ? 'human' : this.def.cls; this.rng = sys.rng; this.id = sys.nextId++;
+    this.sys = sys; this.ctx = sys.ctx; this.type = type; this.def = TYPES[type]; this.tag = o.tag ?? null; this.platform = o.P; this.nav = sys.nav(o.P); this.cls = this.def.cls === 'ram' && !this.nav.pass?.ram ? 'human' : this.def.cls === 'cut' && !this.nav.pass?.cut ? 'heavy' : this.def.cls; this.rng = sys.rng; this.id = sys.nextId++;
     this.maxHealth = this.health = this.def.health * this.ctx.difficulty.health; this.alive = true; /** wait (not here yet), intro, live, dying (dead but still on its feet), dead */ this.mode = 'wait'; this.wait = o.delay ?? 0; this.introKind = o.intro; this.marker = o.marker ?? null;
     this.pos = o.pos.clone(); this.vel = new Vector3(); this.vy = 0; this.yaw = o.ry ?? 0; this.yawRate = 0; this.home = this.pos.clone(); this.t = this.rng.range(0, 10); this.st = 'idle'; this.stT = 0;
     // Senses.
-    this.T = sys.view(o.P); this.dist = 99; this.bearing = 0; this.canSee = false; this.canHit = false; this.seeT = 0; this.lostT = 9; this.senseT = this.rng.range(0, 0.12); this.aware = false; this.notice = 0; this.onScreen = false; this.last = new Vector3().copy(this.T.feet); this.react = 0; this.scare = 0;
+    /** The player as this robot knows them: where they are, or, once it has lost them in the dark, where it last saw them. */ this.T = this.view = sys.view(o.P); this.astray = false; this.hid = 9; this.ghost = null; this.searchT = 0; this.dist = 99; this.bearing = 0; this.canSee = false; this.canHit = false; this.seeT = 0; this.lostT = 9; this.senseT = this.rng.range(0, 0.12); this.aware = false; this.notice = 0; this.onScreen = false; this.last = new Vector3().copy(this.T.feet); this.react = 0; this.scare = 0;
     // Movement.
     this.path = new Path(); this.dest = new Vector3(); this.going = false; this.needPath = false; this.pathWait = 0; this.speed = 0; this.push = new Vector3(); this.knock = new Vector3(); this.real = new Vector3(); this.stuckT = 0; this.stuckN = 0; this.stuckAt = this.pos.clone(); this.hop = null; this.face = null; this.moveT = 0;
     this.stun = 0; this.tokenKind = 'rifle'; this.hurtT = 9; this.recent = 0; this.fxT = 0; this.flick = 1; this.eyeBoost = 0; this.dieT = 0;
     this.rig = sys.rigs.get(o.rig ?? type); this.root = this.rig.root; /** Pieces that can be shot off for show. */ this.plates = new Plates(this); this.build(); this.target = { team: 'enemy', alive: false, root: this.root, platform: o.P, radius: this.def.bounds.r, center: new Vector3(0, this.def.bounds.y, 0), blastRadius: this.def.bounds.r * 0.45, hitboxes: this.hitboxes(), enemy: this, aimPoint: (out) => this.centre(out), velocity: (out) => o.P.dirToWorld(this.real, out).multiplyScalar(this.real.length()), onDamage: (i) => this.damage(i) };
-    if (this.pos.y > -90 && this.introKind !== 'line' && this.introKind !== 'lift') { if (!this.def.flies && this.introKind !== 'climb' && this.nav.slagAt(this.pos.x, this.pos.y, this.pos.z)) { const n = this.nav.nearest(this.cls, this.pos.x, this.pos.y, this.pos.z, 3); if (n >= 0) this.nav.nodePos(n, this.pos); this.home.copy(this.pos); this.stuckAt.copy(this.pos); } const f = this.nav.floor(this.pos.x, this.pos.z, this.pos.y, 0.5, 1.2); if (f === f && this.introKind !== 'fly' && this.introKind !== 'climb') this.pos.y = f; } this.root.matrixWorld.makeTranslation(this.pos.x, this.pos.y, this.pos.z).premultiply(o.P.matrix); /** The car that brings it up: see passenger.js. */ this.cargo = null; if (o.car && this.introKind === 'lift' && !o.lift) load(this, o.car, o.berth);
+    if (this.pos.y > -90 && this.introKind !== 'line' && this.introKind !== 'lift') { if (!this.def.flies && this.introKind !== 'climb' && this.nav.slagAt(this.pos.x, this.pos.y, this.pos.z)) { const n = this.nav.nearest(this.cls, this.pos.x, this.pos.y, this.pos.z, 3); if (n >= 0) this.nav.nodePos(n, this.pos); this.home.copy(this.pos); this.stuckAt.copy(this.pos); } const f = this.nav.floor(this.pos.x, this.pos.z, this.pos.y, 0.5, 1.2); if (f === f && this.introKind !== 'fly' && this.introKind !== 'climb') this.pos.y = f; } this.root.matrixWorld.makeTranslation(this.pos.x, this.pos.y, this.pos.z).premultiply(o.P.matrix); /** The car that brings it up: see passenger.js. */ this.cargo = null; if (o.car && this.introKind === 'lift' && !o.lift) load(this, o.car, o.berth); /** The conveyor it rides in on: see rider.js. */ this.belt = null; this.beltT = 0; if (o.belt) mount(this, o.belt);
   }
   // ── to be filled in by each type
   build() {} hitboxes() { return []; } think() {} animate() {} late() {} flinch() {} startIntro() { return false; } intro() { return true; } cleanup() {} onAware() {}
@@ -26,16 +29,17 @@ export class Robot {
 
   // ── arriving
   appear() {
+    if (this.belt && !this.belt.clear()) { this.wait = 0.1; return; } /* somebody is standing in the mouth of the belt */
     if (this.introKind === 'stand' && this.marker && this.type !== 'lancer' && !this.def.flies && this.sys.watched(this)) this.introKind = this.sys.entrance(this);
-    this.platform.object3D.add(this.root); this.platform.object3D.matrixWorld.copy(this.platform.matrix); this.target.alive = true; this.ctx.combat.register(this.target); this.mode = this.cargo || this.startIntro(this.introKind) ? 'intro' : 'live'; this.pose0?.(); this.rig.fk(); this.ctx.events.emit('enemy:spawn', { enemy: this });
+    this.platform.object3D.add(this.root); this.platform.object3D.matrixWorld.copy(this.platform.matrix); this.target.alive = true; this.ctx.combat.register(this.target); this.mode = this.cargo || this.belt || this.startIntro(this.introKind) ? 'intro' : 'live'; this.pose0?.(); this.rig.fk(); this.ctx.events.emit('enemy:spawn', { enemy: this });
   }
   update(dt) {
-    if (this.mode === 'wait') { this.wait -= dt; if (this.wait > 0) return; this.appear(); }
+    if (this.mode === 'wait') { this.wait -= dt; if (this.wait > 0) return; this.appear(); if (this.mode === 'wait') return; }
     if (this.nav.bays.length) this._ground(); this.t += dt; this.stT += dt; this.hurtT += dt; this.scare = Math.max(0, this.scare - dt); this.recent = Math.max(0, this.recent - dt * 30); this.eyeBoost = Math.max(0, this.eyeBoost - dt * 3);
     if (this.mode === 'dying') { this.dieT -= dt; this.vel.multiplyScalar(Math.exp(-5 * dt)); if (this.dieT <= 0) return this.collapse(); }
-    else if (this.mode === 'intro') { this.sense(dt); if (this.cargo ? carried(this, dt) : this.intro(dt)) { this.mode = 'live'; this.wake(true); } }
+    else if (this.mode === 'intro') { this.sense(dt); if (this.cargo ? carried(this, dt) : this.belt ? riding(this, dt) : this.intro(dt)) { this.mode = 'live'; this.wake(true); } }
     else { this.sense(dt); if (this.stun > 0) { this.stun -= dt; this.speed = 0; if (this.stun <= 0) this.recovered?.(); } else this.think(dt); }
-    if (!this.alive && this.mode !== 'dying') return; if (this.mode !== 'intro') this.locomote(dt); this.target.center.y = this.mid(); this.animate(dt); this.rig.fk(); if (this.alive) this.late(dt); this.glow(dt);
+    if (!this.alive && this.mode !== 'dying') return; if (this.mode !== 'intro') { if (this.nav.belts.length) conveyed(this, dt); this.locomote(dt); } this.target.center.y = this.mid(); this.animate(dt); this.rig.fk(); if (this.alive) this.late(dt); this.glow(dt);
   }
 
   /** The floor of the boardroom moves: whoever stands on a bay goes up and down with it, feet and all. */
@@ -52,20 +56,35 @@ export class Robot {
   mid() { return this.def.bounds.y; }
   centre(out) { return out.set(this.pos.x, this.pos.y + this.mid(), this.pos.z).applyMatrix4(this.platform.matrix); }
   sense(dt) {
-    const T = this.T, p = this.sys.player, dx = T.feet.x - this.pos.x, dz = T.feet.z - this.pos.z; this.dist = Math.hypot(dx, dz); this.bearing = Math.atan2(-dx, -dz);
+    if (this.nav.pit) this._dark(dt); const T = this.T, p = this.sys.player, dx = T.feet.x - this.pos.x, dz = T.feet.z - this.pos.z; this.dist = Math.hypot(dx, dz); this.bearing = Math.atan2(-dx, -dz);
     if ((this.senseT -= dt) <= 0) {
-      this.senseT = 0.1 + this.rng.next() * 0.05; const e = this.eyeAt(_v); let s = p.alive && this.dist < this.def.sight; if (s && !this.aware && this.dist > 5) s = Math.cos(wrapPi(this.bearing - this.yaw)) > -0.1; s = s && (this.sys.sight.clear(e, p.eye) || this.sys.sight.clear(e, p.chest)); this.canSee = s; this.canHit = s && this.sys.sight.clear(this.fireFrom(_w), p.chest, true);
+      this.senseT = 0.1 + this.rng.next() * 0.05; const e = this.eyeAt(_v); let s = p.alive && !this.hidden && this.dist < this.def.sight; if (s && !this.aware && this.dist > 5) s = Math.cos(wrapPi(this.bearing - this.yaw)) > -0.1; s = s && (this.sys.sight.clear(e, p.eye) || this.sys.sight.clear(e, p.chest)); this.canSee = s; this.canHit = this.astray ? this.hid < DARK.fire && this.dist < this.def.sight && this.sys.sight.clear(this.fireFrom(_w), this.sys.target(this, _d), true) : s && this.sys.sight.clear(this.fireFrom(_w), p.chest, true);
       _d.subVectors(e, p.eye); const l = _d.length(); this.onScreen = l < 70 && _d.dot(p.fwd) > l * 0.6;
     }
     if (this.canSee) { this.seeT += dt; this.lostT = 0; this.last.copy(T.feet); } else { this.lostT += dt; this.seeT = 0; }
     if (!this.aware) { if (this.canSee) { this.notice += dt * (this.dist < 14 ? 2 : 1); if (this.notice > 0.45 / this.ctx.difficulty.tempo) this.wake(); } else this.notice = Math.max(0, this.notice - dt * 0.5); }
   }
   fireFrom(out) { return this.eyeAt(out); }
+  /** Has it a lamp of its own on the player? */
+  lights() { return false; }
+  /** Can it not see the player for the dark, however clear the line? */
+  get hidden() { return this.nav.pit && this.hid >= DARK.lose; }
+  /**
+   * The pit: a player without a light, who has not fired for a moment, is lost to everybody more than nine metres away who has no lamp on them. Then T becomes the place where they were last seen, so whatever this robot does,
+   * it does there: it goes there, fires there for a while (wide, see System.fireAt), and then looks about. A shot, a lamp or a lit main gives the player away at once.
+   */
+  _dark(dt) {
+    const p = this.sys.player, V = this.view; if (!p.dark || V.feet.distanceTo(this.pos) <= DARK.near || this.lights()) { if (this.hidden) this.senseT = 0; this.hid = 0; if (this.astray) { this.astray = false; this.T = V; this.needPath = this.going; } return; }
+    this.hid += dt; let fresh = false; if (!this.hidden) return; if (this.hid - dt < DARK.lose) this.senseT = 0; if (!this.aware) return; const G = (this.ghost ??= { P: V.P, feet: new Vector3(), eye: new Vector3(), chest: new Vector3(), fwd: new Vector3(0, 0, -1), vel: new Vector3() }); if (!this.astray) { this.astray = true; this.T = G; this.searchT = 0; fresh = true; }
+    const L = this.last; if (Math.hypot(L.x - this.pos.x, L.z - this.pos.z) < 2.6 || (this.hid > DARK.fire && !this.going)) this.searchT += dt; if (this.searchT > DARK.look && this.mode === 'live') { // nobody here: somewhere else close by
+      this.searchT = 0; const N = this.nav, a = N.nearest(this.def.flies ? 'small' : this.cls, this.pos.x, this.pos.y, this.pos.z, 3), k = this.def.flies ? 'small' : this.cls; for (let i = 0; a >= 0 && i < 6; i++) { const w = this.rng.range(0, 6.28), R = this.rng.range(4, 9), n = N.nearest(k, L.x + Math.sin(w) * R, L.y, L.z + Math.cos(w) * R, 1.5, N.comp[k][a]); if (n >= 0) { N.nodePos(n, L); fresh = true; break; } }
+    } G.feet.copy(L); G.chest.set(L.x, L.y + 1.1, L.z); G.eye.set(L.x, L.y + 1.62, L.z); if (fresh && this.mode === 'live') this.search?.();
+  }
   /** Notice the player. quiet: no alert call to the others. */
   wake(quiet = false) { if (this.aware || !this.alive) return; this.aware = true; this.react = this.rng.range(0.25, 0.6) / this.ctx.difficulty.tempo; this.ctx.events.emit('enemy:alert', { enemy: this }); this.onAware(); if (!quiet) this.sys.spread(this, 15); }
 
   // ── getting around
-  go(x, y, z, speed) { if (this.sys.aloft || (this.nav.tower && this.sys.cutOff(this))) { const f = this.T.feet; if (x === f.x && y === f.y && z === f.z) { const g = this.sys.goal(this); if (g) { x = g.x; y = g.y; z = g.z; } } } if (!this.going || Math.hypot(x - this.dest.x, z - this.dest.z) > 0.3 || Math.abs(y - this.dest.y) > 0.5) { this.dest.set(x, y, z); this.needPath = true; this.pathWait = 0; } this.going = true; this.speed = speed; }
+  go(x, y, z, speed) { if (this.sys.aloft || (this.nav.indoor && this.sys.cutOff(this))) { const f = this.T.feet; if (x === f.x && y === f.y && z === f.z) { const g = this.sys.goal(this); if (g) { x = g.x; y = g.y; z = g.z; } } } if (!this.going || Math.hypot(x - this.dest.x, z - this.dest.z) > 0.3 || Math.abs(y - this.dest.y) > 0.5) { this.dest.set(x, y, z); this.needPath = true; this.pathWait = 0; if (this.nav.pit && this.path.done) this.path.clear(); /* or _follow() takes the old way for this one, walked to its end, and gives up */ } this.going = true; this.speed = speed; }
   halt() { this.going = false; this.needPath = false; this.speed = 0; this.path.clear(); }
   /** Called by the system when it is this robot's turn to plan. */
   plan() { this.needPath = false; const p = this.pos; if (this.hop) { this.needPath = true; return; } if (!this.nav.path(this.cls, p.x, p.y, p.z, this.dest.x, this.dest.y, this.dest.z, this.path, this.def.route)) { this.path.clear(); this.going = false; this.blocked?.(); } this.stuckAt.copy(p); this.stuckT = 0; }
@@ -94,7 +113,7 @@ export class Robot {
   /** Keeps clear of slag, hammers, pours, roads with a wagon on them and live rail; changes the wanted velocity w. True while a trough does not stop this body: it was thrown in, or is getting out. */
   _avoid(w) {
     const N = this.nav; this.held = false; if (N.slag.length) { const s = N.slagAt(this.pos.x, this.pos.y, this.pos.z); if (s) { if (this.alive && this.stun <= 0) { const p = this.pos, a = p.x - s.x0, b = s.x1 - p.x, c = p.z - s.z0, d = s.z1 - p.z, m = Math.min(a, b, c, d), v = Math.max(3, this.def.run); w.set(m === a ? -v : m === b ? v : 0, 0, m === c ? -v : m === d ? v : 0); this.eyeBoost = Math.max(this.eyeBoost, 0.4); } return true; } }
-    if (this.alive && this.mode === 'live' && this.stun <= 0) { this.sys.hazards.steer(this, w); if (N.tower) this.sys.hazards.tower(this, w); else this.sys.hazards.yard(this, w); } return this.knock.lengthSq() > 9;
+    if (this.alive && this.mode === 'live' && this.stun <= 0) { this.sys.hazards.steer(this, w); if (N.pit) this.sys.hazards.pit(this, w); else if (N.tower) this.sys.hazards.tower(this, w); else this.sys.hazards.yard(this, w); } return this.knock.lengthSq() > 9;
   }
   /** Mended by someone. Returns what was actually put back. */
   heal(amount) { if (!this.alive) return 0; const a = Math.min(amount, this.maxHealth - this.health); this.health += a; return a; }
@@ -109,10 +128,10 @@ export class Robot {
 
   // ── damage
   damage(info) {
-    if (!this.alive || this.mode === 'wait') return { dealt: 0 }; if (info.weapon === 'wagon') { const now = this.ctx.time.now; if (now - (this.runOver ?? -9) < 0.8) return { dealt: 0 }; this.runOver = now; } /* one wagon, one blow */ const pass = this.armour(info); if (pass === null) { this.ctx.events.emit('enemy:shield', { enemy: this, point: info.point }); this.wake(); return { dealt: 0, killed: false, blocked: true }; }
+    if (!this.alive || this.mode === 'wait') return { dealt: 0 }; if (info.weapon === 'wagon') { const now = this.ctx.time.now; if (now - (this.runOver ?? -9) < 0.8) return { dealt: 0 }; this.runOver = now; } /* one wagon, one blow */ const roof = info.weapon === 'roof', pass = roof ? 1 : this.armour(info); /* four metres of salt ask nobody for a shield */ if (pass === null) { this.ctx.events.emit('enemy:shield', { enemy: this, point: info.point }); this.wake(); return { dealt: 0, killed: false, blocked: true }; }
     const a = info.amount * pass; this.health -= a; this.recent += a; this.hurtT = 0; const node = info.hitbox?.node; if (info.point && this.rig.look) { const n = node ?? this.root; _v.copy(info.point).applyMatrix4(_m.copy(n.matrixWorld).invert()); if (node?.name && this.rig.rest(node.name)) _v.add(this.rig.rest(node.name)); if (info.type !== 'explosive' && info.type !== 'fire' && info.type !== 'shock') { this.rig.look.mark(_v, clamp(0.03 + a * 0.0012, 0.035, 0.11), clamp(a / 25, 0.4, 2)); if (info.weapon === 'longbow' && info.dir) this.rig.look.bore(_v, _k.copy(info.dir).transformDirection(_m), 0.048); } this.plates.hit(_v, a, info); if (a > 0 && node) this.lame(node.name, a / this.maxHealth); }
     if (!this.aware) { this.last.copy(this.T.feet); this.wake(); } this.scare = Math.max(this.scare, clamp(a / 30, 0.3, 1.5));
-    const dead = this.health <= 0; if (!dead) { this.ctx.events.emit('enemy:hurt', { enemy: this, zone: info.zone, point: info.point ?? this.centre(new Vector3()) }); if (info.dir) { this.platform.dirToLocal(info.dir, _d); const c = Math.cos(this.yaw), s = Math.sin(this.yaw); _w.set(_d.x * c - _d.z * s, _d.y, _d.x * s + _d.z * c); this.flinch(_w, a, info); } } else this.die(info); return { dealt: a, killed: dead, blocked: false };
+    const dead = this.health <= 0; if (!dead) { this.ctx.events.emit('enemy:hurt', { enemy: this, zone: info.zone, point: info.point ?? this.centre(new Vector3()) }); if (info.dir) { this.platform.dirToLocal(info.dir, _d); const c = Math.cos(this.yaw), s = Math.sin(this.yaw); _w.set(_d.x * c - _d.z * s, _d.y, _d.x * s + _d.z * c); this.flinch(_w, a, info); } if (roof) { this.stagger(this.def.roof ?? 2.4); this.body?.hs?.kick?.(-3); this.sys.impact(this, 1); } } else this.die(info); return { dealt: a, killed: dead, blocked: false };
   }
   /** Hits on a leg make it drag that leg. The body leans and dips; it walks as fast as before. */
   lame(name, share) { const m = /^(?:thigh|shin|foot|toe|femur|tibia)_(\w+)$/.exec(name); if (m) this.body?.limp?.(m[1], share * 2.2); }
@@ -124,7 +143,7 @@ export class Robot {
   // ── the end
   die(info = {}) {
     if (!this.alive) return; this.alive = false; this.target.alive = false; this.ctx.combat.unregister(this.target); this.sys.director.forget(this); this.sys.relist(); if (this.spot) { this.spot.claim = null; this.spot = null; } this.cleanup(); const pos = this.centre(new Vector3()), waiting = this.mode === 'wait'; this.info = info; if (waiting) { this.mode = 'dead'; this.sys.retire(this); }
-    else { this.mode = 'dying'; this.dieT = this.deathDelay(info); if (this.thrown(info)) this.dieT = 0; if (this.dieT <= 0 || this.airborne) this.collapse(); } this.ctx.events.emit('enemy:death', { enemy: this, type: this.type, pos, platform: this.platform, info }); if (!waiting) this.sys.mourn(this);
+    else { this.mode = 'dying'; this.dieT = this.deathDelay(info); if (this.thrown(info) || info.weapon === 'roof' || info.weapon === 'breaker') this.dieT = 0; if (this.dieT <= 0 || this.airborne) this.collapse(); } this.ctx.events.emit('enemy:death', { enemy: this, type: this.type, pos, platform: this.platform, info }); if (!waiting) this.sys.mourn(this);
   }
   /** Seconds the body keeps standing after the lights go out. */
   deathDelay() { return 0; }
@@ -132,7 +151,7 @@ export class Robot {
   thrown(i) { if (i?.weapon === 'wagon') return !!i.dir; return i?.weapon === 'anvil' && (i.distance ?? 99) < 9 && this.def.mass < 500 && !/tank|cook|burst|spin|pop/.test(this.final ?? '') && !!i.dir; }
   /** Hand the body to the wreck simulation. */
   collapse() {
-    this.mode = 'dead'; const G = this.rig.look; if (G) G.eye = G.lamp = G.core = 0; const i = this.info ?? {}, o = this.wreckage(i); if (i.weapon === 'wagon' && i.dir) this.hitByWagon(i, o); else if (i.dir && i.point && !o.burst) o.impulse ??= { at: this.platform.toLocal(i.point), dir: this.platform.dirToLocal(i.dir), k: clamp((i.amount ?? 20) * (i.impulse ?? 1) * 1.6, 20, 320) }; if (!o.burst && !o.fling && this.thrown(i)) { const k = (1 - 0.05 * i.distance) * Math.cbrt(240 / this.def.mass); o.fling = this.platform.dirToLocal(i.dir, new Vector3()).setY(0).normalize().multiplyScalar(6 * k).setY(2.6 * k); } if (this.real.lengthSq() > this.vel.lengthSq()) this.vel.copy(this.real); if (!this.sys.wrecks.add(this, o)) this.sys.retire(this);
+    this.mode = 'dead'; const G = this.rig.look; if (G) G.eye = G.lamp = G.core = 0; const i = this.info ?? {}, o = this.wreckage(i); if (i.weapon === 'wagon' && i.dir) this.hitByWagon(i, o); else if (i.weapon === 'breaker') { o.breaks = 'all'; o.limp = true; o.topple = o.impulse = o.fling = null; o.burst = { at: this.pos.clone(), k: 3, up: 1.5 }; o.life = 0.7; } else if (i.weapon === 'roof') { o.burst = o.impulse = null; o.limp = true; o.fling = new Vector3(0, -6, 0); /* flattened */ } else if (i.dir && i.point && !o.burst) o.impulse ??= { at: this.platform.toLocal(i.point), dir: this.platform.dirToLocal(i.dir), k: clamp((i.amount ?? 20) * (i.impulse ?? 1) * 1.6, 20, 320) }; if (!o.burst && !o.fling && this.thrown(i)) { const k = (1 - 0.05 * i.distance) * Math.cbrt(240 / this.def.mass); o.fling = this.platform.dirToLocal(i.dir, new Vector3()).setY(0).normalize().multiplyScalar(6 * k).setY(2.6 * k); } if (this.real.lengthSq() > this.vel.lengthSq()) this.vel.copy(this.real); if (!this.sys.wrecks.add(this, o)) this.sys.retire(this);
   }
   /** Run over: it flies along the road in a few pieces, spinning, and the heavier it is the less far. */
   hitByWagon(i, o) {

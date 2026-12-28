@@ -31,6 +31,8 @@ function grounds(side) {
   const X = side * 60, wall = (z0, z1) => { put(box(0.4, 3, Math.abs(z1 - z0), X * 1.95, 1.5, (z0 + z1) / 2), CONC); put(box(0.7, 0.25, Math.abs(z1 - z0), X * 1.95, 3.1, (z0 + z1) / 2), CONC2); }; if (side < 0) { wall(210, 20); wall(8, -270); } else wall(98, 66);
   return coloured(P);
 }
+/** Room for the headframe of the pit (pithead.js): the roads run between its legs, and nothing is parked on them there. */
+const underFrame = (x, z) => Math.abs(x + 37) < 11 && Math.abs(z - 77) < 36;
 const _m = new Matrix4(), _q = new Quaternion(), _p = new Vector3(), _s = new Vector3(), UP = new Vector3(0, 1, 0);
 export class OfficeScene {
   /** shade: shared uniform with the colour of shadows on the ground. */
@@ -38,13 +40,15 @@ export class OfficeScene {
     this.root = new Group(); this.root.name = 'env_office'; group.add(this.root); this.share = -1; this.meshes = []; const r = new RNG(1935), paint = new MeshStandardMaterial({ vertexColors: true, roughness: 0.82, side: DoubleSide }), sm = shadowMat(shade); this.materials = [paint, sm];
     for (const s of [-1, 1]) { const m = new Mesh(grounds(s), paint); m.name = `env_office_${s < 0 ? 'left' : 'right'}`; m.receiveShadow = true; this.root.add(m); this.meshes.push(m); }
     // Rakes on the sidings, each road a few wagons and a gap.
-    const w = { van: [], tank: [], hopper: [], flat: [] }, kinds = ['van', 'van', 'hopper', 'tank', 'van', 'flat', 'hopper'], tint = [0x8f8a7e, 0x7d3a2a, 0x6b6e6a, 0xb5ab95, 0x4e5f63, 0x8a4a30]; OFFICE_ROADS.forEach((s, side) => { if (!s.full) return; for (let i = 0; i < s.n; i++) { let t = r.range(8, 40); while (t < s.len - 40) { const n = r.int(3, 8), k = r.pick(kinds), c = new Color(r.pick(tint)).multiplyScalar(r.range(0.8, 1.2)); for (let j = 0; j < n && t + j * PITCH < s.len - 8; j++) { const [x, z] = onRoad(s, i, t + j * PITCH); w[r.next() < 0.8 ? k : r.pick(kinds)].push({ x, z, ry: (-s.a * Math.PI) / 180, c, side: side === 1 ? 1 : -1 }); } t += (n * PITCH) / s.full * r.range(0.6, 1.4); } } });
+    const w = { van: [], tank: [], hopper: [], flat: [] }, kinds = ['van', 'van', 'hopper', 'tank', 'van', 'flat', 'hopper'], tint = [0x8f8a7e, 0x7d3a2a, 0x6b6e6a, 0xb5ab95, 0x4e5f63, 0x8a4a30]; OFFICE_ROADS.forEach((s, side) => { if (!s.full) return; for (let i = 0; i < s.n; i++) { let t = r.range(8, 40); while (t < s.len - 40) { const n = r.int(3, 8), k = r.pick(kinds), c = new Color(r.pick(tint)).multiplyScalar(r.range(0.8, 1.2)); for (let j = 0; j < n && t + j * PITCH < s.len - 8; j++) { const [x, z] = onRoad(s, i, t + j * PITCH), into = r.next() < 0.8 ? k : r.pick(kinds); if (!underFrame(x, z)) w[into].push({ x, z, ry: (-s.a * Math.PI) / 180, c, side: side === 1 ? 1 : -1 }); } t += (n * PITCH) / s.full * r.range(0.6, 1.4); } } });
     const geo = { van: [vanFar(), 3.8], tank: [tankFar(), 3.5], hopper: [hopperFar(), 3.4], flat: [flatFar(), 2.7] }; for (const k in w) for (const s of [-1, 1]) { const L = w[k].filter((o) => o.side === s); this.add(`${k}_${s}`, geo[k][0], paint, L); this.add(`${k}_shadow_${s}`, slabOf(geo[k][1]), sm, L, true); }
     const ps = [], py = []; for (const [b, ts] of [[1, 6], [2, 8]]) { const s = OFFICE_ROADS[b]; for (let i = 0; i < ts; i++) { const [x, z] = onRoad(s, 1, 24 + i * 52, 2.8); ps.push({ x, z, ry: (-s.a * Math.PI) / 180 }); } } const out = OFFICE_ROADS[3]; for (let i = 0; i < 6; i++) { const [x, z] = onRoad(out, 0, 60 + i * 130, 26); py.push({ x, z, ry: (-out.a * Math.PI) / 180 }); }
     this.add('post', post(), paint, ps); this.add('pylon', pylon(true), getMaterial('M_steel'), py); this.add('watertower', waterTower(), paint, [{ x: -112, z: -118, ry: 0 }, { x: 128, z: 26, ry: 1 }]);
     const S = mergeGeometries([[-92, 30, 17, 7.5, 98], [-40, -196, 10, 16, 13], [74, 48, 21, 8.5, 31], [-128, -30, 18, 8, 18], [-150, -8, 23, 10, 23], [-112, -118, 9, 27, 9], [128, 26, 9, 27, 9]].map(([x, z, a, h, b]) => box(a, h, b, x, h / 2, z))); this.add('shadow', S, sm, [{ x: 0, z: 0 }], true); this.show(0);
   }
   add(name, geo, mat, items, flat = false) { if (!items.length) return; const m = new InstancedMesh(geo, mat, items.length); m.name = `env_office_${name}`; m.castShadow = false; m.receiveShadow = !flat; if (flat) { m.renderOrder = 5; m.frustumCulled = false; } items.forEach((o, i) => { m.setMatrixAt(i, _m.compose(_p.set(o.x, 0, o.z), _q.setFromAxisAngle(UP, o.ry ?? 0), _s.set(1, 1, 1))); if (o.c && !flat) m.setColorAt(i, o.c); }); m.computeBoundingSphere(); this.root.add(m); this.meshes.push(m); }
+  /** With the headframe in the picture (and the tower in front of them) the goods on the right, the pylons and the signal posts are left out. */
+  fromBelow(k) { const off = k > 1; if (off === !!this.off) return; this.off = off; for (const m of this.meshes) if (/_1$|_pylon$|_post$/.test(m.name)) m.visible = !off; }
   /** Share of it, 0..1: it rises out of the ground. */
   show(share) { if (share === this.share) return; this.share = share; this.root.visible = share > 0.001; this.root.scale.y = Math.max(share, 1e-4); this.root.updateMatrixWorld(true); }
 }

@@ -14,9 +14,9 @@ const inFight = (m) => { inOffice(m, 'boardroom', { weather: 'blackout', blinds:
 /** The line a phase opens with, and his last one. They are always said: however fast the fight goes, nothing drops them and the next phase does not take them away. */
 const opens = (m, id) => m.say(id, { priority: 'key', beat: null });
 /** Something he reads out in between, whenever nobody else is talking. */
-const aside = (m, id, delay) => m.go(function* () { yield delay; for (let calm = 0, i = 0; calm < 1 && i < 90; i++) { yield 0.2; calm = m.dialogue.busy ? 0 : calm + 0.2; } yield m.say(id, { priority: 'banter', wait: 20 }); }, id);
+export const aside = (m, id, delay) => m.go(function* () { yield delay; for (let calm = 0, i = 0; calm < 1 && i < 90; i++) { yield 0.2; calm = m.dialogue.busy ? 0 : calm + 0.2; } yield m.say(id, { priority: 'banter', wait: 20 }); }, id);
 /** Which hand a housing belongs to: 'l', 'r' or null when its name does not say. */
-const handOf = (name) => /(?:^|_)(l|r)(?:eft|ight)?(?:_|$)/.exec(name)?.[1] ?? null;
+export const handOf = (name) => /(?:^|_)(l|r)(?:eft|ight)?(?:_|$)/.exec(name)?.[1] ?? null;
 /** After a death he keeps what was broken, and says nothing about it: names of the parts of a kind ('governors', 'housings') that are gone already. */
 const broken = (m, kind) => Object.entries(m.ctx.chairman?.active ? m.ctx.chairman[kind] ?? {} : {}).filter(([, q]) => q?.alive === false).map(([n]) => (kind === 'governors' ? `governor_${n}` : n));
 /** One hand has lost both of its housings. Of four, three are always enough. */
