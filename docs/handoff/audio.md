@@ -169,17 +169,17 @@ Added: 60 effects (`sfx_town.py`, `sfx_paymaster.py`; 163 files, 4.2 MB), 19 ste
 |---|---|
 | train 4 | `town_amb_loop`, half as loud indoors and during the boss; now and then a `shutter_rattle` somewhere near. Reverb: `street` between walls (less on roofs and in the square), `house` in rooms, `steel` in the boiler house |
 | `ropeway.lines`, `buckets` (polled) | `ropeway_loop` at the 3 nearest supports within 45 m while the line is `running` and has buckets; `bucket_pass` as a bucket crosses a support (`s` passes it) |
-| `bucket:release` / `land` / `fall`, then `gone` | `plate_ping` (only `by` player), `bucket_tip`, `salt_fall` from 0.38 s until it lands / `salt_land` / `bucket_crash` where it was last |
+| `bucket:release` / `land` / `crash` / `tippler` | `plate_ping` (only `by` player), `bucket_tip`, `salt_fall` from 0.28 s until it lands / `salt_land`, `bailiff_stagger` if one is in `targets` / `bucket_crash` / a small tip and fall. Cut buckets that land beyond the walls crash on `gone` |
 | `ropeway:hold`, `ropeway:cut`; the player stands on `bucket_*` | `ropeway_hold`; `cable_snap`; `bucket_creak_loop` |
 | `panel:breach`; `vent:burst` | `panel_breach`, `bailiff_stagger` if one did it; a knock and a hiss, then `steam_column` |
-| `boilers.pressure` | `boiler_loop` louder and faster; `boiler_strain_loop` from 0.35; `safety_valve` now and then above 0.55, four in a row when a pressure above 0.5 falls fast |
-| `whistle.pulled` turns true | `whistle_cord`, `works_whistle` 0.62 s later (15.7 s; let go at 10.2) |
+| `boilers.pressure` | `boiler_loop` louder and faster; `boiler_strain_loop` from 0.35; `safety_valve` now and then above 0.55, a string of them on `boilers:vent` |
+| `whistle:pull` / `whistle:blow` | `whistle_cord` / `works_whistle` (15.7 s; let go at 10.2). `whistle.pulled` is only polled for a stand-in without events |
 | `player:damage` weapon `brine`, `steam` / `salt` | `scald_hurt`, one per 0.45 s, never `hurt` / `hurt` and a dull thump |
-| `lineman`, `bailiff` | trolley loop by speed; falling faster than 2.5 m/s ends it and plays `lineman_fall`; telegraph `breach`: two `panel_thud`; fire `melee` or `ram`: `bailiff_ram` |
-| `paymaster:attack` by name | beam; payout, fan (then `paymaster_dry`, once, whether or not `dry` is sent); strafe, gun (one `paymaster_coin_guns` per `coin_slug` projectile between start and end); stamp; charge; pillar; swat; climb; throw (end: crash and salt at `pos`); fall; door; notice, call: horn; anything else: `paymaster_servo` |
+| `lineman`, `bailiff` | trolley loop by speed while `hanging`; then `lineman_fall`, or a servo if `why` is `end`; telegraph `breach`: two `panel_thud`; fire `melee` or `ram`: `bailiff_ram` |
+| `paymaster:attack` by name | beam; payout, fan (`paymaster_dry` comes with the attack `dry`); strafe, gun (one `paymaster_coin_guns` per `coin_slug` projectile between start and end); stamp; charge; pillar; swat; climb; throw (end: crash and salt at `pos`); fall; door; notice, call: horn; anything else: `paymaster_servo` |
 | `paymaster:part` | `seal*`, `knee*`, `door*`, `rivet*`, `core`/`drum`; others count as a seal |
-| `paymaster:phase` | horn; `paymaster_climb` 1.2 s into phase 2, `paymaster_fall` 0.8 s and `paymaster_door_off` 3.2 s into phase 3, each only if its module has not played it |
-| the Paymaster moves | `paymaster_step` every 1.5 m, only while its module plays none |
+| `paymaster:phase` | horn; `paymaster_climb` 1.2 s into phase 2, `paymaster_fall` 0.8 s and `paymaster_door_off` 3.2 s into phase 3, all three only for a stand-in: the real one has `ownSounds` and plays them and its steps itself |
+| `paymaster:open` with a knee | a clunk, high when it opens, low when it shuts |
 | `paymaster:dying` / 9.6 s later or `dead` | `paymaster_die` (lamps from 1.4, legs 5.0, 5.7, 6.3, 6.8, belly 8.3, bolts 9.3) / `coin_spill_loop` for 9 s |
 
 `paymaster_charge` winds up for 0.9 s and is stretched to the telegraph. `voice('office_notice')` rings `curfew_chime` first if nobody has in the last 6 s, and returns 1.7 s more. `door_move` becomes `gate_move` here too.
@@ -192,5 +192,5 @@ Added: 60 effects (`sfx_town.py`, `sfx_paymaster.py`; 163 files, 4.2 MB), 19 ste
 
 **Measured.** `check.py`: 1229 files, no remarks. In Chrome with hand-fired events and stubs (104 s): no errors, 16 voices, peak -2.3 dBFS; calm street -29 LUFS (`town_reed` went up 2 dB after that), fights -19, a load of salt -18, the boss -18 to -20, the whistle -15. Intelligibility (STOI): Head Office on the horns 0.76 to 0.79 (PA 0.76, Dispatch 0.72), in the vault 0.72 to 0.79, Lark 0.80 to 0.90.
 
-**Known gaps.** Nobody has listened to it. Start with `works_whistle` over `whistle`, `salt_land`, `office_p1`, `ropeway_loop` for a minute. Not heard against the real ropeway, Paymaster or mission: they did not exist yet.
-**Requests.** Paymaster: name attacks as above, send `reason: 'pillar'` with `paymaster:stagger`, keep the dying to the times above. Enemies: `enemy.hanging = false` when a lineman leaves the cable. Mission: do not play `works_whistle` before the cord has been pulled.
+**Known gaps.** Nobody has listened to it. Start with `works_whistle` over `whistle`, `salt_land`, `office_p1`, `ropeway_loop` for a minute. A headless test runs it against the real ropeway, boilers, whistle, lineman and Paymaster (each sound once); the mission's cutscenes were not captured with sound.
+**Requests.** Enemies: a lineman can have NaN in `root.position` for its first tick (`pose0` in `drudge.js`, `arms.l.S`); audio now ignores a joint without a position, others may not.

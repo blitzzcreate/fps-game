@@ -100,7 +100,7 @@ export class Engine {
   stopAll(filter = () => true, fade = 0.15) { for (const v of this.voices) if (filter(v)) this._stop(v, fade); }
 
   // ── where things are and how loud
-  _place(v) { if (v.node) { const e = v.node.matrixWorld?.elements; if (e) v.pos.set(e[12], e[13], e[14]); if (v.local && !v.platform) v.pos.add(v.local); } else if (v.platform && v.local) v.platform.toWorld(v.local, v.pos); v.dist = v.spatial ? v.pos.distanceTo(this.earPos) : 0; }
+  _place(v) { if (v.node) { const e = v.node.matrixWorld?.elements; if (e && Number.isFinite(e[12] + e[13] + e[14])) v.pos.set(e[12], e[13], e[14]); /* a joint without a pose yet (NaN) keeps the last place: Web Audio throws on it */ if (v.local && !v.platform) v.pos.add(v.local); } else if (v.platform && v.local) v.platform.toWorld(v.local, v.pos); v.dist = v.spatial ? v.pos.distanceTo(this.earPos) : 0; }
   _heard(v) { const a = v.spatial ? v.def.reach / (v.def.reach + v.def.roll * Math.max(0, v.dist - v.def.reach)) : 1; return v.def.level + toDb(v.volume * a); }
   /** Gain before the panner (which applies distance itself), low-pass from air and walls, reverb send. */
   _level(v) { const wall = v.occ * v.def.occ; v.gain = v.lvl * v.volume * (1 - 0.42 * wall); const air = v.spatial ? 21000 * Math.exp(-v.dist / 165) : 21000; v.cut = clamp(Math.min(v.low, air, lerp(21000, 1050, wall ** 0.35)), 60, 21000); const a = v.spatial ? v.def.reach / (v.def.reach + v.def.roll * Math.max(0, v.dist - v.def.reach)) : 1; v.wet = v.def.verb * a ** 0.62; }
