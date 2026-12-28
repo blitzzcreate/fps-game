@@ -8,6 +8,8 @@ It turns out the brakes answer to somebody else. A second train, the Vesper, run
 
 And then both trains have stopped, the sun is coming up, and the yard at the end of the line gets on the horn to say that you are nine hours late. Dispatch has a third train ready to push the first one into town. This part you do on foot, on ground that stays where it is, among loose wagons that do not.
 
+That leaves breakfast. The town at the end of the line is Basin Nine, it is late morning, and the shutters are all down. Head Office has been through the figures: three trains lost, one yard closed. It is writing the town off, and the boilers of the brine works, which stand right over it, are being run up to see to that. The way through is over the roofs, on a ropeway that carries salt. The Paymaster is waiting at the far end. It has legs.
+
 ![The engine of the Meridian pushing through the salt](docs/images/engine.jpg)
 
 | | |
