@@ -3,7 +3,7 @@ import { Vector3, Euler } from 'three';
 import { CONFIG } from '../core/config.js';
 import { Platform } from '../core/physics.js';
 import { Spring, clamp, damp, noise1 } from '../core/math.js';
-import { CARS, CARS2, CARS3, CARS4, CARS5, BUCKETS, LIFT, LIFTS, OUTRIDERS } from './layout.js';
+import { CARS, CARS2, CARS3, CARS4, CARS5, CARS6, BUCKETS, LIFT, LIFTS, OUTRIDERS } from './layout.js';
 
 const _e = new Euler(0, 0, 0, 'YXZ');
 
@@ -23,13 +23,13 @@ export class ConvoySim {
     /** Current ground speed, m/s. */ this.speed = CONFIG.speed; this.targetSpeed = CONFIG.speed;
     CARS.forEach((d, i) => this._add(new Vehicle(d, true, i))); OUTRIDERS.forEach((d, i) => this._add(new Vehicle(d, false, i + 5))); CARS2.forEach((d, i) => this._add(new Vehicle(d, true, i + 8))); CARS3.forEach((d, i) => this._add(new Vehicle(d, true, i + 12))); CARS4.forEach((d, i) => this._add(new Vehicle(d, true, i + 16)));
     /** The ropeway's buckets (train 4): platforms of their own, but neither cars nor outriders, so they are not in `vehicles`. get('bucket_3') finds them. Hidden until put() on stage. */ this.buckets = BUCKETS.map((d, i) => { const v = new Vehicle(d, false, i + 20); v.isBucket = true; this.ctx.physics.addPlatform(v.platform); this.ctx.scene?.add(v.platform.object3D); return v; }); this._pool = new Map(this.buckets.map((v) => [v.id, v])); CARS5.forEach((d, i) => this._add(new Vehicle(d, true, i + 32))); /* after the buckets: who counts the platforms before them still counts right */
-    /** The cars and counterweights of the hoists (train 5): handled like the buckets. get('lift_3'), get('weight_1'). */ this.lifts = LIFTS.map((d, i) => { const v = new Vehicle(d, false, i + 36); v.isLift = true; this._pool.set(v.id, v); this.ctx.physics.addPlatform(v.platform); this.ctx.scene?.add(v.platform.object3D); return v; }); /** Everything that is moved with put(), move() and hide(). */ this.pooled = [...this.buckets, ...this.lifts];
+    /** The cars and counterweights of the hoists (train 5): handled like the buckets. get('lift_3'), get('weight_1'). */ this.lifts = LIFTS.map((d, i) => { const v = new Vehicle(d, false, i + 36); v.isLift = true; this._pool.set(v.id, v); this.ctx.physics.addPlatform(v.platform); this.ctx.scene?.add(v.platform.object3D); return v; }); /** Everything that is moved with put(), move() and hide(). */ this.pooled = [...this.buckets, ...this.lifts]; CARS6.forEach((d, i) => this._add(new Vehicle(d, true, i + 54))); /* the districts of the pit come last, for the same reason */
     this._tick = new Set();
-    /** Which train is on stage: 1 the Meridian, 2 the Vesper, 3 the Terminus (the yard), 4 Basin Nine (the town), 5 Head Office (the tower); the last three stand still. They share one stretch of the world; the others are hidden and have no collision. */ this.train = 1; this.setTrain(1, true);
+    /** Which train is on stage: 1 the Meridian, 2 the Vesper, 3 the Terminus (the yard), 4 Basin Nine (the town), 5 Head Office (the tower), 6 Number One Pit; the last four stand still. They share one stretch of the world; the others are hidden and have no collision. */ this.train = 1; this.setTrain(1, true);
   }
   /** Put a train on stage and take the other one off (hidden, no collision). Outriders are not touched. Emits `convoy:train {train}`. reset() goes back to train 1. */
   setTrain(n, quiet = false) {
-    this.train = n; /** True in the yard, in the town and in the tower: nothing moves, the ground does not scroll. */ const was = this.still; this.still = n >= 3; if (this.still) this.speed = this.targetSpeed = 0; else if (was) this.speed = this.targetSpeed = CONFIG.speed; // back on a train: they run again
+    this.train = n; /** True in the yard, in the town, in the tower and in the pit: nothing moves, the ground does not scroll. */ const was = this.still; this.still = n >= 3; if (this.still) this.speed = this.targetSpeed = 0; else if (was) this.speed = this.targetSpeed = CONFIG.speed; // back on a train: they run again
     for (const v of this.vehicles.values()) { if (!v.isCar) continue; if (v.def.train === n) this.place(v.id, v.home.x, v.home.z); else this.hide(v.id); }
     if (this.still) for (const v of this.vehicles.values()) if (!v.isCar) this.hide(v.id); // no trucks beside a yard
     for (const v of this.pooled) this.hide(v.id); // whoever runs the ropeway or the hoists puts them out again
@@ -39,14 +39,14 @@ export class ConvoySim {
   trainCars(n = this.train) { return [...this.vehicles.values()].filter((v) => v.isCar && v.def.train === n).map((v) => v.platform); }
   _add(v) { this.vehicles.set(v.id, v); this.ctx.physics.addPlatform(v.platform); this.ctx.scene?.add(v.platform.object3D); }
   vehicle(id) { return this.vehicles.get(id) ?? this._pool.get(id); }
-  /** Platform by id: 'tail','refinery','crane','gundeck','engine','outrider_a','outrider_b','outrider_c', train 2: 'slagcar','foundry','casthouse','vesper', train 3: 'throat','sorting','depot','tower', train 4: 'halt','rows','works','square' and the buckets 'bucket_1'..'bucket_12', train 5: 'lobby','records','counting','boardroom' and 'lift_1'..'lift_12', 'weight_1'..'weight_6'. */
+  /** Platform by id: 'tail','refinery','crane','gundeck','engine','outrider_a','outrider_b','outrider_c', train 2: 'slagcar','foundry','casthouse','vesper', train 3: 'throat','sorting','depot','tower', train 4: 'halt','rows','works','square' and the buckets 'bucket_1'..'bucket_12', train 5: 'lobby','records','counting','boardroom' and 'lift_1'..'lift_12', 'weight_1'..'weight_6', train 6: 'landing','beltroad','rooms','face' (its cage is 'lift_1'). */
   get(id) { return this.vehicle(id)?.platform; }
   get cars() { return [...this.vehicles.values()].filter((v) => v.isCar).map((v) => v.platform); }
   get outriders() { return [...this.vehicles.values()].filter((v) => !v.isCar).map((v) => v.platform); }
 
   /** Steer an outrider to a convoy-frame position. Outriders hold formation there with a little weave. */
   drive(id, { x, z, maxSpeed = 12, smooth = 1.4, weave = 1 }) { const v = this.vehicle(id); if (!v || v.severed) return v; v.target = new Vector3(x ?? v.base.x, 0, z ?? v.base.z); v.maxSpeed = maxSpeed; v.smooth = smooth; v.weave = weave; v.arrived = false; v.platform.enabled = true; v.platform.object3D.visible = true; v.hidden = false; return v; }
-  /** Put a vehicle somewhere instantly. It keeps the height it stands at (the halls of Head Office stand one above the other). */
+  /** Put a vehicle somewhere instantly. It keeps the height it stands at (the halls of Head Office and the districts of the pit stand one above the other). */
   place(id, x, z) { const v = this.vehicle(id); v.base.set(x, v.home.y, z); v.vel.set(0, 0, 0); v.yaw = 0; v.target = null; v.arrived = true; v.severed = false; v.fallV = 0; v.platform.enabled = true; v.platform.object3D.visible = true; v.hidden = false; this._pose(v, 0); v.platform.teleport(v.platform.position.x, v.platform.position.y, v.platform.position.z, 0); return v; }
   /** Bring a bucket (world point where the hanger holds the cable) or a car or weight of a hoist (middle of its floor) on stage, standing still. w: width of a hoist car, LIFT.pater for the paternoster. */
   put(id, x, y, z, { w = LIFT.car } = {}) { const v = this.vehicle(id); if (v.def.lift === 'car') { const c = v.platform.colliders[0]; if (c.half.x !== w / 2) { c.half.x = c.half.z = w / 2; c.refresh(); v.platform.refreshBounds(); } } v.base.set(x, y, z); v.vel.set(0, 0, 0); v.yaw = 0; v.hidden = false; v.platform.enabled = true; v.platform.object3D.visible = true; v.platform.teleport(x, y, z, 0); return v; }
@@ -63,7 +63,7 @@ export class ConvoySim {
   hide(id) { const v = this.vehicle(id); v.hidden = true; v.platform.enabled = false; v.platform.object3D.visible = false; }
   /** Shove a vehicle: roll/pitch in rad/s, heave in m/s. id null jolts all cars, falling off with distance from pos. */
   jolt(id, { roll = 0, pitch = 0, heave = 0, pos = null } = {}) {
-    if (this.still) return; // the yard, the town and the tower are ground: nothing rocks them
+    if (this.still) return; // the yard, the town, the tower and the pit are ground: nothing rocks them
     for (const v of this.vehicles.values()) { if (id && v.id !== id) continue; if (!id && (!v.isCar || v.hidden)) continue; const k = pos ? clamp(1.2 - Math.abs(pos.z - v.base.z) / 90, 0, 1) : 1; v.roll.kick(roll * k); v.pitch.kick(pitch * k); v.heave.kick(heave * k); }
   }
   /** Convoy-frame speed of a vehicle (for wheel spin add this.speed - vel.z). */

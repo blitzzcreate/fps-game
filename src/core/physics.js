@@ -23,6 +23,7 @@ export class Collider {
     this.half = this.type === 'cyl' ? new Vector3(def.r, def.h / 2, def.r) : new Vector3(def.s[0] / 2, def.s[1] / 2, def.s[2] / 2);
     this.quat = new Quaternion(); this.inv = new Quaternion(); this.rotated = false;
     if (def.rx || def.ry || def.rz) { this.quat.setFromEuler(_euler(def.rx ?? 0, def.ry ?? 0, def.rz ?? 0)); this.rotated = true; }
+    /** A conveyor belt (def.along: unit [x, z] on the platform) and how fast it runs along that right now, m/s, signed. Whoever drives it writes `speed`; moveBody() carries people by it. */ this.along = def.along ? new Vector3(def.along[0], 0, def.along[1]) : null; this.speed = 0;
     this.aabb = new Box3(); this.refresh();
   }
   /** Call after changing center, half or quat at runtime (doors, carriages, crane loads). */
@@ -87,14 +88,16 @@ export class Platform {
     /** Add visuals here. Do not set its transform directly: ConvoySim owns it. */
     this.object3D = new Group(); this.object3D.name = `platform:${def.id}`; this.object3D.matrixAutoUpdate = false;
     this.position = this.object3D.position; this.quaternion = this.object3D.quaternion;
-    this.colliders = (def.colliders ?? []).map((c) => new Collider(c));
+    this.colliders = (def.colliders ?? []).map((c) => new Collider(c)); /** The conveyor belts among them. */ this.belts = this.colliders.filter((c) => c.along);
     this.markers = new Map(); for (const m of def.markers ?? []) this.markers.set(m.name, { ...m, pos: new Vector3(...m.p), ry: m.ry ?? 0 });
     this.matrix = new Matrix4(); this.prev = new Matrix4(); this.inv = new Matrix4(); this.delta = new Matrix4(); this.yawDelta = 0; this.dt = 1 / 60;
     this.enabled = true; this.visualBVH = null; this.bounds = new Box3(); this.refreshBounds();
   }
   refreshBounds() { this.bounds.makeEmpty(); for (const c of this.colliders) this.bounds.union(c.aabb); if (this.bounds.isEmpty()) this.bounds.set(new Vector3(-1, -1, -1), new Vector3(1, 1, 1)); }
-  addCollider(def) { const c = new Collider(def); this.colliders.push(c); this.bounds.union(c.aabb); return c; }
+  addCollider(def) { const c = new Collider(def); this.colliders.push(c); if (c.along) this.belts.push(c); this.bounds.union(c.aabb); return c; }
   collider(name) { return this.colliders.find((c) => c.name === name); }
+  /** The belt somebody with their feet at this platform-local point stands on, or null. Robots, who do not go through moveBody(), ask this and move `belt.along * belt.speed` along with it. */
+  beltAt(p) { for (const c of this.belts) if (c.enabled && Math.abs(p.x - c.center.x) <= c.half.x && Math.abs(p.z - c.center.z) <= c.half.z && Math.abs(p.y - c.center.y - c.half.y) < 0.1) return c; return null; }
   marker(name) { const m = this.markers.get(name); if (!m) console.warn(`[platform ${this.id}] no marker "${name}"`); return m; }
   markersOf(type) { return [...this.markers.values()].filter((m) => m.type === type); }
   /** World position of a marker. */
@@ -120,6 +123,7 @@ export class Platform {
 export const makeBody = (o = {}) => ({
   pos: new Vector3(), vel: new Vector3(), radius: 0.35, height: 1.8, stepHeight: 0.42, snap: 0.35,
   platform: null, grounded: false, groundNormal: new Vector3(0, 1, 0), groundCollider: null, onSalt: false,
+  /** The conveyor belt stood on (a Collider) or null. While it is set, vel is relative to the belt as well. */ belt: null, /** World velocity that belt gives, as of the last tick on it; zero once grounded elsewhere. */ beltVel: new Vector3(),
   /** Seconds since last grounded, for coyote time. */ airTime: 0,
   /** Vertical distance absorbed by step-up/snap this tick; smooth the camera with it. */ stepOffset: 0,
   /** Downward speed at the moment of landing this tick, else 0. */ landSpeed: 0,
@@ -156,6 +160,8 @@ export class Physics {
       if (!body.platform.enabled) { body.platform = null; body.grounded = false; }
       else { body.pos.applyMatrix4(body.platform.delta); body.carryYaw = body.platform.yawDelta; }
     }
+    // A belt works like a small platform: its speed is added for the move and taken off again at the end if the body is still on one. Whoever leaves it keeps the speed.
+    if (body.belt && body.belt.enabled && body.platform?.belts.includes(body.belt)) body.vel.add(body.platform.dirToWorld(body.belt.along, body.beltVel).multiplyScalar(body.belt.speed)); else if (body.grounded) body.beltVel.set(0, 0, 0); body.belt = null;
     const lifts = this._lifts(body, dt), steps = Math.max(1, Math.ceil(dt / SUB - 1e-6)), h = dt / steps;
     let grounded = false, gPlat = null, gCol = null, settled = false; this._slid = 0;
     const ref = _refVel; if (body.platform) body.platform.velocityAt(body.pos, ref); else ref.set(0, 0, 0);
@@ -210,6 +216,7 @@ export class Physics {
       if (!wasGrounded) body.landSpeed = Math.max(0, -fall0);
       body.airTime = 0;
     } else { if (body.platform) { body.vel.add(ref); body.platform = null; } body.airTime += dt; }
+    if (grounded && gPlat?.belts.length) { const c = gPlat.beltAt(_a.copy(body.pos).applyMatrix4(gPlat.inv)) ?? (gCol?.along ? gCol : null); /* the latter: tipping over its edge */ if (c) { body.belt = gCol = c; body.vel.sub(gPlat.dirToWorld(c.along, _pv).multiplyScalar(c.speed)); } }
     body.grounded = grounded; body.groundCollider = gCol;
     return body;
   }

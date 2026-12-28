@@ -906,6 +906,206 @@ const boardroom = () => {
   };
 };
 
+// ───────────────────────────── Part six: Number One Pit. A salt mine in four districts, each a platform of its own that stands lower than the last. See section 18 of docs/ARCHITECTURE.md.
+// Every district is written in its own frame with its LOWEST floor at PD (level 0; levels are ST = 4 m, as in the tower): one comes in at level `in` and leaves at level 0. `at[1]` (DEPTH) stacks them so that the bottom of
+// the pit is still above the salt (world y 0): nothing in the game is ever below it. The solid salt is `rib`, a floor is a `deck` down to y 0, and whatever is walked on higher up without being on the way in is a `bench`.
+// What the player can do decides the numbers, as before: 3.15 m up off the floor, 3.75 m off a belt, but 4.3 m off a tub. So nothing one can stand on (over 0.84 m) is within 8 m of a bench that belongs to a heap: only low cribs,
+// or cribs up to the roof. `climb` lists those benches and the side ('b' +z, 'f' -z, 'l', 'r') they are open on; tests/pit.layout.test.js measures it.
+// New collider kinds: 'rib', 'roof' (as before), 'pillar' (`salt`, `robbed` 0..1), 'bench', 'prop' (dynamic, `bay`), 'fall' (dynamic, pooled, disabled; `bay` if it belongs to one, `road`, `keep`), 'belt' (`belt`, `along`: unit [x, z]),
+// 'flaps' (not solid), 'bulkhead' (`part`: 'wall' | 'lintel' | 'sill'), 'breaker' (not solid, `belt`), 'tub' (1.15 m), 'crib' (`part`: 'low' 0.8 m, or up to the roof), 'arch', 'duct' (neither is solid), 'switchbox' (`belt`), 'lampbox', 'lamprack',
+// 'pump', 'chock' (`part: 'cowl'` is dynamic), 'shearer' (dynamic, disabled), 'cagegate' (dynamic), 'bellpull'. The walls of the shaft are ribs with `part: 'shaft'`.
+// New marker types: 'plate' (`prop`, `bay`), 'switch' (`belt`), 'main', 'ride' (`belt`, `ride`), 'heap' (`bay`, `to`), 'portal' (`belt`, `dir`), 'belt' (where a robot is put that rides in: `belt`, `dir`), 'rail'.
+// `bays`: {id, kind, rect: [x0, z0, x1, z1], floor, roof, props, keep?, bench?, bare?}. `bare`: it leaves no fall (the machine eats it).
+// `belts`: {id, pts: [[x, z], ...], y (top), w, speed, dir, enter?, end, switch}. dir 1 runs from pts[0] to the last point; `dir` is what it does when it is switched on. **A breaker is always at the last point, and that is also where robots ride in**
+// (dir -1): reversed under them, the belt takes them back into it. Only `e` has none: its robots come in at pts[0].
+// `main`: {on, box}: the lighting main at the start of the chapter, and whether there is a box for it.
+export const PD = 0.4;    // lowest floor of every district, in its own frame
+/** How far each district stands above the salt: at[1] of its platform. The floor one comes in on is DEPTH + PD + in * ST. */
+export const DEPTH = { landing: 4 * ST, beltroad: 2 * ST, rooms: 0, face: 0 };
+/** Belts: width, top above the floor, free space beside and above whoever rides (`head`: under an air door one rides standing), run: seconds from standing to full speed, breaker: how much of the end it takes, bite: what it does to the player. */
+export const BELT = { w: 1.8, top: 0.6, clear: 0.6, head: 2.1, speed: 5, run: 1, breaker: 1.6, bite: 60 };
+/** Bays and falls. warn/warnBy: seconds between the plate and the fall, by the player and by anybody else; drop: the fall itself; heap: [radius, height, seconds]; road: seconds shut; slump: seconds to go; most: loose heaps at a time. */
+export const ROOF = { warn: 0.7, warnBy: 1.6, drop: 0.3, heap: [1.8, 1.7, 30], road: 12, slump: 2, most: 4, robots: 260, player: 35, plate: 1.3 };
+/** The cage (lift_1): where it stands in `landing` (local x, z), level of the station, metres it is wound, half the inside of the shaft. */
+export const CAGE = { id: 'lift_1', x: 0, z: 21.7, level: 1, rise: 36, half: 1.3 };
+const SALT = { surface: 'rocksalt' }, IRON = { surface: 'metal' }, TIMBER = { surface: 'wood' }, off = (o = {}) => ({ ...o, solid: false });
+const rib = (name, x0, x1, y0, y1, z0, z1, o = {}) => span(name, 'rib', x0, x1, y0, y1, z0, z1, { ...SALT, ...o });
+const roofed = (name, x0, x1, y, z0, z1, y1 = y + 0.6) => span(name, 'roof', x0, x1, y, y1, z0, z1, SALT);
+/** Solid ground up to level n. */
+const seam = (name, x0, x1, n, z0, z1, kind = 'deck') => span(name, kind, x0, x1, 0, lv(n), z0, z1, { ...SALT, level: n });
+const saltPillar = (name, x, z, h, robbed = 0, w = 5) => span(name, 'pillar', x - w / 2, x + w / 2, PD, h, z - w / 2, z + w / 2, { ...SALT, salt: true, robbed });
+const tub = (name, x, z, n = 0, turn = false) => oon(name, 'tub', x, z, turn ? 2.1 : 1.2, 1.15, turn ? 1.2 : 2.1, n, IRON);
+/** A stack of timber: up to the roof (h = its height), or a low one to crouch behind. */
+const crib = (name, x, z, n, h) => oon(name, 'crib', x, z, 1.3, h, 1.3, n, TIMBER), low = (name, x, z, n = 0, turn = false) => oon(name, 'crib', x, z, turn ? 1.1 : 2.4, 0.8, turn ? 2.4 : 1.1, n, { ...TIMBER, part: 'low' });
+/** Steel arch over a road, for the art. */
+const arch = (name, x0, x1, n, z, h = ST) => span(name, 'arch', x0, x1, lv(n), lv(n) + h, z - 0.1, z + 0.1, off(IRON));
+/** A box on a wall or on a post. */
+const wallBox = (name, kind, x, z, n, w, d, o = {}) => span(name, kind, x - w / 2, x + w / 2, lv(n) + 0.8, lv(n) + 1.6, z - d / 2, z + d / 2, { ...IRON, ...o });
+/** End walls of a district, 0.6 m thick, with a way 4.4 x 3.2 m at [middle x, level], or none. gate: the name of the door in it. */
+const endWall = (name, W, z0, z1, top, way, gate = null) => {
+  const x = W / 2; if (!way) return [rib(name, -x, x, 0, top, z0, z1)]; const [cx, n] = way, y = lv(n), out = [rib(`${name}_l`, -x, cx - 2.2, 0, top, z0, z1), rib(`${name}_r`, cx + 2.2, x, 0, top, z0, z1), rib(`${name}_top`, cx - 2.2, cx + 2.2, y + 3.2, top, z0, z1)];
+  if (gate) out.push(span(gate, 'door', cx - 2.2, cx + 2.2, y, y + 3.2, z0 + 0.1, z0 + 0.4, dyn(IRON))); return out;
+};
+const sideWalls = (W, L, top) => [rib('wall_l', -W / 2, -W / 2 + 0.6, 0, top, -L / 2 + 0.6, L / 2 - 0.6), rib('wall_r', W / 2 - 0.6, W / 2, 0, top, -L / 2 + 0.6, L / 2 - 0.6)];
+/** A bay of roof over level n. at: where its props stand ([[x, z], ...]), outside the rectangle. They are called prop_<bay>, prop_<bay>_2 unless `names` says otherwise. */
+const bay = (id, kind, rect, n, roof, at, { names, ...o } = {}) => ({ id, kind, rect, floor: lv(n), roof: r3(roof), props: at.map((_, i) => names?.[i] ?? `prop_${id}${i ? `_${i + 1}` : ''}`), at, ...o });
+/** Colliders of the bays: props; `most` heaps that go where they are needed, then one heap in place for every bay that keeps it and one block for every road. */
+const timbering = (bays, most = ROOF.most) => {
+  const [r, h] = ROOF.heap; let n = 0; return [
+    ...bays.flatMap((b) => b.at.map(([x, z], i) => span(b.props[i], 'prop', x - 0.15, x + 0.15, b.floor, b.roof, z - 0.15, z + 0.15, dyn({ ...TIMBER, bay: b.id })))),
+    ...Array.from({ length: most }, () => cyl(`fall_${++n}`, 'fall', 0, 0, r, h, dyn({ y0: PD, surface: 'rubble', enabled: false }))),
+    ...bays.filter((b) => b.keep).map((b) => cyl(`fall_${++n}`, 'fall', r3((b.rect[0] + b.rect[2]) / 2), r3((b.rect[1] + b.rect[3]) / 2), r, h, dyn({ y0: b.floor, surface: 'rubble', enabled: false, bay: b.id, keep: true }))),
+    ...bays.filter((b) => b.kind === 'road').map((b) => span(`fall_${++n}`, 'fall', b.rect[0], b.rect[2], b.floor, b.roof, b.rect[1], b.rect[3], dyn({ surface: 'rubble', enabled: false, bay: b.id, road: true }))),
+  ];
+};
+/** What the bays look like to everybody else: without where the props stand (that is in their markers). */
+const bayData = (bays) => bays.map(({ at, ...b }) => b);
+/** Markers of the bays: the yield plate on every prop, and where a heap is climbed (foot of it, on the side away from the bench). side: which way the bench lies from the bay. */
+const plates = (bays) => bays.flatMap((b) => {
+  const out = b.at.map(([x, z], i) => mk(`plate_${b.props[i]}`, 'plate', x, b.floor + ROOF.plate, z, 0, { prop: b.props[i], bay: b.id })); if (!b.bench) return out; const [dx, dz] = { f: [0, 1], b: [0, -1], l: [1, 0], r: [-1, 0] }[b.side], x = (b.rect[0] + b.rect[2]) / 2 + dx * 2.35, z = (b.rect[1] + b.rect[3]) / 2 + dz * 2.35;
+  return [...out, mk(`heap_${b.id}`, 'heap', x, b.floor, z, (Math.atan2(dx, dz) * 180) / Math.PI, { bay: b.id, to: b.bench })];
+});
+const belt = (id, pts, n, o = {}) => ({ id, pts, y: r3(lv(n) + BELT.top), w: BELT.w, speed: BELT.speed, dir: 1, end: 'breaker', switch: `switch_${id}`, ...o });
+/** Colliders of the belts: the strip on its trestle, and the breaker over its end. */
+const conveyors = (belts) => belts.flatMap((b) => {
+  const h = b.w / 2, y0 = b.y - BELT.top, out = []; for (let i = 1; i < b.pts.length; i++) { const [ax, az] = b.pts[i - 1], [bx, bz] = b.pts[i], l = Math.hypot(bx - ax, bz - az), along = [r3((bx - ax) / l), r3((bz - az) / l)], x = along[0] ? 0 : h, z = along[1] ? 0 : h; out.push(span(b.pts.length > 2 ? `belt_${b.id}_${i}` : `belt_${b.id}`, 'belt', Math.min(ax, bx) - x, Math.max(ax, bx) + x, y0, b.y, Math.min(az, bz) - z, Math.max(az, bz) + z, { surface: 'belt', belt: b.id, along })); }
+  if (b.end === 'breaker') { const { along } = out.at(-1), [x, z] = b.pts.at(-1), q = BELT.breaker, cx = x - (along[0] * q) / 2, cz = z - (along[1] * q) / 2, hx = along[0] ? q / 2 : 1.3, hz = along[1] ? q / 2 : 1.3; out.push(span(`breaker_${b.id}`, 'breaker', cx - hx, cx + hx, b.y, b.y + 2, cz - hz, cz + hz, off({ ...IRON, belt: b.id }))); } return out;
+});
+/** Markers of the belts: portal_<id>_in where it enters (pts[0]), portal_<id>_feed where robots ride in. */
+const mouths = (belts) => belts.flatMap((b) => { const [p, q] = [b.pts[0], b.pts.at(-1)], ry = (u, v) => (Math.atan2(u[0] - v[0], u[1] - v[1]) * 180) / Math.PI, out = [], brk = b.end === 'breaker'; if (b.enter) out.push(mk(`portal_${b.id}_in`, 'portal', p[0], b.y, p[1], ry(p, q), { belt: b.id, dir: 1 })); if (brk) out.push(mk(`portal_${b.id}_feed`, 'portal', q[0], b.y, q[1], ry(q, p), { belt: b.id, dir: -1 })); return out; });
+/** Where a robot is put that rides in: just clear of the breaker. list: belt ids. */
+const riders = (id, belts, list) => list.map((k, i) => { const b = belts.find((x) => x.id === k), brk = b.end === 'breaker', [p, q] = brk ? [b.pts.at(-1), b.pts[0]] : [b.pts[0], b.pts.at(-1)], l = Math.hypot(q[0] - p[0], q[1] - p[1]), s = brk ? BELT.breaker + 0.8 : 0.8; return mk(`${id}_belt_${i + 1}`, 'belt', p[0] + ((q[0] - p[0]) * s) / l, b.y, p[1] + ((q[1] - p[1]) * s) / l, (Math.atan2(p[0] - q[0], p[1] - q[1]) * 180) / Math.PI, { belt: k, dir: brk ? -1 : 1 }); });
+/** Where to get on or off a belt: [name after ride_<belt>_, x, z, level, ry]. */
+const boards = (id, list) => list.map(([nm, x, z, n, ry]) => omk(`ride_${id}_${nm}`, 'ride', x, z, n, ry, { belt: id, ride: nm.startsWith('on') ? 'on' : 'off' }));
+/** Holes in the roof: [x, z, level, height of the roof there]. */
+const roofHoles = (id, list) => list.map(([x, z, n, h], i) => mk(`${id}_drop_${i + 1}`, 'drop', x, lv(n), z, 180, { from: r3(h) }));
+/** Whoever stands here is under that bay. */
+const underBay = (id, b) => { const x = (b.rect[0] + b.rect[2]) / 2, z = (b.rect[1] + b.rect[3]) / 2, n = Math.round((b.floor - PD) / ST); return ofoes(id, [[-1.1, 1], [1.1, 1], [-1.1, -1], [1.1, -1]].map(([dx, dz]) => [x + dx, z + dz, n])); };
+/** Lamps of the main ([x, height above level 0, z]); `own`: they burn by themselves, main or no main. */
+const mainLamps = (list, own = []) => [...list.map(([x, y, z], i) => mk(`lamp_${i + 1}`, 'light', x, PD + y, z)), ...own.map(([x, y, z], i) => mk(`lamp_own_${i + 1}`, 'light', x, PD + y, z, 0, { own: true }))];
+
+// ───────────────────────────── LANDING: the pit bottom. The cage, the lamp room, a hall with a prop in it, a timbered road that can be shut, a drop into the low room, and the first fall to be climbed.
+// From the back: station (level 1), hall, road, ledge, the low room (level 0) under a brow of salt that nobody jumps across, the upper heading (a bench, level 1), the lower road with the gate (level 0).
+const landing = () => {
+  const L = 48, W = 30, R1 = lv(2), RS = lv(2) + 1.6, y1 = lv(1), top = y1 + CAGE.rise + 3.6, [cz, q] = [CAGE.z, CAGE.half], bays = [
+    bay('n1', 'room', [-2.5, 7.4, 2.5, 12.4], 1, R1, [[2.8, 11.8]]), bay('n2', 'road', [-2.5, 0.9, 2.5, 5.1], 1, R1, [[2.2, 5.4]]),
+    bay('n3', 'room', [-2.5, -13.4, 2.5, -8.4], 0, R1, [[-2.8, -8.8]], { keep: true, bench: 'bench_up', side: 'f' }), bay('n4', 'room', [-9, -22.8, -4, -17.8], 0, R1, [[-3.7, -18.3]]),
+  ];
+  return {
+    id: 'landing', name: 'The Landing', size: [W, PD, L], in: 1, bays: bayData(bays), belts: [], main: { on: true, box: true }, climb: [{ bench: 'bench_up', open: ['b'] }],
+    colliders: [
+      seam('floor', -15, 15, 0, -24, -1.6), seam('floor_up', -15, 15, 1, -1.6, 24), ...sideWalls(W, L, RS + 0.6), ...endWall('wall_rear', W, 23.4, 24, RS + 0.6, null), ...endWall('wall_front', W, -24, -23.4, R1 + 0.6, [0, 0], 'gate'),
+      // Roof: one level over everything, 1.6 m higher over the station, and open where the shaft goes up.
+      roofed('roof', -15, 15, R1, -24, 14.6, RS + 0.6), roofed('roof_st', -15, 15, RS, 14.6, 20.1), roofed('roof_st_l', -15, -q - 0.3, RS, 20.1, 24), roofed('roof_st_r', q + 0.3, 15, RS, 20.1, 24),
+      rib('shaft_l', -q - 0.3, -q, y1, top, 20.1, 23.4, { part: 'shaft' }), rib('shaft_r', q, q + 0.3, y1, top, 20.1, 23.4, { part: 'shaft' }), rib('shaft_b', -q, q, y1, top, cz + q, 23.4, { part: 'shaft' }), rib('shaft_f', -q, q, y1 + 3, top, 20.1, cz - q, { part: 'shaft' }), roofed('shaft_top', -q - 0.3, q + 0.3, top, 20.1, 23.4),
+      span('cage_gate', 'cagegate', -q, q, y1, y1 + 3, 20.15, 20.35, dyn({ ...IRON, enabled: false })),
+      // The station between the store (left) and the lamp room (right).
+      ...[-1, 1].flatMap((s) => { const X = (a, b) => (s < 0 ? [-b, -a] : [a, b]), k = s < 0 ? 'l' : 'r'; return [rib(`part_${k}1`, ...X(7.2, 7.8), y1, RS, 15, 16.4), rib(`part_${k}2`, ...X(7.2, 7.8), y1, RS, 19, 23.4), rib(`part_${k}_top`, ...X(7.2, 7.8), y1 + 2.8, RS, 16.4, 19), rib(`mouth_${k}`, ...X(3, 14.4), y1, RS, 14.6, 15), rib(`hall_${k}`, ...X(9, 14.4), y1, R1, 5.6, 14.6), rib(`road_${k}`, ...X(2.5, 14.4), y1, R1, 0.6, 5.6), rib(`head_${k}`, ...X(3, 14.4), PD, R1, -17, -13.5)]; }), rib('mouth_top', -3, 3, y1 + 3.4, RS, 14.6, 15),
+      seam('bench_up', -3, 3, 1, -17, -13.5, 'bench'), rib('brow', -14.4, 14.4, y1 - 0.6, R1, -7, -6.6), slope('ladder_1', 'ladder', 12.4, 1.8, -6.3, lv(0), -1.6, y1, TIMBER),
+      oon('lamp_rack', 'lamprack', 14.1, 18.4, 0.6, 2, 4.6, 1, IRON), wallBox('main_box', 'lampbox', -4.8, 15.15, 1, 0.7, 0.3), ...timbering(bays),
+      tub('tub_1', -6.4, 21.6, 1), tub('tub_2', -5.8, 11.4, 1), tub('tub_3', 6.2, 7.8, 1, true), tub('tub_4', -11.6, 21.8, 1, true), tub('tub_5', -9, -3.2, 0, true), tub('tub_6', 7.6, -20.6), crib('crib_1', 5.9, 20.4, 1, 3), crib('crib_2', -8.2, 7.2, 1, ST), crib('crib_3', 8.2, 12.6, 1, ST), crib('crib_4', -8.6, -9.2, 0, 2 * ST), crib('crib_5', 9.6, -11.4, 0, 2 * ST), crib('crib_6', 10.8, -18.7, 0, 2 * ST), low('low_1', -5.8, -11), low('low_2', 5.8, -10, 0, true),
+      arch('arch_1', -2.5, 2.5, 1, 5.4), arch('arch_2', -2.5, 2.5, 1, 0.8), arch('arch_3', -3, 3, 1, -16.6), span('duct_1', 'duct', -9, -8.2, R1 - 0.9, R1 - 0.1, 5.6, 14.6, off(IRON)), span('duct_2', 'duct', -14.4, 14.4, R1 - 0.9, R1 - 0.1, -4.4, -3.6, off(IRON)),
+    ],
+    markers: [
+      omk('pit_start', 'spawn', CAGE.x, cz, 1), omk('cp_landing', 'checkpoint', 0, 17.6, 1), omk('cp_landing_mid', 'checkpoint', -4.6, -0.75, 1), omk('gate_landing', 'objective', 0, -22.2), omk('lamp_room', 'objective', 12.8, 18.4, 1, -90), omk('main_landing', 'main', -4.8, 16, 1, 0), mk('cage_top', 'fx', CAGE.x, y1 + CAGE.rise, cz), mk('cage_bottom', 'fx', CAGE.x, y1, cz), ...plates(bays),
+      ...ofoes('landing', [[-5.6, 8.6, 1], [5.2, 10.4, 1], [-7.6, 12.6, 1], [7.4, 6.6, 1], [0.8, 3, 1], [6.4, -0.6, 1]]), ...underBay('landing_under', bays[0]), ...ofoes('landing_low', [[-11.4, -5.2], [-4, -4.4], [4, -3.8], [-11.6, -10.6], [12, -9.2], [6.6, -12.4]]), ...ofoes('landing_up', [[-1.6, -15.6, 1], [1.6, -15.2, 1]]), ...ofoes('landing_big', [[-11.6, -19], [-2, -19.4], [3.4, -21.6], [10.4, -21.6], [4.6, -18.4]]), ...underBay('landing_under_n4', bays[3]), omk('landing_heavy', 'enemy', 0, -19, 0, 180),
+      ...hatches('landing', [[-7.8, 9.2, 1], [11.6, -0.8, 1], [-13, -8.6], [13, -12.2], [-13, -21.8], [12.6, -21.4]]), ...roofHoles('landing', [[6.6, 13.4, 1, R1], [-7, 6.4, 1, R1], [7.6, -8.6, 0, R1], [0.6, -4.4, 0, R1]]), mk('landing_air_1', 'air', -6, PD + 6, -4), mk('landing_air_2', 'air', 8, PD + 6, -20),
+      ...opickups('la', [[-13.4, 17, 1], [-13.4, 20, 1], [8.4, 14, 1], [-13.6, -12.6], [13.6, -17.8]], [[-9, 16, 1], [13.4, -1, 1], [13.6, -22.6]]), omk('barrel_la1', 'barrel', -3.8, 6.4, 1), omk('barrel_la2', 'barrel', 3.4, -5.6), omk('barrel_la3', 'barrel', -12.8, -18.4),
+      ...mainLamps([[-3.6, 9, 18], [3.6, 9, 18], [11, 8.6, 18], [-11, 8.6, 18], [-4, 7.6, 10], [4, 7.6, 10], [0, 7.6, 3], [-8, 7.4, -3], [8, 7.4, -3], [-6, 7.4, -10.4], [6, 7.4, -10.4], [0, 7.4, -15.2], [-7, 7.4, -20], [7, 7.4, -20]], [[2.4, 7.4, 19.7]]), cam('cam_landing', 2.6, 6.7, 15.6, [-1.4, 4.8, 4]), cam('cam_landing_2', 9, 2.2, -4.6, [0, 4, -14]),
+    ],
+  };
+};
+
+// ───────────────────────────── BELT ROAD: the main conveyor down the middle, two air doors, a crosscut. The lesson: ride through, then reverse it.
+// From the back: ledge (level 2), the long road (level 1), air door, the crosscut with belt `b` (level 1, low roof), air door, the breaker (level 1), a bypass over it (a bench, level 2), the lower road with the gate (level 0).
+const beltroad = () => {
+  const L = 72, W = 30, R1 = lv(2), R2 = lv(3), y1 = lv(1), hi = R2 + 0.6, belts = [belt('a', [[0, 30], [0, -24]], 1, { enter: true }), belt('b', [[1.6, 3], [14.4, 3]], 1, { dir: -1 })], bays = [
+    bay('r1', 'room', [-6.8, 15.6, -1.8, 20.6], 1, R2, [[-4.3, 20.9]]), bay('r2', 'room', [1.8, 20, 6.8, 25], 1, R2, [[4.3, 25.3]]), bay('r3', 'room', [-6.8, 6.7, -1.8, 11.7], 1, R1, [[-4.3, 6.4]]), bay('r4', 'room', [1.8, -5.7, 6.8, -0.7], 1, R1, [[4.3, -0.4]]), bay('r5', 'road', [-11.6, 0, -7.2, 6], 1, R1, [[-6.9, 5.6]]),
+    bay('r6', 'room', [-8, -20, -3, -15], 1, R2, [[-5.5, -14.7]]), bay('r7', 'room', [5, -23.9, 10, -18.9], 1, R2, [[4.7, -19.3]], { keep: true, bench: 'bench_by', side: 'f' }), bay('r8', 'room', [-8, -34.4, -3, -29.4], 0, R2, [[-2.7, -30]]),
+  ];
+  /** An air door: a bulkhead across the road from -x to x, open only over the belt. */
+  const airDoor = (n, x, z) => [span(`bulkhead_${n}_l`, 'bulkhead', -x, -1.5, y1, R2, z, z + 0.6, { ...IRON, part: 'wall' }), span(`bulkhead_${n}_r`, 'bulkhead', 1.5, x, y1, R2, z, z + 0.6, { ...IRON, part: 'wall' }), span(`bulkhead_${n}_top`, 'bulkhead', -1.5, 1.5, y1 + BELT.top + BELT.head, R2, z, z + 0.6, { ...IRON, part: 'lintel' }), span(`bulkhead_${n}_sl`, 'bulkhead', -1.5, -0.9, y1, y1 + BELT.top, z, z + 0.6, { ...IRON, part: 'sill' }), span(`bulkhead_${n}_sr`, 'bulkhead', 0.9, 1.5, y1, y1 + BELT.top, z, z + 0.6, { ...IRON, part: 'sill' }), span(`flaps_${n}`, 'flaps', -1.5, 1.5, y1 + BELT.top, y1 + BELT.top + BELT.head, z + 0.2, z + 0.4, off({ surface: 'rubber' }))];
+  return {
+    id: 'beltroad', name: 'The Belt Road', size: [W, PD, L], in: 2, bays: bayData(bays), belts, main: { on: true, box: true }, climb: [{ bench: 'bench_by', open: ['b'] }],
+    colliders: [
+      seam('floor', -15, 15, 0, -36, -28), seam('floor_road', -15, 15, 1, -24, 30), seam('floor_in', -8, 8, 2, 30, 36), ...sideWalls(W, L, hi), ...endWall('wall_rear', W, 35.4, 36, hi, [0, 2]), ...endWall('wall_front', W, -36, -35.4, hi, [0, 0], 'gate'),
+      roofed('roof', -15, 15, R2, -36, 36), roofed('roof_cross', -14.4, 14.4, R1, -6, 12, R2), rib('road_l', -14.4, -8, y1, R2, 12.6, 35.4), rib('road_r', 8, 14.4, y1, R2, 12.6, 35.4), slope('ladder_1', 'ladder', -6.9, 1.8, 25.3, y1, 30, lv(2), TIMBER),
+      ...airDoor(1, 14.4, 12), ...airDoor(2, 14.4, -6.6), ...[-1, 1].flatMap((s) => { const X = (a, b) => (s < 0 ? [-b, -a] : [a, b]), k = s < 0 ? 'l' : 'r'; return [rib(`cross_${k}1`, ...X(7, 14.4), y1, R1, 6, 12), rib(`cross_${k}2`, ...X(7, 14.4), y1, R1, -6, 0), rib(`foot_${k}`, ...X(11, 14.4), y1, R2, -24, -6.6)]; }),
+      rib('head_l', -14.4, 4.5, 0, R2, -28, -24), rib('head_r', 10.5, 14.4, 0, R2, -28, -24), seam('bench_by', 4.5, 10.5, 2, -28, -24, 'bench'), ...conveyors(belts), ...timbering(bays),
+      wallBox('switch_a', 'switchbox', -10.8, -10, 1, 0.4, 0.7, { belt: 'a' }), wallBox('switch_b', 'switchbox', -6.8, -3, 1, 0.4, 0.7, { belt: 'b' }), wallBox('main_box', 'lampbox', 6.85, 9.4, 1, 0.3, 0.7),
+      tub('tub_1', 5.4, 17, 1), tub('tub_2', -5.4, 13.9, 1, true), tub('tub_3', 4.6, 9.4, 1), tub('tub_4', -9.4, -21.4, 1), tub('tub_5', 7.6, -10.4, 1, true), tub('tub_6', 10, -32, 0), tub('tub_7', -11.4, -31, 0, true), crib('crib_1', -3.4, 27.6, 1, 2 * ST), crib('crib_2', 7.1, 27.8, 1, 2 * ST), crib('crib_3', -4.6, -4.4, 1, ST), crib('crib_4', -3, -11.8, 1, 2 * ST), crib('crib_5', 3.6, -33.6, 0, 3 * ST), low('low_1', 3.4, -15.4, 1, true),
+      arch('arch_1', -7, 7, 1, 11.6), arch('arch_2', -7, 7, 1, -5.7), arch('arch_3', -7, 7, 1, 6.2), arch('arch_4', 4.5, 10.5, 2, -27.6), arch('arch_5', 4.5, 10.5, 2, -24.4), span('duct_1', 'duct', 6.9, 7.8, R2 - 1.1, R2 - 0.2, 12.6, 35.4, off(IRON)), span('duct_2', 'duct', -10.9, -10, R2 - 1.1, R2 - 0.2, -24, -6.6, off(IRON)),
+    ],
+    markers: [
+      omk('cp_beltroad', 'checkpoint', 0, 33, 2), omk('cp_beltroad_mid', 'checkpoint', -3.4, 3, 1), omk('cp_beltroad_big', 'checkpoint', 5, -9.2, 1), omk('gate_beltroad', 'objective', 0, -34), omk('main_beltroad', 'main', 6, 9.4, 1, -90), omk('switch_a', 'switch', -9.9, -10, 1, 90, { belt: 'a' }), omk('switch_b', 'switch', -5.9, -3, 1, 90, { belt: 'b' }), ...plates(bays), ...mouths(belts), ...riders('beltroad', belts, ['a', 'b']),
+      ...boards('a', [['on1', 1.6, 25.8, 1, 0], ['off1', -1.7, 1.6, 1, 0], ['on2', -1.7, -1.6, 1, 0], ['off2', -1.7, -11.6, 1, 0]]), ...boards('b', [['on1', 11.4, 1.4, 1, 90], ['off1', 5, 1.4, 1, 90]]),
+      ...ofoes('beltroad', [[-3.2, 24, 1], [3.6, 18.4, 1], [6.8, 14.2, 1], [-3, 14.6, 1], [6.9, 22, 1], [-6.6, 23.2, 1]]), ...underBay('beltroad_under', bays[0]), ...ofoes('beltroad_cross', [[4.6, 6.9, 1], [2.8, 10.6, 1], [-5.6, -1.4, 1], [-9.4, 4.4, 1], [-12.6, 1.8, 1], [-12.8, 4.6, 1], [9, 5.3, 1]]), ...underBay('beltroad_under_r4', bays[3]), ...ofoes('beltroad_foot', [[-8.6, -12.8, 1], [-2.8, -21, 1], [9.6, -13, 1], [3.2, -18, 1], [-9.8, -17, 1]]), ...ofoes('beltroad_up', [[6, -26.6, 2], [9, -26.2, 2], [-6.8, 32.6, 2]]), ...ofoes('beltroad_big', [[-12, -33.4], [-1, -31.4], [2.2, -30], [12.6, -29.6], [7, -34.2], [-10.4, -29]]), ...underBay('beltroad_under_r8', bays[7]),
+      omk('beltroad_heavy', 'enemy', 4.4, 19.2, 1, 180), omk('beltroad_heavy_2', 'enemy', 0, -30.4, 0, 180), ...hatches('beltroad', [[-7, 21.8, 1], [7, 19, 1], [-13.4, 3, 1], [-10, -15, 1], [10, -14.6, 1], [-13, -29.4], [13, -34]]), ...roofHoles('beltroad', [[-3, 22.2, 1, R2], [5, 14.4, 1, R2], [2.6, 8, 1, R1], [-9, -8.4, 1, R2], [6.4, -14, 1, R2], [-1.4, -34, 0, R2]]), mk('beltroad_air_1', 'air', 4, PD + 10, 22), mk('beltroad_air_2', 'air', -6, PD + 10, -14),
+      ...opickups('be', [[7.2, 29, 1], [-13.4, 0.8, 1], [6.4, 7, 1], [10.2, -8, 1], [-13.6, -34.4]], [[-7.3, 16.6, 1], [-13.4, 5.3, 1], [-10.2, -7.6, 1], [13.6, -31.6]]), omk('barrel_be1', 'barrel', 7, 23.4, 1), omk('barrel_be2', 'barrel', -9, 5.2, 1), omk('barrel_be3', 'barrel', 2.6, -21.6, 1), omk('barrel_be4', 'barrel', 12.8, -32.6),
+      ...mainLamps([[-4, 11.4, 33], [4, 11.4, 33], [-5, 11, 26], [5, 11, 22], [-5, 11, 18], [5, 11, 15], [-4.4, 7.4, 9.6], [4.4, 7.4, 7], [-10, 7.4, 3], [10, 7.4, 3], [4.4, 7.4, -3], [-4.4, 7.4, -3], [-7, 11, -10], [7, 11, -10], [-7, 11, -18], [7, 11, -18], [7.5, 11, -26], [-7, 11, -31], [7, 11, -31]], [[-2.4, 7.2, 13.2], [-2.4, 7.2, -7.4]]), cam('cam_beltroad', 6.4, 10.4, 34, [-1, 5, 14]), cam('cam_beltroad_2', -8, 6, -8.6, [2, 5, -23]),
+    ],
+  };
+};
+
+// ───────────────────────────── ROOMS: the old rooms. Three by four pillars, two storeys of dark between them. The biggest fight.
+// From the back: ledge (level 2), the drop into a chamber (level 0), a neck that a fall shuts, the rooms, the far bench (level 1) with the box of the main. The door is on the left in front, on the floor.
+const rooms = () => {
+  const L = 72, W = 40, R = lv(2), R2 = lv(3), y1 = lv(1), belts = [belt('c', [[16, 23], [16, -35.4]], 0, { enter: true })], cols = [-10.5, 0, 10.5], rows = [17, 5, -7, -19], robbed = { pillar_12: 0.6, pillar_23: 0.8, pillar_31: 0.4, pillar_33: 0.7, pillar_24: 0.3 }, C = [5.3, 10.5], g = [[8.5, 13.5], [-3.5, 1.5], [-15.5, -10.5]], room = (id, x, [z0, z1], { dx = 0, ...o } = {}) => bay(id, 'room', [x - 2.5, z0, x + 2.5, z1], 0, R, [[x + dx, z1 + 0.3]], o), bays = [
+    bay('m0', 'road', [-3, 23.2, 3, 26.8], 0, y1, [[2.7, 27.2], [-2.7, 22.8]]), room('m1', -C[0], g[0], { bench: 'bench_c', side: 'r' }), room('m2', C[0], g[1], { bench: 'bench_m', side: 'r' }), room('m3', -C[0], g[2]), room('m4', C[0], g[2]), room('m5', 4, [-30.9, -25.9], { dx: 1.9, keep: true, bench: 'bench_f', side: 'f' }), room('m6', -5, [-30.9, -25.9], { dx: -1.9, bench: 'bench_f', side: 'f' }), room('m7', C[0], g[0], { bench: 'bench_c', side: 'l' }), room('m8', -C[1], g[0]), room('m9', C[1], g[2]),
+  ];
+  return {
+    id: 'rooms', name: 'The Old Rooms', size: [W, PD, L], in: 2, bays: bayData(bays), belts, main: { on: false, box: true }, climb: [{ bench: 'bench_f', open: ['b'] }, { bench: 'bench_c', open: ['l', 'r'] }, { bench: 'bench_m', open: ['l', 'r'] }],
+    colliders: [
+      seam('floor', -20, 20, 0, -36, 32), seam('floor_in', -8, 8, 2, 32, 36), ...sideWalls(W, L, R2 + 0.6), ...endWall('wall_rear', W, 35.4, 36, R2 + 0.6, [0, 2]), ...endWall('wall_front', W, -36, -35.4, R2 + 0.6, [-14, 0], 'face_door'),
+      roofed('roof', -20, 20, R, -36, 27, R2 + 0.6), roofed('roof_in', -8, 8, R2, 27, 36), rib('in_l', -19.4, -8, PD, R2 + 0.6, 27, 35.4), rib('in_r', 8, 19.4, PD, R2 + 0.6, 27, 35.4), rib('neck_l', -19.4, -3, PD, R, 23, 27), rib('neck_r', 3, 19.4, PD, R, 23, 27), roofed('neck_top', -3, 3, y1, 23, 27, R),
+      ...cols.flatMap((x, i) => rows.map((z, j) => saltPillar(`pillar_${i + 1}${j + 1}`, x, z, R, robbed[`pillar_${i + 1}${j + 1}`] ?? 0))),
+      seam('bench_l', -19.4, -16.4, 1, -14, 13.5, 'bench'), slope('ladder_1', 'ladder', -18.2, 1.8, 18.2, lv(0), 13.5, y1, TIMBER), seam('bench_c', -2.5, 2.5, 1, 7.5, 14.5, 'bench'), seam('bench_m', 8, 13, 1, -4.5, 2.5, 'bench'), seam('bench_f', -9, 9, 1, -35.4, -31, 'bench'), rib('far_l', -10.5, -9, PD, R, -35.4, -30.4), rib('far_r', 9, 10.5, PD, R, -35.4, -30.4),
+      ...conveyors(belts), wallBox('switch_c', 'switchbox', 19.2, 14, 0, 0.4, 0.7, { belt: 'c' }), wallBox('main_box', 'lampbox', 0, -35.25, 1, 0.9, 0.3), ...timbering(bays),
+      crib('crib_1', -6, 21, 0, 2 * ST), crib('crib_2', 5.4, 4.6, 0, 2 * ST), crib('crib_3', -5.4, -7, 0, 2 * ST), crib('crib_4', 5.2, -20.2, 0, 2 * ST), crib('crib_5', -11.6, -26, 0, 2 * ST), crib('crib_6', 6.4, 29, 0, 3 * ST), crib('crib_7', 13, -29.4, 0, 2 * ST), low('low_1', -14.6, 11), low('low_2', -10.6, -1), low('low_3', 0, -1.4, 0, true), low('low_4', -11.4, -13), low('low_5', 0, -12.8), low('low_6', 0, -23.6), low('low_7', -7.2, -22.6, 0, true), low('low_8', 8.6, -24.4), low('low_9', 6.4, 18.8, 0, true), tub('tub_1', -6, 28.6),
+      arch('arch_1', -3, 3, 0, 26.9), arch('arch_2', -3, 3, 0, 23.1), span('duct_1', 'duct', -19.4, 19.4, R - 1, R - 0.1, 21.9, 22.7, off(IRON)),
+    ],
+    markers: [
+      omk('cp_rooms', 'checkpoint', 0, 34, 2), omk('cp_rooms_mid', 'checkpoint', -14.6, -4), omk('cp_rooms_big', 'checkpoint', -4, -33.2, 1), omk('gate_rooms', 'objective', -14, -34), omk('main_rooms', 'main', 0, -34.4, 1, 0), omk('switch_c', 'switch', 18.4, 14, 0, -90, { belt: 'c' }), ...plates(bays), ...mouths(belts), ...riders('rooms', belts, ['c']), ...boards('c', [['on1', 14.3, 20, 0, -90], ['off1', 14.3, -23, 0, -90]]),
+      ...ofoes('rooms', [[-4.4, 6.4], [5.2, 15.8], [-9.4, 11.6], [6.4, -4.8], [-6.6, 0.4], [1.4, -10.4], [-14.6, 17], [13.6, 11.4], [10.4, -14.6], [-9, -10.6], [2, 21.6], [-3.6, -18.4]]), ...underBay('rooms_under', bays[1]), ...underBay('rooms_under_m4', bays[4]), ...ofoes('rooms_up', [[-18, 9, 1], [-18, 1, 1], [-18, -8, 1], [0, 12.4, 1], [0, 9, 1], [10.5, -0.8, 1], [-7.6, -33.2, 1], [6.6, -33.6, 1]]), ...ofoes('rooms_big', [[-14.4, -13], [-14.4, -20.4], [-7, -18], [5.6, -8.8], [3, -23.6], [10, -27], [13.4, -20.6], [18.4, -14], [18.4, -28], [-14.6, -28.6], [-2, -25.2], [6.8, 7.4]]), ...underBay('rooms_under_m6', bays[6]),
+      omk('rooms_heavy', 'enemy', -5.3, -16.5, 0, 180), omk('rooms_heavy_2', 'enemy', 12, -24.6, 0, 180), ...hatches('rooms', [[-14.6, 7], [18.4, 8], [18.4, -8], [-14.6, -17], [9.4, 21.4], [-18, -12.4, 1], [18.4, -22]]), ...roofHoles('rooms', [[-6, 16, 0, R], [4.2, 18, 0, R], [-0.4, 0.8, 0, R], [6, -18, 0, R], [-14.4, -24, 0, R], [13.8, 5, 0, R]]), mk('rooms_air_1', 'air', -5.3, PD + 6, -20), mk('rooms_air_2', 'air', 5.3, PD + 6, 12),
+      ...opickups('ro', [[-7, 31], [18.6, 20], [-18.6, -13.2, 1], [11.6, 1.6, 1], [18.6, -33.6], [8, -34.4, 1]], [[7, 31], [-18.6, 20], [-1.6, 13.6, 1], [9, -3.6, 1], [-18.6, -25], [-8, -34.4, 1]]), omk('barrel_ro1', 'barrel', 12.4, 21.6), omk('barrel_ro2', 'barrel', -15.6, 1), omk('barrel_ro3', 'barrel', 1.8, 0.4), omk('barrel_ro4', 'barrel', 9.4, -22.7), omk('barrel_ro5', 'barrel', -15.8, -22.4),
+      ...mainLamps([[-4, 11.4, 33], [4, 11.4, 30], [-5.3, 7.4, 20.6], [5.3, 7.4, 20.6], [-14.6, 7.4, 13], [14, 7.4, 13], [-5.3, 7.4, 11], [5.3, 7.4, 11], [-14.6, 7.4, -1], [-5.3, 7.4, -1], [5.3, 7.4, -1], [14, 7.4, -1], [-14.6, 7.4, -13], [-5.3, 7.4, -13], [5.3, 7.4, -13], [14, 7.4, -13], [-12, 7.4, -25], [-4, 7.4, -25], [4, 7.4, -25], [13, 7.4, -25], [0, 7.4, -33], [-14, 7.4, -33]], [[0, 7.2, -34.8]]), cam('cam_rooms', 5.3, 6.4, 21.6, [-2, 0.6, -6]), cam('cam_rooms_2', -14.4, 2, 20, [2, 3, -8]),
+    ],
+  };
+};
+
+// ───────────────────────────── FACE: the working face, Number One's arena, 44 m wide. Six pillars in two rows; the machine is the whole front. One comes in on the left at the back.
+// Bays: four lanes of three beside the pillars (f1..f3 far left, f4..f6 and f7..f9 either side of the gate belt, f10..f12 far right, counted from the back), three over the pumps (p1..p3), one spare (f13), and `k` over the drum.
+const face = () => {
+  const L = 76, W = 44, R = PD + 10, y1 = lv(1), belts = [belt('d', [[0, -19], [0, 32.6]], 0, { speed: 6 }), belt('e', [[-21.4, -26], [21.4, -26]], 0, { enter: true, end: 'exit' })], rows = [17, 3, -11], P = 9, bays = [
+    ...[['f1', -14.6, 2.4], ['f4', -4, 2.3], ['f7', 4, 2.3], ['f10', 14.6, 2.4]].flatMap(([id, x, h]) => rows.map((z, i) => bay(`f${+id.slice(1) + i}`, 'room', [r3(x - h), z - 2.5, r3(x + h), z + 2.5], 0, R, [[x, z + 2.8]], x < -10 ? { bench: 'bench_l', side: 'l', ...(i === 1 ? { keep: true } : {}) } : x > 10 ? { bench: 'bench_r', side: 'r' } : {}))),
+    ...[['p1', -P, -4], ['p2', P, -4], ['p3', P, 10]].map(([id, x, z]) => bay(id, 'room', [x - 2.5, z - 2.5, x + 2.5, z + 2.5], 0, R, [[x, z + 2.8], [x, z - 2.8]])), bay('f13', 'room', [-P - 2.5, 7.5, -P + 2.5, 12.5], 0, R, [[-P, 12.8]]), bay('k', 'room', [-2.8, -31.5, 2.8, -28], 0, R, [[0, -27.75]], { names: ['king_prop'], bare: true }),
+  ];
+  return {
+    id: 'face', name: 'The Working Face', size: [W, PD, L], in: 0, bays: bayData(bays), belts, main: { on: true, box: false }, climb: [],
+    colliders: [
+      seam('floor', -22, 22, 0, -38, 38), ...sideWalls(W, L, R + 0.6), ...endWall('wall_rear', W, 37.4, 38, R + 0.6, [-14, 0]), ...endWall('wall_front', W, -38, -37.4, R + 0.6, null), roofed('roof', -22, 22, R, -38, 38),
+      // The road in, and the hole the gate belt goes out by.
+      rib('in_l', -21.4, -17, PD, R, 31.4, 37.4), rib('in_m', -11, -1.5, PD, R, 31.4, 37.4), rib('in_r', 1.5, 21.4, PD, R, 31.4, 37.4), roofed('in_top', -17, -11, y1, 31.4, 37.4, R), rib('hole', -1.5, 1.5, PD, R, 32.6, 37.4), rib('hole_top', -1.5, 1.5, PD + 3, R, 31.4, 32.6),
+      ...[-1, 1].flatMap((s) => rows.map((z, i) => saltPillar(`pillar_${s < 0 ? 'l' : 'r'}${i + 1}`, s * P, z, R, [0.2, 0.5, 0.35][i]))), seam('bench_l', -21.4, -17.4, 1, -20, 25.4, 'bench'), seam('bench_r', 17.4, 21.4, 1, -20, 25.4, 'bench'), slope('ladder_1', 'ladder', 20.2, 1.8, 30, lv(0), 25.4, y1, TIMBER),
+      ...conveyors(belts), oon('switch_d', 'switchbox', -2.3, 10, 0.4, 1.4, 0.4, 0, { ...IRON, belt: 'd' }), oon('switch_e', 'switchbox', 19.6, -23.2, 0.4, 1.4, 0.4, 0, { ...IRON, belt: 'e' }), ...timbering(bays, 6),
+      ...bays.filter((b) => b.id[0] === 'p').map((b, i) => oon(`pump_${i + 1}`, 'pump', (b.rect[0] + b.rect[2]) / 2, (b.rect[1] + b.rect[3]) / 2, 2.2, 1.6, 2.2, 0, dyn({ ...IRON, bay: b.id }))),
+      // Number One: the row of chocks that holds the roof (nobody gets behind it), the cowl over the rail, the shearer (for phase three).
+      ...Array.from({ length: 17 }, (_, i) => span(`chock_${i + 1}`, 'chock', r3(-21.4 + (42.8 / 17) * i), r3(-21.4 + (42.8 / 17) * (i + 1)), PD, R, -33.5, -31.5, IRON)), span('cowl', 'chock', -21.4, 21.4, PD, PD + 2.2, -30.6, -28.5, dyn({ ...IRON, part: 'cowl' })), span('shearer', 'shearer', -1.6, 1.6, PD, PD + 2.4, -30.6, -28.4, dyn({ ...IRON, enabled: false })), span('bell_wire', 'bellpull', 5.8, 6.2, PD + 0.9, PD + 2.1, -28.5, -28.3, off(IRON)),
+      tub('tub_1', -8, 27, 0, true), tub('tub_2', 6.4, 27.4), tub('tub_3', 13.4, 23.8, 0, true), tub('tub_4', -14.6, 10.2, 0, true), tub('tub_5', 14.6, -4.6, 0, true), tub('tub_6', -13.4, -18.4), tub('tub_7', 9.6, -18.2, 0, true), low('low_1', 3.6, -4.2), low('low_2', -4.4, 12.6), low('low_3', -5, -18), low('low_4', 14.8, 10.2),
+    ],
+    markers: [
+      omk('cp_face', 'checkpoint', -14, 34.6), omk('cp_numberone', 'checkpoint', -12.4, 26.6), omk('signal', 'objective', 6, -27.55), omk('switch_d', 'switch', -3.2, 10, 0, -90, { belt: 'd' }), omk('switch_e', 'switch', 19.6, -22.4, 0, 0, { belt: 'e' }), ...plates(bays), ...mouths(belts), ...riders('face', belts, ['d', 'd', 'e']).map((m, i) => (i === 1 ? { ...m, p: [m.p[0], m.p[1], r3(m.p[2] - 2.4)] } : m)), ...boards('d', [['on1', 1.7, -17, 0, 0], ['off1', 1.7, 27.6, 0, 0]]), ...boards('e', [['on1', -16, -24.3, 0, 180], ['off1', 14, -24.3, 0, 180]]),
+      ...[1, 2, 3].map((i) => { const [x0, z0, x1, z1] = bays.find((b) => b.id === `p${i}`).rect; return mk(`pump_${i}`, 'governor', (x0 + x1) / 2, PD, (z0 + z1) / 2, 0, { bay: `p${i}` }); }), mk('king_prop', 'fx', 0, PD, -27.75, 0, { bay: 'k' }),
+      mk('numberone_home', 'rail', 0, PD, -31, 180), mk('numberone_eye', 'camera', 0, PD + 8.6, -31.2, 180), mk('numberone_drum', 'fx', 0, PD + 1.2, -29.5, 180), mk('shearer_rail_a', 'rail', -19.4, PD, -29.5, 180), mk('shearer_rail_b', 'rail', 19.4, PD, -29.5, 180), mk('boom_l', 'rail', -9, PD + 5.2, -31.3, 180), mk('boom_r', 'rail', 9, PD + 5.2, -31.3, 180),
+      ...ofoes('face', [[-14.6, 6.6], [14.6, 7.4], [-4, 6.6], [4, 7.4], [-14.6, -14.4], [15.8, -16], [4.4, -15.4], [-9, -16.4], [3.6, 21.6], [15.8, 27.6]]), ...ofoes('face_up', [[-19.4, 20, 1], [19.4, 20, 1], [-19.4, 3, 1], [19.4, 3, 1], [-19.4, -14, 1], [19.4, -14, 1]]), omk('face_heavy', 'enemy', 13.2, -21.6, 0, 180), omk('face_heavy_2', 'enemy', -9.4, -21.6, 0, 180),
+      ...hatches('face', [[-15.6, 22.6], [15.8, 13.2], [-15.8, -6.6], [15.8, -7.6], [-19.4, 11, 1], [19.4, 11, 1]]), ...roofHoles('face', [[-4, 21.8, 0, R], [9, 22.6, 0, R], [-14.2, -21.6, 0, R], [5, -21.4, 0, R], [19.4, -5, 1, R]]), mk('face_air_1', 'air', -4, PD + 7.4, 8), mk('face_air_2', 'air', 4, PD + 7.4, -6),
+      ...opickups('fa', [[-16.4, 28.4], [11.4, 30.2], [-16.6, -21.6], [16.6, -21.6], [-20.6, -18.6, 1], [20.6, 24.6, 1]], [[-9.6, 30.2], [16.4, 21], [-6, -21], [20.6, -18.6, 1], [-20.6, 24.6, 1]]),
+      ...mainLamps([[-14, 3.6, 35], ...[24, 10, -4, -18].flatMap((z) => [[-14.6, 9.2, z], [-3.4, 9.2, z], [3.4, 9.2, z], [14.6, 9.2, z]])]), cam('cam_face', 4.6, 7.6, 29.6, [-3, 2.4, -28]), cam('cam_face_2', -5, 1.7, -14, [0, 4, -30]),
+    ],
+  };
+};
+
 const GAP = 3.5;
 /** Line cars up nose to tail from z = 104 forwards. Both trains use the same stretch of the world; only one is on stage at a time (ctx.convoy.setTrain). */
 const lineUp = (cars, train, gap = GAP) => { let z = 104; return cars.map((c) => { const L = c.size[2]; const at = z - L / 2; z -= L + gap; return { ...c, train, at: [0, 0, at] }; }); };
@@ -918,6 +1118,8 @@ export const CARS3 = lineUp([throat(), sorting(), depot(), tower()], 3, 0);
 export const CARS4 = lineUp([halt(), rows(), works(), square()], 4, 0);
 /** Head Office (chapter 5): four halls, handled like the town, but each stands higher than the last (at[1]). */
 export const CARS5 = lineUp([lobby(), records(), counting(), boardroom()], 5, 0).map((c) => ({ ...c, at: [0, RISE[c.id], c.at[2]] }));
+/** Number One Pit (chapter 6): four districts, handled like the halls, but each stands lower than the last (at[1]). */
+export const CARS6 = lineUp([landing(), beltroad(), rooms(), face()], 6, 0).map((c) => ({ ...c, at: [0, DEPTH[c.id], c.at[2]] }));
 export const OUTRIDERS = [
   { ...outrider('outrider_a', 'cargo'), at: [60, 0, 60] },
   { ...outrider('outrider_b', 'gunner'), at: [70, 0, 40] },
@@ -936,4 +1138,4 @@ export const LIFTS = [
   ...Array.from({ length: LIFT.cars }, (_, i) => ({ id: `lift_${i + 1}`, name: 'Hoist car', train: 5, lift: 'car', noNav: true, size: [LIFT.car, 0, LIFT.car], at: [0, 0, 0], colliders: [box('floor', 'liftcar', 0, -LIFT.floor / 2, 0, LIFT.car, LIFT.floor, LIFT.car, { surface: 'wood' })], markers: [mk('plate', 'plate', 0, -LIFT.floor - 0.25, 0)] })),
   ...Array.from({ length: LIFT.weights }, (_, i) => ({ id: `weight_${i + 1}`, name: 'Counterweight', train: 5, lift: 'weight', noNav: true, size: [LIFT.weight[0], 0, LIFT.weight[2]], at: [0, 0, 0], colliders: [box('floor', 'liftweight', 0, -LIFT.weight[1] / 2, 0, ...LIFT.weight, { surface: 'metal' })], markers: [] })),
 ];
-export const LAYOUT = { deckY: D, outriderDeckY: OD, yardY: YD, trackHalf: TRACK_HALF, townY: TD, bucket: BUCKET, officeY: HD, storey: ST, rise: RISE, lift: LIFT, bay: BAY, gap: GAP, cars: CARS, cars2: CARS2, cars3: CARS3, cars4: CARS4, cars5: CARS5, buckets: BUCKETS, lifts: LIFTS, outriders: OUTRIDERS };
+export const LAYOUT = { deckY: D, outriderDeckY: OD, yardY: YD, trackHalf: TRACK_HALF, townY: TD, bucket: BUCKET, officeY: HD, storey: ST, rise: RISE, lift: LIFT, bay: BAY, pitY: PD, depth: DEPTH, belt: BELT, roof: ROOF, cage: CAGE, gap: GAP, cars: CARS, cars2: CARS2, cars3: CARS3, cars4: CARS4, cars5: CARS5, cars6: CARS6, buckets: BUCKETS, lifts: LIFTS, outriders: OUTRIDERS };

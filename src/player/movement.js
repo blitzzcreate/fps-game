@@ -44,7 +44,7 @@ export class Movement {
   }
 
   /** Remember the vehicle's own velocity at take-off: air control is relative to it. */
-  _leave() { const P = this.lastPlat; if (P?.enabled) P.velocityAt(this.p.body.pos, this.airRef); else this.airRef.set(0, 0, 0); this.airRef.y = 0; }
+  _leave() { const P = this.lastPlat; if (P?.enabled) P.velocityAt(this.p.body.pos, this.airRef); else this.airRef.set(0, 0, 0); this.airRef.add(this.p.body.beltVel); /* off a conveyor belt */ this.airRef.y = 0; }
 
   // ── running and air control
   _run(dt, mx, my) {
@@ -146,7 +146,7 @@ export class Movement {
     const facing = -Math.sin(p.yaw) * _d.x - Math.cos(p.yaw) * _d.z; if (facing < (air ? 0.25 : 0.55)) return false;
     const lo = air ? M.airMin : M.min, hi = air ? M.airMax : M.max, reach = air ? [0.46, 0.68, 0.92] : force ? [0.46, 0.7] : [0.46]; const rise = b.vel.y > 0 ? (b.vel.y * b.vel.y) / (2 * CONFIG.gravity) : 0;
     for (const d of reach) {
-      _o.copy(b.pos).addScaledVector(_d, d); _o.y = b.pos.y + hi + 0.3; const hit = ph.raycast(_o, DOWN, hi + 0.3 - lo, SOLID); if (!hit || hit.normal.y < 0.8 || !hit.platform || hit.collider?.tags.includes('dynamic')) continue;
+      _o.copy(b.pos).addScaledVector(_d, d); _o.y = b.pos.y + hi + 0.3; const hit = ph.raycast(_o, DOWN, hi + 0.3 - lo, SOLID); if (!hit || hit.normal.y < 0.8 || !hit.platform || (hit.collider?.tags.includes('dynamic') && hit.collider.kind !== 'fall')) continue; /* a heap of fallen roof is there to be climbed */
       const h = hit.point.y - b.pos.y; if (h < lo || h > hi || (air && rise > h + 0.04)) continue; const kind = hit.collider?.kind; if (kind === 'gantry' || kind === 'load') continue;
       // What is behind the edge? A block to stand on, a kerb in front of a deck, or a thin rail.
       _o.addScaledVector(_d, 0.34); _o.y = hit.point.y + 0.3; const in2 = ph.raycast(_o, DOWN, 1.7, SOLID), drop = in2 ? hit.point.y - in2.point.y : 9, L = this.ledge;
@@ -167,7 +167,7 @@ export class Movement {
     if (!busy && this.pushT > (p.sprinting ? T.mantle.pushSprint : T.mantle.push) + hide) { this.pushT = -0.15; this._ledgeAhead(false); }
   }
   _mantleStart(dir) {
-    const { p, ctx } = this, b = p.body, L = this.ledge, P = L.platform; if (p.sliding) this._slideEnd(); this.jumpBuf = 0; p.mantling = true; p.sprinting = false;
+    const { p, ctx } = this, b = p.body, L = this.ledge, P = L.platform; if (p.sliding) this._slideEnd(); this.jumpBuf = 0; b.belt = null; b.beltVel.set(0, 0, 0); p.mantling = true; p.sprinting = false;
     this.mantle = { platform: P, from: P.toLocal(b.pos), to: P.toLocal(L.target), clear: P.toLocal(_q.copy(L.target).setY(L.clear)).y, hand: P.toLocal(L.point).clone(), dir: P.dirToLocal(dir).clone(), t: 0, dur: clamp(0.2 + 0.17 * L.height, 0.24, 0.5), height: L.height, low: L.low, speed: Math.min(6.5, Math.max(3.2, Math.hypot(b.vel.x, b.vel.z) * 0.8)) };
     if (P !== this.lastPlat) this.airP = P; ctx.events.emit('player:mantle', { height: L.height });
   }
@@ -192,7 +192,7 @@ export class Movement {
   }
   /** Keep a respawn point well inside a deck, never at its edge. */
   _markSafe(b) {
-    const P = b.platform, c = b.groundCollider; if (!P || P.def?.noNav || c?.tags.includes('dynamic') || c?.kind === 'rail') return;
+    const P = b.platform, c = b.groundCollider; if (!P || P.def?.noNav || c?.tags.includes('dynamic') || c?.kind === 'rail' || c?.kind === 'belt') return;
     P.toLocal(b.pos, _l); for (const k of P.colliders) if ((k.kind === 'slag' || k.kind === 'press' || k.kind === 'pan') && Math.abs(_l.x - k.center.x) < k.half.x + 0.7 && Math.abs(_l.z - k.center.z) < k.half.z + 0.7) return; // nobody should be brought back into slag, a brine pan or under a hammer (nor onto a ropeway bucket: noNav)
     for (let i = 0; i < 4; i++) { _o.copy(b.pos); _o.x += i === 0 ? 0.75 : i === 1 ? -0.75 : 0; _o.z += i === 2 ? 0.75 : i === 3 ? -0.75 : 0; _o.y += 0.6; const h = this.ctx.physics.raycast(_o, DOWN, 1.15, SOLID); if (!h || h.platform !== P) return; }
     const s = (this.p.lastSafe ??= { platform: P, local: new Vector3(), yaw: 0 }); s.platform = P; P.toLocal(b.pos, s.local); s.yaw = this.p.yaw;

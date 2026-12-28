@@ -8,7 +8,7 @@ import { Vitals } from './vitals.js'; import { Tether } from './tether.js';
 import { CameraFeel } from './cameraFeel.js';
 import { TUNE } from './tuning.js';
 import { attachRumble, friction } from './pad.js'; import { NearMiss } from './nearMiss.js';
-import { mod } from '../perks/mod.js';
+import { mod } from '../perks/mod.js'; import { addLamp } from '../core/lamp.js';
 
 const PITCH = 1.5, _e = new Euler(0, 0, 0, 'YXZ'), _v = new Vector3(), _w = new Vector3();
 
@@ -28,7 +28,7 @@ export function create(ctx) {
     target: {
       id: 'player', team: 'player', alive: true, root, platform: null, radius: 2, center: new Vector3(0, 0.9, 0), hitboxes: [hb], blastRadius: 0.5,
       aimPoint: (o) => o.copy(body.pos).setY(body.pos.y + body.height * 0.68),
-      velocity: (o) => { o.copy(body.vel); if (body.platform) o.add(body.platform.velocityAt(body.pos, _v)); return o; },
+      velocity: (o) => { o.copy(body.vel); if (body.platform) o.add(body.platform.velocityAt(body.pos, _v)); if (body.belt) o.add(body.beltVel); return o; },
       onDamage: (i) => { const dealt = p.damage(i.amount, i); return { dealt, killed: !p.alive, blocked: false }; },
     },
     /** Upgrades of the run mode only: shield takes damage before health does; it is 0 in the campaign. */ shield: 0, get shieldMax() { return mod(ctx, 'player.shieldMax', 0); }, addShield: (a) => vitals.addShield(a),
@@ -62,11 +62,11 @@ export function create(ctx) {
 
     update(dt) {
       const I = ctx.input; if (p.mounted) mounted(dt, I); else if (dt > 0) { if (p.alive && !p.tumbling) turn(I); aim(dt); move.tick(dt); aim(0); } else { if (p.alive && !p.tumbling) turn(I); aim(0); }
-      tether.tick(dt); vitals.tick(dt); near.update(dt); view(dt);
+      p.lampKey(); tether.tick(dt); vitals.tick(dt); near.update(dt); view(dt);
     },
-    reset() { p.mounted = null; p.maxHealth = MAX_HEALTH; look = null; p.god = false; rec.x = rec.y = rec.tx = rec.ty = 0; body.vel.set(0, 0, 0); body.platform = null; body.grounded = false; p.lastSafe = null; p.pitch = 0; tether.drop(); vitals.reset(); move.reset(); feel.reset(); near.reset(); },
+    reset() { p.lampReset(); p.mounted = null; p.maxHealth = MAX_HEALTH; look = null; p.god = false; rec.x = rec.y = rec.tx = rec.ty = 0; body.vel.set(0, 0, 0); body.platform = null; body.grounded = false; p.lastSafe = null; p.pitch = 0; tether.drop(); vitals.reset(); move.reset(); feel.reset(); near.reset(); },
   };
-  const move = (p.move = new Movement(ctx, p)), vitals = (p.vitals = new Vitals(ctx, p)), feel = (p.feel = new CameraFeel(ctx, p, move)), near = (p.near = new NearMiss(ctx, p)), tether = (move.tether = new Tether(ctx, p));
+  addLamp(ctx, p); const move = (p.move = new Movement(ctx, p)), vitals = (p.vitals = new Vitals(ctx, p)), feel = (p.feel = new CameraFeel(ctx, p, move)), near = (p.near = new NearMiss(ctx, p)), tether = (move.tether = new Tether(ctx, p));
   p.onLand = (v) => feel.onLand(v);
 
   /** Mouse look. Pulling against the recoil eats the recoil first, so controlling a burst does not leave you aiming at your feet. */

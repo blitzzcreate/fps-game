@@ -5,11 +5,11 @@ export const BINDINGS = {
   forward: ['KeyW', 'ArrowUp'], back: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
   jump: ['Space'], sprint: ['ShiftLeft', 'ShiftRight'], slide: ['KeyC'], dash: ['KeyQ'],
   reload: ['KeyR'], interact: ['KeyE'], melee: ['KeyV'], grenade: ['KeyG'],
-  weapon1: ['Digit1'], weapon2: ['Digit2'], weapon3: ['Digit3'], swap: ['KeyF'],
+  weapon1: ['Digit1'], weapon2: ['Digit2'], weapon3: ['Digit3'], swap: ['KeyF'], lamp: ['KeyT'],
   pause: ['Escape', 'KeyP'], skip: ['Enter', 'Space'],
   fire: ['Mouse0'], ads: ['Mouse2'],
 };
-const PAD = { jump: 0, slide: 1, reload: 2, swap: 3, grenade: 4, melee: 11, ads: 6, fire: 7, pause: 9, sprint: 10, dash: 5, interact: 12, weapon1: 14, weapon2: 13, weapon3: 15, skip: 0 };
+const PAD = { jump: 0, slide: 1, reload: 2, swap: 3, grenade: 4, melee: 11, ads: 6, fire: 7, pause: 9, sprint: 10, dash: 5, interact: 12, weapon1: 14, weapon2: 13, weapon3: 15, skip: 0, /** The same button as the second gun: whoever carries a lamp gets the lamp (core/lamp.js). */ lamp: 13 };
 
 export class Input {
   constructor(settings) {

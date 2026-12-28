@@ -1,5 +1,5 @@
 // Minimal walker. The real player module must offer at least this surface.
-import { Vector3, Euler, Object3D } from 'three'; import { makeBody } from '../core/physics.js'; import { CONFIG } from '../core/config.js'; import { clamp, damp } from '../core/math.js';
+import { Vector3, Euler, Object3D } from 'three'; import { makeBody } from '../core/physics.js'; import { CONFIG } from '../core/config.js'; import { clamp, damp } from '../core/math.js'; import { addLamp } from '../core/lamp.js';
 export function create(ctx) {
   const body = makeBody(), e = new Euler(0, 0, 0, 'YXZ'), root = new Object3D(); ctx.scene.add(root); let eye = CONFIG.eyeStand; const wish = new Vector3();
   const p = {
@@ -9,7 +9,7 @@ export function create(ctx) {
     heal(a) { p.health = Math.min(p.maxHealth, p.health + a); }, teleport(pos, yaw = 0, pitch = 0) { body.pos.copy(pos); body.vel.set(0, 0, 0); body.platform = null; body.grounded = false; p.yaw = yaw; p.pitch = pitch; },
     mount(m) { p.mounted = m; ctx.events.emit('player:mount', { mount: m }); }, dismount(pos) { const m = p.mounted; p.mounted = null; if (pos) body.pos.copy(pos); ctx.events.emit('player:dismount', { mount: m }); }, tether() { return { release() {} }; }, tethered: false, knockback(v) { body.vel.add(v); body.grounded = false; },
     update(dt) {
-      const I = ctx.input; if (p.alive && !p.mounted) { p.yaw += I.look.x; p.pitch = clamp(p.pitch + I.look.y, -1.52, 1.52); }
+      const I = ctx.input; p.lampKey(); if (p.alive && !p.mounted) { p.yaw += I.look.x; p.pitch = clamp(p.pitch + I.look.y, -1.52, 1.52); }
       e.set(p.pitch, p.yaw, 0); p.forward.set(0, 0, -1).applyEuler(e);
       if (!p.mounted && dt > 0) {
         p.crouched = I.down('slide'); body.height = p.crouched ? 0.95 : 1.8; const sp = p.crouched ? 3 : I.down('sprint') ? 8.2 : 5.6; wish.set(I.move.x, 0, -I.move.y).applyAxisAngle(_up, p.yaw).multiplyScalar(p.alive ? sp : 0);
@@ -19,8 +19,8 @@ export function create(ctx) {
       eye = damp(eye, p.crouched ? CONFIG.eyeCrouch : CONFIG.eyeStand, 14, dt); p.eyePos.copy(body.pos); p.eyePos.y += eye; root.position.copy(body.pos); root.updateMatrixWorld();
       const b = ctx.cameraRig.base; if (p.mounted?.camera) p.mounted.camera(b); else { b.pos.copy(p.eyePos); b.quat.setFromEuler(e); b.fov = ctx.settings.fov; }
     },
-    reset() { p.health = p.maxHealth; p.alive = p.target.alive = true; p.mounted = null; body.vel.set(0, 0, 0); body.platform = null; },
+    reset() { p.lampReset(); p.health = p.maxHealth; p.alive = p.target.alive = true; p.mounted = null; body.vel.set(0, 0, 0); body.platform = null; },
   };
-  ctx.combat.register(p.target); return p;
+  addLamp(ctx, p); ctx.combat.register(p.target); return p;
 }
 const _up = new Vector3(0, 1, 0);
