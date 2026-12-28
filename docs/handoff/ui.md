@@ -28,9 +28,7 @@ The campaign's interface is described in `mission.md`. This is what the run mode
 - By hand: `dev/play.html?shot&real=all`, then `__game.startRun()` or `__game.ctx.ui.choosePerk([...])`; pages count drawn time, so `__game.step(40)` gets past the 0.4 s.
 
 ## Known gaps
-- "Abandon shift" does not ask first.
 - In a small window the store's form shows the names of the attachments without their text.
-- With about 7 or more upgrades in an 800x450 window the list in the pause menu scrolls, by mouse wheel only.
 - Checked in Chromium only, on a software renderer, never with a real gamepad.
 
 # Photo mode: the interface
@@ -55,3 +53,17 @@ The campaign's interface is described in `mission.md`. This is what the run mode
 - **Shock edge**: violet-white, flickers, for `info.type === 'shock'`, in place of the red flash.
 - **Boss bar**: `bossBar({boss: 'dispatch'})`, relays and feeders as parts. `dispatch:attack` telegraphs with a `pos` show the warning wedge when out of view.
 - Fourteen chapters in two columns of seven, closer together in low windows; causes of death, tips, hints (`points, wagon_lamps, hooked, live_rail`); "Station PA" is the speaker in the yard.
+
+# Part four: the interface
+
+- **`townplan.js`**: the town from above, from `LAYOUT.cars4`, on the pause and chapters pages when `convoy.train === 4`. `townPlan({boss, scale})`, `markTown(svg, {pos, yaw, goal, buckets, lines, heaps, section, boss})` (world metres), `trackTown(svg, ctx)` reads all of that from the game. Two-storey houses are lighter, pans dotted, a line that is `down` red and broken, full buckets solid, empty ones rings, heaps white. Buckets are drawn for one section, `sectionAt(ctx)`. The pause page asks again every frame, but the world stands still there, so the dots do too.
+- **`dropsign.js`**: beside the crosshair while a release plate is looked at, up to 70 m, not through anything solid, not for the bucket being ridden: a tipping tub and "Nobody under it", or a tick and "On target". `plateInSight()` and `onTarget()` work without a page. Uses `ropeway.under(b)`; without it, `ropeway.below(b)` and `enemies.list`. The Paymaster counts by `paymaster.center`.
+- **`gauge.js`**: the boilers' dial left of the objective, which moves over (`.hud.gauged`). Shown when `mission.checkpoint` is `works` or later in `mission.checkpoints`, on train 4, never in the Night Shift. Stays when the objective line fades. Trembles from 0.66, red from 0.8. No numbers.
+- **Boss bar**: `bossBar({boss: 'paymaster'})`, or by itself on `paymaster:start`. It is the first to name its phases (`PHASES` in `hud.js`), and shows only the parts of the phase it is in: `seal_l, seal_r, seal_top`, then `knee_fl, knee_fr, knee_hl, knee_hr` (or `bl, br`), then `core` or `drum`. `targetParts` light up. Amber while staggered, dim while dying, gone on `paymaster:dead`. `paymaster:attack` telegraphs with a `pos` show the warning wedge.
+- **Hints** `ride` and `drop` come from the mission like all others. Whatever `keys` they carry is shown for the device in use (`LMB` is RT on a gamepad).
+- **Edges**: `info.weapon` `brine` or `steam`, on any train, is white with a thin red rim (so that it shows against a white wall); `salt` is a white burst.
+- **Speakers**: `OFFICE` is HEAD OFFICE on an ink blue plate (`--office`): the blue is too deep to read as lettering. `PA` is TOWN PA here.
+- **Menus**: eighteen chapters in two columns of nine (`--rows` follows their number). Title line, victory heading, causes of death and tips are up to date.
+- **Night Shift**: "Abandon shift" asks first (page `abandon`). A long list of upgrades: right steps onto it, up and down scroll, left steps back.
+- **Tests**: `npx vitest run tests/ui.town.test.js` (10 s): the stand-in ropeway in the browser, both ropeways in Node.
+- **Gaps**: judged from still pictures on the grey blockout, not against the finished houses, in motion or by hand. Chromium only, simulated gamepad. The bar's marks at a third and two thirds rely on each phase being a third of `paymaster.health`, as it is now.

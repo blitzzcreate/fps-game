@@ -60,6 +60,12 @@ A few things worth knowing:
 - In the yard, red lamps on a road mean a wagon is coming down it. Wagons kill whatever they meet, and hurt you badly.
 - The lever with the amber plate throws the points. Use it, or shoot the plate from wherever you are. The next wagon then takes the siding, along with anyone standing on it.
 - A dash snaps a coupler's chain. The live rail is only live while its yellow boards are lit.
+- In the town, look up. Salt buckets run on a cable over the roofs, and one passes level with a roof wherever you are meant to step on. It carries you over whatever is in the way. Jump off when you like, falling does not hurt.
+- Every full bucket hangs from an amber plate. Shoot it and two tonnes of salt land on whoever is underneath. A tick beside the crosshair means somebody is. The heap stays for a while and makes good cover.
+- Bailiffs do not use doors so much as remove them. Two thuds and some dust from a shut panel mean one is about to come through it. It is off balance for a moment afterwards, which is when to shoot.
+- Linemen hang under the cable. Break the trolley and they fall.
+- The brine pans scald for as long as you stand in them. Steam comes up through the grates, and the circle on the ground shows where.
+- The dial beside the objective is the pressure in the town's boilers. It is not a countdown. It is still not good news.
 - Reset game, on the title and pause screens, erases your progress and settings after asking once.
 - If it runs badly, lower the quality in the settings. On automatic it adjusts the resolution by itself.
 
@@ -71,9 +77,9 @@ Everything is made for this project: the vehicles, robots and guns are modelled 
 src/core       physics on moving vehicles, combat, camera, input, game loop
 src/world      the layout of the train and how it moves
 src/render     lighting, post-processing, worn-metal materials
-src/environment  salt flats, the Char, the yard, sky, weather
-src/convoy     the train itself: tracks, doors, gantry, steam, barrels, slag, hammers, wagons
-src/player, src/weapons, src/enemies, src/turrets, src/boss, src/auditor, src/dispatch
+src/environment  salt flats, the Char, the yard, the town, sky, weather
+src/convoy     the train itself: tracks, doors, gantry, steam, barrels, slag, hammers, wagons, ropeway
+src/player, src/weapons, src/enemies, src/turrets, src/boss, src/auditor, src/dispatch, src/paymaster
 src/fx, src/audio, src/ui, src/mission
 tools          Blender, texture and sound scripts, screenshot and test tools
 docs           architecture, notes per module, credits
