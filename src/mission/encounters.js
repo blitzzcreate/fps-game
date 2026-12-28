@@ -4,42 +4,62 @@ import { Vector3 } from 'three';
 
 export const MAX_ALIVE = 12;
 const LEVEL = { story: 0, normal: 1, hard: 2 };
+/** Who comes instead when the robots module does not know a type yet. */ const INSTEAD = { lineman: 'drudge', bailiff: 'bulwark' };
 const MIN_DIST = { stand: 6.5, drop: 5, climb: 3.5, fly: 8 };
 const _w = new Vector3(), _d = new Vector3();
 
 export class Encounters {
-  constructor(m) { this.m = m; this.ctx = m.ctx; this.pending = []; this.naps = []; /** Robots of the yard that have just arrived: they come to fight, wherever they come in. */ this.fresh = []; this.t = 0; this.quiet = 0; this.lookT = 0; this.woken = false; this.quarry = null; /** Seconds since each of the last robots was in view. */ this.lost = new Map(); }
+  constructor(m) { this.m = m; this.ctx = m.ctx; this.pending = []; this.naps = []; this.deep = []; /** Robots of the yard and the town that have just arrived: they come to fight, wherever they come in. */ this.fresh = []; this.t = 0; this.quiet = 0; this.lookT = 0; this.woken = false; this.quarry = null; /** Seconds since each of the last robots was in view. */ this.lost = new Map(); }
   /** Wave size: 0 story, 1 normal, 2 hard. Someone who died three times in a row at the same checkpoint quietly gets the next smaller one. */
   get level() { return Math.max(0, (LEVEL[this.ctx.settings.difficulty] ?? 1) - (this.m.mercy >= 3 ? 1 : 0)); }
   /**
    * wave('tail_b', 'tail', [[type, marker, {intro, delay, ry, min}], ...])
-   * doze: busy with its work: notices the player only close by, and no wagon at all, until a shot or a mate wakes it.
+   * doze: busy with its work: notices the player only close by, and no wagon at all, until a shot or a mate wakes it. 'deep': deaf to shots as well (_deep).
+   * line: a lineman comes in along this line of the ropeway; it needs no marker (null). or: the marker for its replacement if there are no linemen or bailiffs.
+   * unseen: waits up to this many seconds for a moment when the player can not see the spot, so that somebody can simply be there.
    * min: lowest difficulty that gets this enemy (0 story, 1 normal, 2 hard).
    */
-  wave(tag, platform, list) { for (const [type, marker, o = {}] of list) { if ((o.min ?? 0) > this.level) continue; this.pending.push({ tag, type, platform, marker, intro: o.intro ?? DEFAULT_INTRO[type] ?? 'stand', ry: o.ry, doze: !!o.doze, at: this.t + (o.delay ?? 0), waited: 0 }); } this._flush(0); }
+  wave(tag, platform, list) { for (const [type, marker, o = {}] of list) { if ((o.min ?? 0) > this.level) continue; this.pending.push({ tag, type, platform, marker, intro: o.intro ?? DEFAULT_INTRO[type] ?? 'stand', ry: o.ry, doze: o.doze ?? false, line: o.line ?? null, or: o.or ?? null, unseen: o.unseen ?? 0, at: this.t + (o.delay ?? 0), waited: 0 }); } this._flush(0); }
   /** Enemies of a wave that are alive or still to come. */
   left(tag) { let n = 0; for (const p of this.pending) if (p.tag === tag) n++; try { n += this.ctx.enemies.count(tag) || 0; } catch { /* module missing */ } return n; }
   cleared(tag, left = 0) { return () => this.left(tag) <= left; }
   /** Remove a wave without a fuss (the player has moved on). */
   dismiss(tag) { this.pending = this.pending.filter((p) => p.tag !== tag); this.ctx.enemies.killAll?.(tag); }
 
-  update(dt) { if (dt <= 0) return; this.t += dt; this._flush(dt); this._rouse(); this._unstick(dt); }
-  /** In the yard a robot that has not seen the player stays idle for good, and there is a lot to be hidden by. */
+  update(dt) { if (dt <= 0) return; this.t += dt; this._flush(dt); this._rouse(); if (this.deep.length) this.deep = this.deep.filter((n) => !n.tick()); this._unstick(dt); }
+  /** In the yard and in the town a robot that has not seen the player stays idle for good, and there is a lot to be hidden by. */
   _rouse() { for (let i = this.fresh.length - 1; i >= 0; i--) { const { e, at } = this.fresh[i]; if (at > this.t) continue; this.fresh.splice(i, 1); if (e?.alive && e.aware === false && e.root) this.ctx.enemies.alert?.(this._at(e, _d), 1.2); } }
   _flush(dt) {
     if (!this.pending.length) return; const E = this.ctx.enemies; let alive = E.alive?.length ?? 0;
     for (const p of this.pending) {
-      if (p.at > this.t || alive >= MAX_ALIVE) continue; const P = this.ctx.convoy.get(p.platform); if (!P?.enabled) { p.done = true; continue; }
-      const mk = this._place(P, p); if (!mk && (p.waited += dt) < (p.type === 'bulwark' ? 9 : 3)) continue; // too close to the player: wait for a better moment, then spawn anyway
-      p.done = true; alive++; try { const e = E.spawn(p.type, { platform: p.platform, marker: mk ?? p.marker, ry: p.ry, tag: p.tag, intro: p.intro }); if (p.doze) this._doze(e); else if (P.def.train === 3) this.fresh.push({ e, at: this.t + 1.6 }); } catch (e) { console.error(`[mission] could not spawn ${p.type}`, e); }
+      if (p.at > this.t || alive >= MAX_ALIVE) continue; const P = this.ctx.convoy.get(p.platform); if (!P?.enabled) { p.done = true; continue; } if (p.line) { this._send(P, p); alive++; continue; } if (p.unseen > 0 && this._seen(P, p.marker)) { p.unseen -= dt; continue; }
+      const mk = this._place(P, p); if (!mk && (p.waited += dt) < (p.type === 'bulwark' || p.type === 'bailiff' ? 9 : 3)) continue; // too close to the player: wait for a better moment, then spawn anyway
+      alive++; this._send(P, p, mk ?? p.marker);
     }
     if (this.pending.some((p) => p.done)) this.pending = this.pending.filter((p) => !p.done);
   }
+  _send(P, p, marker = null) {
+    p.done = true; const E = this.ctx.enemies, base = { platform: p.platform, ry: p.ry, tag: p.tag, intro: p.intro };
+    try { let e = E.spawn(p.type, p.line ? { ...base, line: p.line, intro: undefined } : { ...base, marker }); if (!e && INSTEAD[p.type] && (p.or ?? marker)) e = E.spawn(INSTEAD[p.type], { ...base, marker: p.or ?? marker }); if (p.doze === 'deep') this._deep(e); else if (p.doze) this._doze(e); else if (P.def.train >= 3) this.fresh.push({ e, at: this.t + 1.6 }); } catch (e) { console.error(`[mission] could not spawn ${p.type}`, e); }
+  }
+  /** Can the player see somebody standing at a marker? */
+  _seen(P, marker) { const mk = P.markers.get(marker), p = this.ctx.player; if (!mk) return false; P.toWorld(_w.copy(mk.pos), _w).y += 1.1; _d.subVectors(_w, p.eyePos); const l = _d.length(); return _d.dot(p.forward) > l * 0.3 && this.ctx.physics.clearLine(p.eyePos, _w); }
   /** Dull a robot's senses until something wakes it. Its numbers are shared by its kind, so it gets a copy of them meanwhile. */
   _doze(e) { if (!e?.def) return; const def = e.def; e.def = Object.assign(Object.create(Object.getPrototypeOf(def)), def, { sight: 9, reflex: 99 }); const off = this.ctx.events.on('enemy:alert', ({ enemy }) => { if (enemy === e) { e.def = def; off(); } }), gone = this.ctx.events.on('enemy:death', ({ enemy }) => { if (enemy === e) { off(); gone(); } }); this.naps.push(() => { off(); gone(); }); }
+  /**
+   * Deaf as well: noise and a mate's alarm do nothing, only being hit or seeing the player close by. Once one of them has woken the others follow after a moment, and for
+   * two seconds more nobody thinks of looking up. For the crew that is meant to be under a load of salt: the shot that tips the bucket must not be what saves them.
+   */
+  _deep(e) {
+    if (!e?.def) return; const def = e.def, tag = e.tag; let at = Infinity; e.def = Object.assign(Object.create(Object.getPrototypeOf(def)), def, { sight: 9, reflex: 99 }); e.waitT = 1e3; /* and nobody strolls out from under it */ const own = Object.hasOwn(e, 'wake'); if (!own && e.wake) e.wake = function (quiet) { if (!quiet) Object.getPrototypeOf(this).wake.call(this, false); };
+    const hear = () => { if (!own) delete e.wake; }, off = this.ctx.events.on('enemy:alert', ({ enemy }) => { if (enemy.tag !== tag) return; at = Math.min(at, this.t + (enemy === e ? 0 : 0.7)); if (enemy === e) hear(); });
+    const nap = { tag, tick: () => { if (this.t < at) return false; hear(); e.def = { ...def, reflex: 99 }; Object.setPrototypeOf(e.def, Object.getPrototypeOf(def)); if (e.alive && !e.aware) e.wake?.(true); nap.tick = () => { if (this.t < at + 2) return false; e.def = def; off(); return true; }; return false; }, rouse: () => { at = Math.min(at, this.t); }, end: () => { off(); hear(); } }; this.deep.push(nap);
+  }
+  /** Wake a crew that is deep in its work. */
+  rouse(tag) { for (const n of this.deep) if (n.tag === tag) n.rouse(); }
   /** The marker itself, or the nearest free one of the same kind and height when the player is standing on it. Heavy machines only fit their own. */
   _place(P, p) {
-    const min = MIN_DIST[p.intro] ?? 6, own = P.markers.get(p.marker); if (!own) return p.marker; if (this._clear(P, own, min)) return p.marker; if (p.type === 'bulwark') return null;
+    const min = MIN_DIST[p.intro] ?? 6, own = P.markers.get(p.marker); if (!own) return p.marker; if (this._clear(P, own, min)) return p.marker; if (p.type === 'bulwark' || p.type === 'bailiff') return null;
     let best = null, bd = 14; for (const m of P.markers.values()) { if (m.type !== own.type || m === own || Math.abs(m.pos.y - own.pos.y) > 0.6 || /heavy|sniper/.test(m.name) || !this._clear(P, m, min + 1.5)) continue; const d = m.pos.distanceTo(own.pos); if (d < bd) { bd = d; best = m.name; } } return best;
   }
   _clear(P, mk, min) { P.toWorld(mk.pos, _w); if (_w.distanceTo(this.ctx.player.body.pos) < min) return false; for (const e of this.ctx.enemies.alive ?? []) { if (e.platform !== P || !e.root) continue; if (_d.setFromMatrixPosition(e.root.matrixWorld).distanceTo(_w) < 1.3) return false; } return true; }
@@ -50,13 +70,13 @@ export class Encounters {
   _unstick(dt) {
     const alive = this.ctx.enemies.alive ?? [], calm = !alive.length || alive.length > 2 || this.pending.length > 0 || this.ctx.game.cinematic; if (calm) { this.quiet = 0; this.woken = false; this.quarry = null; this.lost.clear(); return; }
     this.quiet = (this.quiet ?? 0) + dt; if (this.quiet > 12 && !this.woken) { this.woken = true; this.ctx.enemies.alert?.(); } if ((this.lookT -= dt) > 0) return; this.lookT = 0.5; const eye = this.ctx.player.eyePos; let near = null, nd = 1e9;
-    for (const e of [...alive]) { const at = this._at(e, _d), d = at.distanceTo(eye), seen = d < 70 && this.ctx.physics.clearLine(eye, at); const t = seen ? 0 : (this.lost.get(e) ?? 0) + 0.5; this.lost.set(e, t); if (t > 55 && this.quiet > 30) { this.ctx.enemies.kill?.(e, { type: 'script' }); continue; } if (d < nd) { nd = d; near = e; } } this.quarry = this.quiet > 8 ? near : null;
+    for (const e of [...alive]) { const at = this._at(e, _d), d = at.distanceTo(eye), seen = d < 70 && this.ctx.physics.clearLine(eye, at); const t = seen ? 0 : (this.lost.get(e) ?? 0) + 0.5; this.lost.set(e, t); if (this.ctx.convoy.train === 4 ? t > 28 && this.quiet > 20 /* the town has roofs without a way down */ : t > 55 && this.quiet > 30) { this.ctx.enemies.kill?.(e, { type: 'script' }); continue; } if (d < nd) { nd = d; near = e; } } this.quarry = this.quiet > 8 ? near : null;
   }
   _at(e, out) { return e.target?.aimPoint ? e.target.aimPoint(out) : out.setFromMatrixPosition(e.root.matrixWorld); }
   /** World position of the robot the marker should point at, or null. */
   quarryAt(out) { return this.quarry?.alive ? this._at(this.quarry, out) : null; }
   /** Any hit on an enemy means the fight is still going on. */
   touched() { this.quiet = 0; this.quarry = null; }
-  reset() { this.pending.length = 0; this.quiet = 0; this.woken = false; for (const f of this.naps) f(); this.naps.length = 0; this.fresh.length = 0; this.t = 0; this.quarry = null; this.lost.clear(); }
+  reset() { this.pending.length = 0; this.quiet = 0; this.woken = false; for (const f of this.naps) f(); this.naps.length = 0; for (const n of this.deep) n.end(); this.deep.length = 0; this.fresh.length = 0; this.t = 0; this.quarry = null; this.lost.clear(); }
 }
 const DEFAULT_INTRO = { skitter: 'climb', wasp: 'fly', mender: 'fly', pointsman: 'climb' };

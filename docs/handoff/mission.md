@@ -54,6 +54,36 @@
 - **Hard:** in `sorting_big` the crew comes first and the guard alone after it (`hardGuard`), without a mender, while the third road is kept busy. Story and normal have their old waves. The pilot now shoots the plate when a wagon is coming and the guard stands on the other way (`_yardWork`). `sorting_big` alone, 6 runs: 1, 5, 6, 1, 2, 12 deaths, always finished (before: never, 26 deaths). Throat to the end, 2 runs: 15 and 17 min, 10 deaths each, at most 4 in one beat.
 - **Night Shift:** `sorting` and `depot` are in the bag (nine places). Problems `shunters` and `couplers` only where there are roads. In the shed mortars become stokers, and whatever would climb drops in.
 
+## Part four
+- **Beats** (`sections/halt.js, rows.js, works.js, paymaster.js`): `breakfast, halt, halt_mid, rows, rows_mid, rows_big, works, works_mid, square, paymaster, paymaster_2, paymaster_3, whistle, ending`. `breakfast` can not be started from and saves as `halt`. It opens with the first shot of the old ending (the Matins in the sand); the rest of the ending is now filmed in the town.
+- **Vocabulary** (`index.js`): `ropeway, hold, buckets, vents, pressure`. `common.js`: `onTown` (fresh start), `runLines` (one section's lines, the others off), `passOn` (from one section to the next), `rideAcross`, `overhead` (hold a line while a full bucket hangs over a spot), `dropGuide` (the marker sits on a plate whenever its load would hit), `breachFor` (nearest whole panel), `atSteps`.
+- **Gates open when the player stands in front of them**, not when the fight ends as in the yard. The buckets are shared, so the lines change over at that moment: the old ones are behind the player's back, the new ones behind the gate.
+- **Goals** can carry `ride: {line, on, off}`. The HUD ignores it, both bots need it.
+- **Waves**: `line` (a lineman needs no marker), `or` (where the drudge or bulwark stands that comes if the type is unknown), `unseen: seconds` (waits until nobody is looking), `doze: 'deep'` (deaf to shots and alarms until one of the crew is hit, and slow to look up after that).
+- **The first drop** (`halt`): the crew under line `a` is in a deep doze and the script holds the line with a full bucket right over them, at most three times 28 s. Without the doze the shot at the plate woke them and they walked out from under it. Whoever shoots them instead, or does nothing, gets an ordinary fight.
+- **Lines by event** (`index.js`): `lark_drop_hit` (first robot killed by salt), `lark_drop_self`, the three `lark_hurt_*` by `info.weapon`, `lark_respawn_5` on the first return in the town.
+- **Pressure** by the beat: 0.18 halt, 0.32 rows, 0.42 pump square, 0.56 pans, 0.7 boiler house, 0.78 square, 0.84, 0.91 and 1 in the three phases. Weather `steam` from phase 3.
+- **The Paymaster** calls its own bailiffs and linemen; this script sends nobody. `standin.js` plays its events if the module is missing.
+- **Cutscenes** (`cinematics4.js`): `breakfast` (9 shots, about 65 s), `paymasterArrives` 13 s, `paymasterFalls` 11 s, `steamGoes` 23 s, `ending` 23 s. `ring()` finds free camera places round a boss that may fall anywhere; a test tries seven.
+- **Saves**: `v: 4`. Whoever had finished part three finds chapters 1 to 15 open and "Continue" at the halt; the best time is dropped as before.
+- **Tests**: `npx vitest run tests/mission.test.js -t "part four"` (15 s), `tests/mission.cinematics.test.js -t "part four"` (1 to 2 min). The pilot learned `_rides`, `_salt`, `_pans`, `_paymaster`.
+- **Pilot, every real module, cutscenes skipped** (seconds, deaths in brackets; it knows the way and times its loads well). The rows were lightened once more after the full runs, so their figures are from four separate runs of `rows` to `works` each:
+
+| beat | story, 1 run | normal | hard |
+|---|---|---|---|
+| `halt` / `halt_mid` | 41 (0) / 17 (0) | 43, 46 (0) / 24, 23 (0) | 131, 91 (1, 0) / 33, 56 (0) |
+| `rows` | 28 (0) | 73, 72, 56, 67 (0) | 58, 119, 56, 156 (0, 3, 0, 2) |
+| `rows_mid` | 32 (0) | 226, 125, 213, 79 (1, 1, 3, 0) | 187, 68, 91, 109 (1, 0, 0, 0) |
+| `rows_big` | 51 (0) | 130, 93, 172, 108 (3, 0, 4, 2) | 166, 258, 230, 360 (1, 4, 2, 6) |
+| `works` / `works_mid` | 47 (0) / 63 (0) | 56, 45 (0) / 83, 64 (0) | 106, 142 (0, 1) / 166, 98 (1, 0) |
+| `paymaster` / `_2` / `_3` | 107 / 114 / 74 (0) | 93, 175 / 100, 113 / 41, 54 (0) | 107, 114 (0, 1) / 103, 147 (0, 2) / 91, 87 (0) |
+| halt to the end in one piece | 9.9 min (0) | 12.6 and 14.7 min (2, 4) | 32.0 and 32.5 min (21, 17), before the last change to the rows |
+
+- **A first human run**: my guess is 20 to 25 minutes on normal, cutscenes (about 2.5 min) included. It comes from the pilot; nobody has played it.
+- **Too hard or too slow?** `rows_big` is the hardest place on normal and on hard (about 2 and 3 deaths a visit), nearly all of it the bulwark and grenades. On hard its crew comes first and has to be cleared only once. A last robot on a roof without a way down used to cost a minute; in the town it is taken away after 28 s out of sight.
+- **Requests.** *Art*: the shutters stay down; Lark says they go up. Please open those of the rows (and the canteen's) on `whistle:blow` or `boilers:vent`. *Layout or enemies*: `rows_wall_3` puts skitters on the roof of `house_l1`, and linemen whose line ends leap onto `house_l4`, both without a way down; I avoid the first. *Enemies*: a drudge got stuck on `house_r1` at (13.7, 4.0, -1.7) once.
+- **Not done**: Night Shift in `rows` and `works` (needs two arenas, `BIOME[4]`, music prefix `town_`, `RUN_NEXT` in the audio module and new numbers in `tests/mission.run.test.js`). `rows_sniper` (high roof of `house_r0`) is not used.
+
 ## Night Shift (`src/mission/run/`)
 - `index.js` the loop, score and end of a run; `waves.js` budget, problems, inspections (pure functions, easy to tune); `arenas.js` start, weather, hazards and entrances per car, the shuffled bag. It uses the campaign's runner, encounters and dialogue. Nothing in it reacts while `run.active` is false.
 - `mission.startRun()`, `mission.run` (always the same object): `{active, round, car, kind, score, kills, time, multiplier, picking, scrip, best}`. After a death the numbers stay for the report; `reset()` clears them. `best` during a run is the record from before it.
@@ -71,7 +101,7 @@
 - **Tuning:** first `budget`, `crowd` and `toughness` in `waves.js`, then `ease` in `index.js` `enter()`.
 
 ## Lines and wording
-The 32 lines of part two and the 33 of part three are used as they are.
+The 32 lines of part two, the 33 of part three and the 34 of part four are used as they are.
 
 ## Known gaps
 - Never played by a person or on a real GPU. Pacing and difficulty come from the pilot, and its results vary a lot from run to run. Try first: the two bulwark fights, the first fight on hard, how long the raider waves feel.

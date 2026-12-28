@@ -10,6 +10,9 @@ const HINTS = {
   flames: { keys: ['Q'], text: 'Dash through the flames, or stand in the gap', times: 2 }, charge_lane: { keys: [], text: 'Stand between the marked lanes', times: 2 },
   // Part three.
   wagon_lamps: { keys: [], text: 'Red lamps: a wagon is coming down that road', times: 3 }, points: { keys: ['E'], text: 'Throw the points, or shoot the amber plate', times: 3 }, live_rail: { keys: [], text: 'The rail is live while the yellow boards are lit', times: 2 }, hooked: { keys: ['Q'], text: 'Dash to snap the chain', times: 4 },
+  // Part four.
+  ride: { keys: ['Space'], text: 'Jump onto a bucket as it passes level with the roof', times: 3 }, drop: { keys: ['LMB'], text: 'Shoot the amber plate on the hanger to drop the salt', times: 4 }, trolley: { keys: [], text: 'Shoot the trolley and the lineman falls', times: 2 },
+  bailiff: { keys: [], text: 'Bailiffs come through doors. Hit them while they are off balance', times: 2 }, brine: { keys: [], text: 'The pans scald. Stay on the causeway or use the pipe bridges', times: 2 }, grates: { keys: [], text: 'Steam is about to come up through the marked grates', times: 2 },
   mender: { keys: [], text: 'Green beams mend. Shoot the menders first', times: 2 }, mortar: { keys: [], text: 'Leave the circle before the shell lands, or get in close', times: 2 },
 };
 /** Boss attacks that have one right answer. Each cue is shown twice, then the player knows. */
@@ -17,7 +20,7 @@ const ANSWER = { sweep_high: 'under', beam_high: 'under', sweep_low: 'over', bea
 export class Hints {
   constructor(m) {
     this.m = m; this.ctx = m.ctx; this.learned = new Set(); this.current = null; this.moved = 0; const e = this.ctx.events; const on = (name, id, test) => e.on(name, (p) => { if (!test || test(p)) this.learn(id); });
-    on('player:slide', 'slide', (p) => p.on); on('player:jump', 'jump'); on('player:dash', 'dash'); on('weapon:reload', 'reload', (p) => p.stage === 'start'); on('grenade:throw', 'grenade'); on('weapon:melee', 'melee'); on('weapon:switch', 'switch', (p) => p.from && p.to); on('weapon:ads', 'ads', (p) => p.on); on('turret:charge', 'lance', (p) => p.charge > 0.5); on('weapon:fire', 'charge', (p) => p.weapon === 'longbow'); on('points:throw', 'points', (p) => p.by === 'player');
+    on('player:slide', 'slide', (p) => p.on); on('player:jump', 'jump'); on('player:dash', 'dash'); on('weapon:reload', 'reload', (p) => p.stage === 'start'); on('grenade:throw', 'grenade'); on('weapon:melee', 'melee'); on('weapon:switch', 'switch', (p) => p.from && p.to); on('weapon:ads', 'ads', (p) => p.on); on('turret:charge', 'lance', (p) => p.charge > 0.5); on('weapon:fire', 'charge', (p) => p.weapon === 'longbow'); on('points:throw', 'points', (p) => p.by === 'player'); on('bucket:release', 'drop', (p) => p.by === 'player');
     /** How often a hint has been on the screen. */ this.told = {}; this.shown = {}; e.on('boss:attack', ({ name, stage, time = 1 }) => { const id = ANSWER[name]; if (!id || stage !== 'telegraph' || this.ctx.player.mounted || (this.shown[id] ?? 0) >= 2) return; this.shown[id] = (this.shown[id] ?? 0) + 1; this.offer(id, { seconds: time + 0.5 }); }); e.on('turret:latch', ({ on: o }) => { if (o) this.offer('winch', { seconds: 4 }); });
   }
   learn(id) { if (this.learned.has(id)) return; this.learned.add(id); if (this.current?.id === id) this._hide(0.35); }
@@ -27,6 +30,7 @@ export class Hints {
   _hide(delay) { const c = this.current; this.current = null; if (c?.shown) this.ctx.ui?.hint?.(null, { done: this.learned.has(c.id), delay }); }
   update(dt) {
     if (dt <= 0) return; const p = this.ctx.player, v = p?.body?.vel; if (v && this.ctx.input.enabled) { const sp = Math.hypot(v.x, v.z); this.moved += sp * dt; if (this.moved > 4) this.learn('move'); if (sp > 7 && this.ctx.input.down('sprint')) this.learn('sprint'); if (p.mounted && Math.abs(this.ctx.input.move.x) > 0.4) this.learn('carriage'); }
+    if (!this.learned.has('ride')) { this.rode = /^bucket_/.test(p?.body?.platform?.id ?? '') ? (this.rode ?? 0) + dt : 0; if (this.rode > 1.5) this.learn('ride'); }
     const c = this.current; if (!c) return; const show = !this.ctx.game.cinematic && this.ctx.game.state === 'playing' && (!c.when || c.when()); if (show !== c.shown) { c.shown = show; if (show) this.told[c.id] = (this.told[c.id] ?? 0) + 1; this.ctx.ui?.hint?.(show ? { ...HINTS[c.id], ...(c.text ? { text: c.text } : {}) } : null); } if (show && (c.left -= dt) <= 0) this._hide(0);
   }
   reset() { this._hide(0); }

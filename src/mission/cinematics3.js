@@ -112,20 +112,4 @@ export const partThreeScenes = {
       dir.release(0); over(); if (dir.skipped) m.dialogue.clear();
     } finally { dir.finish(); }
   },
-
-  // ── Ending ── The sun is up over the yard, and everything in it stands still. The town is still there.
-  *ending() {
-    const { m, ctx, dir } = this, lines = {}; dir.begin(); ctx.weapons.setHidden?.(true);
-    try {
-      yield* dir.play([
-        // The Matins, up to its axles.
-        { dur: 8.6, cam: [[70, 3.4, 190], [76, 5, 188]], look: (u, t, o) => { matinsAt(ctx, o, DRAG); o.y += 3; }, fov: [46, 40], hand: 0.3, start: () => m.weather('morning', 6), wait: () => !lines.sand?.done, cues: [[0.7, () => { lines.sand = m.say('lark_win3_2'); }]] },
-        // Back up the yard: the shed, the tower with its lamps out.
-        { dur: 8.4, cam: [[-26, 17, 36], [-27, 21, 8]], look: [[2, 6, -90], [2, 9, -170]], fov: [50, 44], hand: 0.25, wait: () => !lines.end?.done, cues: [[0.6, () => { lines.end = m.say('lark_end'); }]] },
-        // The town, the smoke going straight up, and an announcement that nobody has switched off.
-        { dur: 9.5, cam: [[-24, 24, -112], [-20, 30, -150]], look: [[4, 8, -420], [6, 14, -900]], fov: [44, 32], hand: 0.2, wait: () => !lines.all?.done, cues: [[1.6, () => { lines.all = m.say('pa_terminus'); }]] },
-      ]);
-      if (dir.skipped) { m.dialogue.clear(); m._try(() => ctx.environment.setWeather?.('morning', 0), 'weather'); }
-    } finally { ctx.ui.letterbox?.(false); ctx.ui.skippable?.(false); }
-  },
 };

@@ -86,8 +86,3 @@ export const master = {
 };
 /** The yard has nobody left to run it. */
 const quiet = (m) => { m.wagons('tower', false); m._try(() => m.ctx.convoyArt.wagons?.clear?.(), 'wagons'); };
-
-export const ending = {
-  id: 'ending', save: false, biome: 'yard',
-  *play(m) { m.aim('', null); m.music('victory', 3); m.ctx.ui?.bossBar?.({ show: false }); m.spawns.reset(); m._try(() => m.ctx.enemies.clear?.()); m.ctx.player.dismount?.(); yield* m.cine.ending(); m.progress.finish(m.stats); m.ctx.game.setState('victory'); },
-};

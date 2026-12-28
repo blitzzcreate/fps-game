@@ -2,7 +2,7 @@
 // A camera in the 'ground' frame is therefore carried past the train by the desert.
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Object3D, Vector3 } from 'three';
 import { clamp01, ease, lerp, noise1, smoothstep } from '../core/math.js';
-import { partTwoScenes } from './cinematics2.js'; import { partThreeScenes } from './cinematics3.js';
+import { partTwoScenes } from './cinematics2.js'; import { partThreeScenes } from './cinematics3.js'; import { partFourScenes } from './cinematics4.js';
 
 const _v = new Vector3(), CRUISE = -1.2;
 /** Where the skiff holds still over the stern: sideways, so that its port door looks up the train. Clear of the mast and the winch. */
@@ -21,7 +21,7 @@ export class Cinematics {
     this.fans = []; this.nacelles = []; g.traverse((o) => { if (/^FAN_\d+$/.test(o.name)) this.fans.push(o); if (/^NACELLE_\d+$/.test(o.name)) this.nacelles.push(o); }); this.door = g.getObjectByName('door') ?? Object.assign(new Object3D(), { name: 'door' }); if (!this.door.parent) { this.door.position.set(-1.25, 0.85, 0.6); this.door.rotation.y = Math.PI / 2; g.add(this.door); }
     this.tilt = 0; g.visible = false; this.ctx.scene.add(g); return g;
   }
-  update(dt) { if (!this.skiff?.visible) return; for (const [i, f] of this.fans.entries()) f.rotation.y += dt * (i % 2 ? -46 : 46); for (const n of this.nacelles) n.rotation.x = this.tilt; }
+  update(dt) { if (!this.skiff?.visible || this.still /* parked, engines off */) return; for (const [i, f] of this.fans.entries()) f.rotation.y += dt * (i % 2 ? -46 : 46); for (const n of this.nacelles) n.rotation.x = this.tilt; }
   /** Pose the skiff: k 0 is far behind and fast, 1 is hovering over the stern with its door towards the engine. */
   _fly(k, t) {
     const s = this.skiff, e = ease.inOutCubic(clamp01(k)), late = smoothstep(0.45, 1, k), w = (a, b) => noise1(t * a, b); this.tilt = lerp(CRUISE, 0, smoothstep(0.35, 0.95, k));
@@ -114,6 +114,6 @@ export class Cinematics {
     ];
     try { for (let i = 0; ; i = (i + 1) % shots.length) { ctx.ui?.veil?.(1, 0); const h = dir.cut({ hand: 0.25, ...shots[i] }); yield 0.05; ctx.ui?.veil?.(0, 1.6); yield Math.max(0.1, shots[i].dur - 1.7); ctx.ui?.veil?.(1, 1.4); yield () => h.done; } } finally { ctx.ui?.veil?.(0, 0.4); }
   }
-  reset() { if (this.skiff) this.skiff.visible = false; }
+  reset() { this.still = false; if (this.skiff) this.skiff.visible = false; }
 }
-Object.assign(Cinematics.prototype, partTwoScenes, partThreeScenes);
+Object.assign(Cinematics.prototype, partTwoScenes, partThreeScenes, partFourScenes);
