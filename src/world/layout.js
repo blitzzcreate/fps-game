@@ -677,7 +677,7 @@ const square = () => {
   return {
     id: 'square', name: 'Company Square', size: [W, TD, L], lines,
     colliders: [
-      ...street(W, L), ...pylons(lines), ...heaps(),
+      ...street(W, L), /* the square is 10 m wider than the works behind it: close the two corners */ span('wall_rear_l', 'front', -W / 2 + 0.4, -16.6, TD, TD + FRONT, L / 2 - 0.4, L / 2, PL), span('wall_rear_r', 'front', 16.6, W / 2 - 0.4, TD, TD + FRONT, L / 2 - 0.4, L / 2, PL), ...pylons(lines), ...heaps(),
       // The arcades: a walkable roof with no more than a kerb, on pillars. Stairs at one end, an awning half way.
       ...both([
         span('arcade', 'arcade', -21.6, -15.2, R1 - 0.4, R1, -24, 31, PL), ...[30.2, 23.6, 17.4, 10.6, 4.6, -3.6, -9.6, -16.6, -23.4].map((z, i) => ton(`arcade_pillar_${i + 1}`, 'pillar', -15.7, z, 0.7, 3.2, 0.7, { surface: 'concrete' })),

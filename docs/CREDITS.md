@@ -11,6 +11,8 @@ All third-party assets are CC0 (public domain) unless noted.
 | citrus_orchard_road_puresky | Poly Haven HDRI, CC0 | sunset sky after the storm (sun removed, re-encoded) |
 | qwantani_moonrise_puresky | Poly Haven HDRI, CC0 | night sky of the Char (moon removed, re-encoded) |
 | rocky_ridge_puresky | Poly Haven HDRI, CC0 | morning sky of the Terminus (sun removed, horizon warmed, re-encoded) |
+| qwantani_noon_puresky | Poly Haven HDRI, CC0 | noon sky of Basin Nine (sun removed, bleached, re-encoded) |
+| concrete_wall_001, white_plaster_02, weathered_planks | Poly Haven textures, CC0 | grain of the far houses and the brine works (env/town.webp) |
 | dry_ground_01, dirt, tarred_gravel | Poly Haven textures, CC0 | hardpan round the Terminus |
 | kloppenheim_07_puresky | Poly Haven HDRI, CC0 | relief of the moonlit clouds laid over the night sky |
 | rough_concrete, snow_01 | Poly Haven textures, CC0 | crystalline grain of the salt |

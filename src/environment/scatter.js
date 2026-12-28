@@ -54,7 +54,7 @@ export class Scatter {
     this.wires = new InstancedMesh(g, m, 18); this.wires.frustumCulled = false; this.wires.name = 'env_wires'; this.group.add(this.wires);
   }
   update(dist, cam, height) {
-    let total = 0; const d = mod(dist, LOOP), B = this.biome, one = B && !B.crossing ? B.front : null, gone = B ? B.yard : 0; for (const k of this.kinds) {
+    let total = 0; const d = mod(dist, LOOP), B = this.biome, one = B && !B.crossing ? B.front : null, gone = B ? B.still : 0; for (const k of this.kinds) {
       if (gone >= 1 || (one ? k.biome !== one : !B && k.biome !== 'salt')) { k.mesh.count = 0; k.mesh.visible = k.flat.visible = false; continue; }
       let i = 0; const cap = this.density < 1 && /slab|sleeper|rubble/.test(k.name) ? Math.floor(k.n * this.density) : k.n;
       for (const o of k.items) { const z = mod(o.z + d - AHEAD, LOOP) + AHEAD; if (z > BEHIND || i >= cap) continue; if (B && !one && (z < B.edge ? B.front : B.behind) !== k.biome) continue; const up = gone > 0 ? 1 - smoothstep(0, 0.3, gone * 1.3 - (Math.abs(o.x * 7.31 + o.z * 3.17) % 1)) : 1; if (up < 0.01) continue; const small = o.s[1] < 1.4 && k.name !== 'pylon' && !o.big; if (small && Math.abs(z - cam.z) > 620) continue; _p.set(o.x, o.y ?? 0, z); _s.set(o.s[0], o.s[1] * up, o.s[2]); k.mesh.setMatrixAt(i++, _m.compose(_p, o.q, _s)); }
@@ -129,5 +129,5 @@ export class FarHaulers {
   /** Use the delivered model once it exists. */
   useModel(scene) { if (!scene) return; for (const h of this.list) { h.g.geometry = new BufferGeometry(); const m = scene.clone(true); m.traverse((o) => { if (o.isMesh) o.castShadow = false; }); h.g.add(m); } }
   /** biome: the haulers belong to the salt and stay behind on it. */
-  update(t, dist, biome = null) { for (const h of this.list) { const z = clamp(h.z0 + Math.sin(t * 0.011 * h.v + h.ph) * 260, -1800, 900); h.g.position.set(h.x, Math.sin(t * 1.3 + h.ph) * 0.05, z); h.t.position.set(h.x + 3, 0, z + 70); h.u.uT.value = t; const sunk = biome?.yard ?? 0; h.g.position.y -= 60 * sunk; h.t.position.y = -80 * sunk; h.g.visible = h.t.visible = sunk < 1 && (!biome || (z < biome.edge ? biome.front : biome.behind) === 'salt'); } }
+  update(t, dist, biome = null) { for (const h of this.list) { const z = clamp(h.z0 + Math.sin(t * 0.011 * h.v + h.ph) * 260, -1800, 900); h.g.position.set(h.x, Math.sin(t * 1.3 + h.ph) * 0.05, z); h.t.position.set(h.x + 3, 0, z + 70); h.u.uT.value = t; const sunk = biome?.still ?? 0; h.g.position.y -= 60 * sunk; h.t.position.y = -80 * sunk; h.g.visible = h.t.visible = sunk < 1 && (!biome || (z < biome.edge ? biome.front : biome.behind) === 'salt'); } }
 }

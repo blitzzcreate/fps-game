@@ -23,6 +23,9 @@ export const GRADES = {
   // Part three: the crispest look in the game. Full daylight contrast, clean blue shade that never closes up, little glare, no grain to speak of.
   morning: G({ exposure: 1.12, key: -2.6, wb: [1.01, 1.0, 1.0], slope: [1.11, 1.10, 1.09], offset: [-0.012, -0.011, -0.009], power: [1.40, 1.40, 1.38], sat: 1.24, shadow: [-0.001, 0.0015, 0.0060], high: [1.02, 1.0, 0.96], bloom: 0.8, vig: 0.14, chroma: 0.10, grain: 0.35 }),
   smoke: G({ exposure: 1.2, key: -2.9, wb: [1.0, 1.0, 1.01], slope: [1.10, 1.08, 1.07], offset: [-0.008, -0.008, -0.007], power: [1.44, 1.45, 1.44], sat: 1.16, shadow: [0.0, 0.0012, 0.0050], high: [1.03, 1.0, 0.94], bloom: 0.9, vig: 0.17, chroma: 0.14, grain: 0.5 }),
+  // Part four: white houses in full sun. Closed down a stop against the morning so that lime keeps its grain (clean roofs land at 93% of white, tests/render.test.js), with shade opened from below.
+  noon: G({ exposure: 0.12, key: -0.7, wb: [1.0, 1.0, 1.0], slope: [1.105, 1.105, 1.10], offset: [-0.012, -0.012, -0.010], power: [1.50, 1.50, 1.48], sat: 1.26, shadow: [0.0010, 0.0028, 0.0070], high: [1.01, 1.0, 0.98], bloom: 0.7, vig: 0.12, chroma: 0.10, grain: 0.3 }),
+  steam: G({ exposure: 0.24, key: -0.8, wb: [1.0, 1.0, 1.0], slope: [1.08, 1.08, 1.075], offset: [-0.010, -0.010, -0.009], power: [1.42, 1.42, 1.42], sat: 1.16, shadow: [0.0010, 0.0024, 0.0055], high: [1.01, 1.0, 0.985], bloom: 0.8, vig: 0.15, chroma: 0.12, grain: 0.4 }),
 };
 const KEYS = Object.keys(GRADES.day), flat = (g) => KEYS.flatMap((k) => g[k]), OFF = {}; { let o = 0; for (const k of KEYS) { OFF[k] = o; o += Array.isArray(GRADES.day[k]) ? 3 : 1; } }
 

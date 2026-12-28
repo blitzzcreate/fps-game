@@ -1,4 +1,4 @@
-// Sky dome and image-based light. Four skies (day, blood-orange sunset, moonlit night, early morning) cross-fade; the sun or moon and the stars are drawn here, not in the pictures,
+// Sky dome and image-based light. Four skies (day, blood-orange sunset, moonlit night, early morning) cross-fade, and noon takes the place of the day when it is wanted; the sun or moon and the stars are drawn here, not in the pictures,
 // so it always agrees with the light. The same shader, minus the sun and with salt below the horizon, feeds the environment map.
 import { BackSide, ClampToEdgeWrapping, Color, CubeCamera, HalfFloatType, LinearFilter, Matrix3, Mesh, NoColorSpace, PMREMGenerator, RepeatWrapping, Scene, ShaderMaterial, SphereGeometry, TextureLoader, Vector3, Vector4, WebGLCubeRenderTarget } from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
@@ -74,6 +74,11 @@ export class Sky {
     const hdr = new HDRLoader(), tl = new TextureLoader(), prep = (t, srgb) => { t.wrapS = RepeatWrapping; t.wrapT = ClampToEdgeWrapping; t.minFilter = t.magFilter = LinearFilter; t.generateMipmaps = false; t.colorSpace = NoColorSpace; return t; };
     const L = (n) => hdr.loadAsync(`assets/hdri/${n}_lo.hdr`).then(prep), D = (n) => tl.loadAsync(`assets/hdri/${n}_hi.webp`).then(prep); const [a, b, c, d, e, f, g, h] = await Promise.all([L('sky_day'), D('sky_day'), L('sky_sunset'), D('sky_sunset'), L('sky_night'), D('sky_night'), L('sky_morning'), D('sky_morning')]); this.u.tLoD.value = g; this.u.tHiD.value = h; this.u.tLoC.value = e; this.u.tHiC.value = f; Object.assign(this.u.tLoA, { value: a }); this.u.tHiA.value = b; this.u.tLoB.value = c; this.u.tHiB.value = d;
   }
+  /** Noon is a fifth picture without a slot of its own (the ground shader has no texture unit left): it stands in for the day's. It loads by itself after the start. */
+  loadNoon() { if (this.noon) return; this.noon = 'loading'; const prep = (t) => { t.wrapS = RepeatWrapping; t.wrapT = ClampToEdgeWrapping; t.minFilter = t.magFilter = LinearFilter; t.generateMipmaps = false; t.colorSpace = NoColorSpace; return t; }; this.day = [this.u.tLoA.value, this.u.tHiA.value]; Promise.all([new HDRLoader().loadAsync('assets/hdri/sky_noon_lo.hdr'), new TextureLoader().loadAsync('assets/hdri/sky_noon_hi.webp')]).then((t) => { this.noon = t.map(prep); this._slot(); this.key = ''; }).catch((e) => { this.noon = null; console.error('[environment] noon sky', e); }); }
+  /** Which picture is in the day's slot: call only while it cannot be seen, or at a cut. */
+  useNoon(on) { if (this.isNoon === on) return; this.isNoon = on; if (on) this.loadNoon(); this._slot(); }
+  _slot() { if (!this.day) return; const p = this.isNoon && Array.isArray(this.noon) ? this.noon : this.day; this.u.tLoA.value = p[0]; this.u.tHiA.value = p[1]; }
   /** rate: how fast clouds of dust race overhead, 1 as seen from a train at full speed. */
   update(t, dt = 0, rate = 1) { this.u.uTime.value = t % 36000; this.u.uDrift.value = (this.u.uDrift.value + dt * rate) % 36000; }
   /** Turn the pictures so their sun or moon (at u = 0.5) sits over the light. sunAz: bearing of the sun for the day and sunset pictures, moonAz: of the moon for the night one, dayAz: of the sun for the morning one; dir: the key light itself. */

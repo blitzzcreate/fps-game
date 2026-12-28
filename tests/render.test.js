@@ -41,6 +41,13 @@ describe('quality', () => {
   it('grades share one shape and cross-fade to their target', () => { const k = JSON.stringify(Object.keys(GRADES.day)); for (const g of Object.values(GRADES)) expect(JSON.stringify(Object.keys(g))).toBe(k); const g = new Grade(); g.set('storm', 2); g.update(1); expect(g.get('exposure')).toBeCloseTo((GRADES.day.exposure + GRADES.storm.exposure) / 2, 5); g.update(1.1); expect(g.get('sat')).toBeCloseTo(GRADES.storm.sat, 6); });
 });
 
+describe('white houses at noon', () => {
+  // What the grade makes of a grey of this radiance, 0..1 as shown: the same curve as in grade.js.
+  const shown = (g, L) => { const curve = (x) => 15.5 * x ** 6 - 40.14 * x ** 5 + 31.96 * x ** 4 - 6.868 * x ** 3 + 0.4298 * x * x + 0.1191 * x - 0.00232, c = curve(Math.min(1, Math.max(0, (Math.log2(L * 2 ** g.exposure) + 12.47393) / 16.499999))); return Math.max(0, c * g.slope[1] + g.offset[1]) ** g.power[1]; }; /* the 2.2 of AgX and the 1/2.4 of sRGB all but cancel */
+  const lit = (w, albedo, facing, sky) => (albedo / Math.PI) * (w.sun * w.sunColor[1] * facing + w.skyE[1] * w.env * sky);
+  it('do not burn out in the sun, and the shaded street stays open', () => { for (const n of ['noon', 'steam']) { const w = WEATHER[n], g = GRADES[w.grade], up = Math.sin((w.sunEl * Math.PI) / 180), roof = shown(g, lit(w, 0.72, up, 1)), clean = shown(g, lit(w, 0.80, up, 1)), wall = shown(g, lit(w, 0.66, 0.45, 0.8)), street = shown(g, lit(w, 0.45, 0, 0.6)), robot = shown(g, lit(w, 0.12, 0, 0.6)); expect(roof, n).toBeGreaterThan(0.74); expect(clean, n).toBeLessThan(0.95); expect(clean - roof, n).toBeGreaterThan(0.008); expect(roof - wall, n).toBeGreaterThan(0.06); expect(street, n).toBeGreaterThan(0.25); expect(street - robot, n).toBeGreaterThan(0.12); expect(robot, n).toBeGreaterThan(0.05); } });
+});
+
 describe('screen reactions', () => {
   const run = (p, seconds) => { for (let t = 0; t < seconds - 1e-9; t += 1 / 60) p.update(1 / 60); };
   it('fade with game ticks alone, without a single drawn frame', () => { const p = new Pulse(); p.add({ flash: 0.5, blur: 0.8, time: 0.6 }); expect(p.now.flash).toBe(0.5); run(p, 0.3); expect(p.now.flash).toBeCloseTo(0.125, 2); run(p, 0.35); expect(p.now).toEqual({ flash: 0, chroma: 0, vignette: 0, desat: 0, blur: 0 }); });

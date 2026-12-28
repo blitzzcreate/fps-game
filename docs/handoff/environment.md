@@ -61,3 +61,31 @@ Part one (sky, storm, salt, ruts, far haulers) is described in `render.md`.
 - Flat shadows of the scenery fall on the ground only, not on wagons beside it. Dispatch and the crane cast no shadow beyond the shadow map (about 130 m).
 - Rails outside `KEEP` are painted on the ground: fine from 2 m up, not for a camera lying beside them.
 - Leaving the yard for salt or char swaps the ground underneath at once if the yard is not fully in yet.
+
+## Part four: Basin Nine
+**API**
+- `setBiome('town', seconds)` dissolves in or out like the yard, `0` is a cut. `land.town` is its share; yard to town cross-fades and the two shares always add up to 1 (`land.still`). `groundAt()` says `'town'` from halfway.
+- `setWeather('noon')`: sun 56 degrees up, front-right. `setWeather('steam')`: same sun, dimmed now and then by passing steam, drifts across the square. `morning` to `noon`: the light sets and rises again, so use a cut (a 4 s fade was looked at and works).
+- Stacks, safety valves and frames steam by `ctx.convoyArt.boilers?.pressure` (0.2 if missing), smoothed. The event `boilers:vent {seconds?}` or `steamVent(seconds = 16)` lets everything go; allow about 7 s before the plumes stand at full height. `reset()` forgets both.
+
+**Where things are**
+- `town.js`: `TownScene`. Houses are 26-triangle boxes; shutters, doors, blocks and plaster are cells of `town.webp`, dealt out in the shader by hash. `CELL` names the cells, and `parts()` lays them on any geometry in metres. `works()`, `frame()`, `stack()`, `behind()` (yard and trains) are one mesh.
+- `routes()` reads the sections' `lines` from the layout and carries every cable on outside, so a changed line moves the trestles, buckets and houses with it. `free()` says where houses may stand: 5 m or more behind the fronts, off the railway, the works and the trestles.
+- `ground.js` `townGround()`: streets, rails at x 34 and 39.6 behind z 56, salt pans from |x| 290, `mirage()` for the shimmer. No new texture unit: the shader is at the limit of 16.
+- `sky.js`: noon is a fifth picture that takes the day's slot (`useNoon`). It loads in the background when the yard or the town is set. It is swapped only while that slot is out of sight or between two lights.
+- **Cost**, whole environment with sky, ground, ranges and shadows, sections hidden: street 62k triangles, 22 draws; high roof (eye 8.9) and bucket (eye 9.9) 139k, 24 draws; one draw more in `steam`. The 139k does not depend on where you look.
+- From the street (eye under `STREET` 3.4, between the fronts) only what `peeks()` over a 7 m front is drawn. **If a front is visibly lower than 7 m, or has a hole, change `WALL`.**
+
+**Textures**: `env_town.py` (town.webp), `env_sky.py noon` (sky_noon_*).
+
+**Testing**: `__game.ctx.convoy.setTrain(4); const e = __game.ctx.environment; e.setBiome('town', 0); e.setWeather('noon', 0)`, then step two seconds.
+
+**Known gaps**
+- Only judged against the grey blockout, in software rendering. Look again when the sections have their art.
+- Far houses throw flat shadows on the ground and nothing on each other. Buckets outside do not stop when a line is held or cut.
+- `clear` straight after `noon` without a cut swaps the sky picture halfway through.
+
+**Requests**
+- Layout: the square is 44 m wide and joins the works, 34 m wide, with no rear wall. At z -84, |x| 17 to 22, there is a hole in the fronts on both sides: you see out, and a player may be able to walk out.
+- Convoy art: the front colliders are 11 m high. Drawn that high they hide the whole town from every roof. Let many crowns stop at 7 to 8.5 m and leave the collider above them invisible.
+

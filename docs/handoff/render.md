@@ -62,3 +62,11 @@ Draw calls at `high`, all modules real, both shadow tiles every frame: tail 158,
 - On train 3 `hpBounce()` is 1 everywhere: the ground is all round, not below a deck.
 - Fixed: under a low sun the wide shadow tile reached further along the ground than its far plane, which drew a big false shadow for high cameras (also possible at sunset and dawn).
 - `uHpLight` has 9 slots now.
+
+## Part four
+- **Grades** `noon` and `steam`; the weathers carry them. `noon` is a stop below `morning`, with contrast in the middle and a long shoulder: radiance 1.6 (weathered roof in the sun) shows at 0.91 of white, 2.0 at 0.95. `tests/render.test.js` ("white houses at noon") holds roofs below 0.95 and keeps a dark robot apart from a shaded street.
+- **For whoever paints the town:** keep lime and plaster at a linear albedo of 0.65 to 0.75, 0.80 at most. Above that roofs lose their grain; the blockout's plain white already looks blank.
+- Exposure and eye adaptation work as before, no code changed; only `key` differs (-0.7 noon, -0.8 steam).
+- `hpBounce()` is 1 wherever `convoy.still`. The shelter of the transfer shed is used for the boiler house too, taken from the `roof` collider of `works`. The hollow houses in the rows are not covered: there is one shelter slot.
+- Known gap: not seen on a real GPU or a real screen.
+
