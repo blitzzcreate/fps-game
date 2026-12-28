@@ -28,7 +28,7 @@ npm install
 npm run dev
 ```
 
-Then open http://127.0.0.1:5173. A first run takes about fifty minutes to an hour, and progress is saved at every checkpoint.
+Then open http://127.0.0.1:5173. A first run takes about an hour and a quarter, and progress is saved at every checkpoint.
 
 | | Keyboard and mouse | Gamepad |
 |---|---|---|
