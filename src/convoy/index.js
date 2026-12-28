@@ -1,6 +1,6 @@
 // The convoy you walk on: vehicle models, everything on them that moves, and the hazards built into them.
 import './materials.js';
-import { VehicleArt } from './vehicle.js'; import { Lamps } from './lamps.js'; import { Door } from './doors.js'; import { Gantry } from './gantry.js'; import { Vents } from './vents.js'; import { Barrels } from './barrels.js'; import { Couplings } from './couplings.js'; import { endWorker } from './lod.js'; import { Ridges } from './ridges.js'; import { Slag } from './slag.js'; import { Ladles } from './ladles.js'; import { Presses } from './presses.js'; import { Brake } from './brake.js'; import { Yard } from './yard/index.js'; import { Matins } from './matins.js'; import { Portals } from './portals.js'; import { Shafts } from './shafts.js'; import { Cabinets } from './cabinets.js'; import { Master } from './brake.js';
+import { VehicleArt } from './vehicle.js'; import { Lamps } from './lamps.js'; import { Door } from './doors.js'; import { Gantry } from './gantry.js'; import { Vents } from './vents.js'; import { Barrels } from './barrels.js'; import { Couplings } from './couplings.js'; import { endWorker } from './lod.js'; import { Ridges } from './ridges.js'; import { Slag } from './slag.js'; import { Ladles } from './ladles.js'; import { Presses } from './presses.js'; import { Brake } from './brake.js'; import { Yard } from './yard/index.js'; import { Matins } from './matins.js'; import { Portals } from './portals.js'; import { Shafts } from './shafts.js'; import { Cabinets } from './cabinets.js'; import { Master } from './brake.js'; import { blockout } from './blockout.js';
 
 export function create(ctx) {
   const lamps = new Lamps(ctx), arts = [...ctx.convoy.vehicles.values()].map((v) => new VehicleArt(ctx, v, lamps)), byId = new Map(arts.map((a) => [a.id, a])); const cars = arts.filter((a) => a.vehicle.isCar);
@@ -30,6 +30,7 @@ export function create(ctx) {
     node: (id, name) => byId.get(id)?.node(name) ?? null,
     async init() {
       const breathe = () => (ctx.headless ? null : new Promise((r) => setTimeout(r))); // let the loading bar move between cars
+      for (const v of ctx.convoy.buckets) v.platform.object3D.add(blockout(v.platform)); // the ropeway's buckets, until convoy/town/ gives them a model
       for (const a of arts) { a.build(); await breathe(); } const crane = byId.get('crane'); if (crane?.platform.collider('gantry_load')) { gantry = new Gantry(ctx, crane); gantry.build(); } barrels.build(); vents.build(); couplings.build(); presses.build(); ladles.build(); brake.build(); yard.build(); matins.build(); portals.build(); shafts.build(); master.build(); cabinets.build(); lamps.build();
       if (!ctx.headless) { const jobs = Promise.all([...arts, Object.assign(matins, { id: 'matins' })].map((a) => a.buildLods().catch((e) => console.warn('[convoy] no LODs for', a.id, e)))).then(endWorker); if (ctx.params.has('shot')) await jobs; } ctx.events.on('reset', () => { needEmitters = true; }); ctx.events.on('convoy:train', () => gantry?.reset()); api.update(0);
     },

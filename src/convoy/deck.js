@@ -1,4 +1,5 @@
-// Height of the floor you walk on: the hauler decks of the two trains, the ballast of the Terminus.
-import { D, YD } from '../world/layout.js';
-export const isYard = (platform) => platform.def.train === 3;
-export const deckOf = (platform) => (isYard(platform) ? YD : D);
+// Height of the floor you walk on: the hauler decks of the two trains, the ballast of the Terminus, the street of Basin Nine.
+import { D, TD, YD } from '../world/layout.js';
+/** A section of ground (the yard, the town) and not a car. */
+export const isYard = (platform) => platform.def.train >= 3;
+export const deckOf = (platform) => (platform.def.train === 4 ? TD : isYard(platform) ? YD : D);

@@ -30,7 +30,7 @@ function bulletMesh(solid, root) {
 export class VehicleArt {
   constructor(ctx, vehicle, lamps) {
     this.ctx = ctx; this.vehicle = vehicle; this.platform = vehicle.platform; this.id = vehicle.id; this.lamps = lamps; this.seed = vehicle.idx * 17 + 3;
-    /** A section of the yard: one model, no chassis, nothing below the floor, and it never moves. */ this.yard = isYard(this.platform); this.models = this.yard ? [`convoy/yard_${this.id}`] : vehicle.isCar ? [`convoy/chassis_${this.id}`, `convoy/${this.id}`] : [`convoy/${this.id}`]; for (const m of this.models) ctx.assets.loadModel(m); ctx.assets.loadModel('props/clutter'); addClutterColliders(this.platform);
+    /** A section of the yard: one model, no chassis, nothing below the floor, and it never moves. */ this.yard = isYard(this.platform); this.models = this.yard ? [`convoy/${vehicle.def.train === 4 ? 'town' : 'yard'}_${this.id}`] : vehicle.isCar ? [`convoy/chassis_${this.id}`, `convoy/${this.id}`] : [`convoy/${this.id}`]; for (const m of this.models) ctx.assets.loadModel(m); ctx.assets.loadModel('props/clutter'); addClutterColliders(this.platform);
     this.dyn = []; this.spins = []; this.swings = []; this.shakes = []; this.emitters = []; this.locators = new Map(); this.tracks = null; this.cables = null; this.dist = 0; this.t = this.seed; this.sx = new Spring(26, 1.6); this.sz = new Spring(26, 1.6); this.lastRoll = this.lastPitch = this.lastHeave = 0; this.detail = null; /** Speed of wheels that belong to a moving part (gantry) instead of the ground. */ this.localSpeed = 0; this.parts = []; this.statics = []; this.cloths = []; this.emitting = false; this.moving = null; this.lods = false;
   }
   build() {
@@ -93,7 +93,7 @@ export class VehicleArt {
   }
   /** 0: in the open. 1: this section lies ahead (-Z) of a shut gate between it and the camera, 2: behind one. Its shadows fall towards -Z, so in case 2 they still count. */
   _shut(l) {
-    const L = this.platform.size[2] / 2; if (l.y > 5.2 || Math.abs(l.x) > 20 || Math.abs(l.z) <= L) return 0; const { ctx } = this, cars = (this._cars ??= ctx.convoy.trainCars(3)), me = cars.indexOf(this.platform), z = this.platform.position.z + l.z, at = cars.findIndex((P) => Math.abs(z - P.position.z) <= P.size[2] / 2); if (at < 0) return 0;
+    const L = this.platform.size[2] / 2; if (l.y > 5.2 || Math.abs(l.x) > 20 || Math.abs(l.z) <= L) return 0; const { ctx } = this, cars = (this._cars ??= ctx.convoy.trainCars(this.vehicle.def.train)), me = cars.indexOf(this.platform), z = this.platform.position.z + l.z, at = cars.findIndex((P) => Math.abs(z - P.position.z) <= P.size[2] / 2); if (at < 0) return 0;
     for (let i = Math.min(me, at); i < Math.max(me, at); i++) for (const c of cars[i].colliders) if (c.kind === 'door' && c.aabb.min.y < YD + 0.05) return me > at ? 1 : 2; return 0;
   }
   /** A piece is as long as the yard is wide, so its bounding sphere nearly always reaches into view. Its box is tested with the camera that draws it. */

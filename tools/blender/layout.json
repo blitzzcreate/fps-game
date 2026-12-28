@@ -3,6 +3,14 @@
  "outriderDeckY": 6,
  "yardY": 0.6,
  "trackHalf": 1.75,
+ "townY": 0.4,
+ "bucket": {
+  "drop": 2.1,
+  "w": 1.7,
+  "h": 1,
+  "half": 1.3,
+  "pool": 12
+ },
  "gap": 3.5,
  "cars": [
   {
@@ -11433,6 +11441,10825 @@
     0,
     0,
     -106
+   ]
+  }
+ ],
+ "cars4": [
+  {
+   "id": "halt",
+   "name": "Basin Nine Halt",
+   "size": [
+    30,
+    0.4,
+    56
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "pts": [
+      [
+       3.7,
+       8.1,
+       30
+      ],
+      [
+       3.7,
+       7.5,
+       18
+      ],
+      [
+       3.7,
+       6.1,
+       8.4
+      ],
+      [
+       3.7,
+       6.1,
+       2
+      ],
+      [
+       3.7,
+       8.9,
+       -8.8
+      ],
+      [
+       3.7,
+       8.9,
+       -14
+      ],
+      [
+       3.7,
+       6.1,
+       -20.4
+      ],
+      [
+       3.7,
+       6.1,
+       -25.6
+      ],
+      [
+       -17,
+       7.9,
+       -25.6
+      ]
+     ],
+     "mounts": [
+      "out",
+      [
+       -1.6,
+       0
+      ],
+      "wall",
+      "wall",
+      "wall",
+      [
+       -1.6,
+       0
+      ],
+      "wall",
+      [
+       1,
+       -1.35
+      ],
+      "out"
+     ],
+     "speed": 3,
+     "spacing": 12,
+     "enter": true,
+     "end": "exit"
+    }
+   ],
+   "colliders": [
+    {
+     "name": "floor",
+     "type": "box",
+     "kind": "deck",
+     "c": [
+      0,
+      0.2,
+      0
+     ],
+     "s": [
+      30,
+      0.4,
+      56
+     ],
+     "surface": "paving"
+    },
+    {
+     "name": "wall_l",
+     "type": "box",
+     "kind": "front",
+     "c": [
+      -14.8,
+      5.9,
+      0
+     ],
+     "s": [
+      0.4,
+      11,
+      56
+     ],
+     "surface": "plaster"
+    },
+    {
+     "name": "wall_r",
+     "type": "box",
+     "kind": "front",
+     "c": [
+      14.8,
+      5.9,
+      0
+     ],
+     "s": [
+      0.4,
+      11,
+      56
+     ],
+     "surface": "plaster"
+    },
+    {
+     "name": "wall_rear",
+     "type": "box",
+     "kind": "front",
+     "c": [
+      0,
+      5.9,
+      27.8
+     ],
+     "s": [
+      29.2,
+      11,
+      0.4
+     ],
+     "surface": "plaster"
+    },
+    {
+     "name": "wall_front_l",
+     "type": "box",
+     "kind": "front",
+     "c": [
+      -8.4,
+      5.9,
+      -27.8
+     ],
+     "s": [
+      12.4,
+      11,
+      0.4
+     ],
+     "surface": "plaster"
+    },
+    {
+     "name": "wall_front_r",
+     "type": "box",
+     "kind": "front",
+     "c": [
+      8.4,
+      5.9,
+      -27.8
+     ],
+     "s": [
+      12.4,
+      11,
+      0.4
+     ],
+     "surface": "plaster"
+    },
+    {
+     "name": "wall_front_top",
+     "type": "box",
+     "kind": "front",
+     "c": [
+      0,
+      7.5,
+      -27.8
+     ],
+     "s": [
+      4.4,
+      7.8,
+      0.4
+     ],
+     "surface": "plaster"
+    },
+    {
+     "name": "gate",
+     "type": "box",
+     "kind": "door",
+     "c": [
+      0,
+      2,
+      -27.8
+     ],
+     "s": [
+      4.4,
+      3.2,
+      0.3
+     ],
+     "surface": "armor",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "pylon_a1",
+     "type": "box",
+     "kind": "pylon",
+     "c": [
+      2.1,
+      4.15,
+      18
+     ],
+     "s": [
+      0.5,
+      7.5,
+      0.5
+     ],
+     "line": "a",
+     "i": 1
+    },
+    {
+     "name": "pylon_a5",
+     "type": "box",
+     "kind": "pylon",
+     "c": [
+      2.1,
+      4.85,
+      -14
+     ],
+     "s": [
+      0.5,
+      8.9,
+      0.5
+     ],
+     "line": "a",
+     "i": 5
+    },
+    {
+     "name": "pylon_a7",
+     "type": "box",
+     "kind": "pylon",
+     "c": [
+      4.7,
+      3.45,
+      -26.95
+     ],
+     "s": [
+      0.5,
+      6.1,
+      0.5
+     ],
+     "line": "a",
+     "i": 7
+    },
+    {
+     "name": "heap_1",
+     "type": "cyl",
+     "kind": "heap",
+     "c": [
+      0,
+      0.95,
+      0
+     ],
+     "r": 1.3,
+     "h": 1.1,
+     "surface": "salt",
+     "enabled": false,
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "heap_2",
+     "type": "cyl",
+     "kind": "heap",
+     "c": [
+      0,
+      0.95,
+      0
+     ],
+     "r": 1.3,
+     "h": 1.1,
+     "surface": "salt",
+     "enabled": false,
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "heap_3",
+     "type": "cyl",
+     "kind": "heap",
+     "c": [
+      0,
+      0.95,
+      0
+     ],
+     "r": 1.3,
+     "h": 1.1,
+     "surface": "salt",
+     "enabled": false,
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "platform",
+     "type": "box",
+     "kind": "dock",
+     "c": [
+      10.8,
+      0.85,
+      24.8
+     ],
+     "s": [
+      7.6,
+      0.9,
+      5.6
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "platform_ramp",
+     "type": "box",
+     "kind": "ramp",
+     "c": [
+      8.4,
+      0.756,
+      20.733
+     ],
+     "s": [
+      2.4,
+      0.2,
+      2.751
+     ],
+     "rx": -0.333,
+     "run": [
+      19.4,
+      0.4,
+      22,
+      1.3
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "shelter_top",
+     "type": "box",
+     "kind": "awning",
+     "c": [
+      12.1,
+      3.86,
+      25.6
+     ],
+     "s": [
+      5,
+      0.12,
+      4
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "shelter_post_1",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      9.8,
+      2.55,
+      23.8
+     ],
+     "s": [
+      0.2,
+      2.5,
+      0.2
+     ]
+    },
+    {
+     "name": "shelter_post_2",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      9.8,
+      2.55,
+      27.2
+     ],
+     "s": [
+      0.2,
+      2.5,
+      0.2
+     ]
+    },
+    {
+     "name": "cafe",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      -11.4,
+      2.2,
+      21.8
+     ],
+     "s": [
+      6.4,
+      3.6,
+      9.6
+     ],
+     "surface": "plaster",
+     "storeys": 1
+    },
+    {
+     "name": "cafe_par_r0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      -8.325,
+      4.225,
+      17.9
+     ],
+     "s": [
+      0.25,
+      0.45,
+      1.8
+     ],
+     "surface": "plaster",
+     "of": "cafe"
+    },
+    {
+     "name": "cafe_par_r1",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      -8.325,
+      4.225,
+      25.5
+     ],
+     "s": [
+      0.25,
+      0.45,
+      2.2
+     ],
+     "surface": "plaster",
+     "of": "cafe"
+    },
+    {
+     "name": "cafe_par_b0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      -11.4,
+      4.225,
+      26.475
+     ],
+     "s": [
+      5.9,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "cafe"
+    },
+    {
+     "name": "cafe_par_f0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      -11.4,
+      4.225,
+      17.125
+     ],
+     "s": [
+      5.9,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "cafe"
+    },
+    {
+     "name": "awning_cafe",
+     "type": "box",
+     "kind": "awning",
+     "c": [
+      -7.3,
+      2.64,
+      21.6
+     ],
+     "s": [
+      1.8,
+      0.12,
+      6
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "table_1",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -5,
+      0.8,
+      24.8
+     ],
+     "s": [
+      0.9,
+      0.8,
+      0.9
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "table_2",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -4.6,
+      0.8,
+      18.4
+     ],
+     "s": [
+      0.9,
+      0.8,
+      0.9
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "house_l1",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      -10.5,
+      2.2,
+      8.5
+     ],
+     "s": [
+      8.2,
+      3.6,
+      13
+     ],
+     "surface": "plaster",
+     "storeys": 1
+    },
+    {
+     "name": "house_l1_par_r0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      -6.525,
+      4.225,
+      8.5
+     ],
+     "s": [
+      0.25,
+      0.45,
+      13
+     ],
+     "surface": "plaster",
+     "of": "house_l1"
+    },
+    {
+     "name": "house_l1_par_b0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      -10.5,
+      4.225,
+      14.875
+     ],
+     "s": [
+      7.7,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "house_l1"
+    },
+    {
+     "name": "house_r1",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      9.8,
+      2.2,
+      8
+     ],
+     "s": [
+      9.6,
+      3.6,
+      12
+     ],
+     "surface": "plaster",
+     "storeys": 1
+    },
+    {
+     "name": "house_r1_par_l0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      5.125,
+      4.225,
+      11.5
+     ],
+     "s": [
+      0.25,
+      0.45,
+      5
+     ],
+     "surface": "plaster",
+     "of": "house_r1"
+    },
+    {
+     "name": "house_r1_par_b0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      8.975,
+      4.225,
+      13.875
+     ],
+     "s": [
+      7.45,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "house_r1"
+    },
+    {
+     "name": "stairs_r1",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      13.7,
+      2.114,
+      17.05
+     ],
+     "s": [
+      1.7,
+      0.2,
+      7.169
+     ],
+     "rx": 0.526,
+     "run": [
+      20.2,
+      0.4,
+      14,
+      4
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "stall_1",
+     "type": "box",
+     "kind": "stall",
+     "c": [
+      -4,
+      0.975,
+      13
+     ],
+     "s": [
+      2.6,
+      1.15,
+      1.1
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "stall_1_top",
+     "type": "box",
+     "kind": "awning",
+     "c": [
+      -4,
+      2.64,
+      13
+     ],
+     "s": [
+      3,
+      0.12,
+      2.2
+     ],
+     "surface": "wood",
+     "of": "stall_1"
+    },
+    {
+     "name": "stall_2",
+     "type": "box",
+     "kind": "stall",
+     "c": [
+      0.2,
+      0.975,
+      10
+     ],
+     "s": [
+      2.6,
+      1.15,
+      1.1
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "stall_2_top",
+     "type": "box",
+     "kind": "awning",
+     "c": [
+      0.2,
+      2.64,
+      10
+     ],
+     "s": [
+      3,
+      0.12,
+      2.2
+     ],
+     "surface": "wood",
+     "of": "stall_2"
+    },
+    {
+     "name": "stall_3",
+     "type": "box",
+     "kind": "stall",
+     "c": [
+      -4,
+      0.975,
+      6.4
+     ],
+     "s": [
+      2.6,
+      1.15,
+      1.1
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "stall_3_top",
+     "type": "box",
+     "kind": "awning",
+     "c": [
+      -4,
+      2.64,
+      6.4
+     ],
+     "s": [
+      3,
+      0.12,
+      2.2
+     ],
+     "surface": "wood",
+     "of": "stall_3"
+    },
+    {
+     "name": "planter_h1",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      0.2,
+      0.975,
+      5
+     ],
+     "s": [
+      2.6,
+      1.15,
+      1.2
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "crate_h1",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -5.6,
+      1.05,
+      9.6
+     ],
+     "s": [
+      1.3,
+      1.3,
+      1.3
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "crate_h2",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -1.9,
+      0.95,
+      14.6
+     ],
+     "s": [
+      1.1,
+      1.1,
+      1.1
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "front_cl",
+     "type": "box",
+     "kind": "front",
+     "c": [
+      -9.8,
+      5.9,
+      -5.5
+     ],
+     "s": [
+      9.6,
+      11,
+      15
+     ],
+     "surface": "plaster"
+    },
+    {
+     "name": "front_cr",
+     "type": "box",
+     "kind": "front",
+     "c": [
+      9.8,
+      5.9,
+      -5.5
+     ],
+     "s": [
+      9.6,
+      11,
+      15
+     ],
+     "surface": "plaster"
+    },
+    {
+     "name": "barricade",
+     "type": "box",
+     "kind": "barricade",
+     "c": [
+      0,
+      2.9,
+      -11.8
+     ],
+     "s": [
+      10,
+      5,
+      1.6
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "cart_1",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -2.8,
+      1.05,
+      -1.2
+     ],
+     "s": [
+      1.3,
+      1.3,
+      1.3
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "planter_h2",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      0.4,
+      0.975,
+      -7.4
+     ],
+     "s": [
+      2.6,
+      1.15,
+      1.2
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "crate_h3",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -4.2,
+      0.95,
+      -8.4
+     ],
+     "s": [
+      1.1,
+      1.1,
+      1.1
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "house_r2",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      9.8,
+      2.2,
+      -22.9
+     ],
+     "s": [
+      9.6,
+      3.6,
+      9.4
+     ],
+     "surface": "plaster",
+     "storeys": 1
+    },
+    {
+     "name": "house_r2_par_l0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      5.125,
+      4.225,
+      -26.8
+     ],
+     "s": [
+      0.25,
+      0.45,
+      1.6
+     ],
+     "surface": "plaster",
+     "of": "house_r2"
+    },
+    {
+     "name": "house_r2_par_l1",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      5.125,
+      4.225,
+      -18.6
+     ],
+     "s": [
+      0.25,
+      0.45,
+      0.8
+     ],
+     "surface": "plaster",
+     "of": "house_r2"
+    },
+    {
+     "name": "house_r2_par_b0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      8.975,
+      4.225,
+      -18.325
+     ],
+     "s": [
+      7.45,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "house_r2"
+    },
+    {
+     "name": "stairs_r2",
+     "type": "box",
+     "kind": "ladder",
+     "c": [
+      13.7,
+      2.124,
+      -16.165
+     ],
+     "s": [
+      1.7,
+      0.2,
+      5.532
+     ],
+     "rx": 0.709,
+     "run": [
+      -14,
+      0.4,
+      -18.2,
+      4
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "house_l2",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      -11.8,
+      2.2,
+      -19.8
+     ],
+     "s": [
+      5.6,
+      3.6,
+      7.6
+     ],
+     "surface": "plaster",
+     "storeys": 1
+    },
+    {
+     "name": "house_l2_par_r0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      -9.125,
+      4.225,
+      -19.8
+     ],
+     "s": [
+      0.25,
+      0.45,
+      7.6
+     ],
+     "surface": "plaster",
+     "of": "house_l2"
+    },
+    {
+     "name": "house_l2_par_b0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      -11.8,
+      4.225,
+      -16.125
+     ],
+     "s": [
+      5.1,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "house_l2"
+    },
+    {
+     "name": "house_l2_par_f0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      -11.8,
+      4.225,
+      -23.475
+     ],
+     "s": [
+      5.1,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "house_l2"
+    },
+    {
+     "name": "crate_h4",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -8.2,
+      1.05,
+      -18.6
+     ],
+     "s": [
+      1.3,
+      1.3,
+      1.3
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "stall_4",
+     "type": "box",
+     "kind": "stall",
+     "c": [
+      -3.4,
+      0.975,
+      -16.8
+     ],
+     "s": [
+      2.6,
+      1.15,
+      1.1
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "stall_4_top",
+     "type": "box",
+     "kind": "awning",
+     "c": [
+      -3.4,
+      2.64,
+      -16.8
+     ],
+     "s": [
+      3,
+      0.12,
+      2.2
+     ],
+     "surface": "wood",
+     "of": "stall_4"
+    },
+    {
+     "name": "planter_h3",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -0.2,
+      0.975,
+      -20.6
+     ],
+     "s": [
+      2.6,
+      1.15,
+      1.2
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "planter_h4",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -5.4,
+      0.975,
+      -22.4
+     ],
+     "s": [
+      1.2,
+      1.15,
+      2.6
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "crate_h5",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -12.6,
+      1.05,
+      -26.4
+     ],
+     "s": [
+      1.3,
+      1.3,
+      1.3
+     ],
+     "surface": "wood"
+    }
+   ],
+   "markers": [
+    {
+     "name": "town_start",
+     "type": "spawn",
+     "p": [
+      -1,
+      0.4,
+      22.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_halt",
+     "type": "checkpoint",
+     "p": [
+      -1,
+      0.4,
+      22.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_halt_mid",
+     "type": "checkpoint",
+     "p": [
+      8,
+      4,
+      -20.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "gate_halt",
+     "type": "objective",
+     "p": [
+      0,
+      0.4,
+      -26.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "skiff_halt",
+     "type": "rail",
+     "p": [
+      -1,
+      0.4,
+      22.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cable_a_0",
+     "type": "cable",
+     "p": [
+      3.7,
+      8.1,
+      30
+     ],
+     "ry": 0,
+     "line": "a",
+     "i": 0,
+     "mount": "out"
+    },
+    {
+     "name": "cable_a_1",
+     "type": "cable",
+     "p": [
+      3.7,
+      7.5,
+      18
+     ],
+     "ry": 0,
+     "line": "a",
+     "i": 1,
+     "mount": "pylon"
+    },
+    {
+     "name": "cable_a_2",
+     "type": "cable",
+     "p": [
+      3.7,
+      6.1,
+      8.4
+     ],
+     "ry": 0,
+     "line": "a",
+     "i": 2,
+     "mount": "wall"
+    },
+    {
+     "name": "cable_a_3",
+     "type": "cable",
+     "p": [
+      3.7,
+      6.1,
+      2
+     ],
+     "ry": 0,
+     "line": "a",
+     "i": 3,
+     "mount": "wall"
+    },
+    {
+     "name": "cable_a_4",
+     "type": "cable",
+     "p": [
+      3.7,
+      8.9,
+      -8.8
+     ],
+     "ry": 0,
+     "line": "a",
+     "i": 4,
+     "mount": "wall"
+    },
+    {
+     "name": "cable_a_5",
+     "type": "cable",
+     "p": [
+      3.7,
+      8.9,
+      -14
+     ],
+     "ry": 0,
+     "line": "a",
+     "i": 5,
+     "mount": "pylon"
+    },
+    {
+     "name": "cable_a_6",
+     "type": "cable",
+     "p": [
+      3.7,
+      6.1,
+      -20.4
+     ],
+     "ry": 0,
+     "line": "a",
+     "i": 6,
+     "mount": "wall"
+    },
+    {
+     "name": "cable_a_7",
+     "type": "cable",
+     "p": [
+      3.7,
+      6.1,
+      -25.6
+     ],
+     "ry": 0,
+     "line": "a",
+     "i": 7,
+     "mount": "pylon"
+    },
+    {
+     "name": "cable_a_8",
+     "type": "cable",
+     "p": [
+      -17,
+      7.9,
+      -25.6
+     ],
+     "ry": 0,
+     "line": "a",
+     "i": 8,
+     "mount": "out"
+    },
+    {
+     "name": "portal_a_in",
+     "type": "portal",
+     "p": [
+      3.7,
+      5.9,
+      28
+     ],
+     "ry": 3.142,
+     "line": "a"
+    },
+    {
+     "name": "portal_a_out",
+     "type": "portal",
+     "p": [
+      -15,
+      5.626,
+      -25.6
+     ],
+     "ry": 1.571,
+     "line": "a"
+    },
+    {
+     "name": "step_a_on1",
+     "type": "step",
+     "p": [
+      5.6,
+      4,
+      5.4
+     ],
+     "ry": 1.571,
+     "line": "a",
+     "ride": "on"
+    },
+    {
+     "name": "step_a_off1",
+     "type": "step",
+     "p": [
+      5.6,
+      4,
+      -22
+     ],
+     "ry": 1.571,
+     "line": "a",
+     "ride": "off"
+    },
+    {
+     "name": "halt_1",
+     "type": "enemy",
+     "p": [
+      -3.4,
+      0.4,
+      15.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "halt_2",
+     "type": "enemy",
+     "p": [
+      1,
+      0.4,
+      12
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "halt_3",
+     "type": "enemy",
+     "p": [
+      -5,
+      0.4,
+      8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "halt_4",
+     "type": "enemy",
+     "p": [
+      -2,
+      0.4,
+      3.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "halt_5",
+     "type": "enemy",
+     "p": [
+      3,
+      0.4,
+      16
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "halt_6",
+     "type": "enemy",
+     "p": [
+      -10,
+      4,
+      8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "halt_7",
+     "type": "enemy",
+     "p": [
+      9,
+      4,
+      5
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "halt_8",
+     "type": "enemy",
+     "p": [
+      -9.6,
+      4,
+      20
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "halt_9",
+     "type": "enemy",
+     "p": [
+      -1.4,
+      0.4,
+      -17.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "halt_10",
+     "type": "enemy",
+     "p": [
+      -6.6,
+      0.4,
+      -20.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "halt_11",
+     "type": "enemy",
+     "p": [
+      1.8,
+      0.4,
+      -23
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "halt_12",
+     "type": "enemy",
+     "p": [
+      -3,
+      0.4,
+      -24.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "halt_13",
+     "type": "enemy",
+     "p": [
+      -12,
+      4,
+      -20
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "halt_under_1",
+     "type": "enemy",
+     "p": [
+      3.7,
+      0.4,
+      -3
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "halt_under_2",
+     "type": "enemy",
+     "p": [
+      2.4,
+      0.4,
+      -4.2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "halt_under_3",
+     "type": "enemy",
+     "p": [
+      4.3,
+      0.4,
+      -4.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "halt_under_4",
+     "type": "enemy",
+     "p": [
+      3.2,
+      0.4,
+      -5.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "halt_wall_1",
+     "type": "climb",
+     "p": [
+      -14.2,
+      0.4,
+      -14.6
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "halt_wall_2",
+     "type": "climb",
+     "p": [
+      -4.4,
+      0.4,
+      0.4
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "halt_wall_3",
+     "type": "climb",
+     "p": [
+      14.2,
+      0.4,
+      16
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "halt_air_1",
+     "type": "air",
+     "p": [
+      -10,
+      13.4,
+      4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "halt_air_2",
+     "type": "air",
+     "p": [
+      12,
+      13.4,
+      -20
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_ha1",
+     "type": "barrel",
+     "p": [
+      -7.4,
+      0.4,
+      16.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_ha2",
+     "type": "barrel",
+     "p": [
+      2.2,
+      0.4,
+      14.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_ha3",
+     "type": "barrel",
+     "p": [
+      -1.6,
+      0.4,
+      -9.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_ha4",
+     "type": "barrel",
+     "p": [
+      -7.6,
+      0.4,
+      -25.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "ammo_ha1",
+     "type": "ammo",
+     "p": [
+      -14.2,
+      0.4,
+      16
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_ha2",
+     "type": "ammo",
+     "p": [
+      14,
+      4,
+      9
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_ha3",
+     "type": "ammo",
+     "p": [
+      14,
+      4,
+      -23
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_ha1",
+     "type": "health",
+     "p": [
+      13.8,
+      1.3,
+      24.6
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_ha2",
+     "type": "health",
+     "p": [
+      -4.4,
+      0.4,
+      -3.6
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "health_ha3",
+     "type": "health",
+     "p": [
+      -14,
+      0.4,
+      -24.8
+     ],
+     "ry": 1.571
+    }
+   ],
+   "train": 4,
+   "at": [
+    0,
+    0,
+    76
+   ]
+  },
+  {
+   "id": "rows",
+   "name": "The Rows",
+   "size": [
+    30,
+    0.4,
+    72
+   ],
+   "lines": [
+    {
+     "id": "b",
+     "pts": [
+      [
+       -17,
+       7.9,
+       31
+      ],
+      [
+       -5.8,
+       6.9,
+       31
+      ],
+      [
+       -5.8,
+       6.1,
+       24.4
+      ],
+      [
+       -5.8,
+       6.1,
+       17
+      ],
+      [
+       -5.8,
+       9.3,
+       5
+      ],
+      [
+       -5.8,
+       9.3,
+       -3
+      ],
+      [
+       -5.8,
+       9.7,
+       -5.8
+      ],
+      [
+       -5.8,
+       9.7,
+       -9.2
+      ],
+      [
+       -5.8,
+       6.1,
+       -19
+      ],
+      [
+       -5.8,
+       6.1,
+       -25.4
+      ],
+      [
+       -17,
+       7.7,
+       -25.4
+      ]
+     ],
+     "mounts": [
+      "out",
+      [
+       1.2,
+       1.2
+      ],
+      "wall",
+      "wall",
+      "wall",
+      "wall",
+      "wall",
+      [
+       -1.6,
+       0
+      ],
+      "wall",
+      [
+       1.2,
+       -1.2
+      ],
+      "out"
+     ],
+     "speed": 3,
+     "spacing": 12,
+     "enter": true,
+     "end": "exit"
+    },
+    {
+     "id": "c",
+     "pts": [
+      [
+       17,
+       6.1,
+       -7.4
+      ],
+      [
+       7.6,
+       6.1,
+       -7.4
+      ],
+      [
+       -9.4,
+       6.1,
+       -7.4
+      ],
+      [
+       -17,
+       6.1,
+       -7.4
+      ]
+     ],
+     "mounts": [
+      "out",
+      [
+       0,
+       -1.6
+      ],
+      [
+       0,
+       -1.6
+      ],
+      "out"
+     ],
+     "speed": 3,
+     "spacing": 12,
+     "enter": true,
+     "end": "exit"
+    }
+   ],
+   "colliders": [
+    {
+     "name": "floor",
+     "type": "box",
+     "kind": "deck",
+     "c": [
+      0,
+      0.2,
+      0
+     ],
+     "s": [
+      30,
+      0.4,
+      72
+     ],
+     "surface": "paving"
+    },
+    {
+     "name": "wall_l",
+     "type": "box",
+     "kind": "front",
+     "c": [
+      -14.8,
+      5.9,
+      0
+     ],
+     "s": [
+      0.4,
+      11,
+      72
+     ],
+     "surface": "plaster"
+    },
+    {
+     "name": "wall_r",
+     "type": "box",
+     "kind": "front",
+     "c": [
+      14.8,
+      5.9,
+      0
+     ],
+     "s": [
+      0.4,
+      11,
+      72
+     ],
+     "surface": "plaster"
+    },
+    {
+     "name": "wall_front_l",
+     "type": "box",
+     "kind": "front",
+     "c": [
+      -8.4,
+      5.9,
+      -35.8
+     ],
+     "s": [
+      12.4,
+      11,
+      0.4
+     ],
+     "surface": "plaster"
+    },
+    {
+     "name": "wall_front_r",
+     "type": "box",
+     "kind": "front",
+     "c": [
+      8.4,
+      5.9,
+      -35.8
+     ],
+     "s": [
+      12.4,
+      11,
+      0.4
+     ],
+     "surface": "plaster"
+    },
+    {
+     "name": "wall_front_top",
+     "type": "box",
+     "kind": "front",
+     "c": [
+      0,
+      7.5,
+      -35.8
+     ],
+     "s": [
+      4.4,
+      7.8,
+      0.4
+     ],
+     "surface": "plaster"
+    },
+    {
+     "name": "gate",
+     "type": "box",
+     "kind": "door",
+     "c": [
+      0,
+      2,
+      -35.8
+     ],
+     "s": [
+      4.4,
+      3.2,
+      0.3
+     ],
+     "surface": "armor",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "pylon_b1",
+     "type": "box",
+     "kind": "pylon",
+     "c": [
+      -4.6,
+      3.85,
+      32.2
+     ],
+     "s": [
+      0.5,
+      6.9,
+      0.5
+     ],
+     "line": "b",
+     "i": 1
+    },
+    {
+     "name": "pylon_b7",
+     "type": "box",
+     "kind": "pylon",
+     "c": [
+      -7.4,
+      5.25,
+      -9.2
+     ],
+     "s": [
+      0.5,
+      9.7,
+      0.5
+     ],
+     "line": "b",
+     "i": 7
+    },
+    {
+     "name": "pylon_b9",
+     "type": "box",
+     "kind": "pylon",
+     "c": [
+      -4.6,
+      3.45,
+      -26.6
+     ],
+     "s": [
+      0.5,
+      6.1,
+      0.5
+     ],
+     "line": "b",
+     "i": 9
+    },
+    {
+     "name": "pylon_c1",
+     "type": "box",
+     "kind": "pylon",
+     "c": [
+      7.6,
+      3.45,
+      -9
+     ],
+     "s": [
+      0.5,
+      6.1,
+      0.5
+     ],
+     "line": "c",
+     "i": 1
+    },
+    {
+     "name": "pylon_c2",
+     "type": "box",
+     "kind": "pylon",
+     "c": [
+      -9.4,
+      3.45,
+      -9
+     ],
+     "s": [
+      0.5,
+      6.1,
+      0.5
+     ],
+     "line": "c",
+     "i": 2
+    },
+    {
+     "name": "heap_1",
+     "type": "cyl",
+     "kind": "heap",
+     "c": [
+      0,
+      0.95,
+      0
+     ],
+     "r": 1.3,
+     "h": 1.1,
+     "surface": "salt",
+     "enabled": false,
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "heap_2",
+     "type": "cyl",
+     "kind": "heap",
+     "c": [
+      0,
+      0.95,
+      0
+     ],
+     "r": 1.3,
+     "h": 1.1,
+     "surface": "salt",
+     "enabled": false,
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "heap_3",
+     "type": "cyl",
+     "kind": "heap",
+     "c": [
+      0,
+      0.95,
+      0
+     ],
+     "r": 1.3,
+     "h": 1.1,
+     "surface": "salt",
+     "enabled": false,
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "stall_r1",
+     "type": "box",
+     "kind": "stall",
+     "c": [
+      -1.4,
+      0.975,
+      30
+     ],
+     "s": [
+      2.6,
+      1.15,
+      1.1
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "stall_r1_top",
+     "type": "box",
+     "kind": "awning",
+     "c": [
+      -1.4,
+      2.64,
+      30
+     ],
+     "s": [
+      3,
+      0.12,
+      2.2
+     ],
+     "surface": "wood",
+     "of": "stall_r1"
+    },
+    {
+     "name": "planter_r1",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      7.4,
+      0.975,
+      31
+     ],
+     "s": [
+      2.6,
+      1.15,
+      1.2
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "crate_r1",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -10.6,
+      1.05,
+      28
+     ],
+     "s": [
+      1.3,
+      1.3,
+      1.3
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "crate_r2",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -11.8,
+      0.95,
+      28.4
+     ],
+     "s": [
+      1.1,
+      1.1,
+      1.1
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "row_a_roof",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      0,
+      3.8,
+      20
+     ],
+     "s": [
+      9,
+      0.4,
+      12
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "slab",
+     "of": "row_a"
+    },
+    {
+     "name": "row_a_wall_0",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      -4.35,
+      2,
+      15
+     ],
+     "s": [
+      0.3,
+      3.2,
+      2
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "row_a"
+    },
+    {
+     "name": "row_a_wall_1",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      -4.35,
+      3.35,
+      17.1
+     ],
+     "s": [
+      0.3,
+      0.5,
+      2.2
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "row_a"
+    },
+    {
+     "name": "panel_a1",
+     "type": "box",
+     "kind": "panel",
+     "c": [
+      -4.35,
+      1.75,
+      17.1
+     ],
+     "s": [
+      0.12,
+      2.7,
+      2.2
+     ],
+     "surface": "wood",
+     "of": "row_a",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "row_a_wall_2",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      -4.35,
+      2,
+      20.3
+     ],
+     "s": [
+      0.3,
+      3.2,
+      4.2
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "row_a"
+    },
+    {
+     "name": "row_a_wall_3",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      -4.35,
+      3.2,
+      23.1
+     ],
+     "s": [
+      0.3,
+      0.8,
+      1.4
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "row_a"
+    },
+    {
+     "name": "row_a_wall_4",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      -4.35,
+      2,
+      24.9
+     ],
+     "s": [
+      0.3,
+      3.2,
+      2.2
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "row_a"
+    },
+    {
+     "name": "row_a_wall_5",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      4.35,
+      2,
+      15
+     ],
+     "s": [
+      0.3,
+      3.2,
+      2
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "row_a"
+    },
+    {
+     "name": "row_a_wall_6",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      4.35,
+      3.2,
+      16.7
+     ],
+     "s": [
+      0.3,
+      0.8,
+      1.4
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "row_a"
+    },
+    {
+     "name": "row_a_wall_7",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      4.35,
+      2,
+      19.2
+     ],
+     "s": [
+      0.3,
+      3.2,
+      3.6
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "row_a"
+    },
+    {
+     "name": "row_a_wall_8",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      4.35,
+      3.35,
+      22.1
+     ],
+     "s": [
+      0.3,
+      0.5,
+      2.2
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "row_a"
+    },
+    {
+     "name": "panel_a2",
+     "type": "box",
+     "kind": "panel",
+     "c": [
+      4.35,
+      1.75,
+      22.1
+     ],
+     "s": [
+      0.12,
+      2.7,
+      2.2
+     ],
+     "surface": "wood",
+     "of": "row_a",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "row_a_wall_9",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      4.35,
+      2,
+      24.6
+     ],
+     "s": [
+      0.3,
+      3.2,
+      2.8
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "row_a"
+    },
+    {
+     "name": "row_a_wall_10",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      0,
+      2,
+      25.85
+     ],
+     "s": [
+      8.4,
+      3.2,
+      0.3
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "row_a"
+    },
+    {
+     "name": "row_a_wall_11",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      0,
+      2,
+      14.15
+     ],
+     "s": [
+      8.4,
+      3.2,
+      0.3
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "row_a"
+    },
+    {
+     "name": "row_a_par_l0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      -4.375,
+      4.225,
+      15.5
+     ],
+     "s": [
+      0.25,
+      0.45,
+      3
+     ],
+     "surface": "plaster",
+     "of": "row_a"
+    },
+    {
+     "name": "row_a_par_l1",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      -4.375,
+      4.225,
+      25.2
+     ],
+     "s": [
+      0.25,
+      0.45,
+      1.6
+     ],
+     "surface": "plaster",
+     "of": "row_a"
+    },
+    {
+     "name": "row_a_par_r0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      4.375,
+      4.225,
+      20
+     ],
+     "s": [
+      0.25,
+      0.45,
+      12
+     ],
+     "surface": "plaster",
+     "of": "row_a"
+    },
+    {
+     "name": "row_a_par_b0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      -0.875,
+      4.225,
+      25.875
+     ],
+     "s": [
+      6.75,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "row_a"
+    },
+    {
+     "name": "row_a_par_f0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      -2.575,
+      4.225,
+      14.125
+     ],
+     "s": [
+      3.35,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "row_a"
+    },
+    {
+     "name": "row_a_par_f1",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      2.575,
+      4.225,
+      14.125
+     ],
+     "s": [
+      3.35,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "row_a"
+    },
+    {
+     "name": "stairs_a",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      3.4,
+      2.114,
+      29.05
+     ],
+     "s": [
+      1.7,
+      0.2,
+      7.169
+     ],
+     "rx": 0.526,
+     "run": [
+      32.2,
+      0.4,
+      26,
+      4
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "counter_a",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      0.2,
+      0.95,
+      20
+     ],
+     "s": [
+      3,
+      1.1,
+      0.8
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "plank",
+     "type": "box",
+     "kind": "catwalk",
+     "c": [
+      0,
+      3.94,
+      12.5
+     ],
+     "s": [
+      1.6,
+      0.12,
+      3
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "row_b1",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      0,
+      2.2,
+      8.2
+     ],
+     "s": [
+      9,
+      3.6,
+      5.6
+     ],
+     "surface": "plaster",
+     "storeys": 1
+    },
+    {
+     "name": "row_b1_par_l0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      -4.375,
+      4.225,
+      8.2
+     ],
+     "s": [
+      0.25,
+      0.45,
+      5.6
+     ],
+     "surface": "plaster",
+     "of": "row_b1"
+    },
+    {
+     "name": "row_b1_par_r0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      4.375,
+      4.225,
+      8.2
+     ],
+     "s": [
+      0.25,
+      0.45,
+      5.6
+     ],
+     "surface": "plaster",
+     "of": "row_b1"
+    },
+    {
+     "name": "row_b1_par_b0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      -2.575,
+      4.225,
+      10.875
+     ],
+     "s": [
+      3.35,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "row_b1"
+    },
+    {
+     "name": "row_b1_par_b1",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      2.575,
+      4.225,
+      10.875
+     ],
+     "s": [
+      3.35,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "row_b1"
+    },
+    {
+     "name": "row_b2",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      0,
+      3.8,
+      -0.3
+     ],
+     "s": [
+      9,
+      6.8,
+      11.4
+     ],
+     "surface": "plaster",
+     "storeys": 2
+    },
+    {
+     "name": "row_b2_par_l0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      -4.375,
+      7.425,
+      -4.8
+     ],
+     "s": [
+      0.25,
+      0.45,
+      2.4
+     ],
+     "surface": "plaster",
+     "of": "row_b2"
+    },
+    {
+     "name": "row_b2_par_l1",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      -4.375,
+      7.425,
+      5
+     ],
+     "s": [
+      0.25,
+      0.45,
+      0.8
+     ],
+     "surface": "plaster",
+     "of": "row_b2"
+    },
+    {
+     "name": "row_b2_par_r0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      4.375,
+      7.425,
+      -0.3
+     ],
+     "s": [
+      0.25,
+      0.45,
+      11.4
+     ],
+     "surface": "plaster",
+     "of": "row_b2"
+    },
+    {
+     "name": "row_b2_par_b0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      -0.925,
+      7.425,
+      5.275
+     ],
+     "s": [
+      6.65,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "row_b2"
+    },
+    {
+     "name": "row_b2_par_f0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      0,
+      7.425,
+      -5.875
+     ],
+     "s": [
+      8.5,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "row_b2"
+    },
+    {
+     "name": "ladder_b",
+     "type": "box",
+     "kind": "ladder",
+     "c": [
+      3.25,
+      5.525,
+      7.134
+     ],
+     "s": [
+      1.6,
+      0.2,
+      4.817
+     ],
+     "rx": 0.727,
+     "run": [
+      9,
+      4,
+      5.4,
+      7.2
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "tank_b",
+     "type": "box",
+     "kind": "tank",
+     "c": [
+      1.4,
+      8.05,
+      -3.4
+     ],
+     "s": [
+      1.8,
+      1.7,
+      1.8
+     ]
+    },
+    {
+     "name": "row_c_roof",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      0,
+      3.8,
+      -14.8
+     ],
+     "s": [
+      9,
+      0.4,
+      12
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "slab",
+     "of": "row_c"
+    },
+    {
+     "name": "row_c_wall_0",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      -4.35,
+      2,
+      -19.6
+     ],
+     "s": [
+      0.3,
+      3.2,
+      2.4
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "row_c"
+    },
+    {
+     "name": "row_c_wall_1",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      -4.35,
+      3.2,
+      -17.7
+     ],
+     "s": [
+      0.3,
+      0.8,
+      1.4
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "row_c"
+    },
+    {
+     "name": "row_c_wall_2",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      -4.35,
+      2,
+      -15.2
+     ],
+     "s": [
+      0.3,
+      3.2,
+      3.6
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "row_c"
+    },
+    {
+     "name": "row_c_wall_3",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      -4.35,
+      3.35,
+      -12.3
+     ],
+     "s": [
+      0.3,
+      0.5,
+      2.2
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "row_c"
+    },
+    {
+     "name": "panel_c1",
+     "type": "box",
+     "kind": "panel",
+     "c": [
+      -4.35,
+      1.75,
+      -12.3
+     ],
+     "s": [
+      0.12,
+      2.7,
+      2.2
+     ],
+     "surface": "wood",
+     "of": "row_c",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "row_c_wall_4",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      -4.35,
+      2,
+      -10
+     ],
+     "s": [
+      0.3,
+      3.2,
+      2.4
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "row_c"
+    },
+    {
+     "name": "row_c_wall_5",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      4.35,
+      2,
+      -19.6
+     ],
+     "s": [
+      0.3,
+      3.2,
+      2.4
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "row_c"
+    },
+    {
+     "name": "row_c_wall_6",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      4.35,
+      3.35,
+      -17.3
+     ],
+     "s": [
+      0.3,
+      0.5,
+      2.2
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "row_c"
+    },
+    {
+     "name": "panel_c2",
+     "type": "box",
+     "kind": "panel",
+     "c": [
+      4.35,
+      1.75,
+      -17.3
+     ],
+     "s": [
+      0.12,
+      2.7,
+      2.2
+     ],
+     "surface": "wood",
+     "of": "row_c",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "row_c_wall_7",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      4.35,
+      2,
+      -14.3
+     ],
+     "s": [
+      0.3,
+      3.2,
+      3.8
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "row_c"
+    },
+    {
+     "name": "row_c_wall_8",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      4.35,
+      3.2,
+      -11.7
+     ],
+     "s": [
+      0.3,
+      0.8,
+      1.4
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "row_c"
+    },
+    {
+     "name": "row_c_wall_9",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      4.35,
+      2,
+      -9.9
+     ],
+     "s": [
+      0.3,
+      3.2,
+      2.2
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "row_c"
+    },
+    {
+     "name": "row_c_wall_10",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      0,
+      2,
+      -8.95
+     ],
+     "s": [
+      8.4,
+      3.2,
+      0.3
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "row_c"
+    },
+    {
+     "name": "row_c_wall_11",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      0,
+      2,
+      -20.65
+     ],
+     "s": [
+      8.4,
+      3.2,
+      0.3
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "row_c"
+    },
+    {
+     "name": "row_c_par_l0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      -4.375,
+      4.225,
+      -20.6
+     ],
+     "s": [
+      0.25,
+      0.45,
+      0.4
+     ],
+     "surface": "plaster",
+     "of": "row_c"
+    },
+    {
+     "name": "row_c_par_l1",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      -4.375,
+      4.225,
+      -12.6
+     ],
+     "s": [
+      0.25,
+      0.45,
+      7.6
+     ],
+     "surface": "plaster",
+     "of": "row_c"
+    },
+    {
+     "name": "row_c_par_r0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      4.375,
+      4.225,
+      -14.8
+     ],
+     "s": [
+      0.25,
+      0.45,
+      12
+     ],
+     "surface": "plaster",
+     "of": "row_c"
+    },
+    {
+     "name": "row_c_par_b0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      -3.825,
+      4.225,
+      -8.925
+     ],
+     "s": [
+      0.85,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "row_c"
+    },
+    {
+     "name": "row_c_par_b1",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      3.825,
+      4.225,
+      -8.925
+     ],
+     "s": [
+      0.85,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "row_c"
+    },
+    {
+     "name": "row_c_par_f0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      -3.775,
+      4.225,
+      -20.675
+     ],
+     "s": [
+      0.95,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "row_c"
+    },
+    {
+     "name": "row_c_par_f1",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      1.375,
+      4.225,
+      -20.675
+     ],
+     "s": [
+      5.75,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "row_c"
+    },
+    {
+     "name": "stairs_c",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      -2.4,
+      2.114,
+      -23.85
+     ],
+     "s": [
+      1.6,
+      0.2,
+      7.169
+     ],
+     "rx": -0.526,
+     "run": [
+      -27,
+      0.4,
+      -20.8,
+      4
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "counter_c",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -0.2,
+      0.95,
+      -14.8
+     ],
+     "s": [
+      3,
+      1.1,
+      0.8
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "house_l0",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      -12.8,
+      2.2,
+      19.5
+     ],
+     "s": [
+      3.6,
+      3.6,
+      11
+     ],
+     "surface": "plaster",
+     "storeys": 1
+    },
+    {
+     "name": "house_l0_par_r0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      -11.125,
+      4.225,
+      19.5
+     ],
+     "s": [
+      0.25,
+      0.45,
+      11
+     ],
+     "surface": "plaster",
+     "of": "house_l0"
+    },
+    {
+     "name": "house_l0_par_b0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      -12.8,
+      4.225,
+      24.875
+     ],
+     "s": [
+      3.1,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "house_l0"
+    },
+    {
+     "name": "house_l0_par_f0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      -12.8,
+      4.225,
+      14.125
+     ],
+     "s": [
+      3.1,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "house_l0"
+    },
+    {
+     "name": "crate_r3",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -10.3,
+      1.05,
+      20.4
+     ],
+     "s": [
+      1.3,
+      1.3,
+      1.3
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "house_l1_roof",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      -12.8,
+      3.8,
+      2.5
+     ],
+     "s": [
+      3.6,
+      0.4,
+      17
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "slab",
+     "of": "house_l1"
+    },
+    {
+     "name": "house_l1_wall_0",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      -14.45,
+      2,
+      2.5
+     ],
+     "s": [
+      0.3,
+      3.2,
+      17
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "house_l1"
+    },
+    {
+     "name": "house_l1_wall_1",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      -11.15,
+      2,
+      -1.1
+     ],
+     "s": [
+      0.3,
+      3.2,
+      9.8
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "house_l1"
+    },
+    {
+     "name": "house_l1_wall_2",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      -11.15,
+      3.35,
+      4.9
+     ],
+     "s": [
+      0.3,
+      0.5,
+      2.2
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "house_l1"
+    },
+    {
+     "name": "panel_l1",
+     "type": "box",
+     "kind": "panel",
+     "c": [
+      -11.15,
+      1.75,
+      4.9
+     ],
+     "s": [
+      0.12,
+      2.7,
+      2.2
+     ],
+     "surface": "wood",
+     "of": "house_l1",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "house_l1_wall_3",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      -11.15,
+      2,
+      8.5
+     ],
+     "s": [
+      0.3,
+      3.2,
+      5
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "house_l1"
+    },
+    {
+     "name": "house_l1_wall_4",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      -12.8,
+      2,
+      10.85
+     ],
+     "s": [
+      3,
+      3.2,
+      0.3
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "house_l1"
+    },
+    {
+     "name": "house_l1_wall_5",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      -12.8,
+      2,
+      -5.85
+     ],
+     "s": [
+      3,
+      3.2,
+      0.3
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "house_l1"
+    },
+    {
+     "name": "house_l1_par_r0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      -11.125,
+      4.225,
+      2.5
+     ],
+     "s": [
+      0.25,
+      0.45,
+      17
+     ],
+     "surface": "plaster",
+     "of": "house_l1"
+    },
+    {
+     "name": "house_l1_par_b0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      -12.8,
+      4.225,
+      10.875
+     ],
+     "s": [
+      3.1,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "house_l1"
+    },
+    {
+     "name": "house_l1_par_f0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      -14.175,
+      4.225,
+      -5.875
+     ],
+     "s": [
+      0.35,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "house_l1"
+    },
+    {
+     "name": "house_l1_par_f1",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      -11.425,
+      4.225,
+      -5.875
+     ],
+     "s": [
+      0.35,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "house_l1"
+    },
+    {
+     "name": "house_l3",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      -12.8,
+      2.2,
+      -14.6
+     ],
+     "s": [
+      3.6,
+      3.6,
+      11.6
+     ],
+     "surface": "plaster",
+     "storeys": 1
+    },
+    {
+     "name": "house_l3_par_r0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      -11.125,
+      4.225,
+      -14.6
+     ],
+     "s": [
+      0.25,
+      0.45,
+      11.6
+     ],
+     "surface": "plaster",
+     "of": "house_l3"
+    },
+    {
+     "name": "house_l3_par_b0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      -14.175,
+      4.225,
+      -8.925
+     ],
+     "s": [
+      0.35,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "house_l3"
+    },
+    {
+     "name": "house_l3_par_b1",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      -11.425,
+      4.225,
+      -8.925
+     ],
+     "s": [
+      0.35,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "house_l3"
+    },
+    {
+     "name": "house_l3_par_f0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      -12.8,
+      4.225,
+      -20.275
+     ],
+     "s": [
+      3.1,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "house_l3"
+    },
+    {
+     "name": "planter_r2",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -9.6,
+      0.975,
+      12.4
+     ],
+     "s": [
+      2.6,
+      1.15,
+      1.2
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "crate_r4",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -10.3,
+      1.05,
+      0.6
+     ],
+     "s": [
+      1.3,
+      1.3,
+      1.3
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "crate_r5",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -10,
+      0.95,
+      -0.8
+     ],
+     "s": [
+      1.1,
+      1.1,
+      1.1
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "planter_r3",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -9.6,
+      0.975,
+      -3.4
+     ],
+     "s": [
+      2.6,
+      1.15,
+      1.2
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "planter_r4",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -9,
+      0.975,
+      -13.4
+     ],
+     "s": [
+      2.6,
+      1.15,
+      1.2
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "crate_r6",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -10.2,
+      1.05,
+      -18.2
+     ],
+     "s": [
+      1.3,
+      1.3,
+      1.3
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "house_r0",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      12.8,
+      3.8,
+      14
+     ],
+     "s": [
+      3.6,
+      6.8,
+      12
+     ],
+     "surface": "plaster",
+     "storeys": 2
+    },
+    {
+     "name": "house_r0_par_l0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      11.125,
+      7.425,
+      14
+     ],
+     "s": [
+      0.25,
+      0.45,
+      12
+     ],
+     "surface": "plaster",
+     "of": "house_r0"
+    },
+    {
+     "name": "house_r0_par_b0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      12.8,
+      7.425,
+      19.875
+     ],
+     "s": [
+      3.1,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "house_r0"
+    },
+    {
+     "name": "house_r0_par_f0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      11.575,
+      7.425,
+      8.125
+     ],
+     "s": [
+      0.65,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "house_r0"
+    },
+    {
+     "name": "house_r0_par_f1",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      13.975,
+      7.425,
+      8.125
+     ],
+     "s": [
+      0.75,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "house_r0"
+    },
+    {
+     "name": "house_r1",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      12.8,
+      2.2,
+      1
+     ],
+     "s": [
+      3.6,
+      3.6,
+      14
+     ],
+     "surface": "plaster",
+     "storeys": 1
+    },
+    {
+     "name": "house_r1_par_l0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      11.125,
+      4.225,
+      -2.7
+     ],
+     "s": [
+      0.25,
+      0.45,
+      6.6
+     ],
+     "surface": "plaster",
+     "of": "house_r1"
+    },
+    {
+     "name": "house_r1_par_l1",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      11.125,
+      4.225,
+      6.2
+     ],
+     "s": [
+      0.25,
+      0.45,
+      3.6
+     ],
+     "surface": "plaster",
+     "of": "house_r1"
+    },
+    {
+     "name": "house_r1_par_f0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      11.425,
+      4.225,
+      -5.875
+     ],
+     "s": [
+      0.35,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "house_r1"
+    },
+    {
+     "name": "house_r1_par_f1",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      14.175,
+      4.225,
+      -5.875
+     ],
+     "s": [
+      0.35,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "house_r1"
+    },
+    {
+     "name": "ladder_r",
+     "type": "box",
+     "kind": "ladder",
+     "c": [
+      12.75,
+      5.525,
+      6.266
+     ],
+     "s": [
+      1.6,
+      0.2,
+      4.817
+     ],
+     "rx": -0.727,
+     "run": [
+      4.4,
+      4,
+      8,
+      7.2
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "awning_r1",
+     "type": "box",
+     "kind": "awning",
+     "c": [
+      10.1,
+      2.64,
+      2.5
+     ],
+     "s": [
+      1.8,
+      0.12,
+      5
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "house_r2_roof",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      12.8,
+      3.8,
+      -13.8
+     ],
+     "s": [
+      3.6,
+      0.4,
+      10
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "slab",
+     "of": "house_r2"
+    },
+    {
+     "name": "house_r2_wall_0",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      11.15,
+      2,
+      -17.1
+     ],
+     "s": [
+      0.3,
+      3.2,
+      3.4
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "house_r2"
+    },
+    {
+     "name": "house_r2_wall_1",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      11.15,
+      3.35,
+      -14.3
+     ],
+     "s": [
+      0.3,
+      0.5,
+      2.2
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "house_r2"
+    },
+    {
+     "name": "panel_r2",
+     "type": "box",
+     "kind": "panel",
+     "c": [
+      11.15,
+      1.75,
+      -14.3
+     ],
+     "s": [
+      0.12,
+      2.7,
+      2.2
+     ],
+     "surface": "wood",
+     "of": "house_r2",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "house_r2_wall_2",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      11.15,
+      2,
+      -11
+     ],
+     "s": [
+      0.3,
+      3.2,
+      4.4
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "house_r2"
+    },
+    {
+     "name": "house_r2_wall_3",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      14.45,
+      2,
+      -13.8
+     ],
+     "s": [
+      0.3,
+      3.2,
+      10
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "house_r2"
+    },
+    {
+     "name": "house_r2_wall_4",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      12.8,
+      2,
+      -8.95
+     ],
+     "s": [
+      3,
+      3.2,
+      0.3
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "house_r2"
+    },
+    {
+     "name": "house_r2_wall_5",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      12.8,
+      2,
+      -18.65
+     ],
+     "s": [
+      3,
+      3.2,
+      0.3
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "house_r2"
+    },
+    {
+     "name": "house_r2_par_l0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      11.125,
+      4.225,
+      -13.8
+     ],
+     "s": [
+      0.25,
+      0.45,
+      10
+     ],
+     "surface": "plaster",
+     "of": "house_r2"
+    },
+    {
+     "name": "house_r2_par_b0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      11.425,
+      4.225,
+      -8.925
+     ],
+     "s": [
+      0.35,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "house_r2"
+    },
+    {
+     "name": "house_r2_par_b1",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      14.175,
+      4.225,
+      -8.925
+     ],
+     "s": [
+      0.35,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "house_r2"
+    },
+    {
+     "name": "house_r2_par_f0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      12.8,
+      4.225,
+      -18.675
+     ],
+     "s": [
+      3.1,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "house_r2"
+    },
+    {
+     "name": "crate_r7",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      8.4,
+      1.05,
+      6.6
+     ],
+     "s": [
+      1.3,
+      1.3,
+      1.3
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "stall_r2",
+     "type": "box",
+     "kind": "stall",
+     "c": [
+      7.8,
+      0.975,
+      20.4
+     ],
+     "s": [
+      2.6,
+      1.15,
+      1.1
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "stall_r2_top",
+     "type": "box",
+     "kind": "awning",
+     "c": [
+      7.8,
+      2.64,
+      20.4
+     ],
+     "s": [
+      3,
+      0.12,
+      2.2
+     ],
+     "surface": "wood",
+     "of": "stall_r2"
+    },
+    {
+     "name": "planter_r5",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      7.4,
+      0.975,
+      13
+     ],
+     "s": [
+      2.6,
+      1.15,
+      1.2
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "crate_r8",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      5.4,
+      1.05,
+      2.2
+     ],
+     "s": [
+      1.3,
+      1.3,
+      1.3
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "planter_r6",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      7.8,
+      0.975,
+      -2.6
+     ],
+     "s": [
+      2.6,
+      1.15,
+      1.2
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "planter_r7",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      7.2,
+      0.975,
+      -13
+     ],
+     "s": [
+      2.6,
+      1.15,
+      1.2
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "crate_r9",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      5.4,
+      1.05,
+      -18.8
+     ],
+     "s": [
+      1.3,
+      1.3,
+      1.3
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "pump",
+     "type": "cyl",
+     "kind": "tank",
+     "c": [
+      0,
+      1.05,
+      -26
+     ],
+     "r": 0.9,
+     "h": 1.3,
+     "surface": "concrete"
+    },
+    {
+     "name": "house_l4",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      -11.8,
+      2.2,
+      -31.8
+     ],
+     "s": [
+      5.6,
+      3.6,
+      7.6
+     ],
+     "surface": "plaster",
+     "storeys": 1
+    },
+    {
+     "name": "house_l4_par_r0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      -9.125,
+      4.225,
+      -31.8
+     ],
+     "s": [
+      0.25,
+      0.45,
+      7.6
+     ],
+     "surface": "plaster",
+     "of": "house_l4"
+    },
+    {
+     "name": "house_l4_par_b0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      -11.8,
+      4.225,
+      -28.125
+     ],
+     "s": [
+      5.1,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "house_l4"
+    },
+    {
+     "name": "crate_r10",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -8.2,
+      1.05,
+      -31.4
+     ],
+     "s": [
+      1.3,
+      1.3,
+      1.3
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "house_r4",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      11.6,
+      2.2,
+      -31.1
+     ],
+     "s": [
+      6,
+      3.6,
+      9
+     ],
+     "surface": "plaster",
+     "storeys": 1
+    },
+    {
+     "name": "house_r4_par_l0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      8.725,
+      4.225,
+      -31.1
+     ],
+     "s": [
+      0.25,
+      0.45,
+      9
+     ],
+     "surface": "plaster",
+     "of": "house_r4"
+    },
+    {
+     "name": "house_r4_par_b0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      10.775,
+      4.225,
+      -26.725
+     ],
+     "s": [
+      3.85,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "house_r4"
+    },
+    {
+     "name": "stairs_r4",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      13.7,
+      2.114,
+      -23.601
+     ],
+     "s": [
+      1.7,
+      0.2,
+      7.083
+     ],
+     "rx": 0.533,
+     "run": [
+      -20.5,
+      0.4,
+      -26.6,
+      4
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "planter_r8",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      4.6,
+      0.975,
+      -24.2
+     ],
+     "s": [
+      2.6,
+      1.15,
+      1.2
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "stall_r3",
+     "type": "box",
+     "kind": "stall",
+     "c": [
+      5.2,
+      0.975,
+      -30.4
+     ],
+     "s": [
+      1.1,
+      1.15,
+      2.6
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "stall_r3_top",
+     "type": "box",
+     "kind": "awning",
+     "c": [
+      5.2,
+      2.64,
+      -30.4
+     ],
+     "s": [
+      2.2,
+      0.12,
+      3
+     ],
+     "surface": "wood",
+     "of": "stall_r3"
+    },
+    {
+     "name": "planter_r9",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -4,
+      0.975,
+      -30.6
+     ],
+     "s": [
+      2.6,
+      1.15,
+      1.2
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "crate_r11",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -11.8,
+      1.05,
+      -22.6
+     ],
+     "s": [
+      1.3,
+      1.3,
+      1.3
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "planter_r10",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      0.4,
+      0.975,
+      -30.4
+     ],
+     "s": [
+      2.6,
+      1.15,
+      1.2
+     ],
+     "surface": "concrete"
+    }
+   ],
+   "markers": [
+    {
+     "name": "cp_rows",
+     "type": "checkpoint",
+     "p": [
+      0,
+      0.4,
+      34
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_rows_mid",
+     "type": "checkpoint",
+     "p": [
+      0,
+      0.4,
+      12.5
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_rows_big",
+     "type": "checkpoint",
+     "p": [
+      2.4,
+      0.4,
+      -22.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "gate_rows",
+     "type": "objective",
+     "p": [
+      0,
+      0.4,
+      -34.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cable_b_0",
+     "type": "cable",
+     "p": [
+      -17,
+      7.9,
+      31
+     ],
+     "ry": 0,
+     "line": "b",
+     "i": 0,
+     "mount": "out"
+    },
+    {
+     "name": "cable_b_1",
+     "type": "cable",
+     "p": [
+      -5.8,
+      6.9,
+      31
+     ],
+     "ry": 0,
+     "line": "b",
+     "i": 1,
+     "mount": "pylon"
+    },
+    {
+     "name": "cable_b_2",
+     "type": "cable",
+     "p": [
+      -5.8,
+      6.1,
+      24.4
+     ],
+     "ry": 0,
+     "line": "b",
+     "i": 2,
+     "mount": "wall"
+    },
+    {
+     "name": "cable_b_3",
+     "type": "cable",
+     "p": [
+      -5.8,
+      6.1,
+      17
+     ],
+     "ry": 0,
+     "line": "b",
+     "i": 3,
+     "mount": "wall"
+    },
+    {
+     "name": "cable_b_4",
+     "type": "cable",
+     "p": [
+      -5.8,
+      9.3,
+      5
+     ],
+     "ry": 0,
+     "line": "b",
+     "i": 4,
+     "mount": "wall"
+    },
+    {
+     "name": "cable_b_5",
+     "type": "cable",
+     "p": [
+      -5.8,
+      9.3,
+      -3
+     ],
+     "ry": 0,
+     "line": "b",
+     "i": 5,
+     "mount": "wall"
+    },
+    {
+     "name": "cable_b_6",
+     "type": "cable",
+     "p": [
+      -5.8,
+      9.7,
+      -5.8
+     ],
+     "ry": 0,
+     "line": "b",
+     "i": 6,
+     "mount": "wall"
+    },
+    {
+     "name": "cable_b_7",
+     "type": "cable",
+     "p": [
+      -5.8,
+      9.7,
+      -9.2
+     ],
+     "ry": 0,
+     "line": "b",
+     "i": 7,
+     "mount": "pylon"
+    },
+    {
+     "name": "cable_b_8",
+     "type": "cable",
+     "p": [
+      -5.8,
+      6.1,
+      -19
+     ],
+     "ry": 0,
+     "line": "b",
+     "i": 8,
+     "mount": "wall"
+    },
+    {
+     "name": "cable_b_9",
+     "type": "cable",
+     "p": [
+      -5.8,
+      6.1,
+      -25.4
+     ],
+     "ry": 0,
+     "line": "b",
+     "i": 9,
+     "mount": "pylon"
+    },
+    {
+     "name": "cable_b_10",
+     "type": "cable",
+     "p": [
+      -17,
+      7.7,
+      -25.4
+     ],
+     "ry": 0,
+     "line": "b",
+     "i": 10,
+     "mount": "out"
+    },
+    {
+     "name": "portal_b_in",
+     "type": "portal",
+     "p": [
+      -15,
+      5.621,
+      31
+     ],
+     "ry": 1.571,
+     "line": "b"
+    },
+    {
+     "name": "portal_b_out",
+     "type": "portal",
+     "p": [
+      -15,
+      5.314,
+      -25.4
+     ],
+     "ry": 1.571,
+     "line": "b"
+    },
+    {
+     "name": "cable_c_0",
+     "type": "cable",
+     "p": [
+      17,
+      6.1,
+      -7.4
+     ],
+     "ry": 0,
+     "line": "c",
+     "i": 0,
+     "mount": "out"
+    },
+    {
+     "name": "cable_c_1",
+     "type": "cable",
+     "p": [
+      7.6,
+      6.1,
+      -7.4
+     ],
+     "ry": 0,
+     "line": "c",
+     "i": 1,
+     "mount": "pylon"
+    },
+    {
+     "name": "cable_c_2",
+     "type": "cable",
+     "p": [
+      -9.4,
+      6.1,
+      -7.4
+     ],
+     "ry": 0,
+     "line": "c",
+     "i": 2,
+     "mount": "pylon"
+    },
+    {
+     "name": "cable_c_3",
+     "type": "cable",
+     "p": [
+      -17,
+      6.1,
+      -7.4
+     ],
+     "ry": 0,
+     "line": "c",
+     "i": 3,
+     "mount": "out"
+    },
+    {
+     "name": "portal_c_in",
+     "type": "portal",
+     "p": [
+      15,
+      4,
+      -7.4
+     ],
+     "ry": -1.571,
+     "line": "c"
+    },
+    {
+     "name": "portal_c_out",
+     "type": "portal",
+     "p": [
+      -15,
+      4,
+      -7.4
+     ],
+     "ry": 1.571,
+     "line": "c"
+    },
+    {
+     "name": "step_b_on1",
+     "type": "step",
+     "p": [
+      -3.9,
+      4,
+      20.6
+     ],
+     "ry": 1.571,
+     "line": "b",
+     "ride": "on"
+    },
+    {
+     "name": "step_b_off1",
+     "type": "step",
+     "p": [
+      -3.9,
+      7.2,
+      1
+     ],
+     "ry": 1.571,
+     "line": "b",
+     "ride": "off"
+    },
+    {
+     "name": "step_b_on2",
+     "type": "step",
+     "p": [
+      -3.9,
+      7.2,
+      1
+     ],
+     "ry": 1.571,
+     "line": "b",
+     "ride": "on"
+    },
+    {
+     "name": "step_b_off2",
+     "type": "step",
+     "p": [
+      -3.9,
+      4,
+      -19.4
+     ],
+     "ry": 1.571,
+     "line": "b",
+     "ride": "off"
+    },
+    {
+     "name": "step_c_on1",
+     "type": "step",
+     "p": [
+      12.8,
+      4,
+      -5.4
+     ],
+     "ry": 0,
+     "line": "c",
+     "ride": "on"
+    },
+    {
+     "name": "step_c_off1",
+     "type": "step",
+     "p": [
+      0,
+      4,
+      -9.4
+     ],
+     "ry": 3.142,
+     "line": "c",
+     "ride": "off"
+    },
+    {
+     "name": "step_c_on2",
+     "type": "step",
+     "p": [
+      0,
+      4,
+      -9.4
+     ],
+     "ry": 3.142,
+     "line": "c",
+     "ride": "on"
+    },
+    {
+     "name": "step_c_off2",
+     "type": "step",
+     "p": [
+      -12.8,
+      4,
+      -5.4
+     ],
+     "ry": 0,
+     "line": "c",
+     "ride": "off"
+    },
+    {
+     "name": "rows_1",
+     "type": "enemy",
+     "p": [
+      4.6,
+      0.4,
+      28.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "rows_2",
+     "type": "enemy",
+     "p": [
+      -7.6,
+      0.4,
+      26.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "rows_3",
+     "type": "enemy",
+     "p": [
+      -8.4,
+      0.4,
+      16.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "rows_4",
+     "type": "enemy",
+     "p": [
+      7,
+      0.4,
+      24
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "rows_5",
+     "type": "enemy",
+     "p": [
+      6.6,
+      0.4,
+      15.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "rows_6",
+     "type": "enemy",
+     "p": [
+      0,
+      0.4,
+      17.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "rows_7",
+     "type": "enemy",
+     "p": [
+      2,
+      4,
+      24
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "rows_8",
+     "type": "enemy",
+     "p": [
+      -2,
+      4,
+      9
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "rows_9",
+     "type": "enemy",
+     "p": [
+      0,
+      7.2,
+      0.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "rows_10",
+     "type": "enemy",
+     "p": [
+      -8,
+      0.4,
+      7
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "rows_11",
+     "type": "enemy",
+     "p": [
+      7.6,
+      0.4,
+      9.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "rows_12",
+     "type": "enemy",
+     "p": [
+      8.4,
+      0.4,
+      0.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "rows_13",
+     "type": "enemy",
+     "p": [
+      -7.6,
+      0.4,
+      -11
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "rows_14",
+     "type": "enemy",
+     "p": [
+      0,
+      0.4,
+      -12
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "rows_15",
+     "type": "enemy",
+     "p": [
+      0,
+      0.4,
+      -18
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "rows_16",
+     "type": "enemy",
+     "p": [
+      2,
+      4,
+      -14
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "rows_17",
+     "type": "enemy",
+     "p": [
+      6.4,
+      0.4,
+      -16
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "rows_18",
+     "type": "enemy",
+     "p": [
+      -7.8,
+      0.4,
+      -20.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "rows_19",
+     "type": "enemy",
+     "p": [
+      -12.8,
+      4,
+      20
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "rows_20",
+     "type": "enemy",
+     "p": [
+      12.8,
+      4,
+      -16
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "rows_big_1",
+     "type": "enemy",
+     "p": [
+      -4.3,
+      0.4,
+      -24.2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "rows_big_2",
+     "type": "enemy",
+     "p": [
+      -7.8,
+      0.4,
+      -27.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "rows_big_3",
+     "type": "enemy",
+     "p": [
+      3,
+      0.4,
+      -28.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "rows_big_4",
+     "type": "enemy",
+     "p": [
+      6.6,
+      0.4,
+      -27
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "rows_big_5",
+     "type": "enemy",
+     "p": [
+      -2,
+      0.4,
+      -32.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "rows_big_6",
+     "type": "enemy",
+     "p": [
+      4,
+      0.4,
+      -33
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "rows_big_7",
+     "type": "enemy",
+     "p": [
+      -11.8,
+      4,
+      -31
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "rows_big_8",
+     "type": "enemy",
+     "p": [
+      11.4,
+      4,
+      -30
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "rows_heavy",
+     "type": "enemy",
+     "p": [
+      -5.8,
+      0.4,
+      -23
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "rows_heavy_2",
+     "type": "enemy",
+     "p": [
+      0.6,
+      0.4,
+      -33
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "rows_sniper",
+     "type": "enemy",
+     "p": [
+      12.8,
+      7.2,
+      15
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "rows_sniper_2",
+     "type": "enemy",
+     "p": [
+      -2,
+      7.2,
+      -4.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "breach_a1",
+     "type": "breach",
+     "p": [
+      -2.6,
+      0.4,
+      17.1
+     ],
+     "ry": 1.571,
+     "panel": "panel_a1"
+    },
+    {
+     "name": "breach_a2",
+     "type": "breach",
+     "p": [
+      2.6,
+      0.4,
+      22.1
+     ],
+     "ry": -1.571,
+     "panel": "panel_a2"
+    },
+    {
+     "name": "breach_l1",
+     "type": "breach",
+     "p": [
+      -13,
+      0.4,
+      4.9
+     ],
+     "ry": -1.571,
+     "panel": "panel_l1"
+    },
+    {
+     "name": "breach_c1",
+     "type": "breach",
+     "p": [
+      -2.6,
+      0.4,
+      -12.3
+     ],
+     "ry": 1.571,
+     "panel": "panel_c1"
+    },
+    {
+     "name": "breach_c2",
+     "type": "breach",
+     "p": [
+      2.6,
+      0.4,
+      -17.3
+     ],
+     "ry": -1.571,
+     "panel": "panel_c2"
+    },
+    {
+     "name": "breach_r2",
+     "type": "breach",
+     "p": [
+      13,
+      0.4,
+      -14.3
+     ],
+     "ry": 1.571,
+     "panel": "panel_r2"
+    },
+    {
+     "name": "rows_wall_1",
+     "type": "climb",
+     "p": [
+      -14.2,
+      0.4,
+      29
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "rows_wall_2",
+     "type": "climb",
+     "p": [
+      14.2,
+      0.4,
+      23
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "rows_wall_3",
+     "type": "climb",
+     "p": [
+      -10.6,
+      0.4,
+      8
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "rows_wall_4",
+     "type": "climb",
+     "p": [
+      10.6,
+      0.4,
+      -10
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "rows_wall_5",
+     "type": "climb",
+     "p": [
+      -14.2,
+      0.4,
+      -24
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "rows_wall_6",
+     "type": "climb",
+     "p": [
+      12.2,
+      0.4,
+      -23.2
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "rows_air_1",
+     "type": "air",
+     "p": [
+      -9,
+      13.4,
+      20
+     ],
+     "ry": 0
+    },
+    {
+     "name": "rows_air_2",
+     "type": "air",
+     "p": [
+      9,
+      13.4,
+      -6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "rows_air_3",
+     "type": "air",
+     "p": [
+      0,
+      13.4,
+      -28
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_ro1",
+     "type": "barrel",
+     "p": [
+      9.6,
+      0.4,
+      28.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_ro2",
+     "type": "barrel",
+     "p": [
+      -9.8,
+      0.4,
+      17.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_ro3",
+     "type": "barrel",
+     "p": [
+      5.6,
+      0.4,
+      18.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_ro4",
+     "type": "barrel",
+     "p": [
+      -6.2,
+      0.4,
+      -1.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_ro5",
+     "type": "barrel",
+     "p": [
+      9.6,
+      0.4,
+      -11.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_ro6",
+     "type": "barrel",
+     "p": [
+      2.4,
+      0.4,
+      -28.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "ammo_ro1",
+     "type": "ammo",
+     "p": [
+      14,
+      0.4,
+      27
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_ro2",
+     "type": "ammo",
+     "p": [
+      3.6,
+      0.4,
+      19.8
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_ro3",
+     "type": "ammo",
+     "p": [
+      -10.4,
+      0.4,
+      -5.8
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_ro4",
+     "type": "ammo",
+     "p": [
+      14,
+      4,
+      -10
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_ro1",
+     "type": "health",
+     "p": [
+      -14,
+      0.4,
+      34
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "health_ro2",
+     "type": "health",
+     "p": [
+      -10.4,
+      0.4,
+      9.8
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "health_ro3",
+     "type": "health",
+     "p": [
+      3.8,
+      0.4,
+      -18.6
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_ro4",
+     "type": "health",
+     "p": [
+      -14,
+      0.4,
+      -26.4
+     ],
+     "ry": 1.571
+    }
+   ],
+   "train": 4,
+   "at": [
+    0,
+    0,
+    12
+   ]
+  },
+  {
+   "id": "works",
+   "name": "Brine Works",
+   "size": [
+    34,
+    0.4,
+    60
+   ],
+   "lines": [
+    {
+     "id": "d",
+     "pts": [
+      [
+       -19,
+       9.3,
+       20
+      ],
+      [
+       -5.6,
+       9.3,
+       20
+      ],
+      [
+       10.4,
+       7.7,
+       20
+      ],
+      [
+       10.4,
+       6.1,
+       6
+      ],
+      [
+       10.4,
+       6.1,
+       -10.2
+      ],
+      [
+       10.4,
+       6.1,
+       -17
+      ]
+     ],
+     "mounts": [
+      "out",
+      [
+       0,
+       1.6
+      ],
+      [
+       1.4,
+       1.2
+      ],
+      [
+       -1.6,
+       0
+      ],
+      "wall",
+      "wall"
+     ],
+     "speed": 3,
+     "spacing": 12,
+     "enter": true,
+     "end": "tippler"
+    }
+   ],
+   "colliders": [
+    {
+     "name": "floor",
+     "type": "box",
+     "kind": "deck",
+     "c": [
+      0,
+      0.2,
+      0
+     ],
+     "s": [
+      34,
+      0.4,
+      60
+     ],
+     "surface": "paving"
+    },
+    {
+     "name": "wall_l",
+     "type": "box",
+     "kind": "front",
+     "c": [
+      -16.8,
+      5.9,
+      0
+     ],
+     "s": [
+      0.4,
+      11,
+      60
+     ],
+     "surface": "plaster"
+    },
+    {
+     "name": "wall_r",
+     "type": "box",
+     "kind": "front",
+     "c": [
+      16.8,
+      5.9,
+      0
+     ],
+     "s": [
+      0.4,
+      11,
+      60
+     ],
+     "surface": "plaster"
+    },
+    {
+     "name": "wall_front_l",
+     "type": "box",
+     "kind": "front",
+     "c": [
+      -9.4,
+      5.9,
+      -29.8
+     ],
+     "s": [
+      14.4,
+      11,
+      0.4
+     ],
+     "surface": "plaster"
+    },
+    {
+     "name": "wall_front_r",
+     "type": "box",
+     "kind": "front",
+     "c": [
+      9.4,
+      5.9,
+      -29.8
+     ],
+     "s": [
+      14.4,
+      11,
+      0.4
+     ],
+     "surface": "plaster"
+    },
+    {
+     "name": "wall_front_top",
+     "type": "box",
+     "kind": "front",
+     "c": [
+      0,
+      7.7,
+      -29.8
+     ],
+     "s": [
+      4.4,
+      7.4,
+      0.4
+     ],
+     "surface": "plaster"
+    },
+    {
+     "name": "works_door",
+     "type": "box",
+     "kind": "door",
+     "c": [
+      0,
+      2.2,
+      -29.8
+     ],
+     "s": [
+      4.4,
+      3.6,
+      0.3
+     ],
+     "surface": "armor",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "pylon_d1",
+     "type": "box",
+     "kind": "pylon",
+     "c": [
+      -5.6,
+      5.05,
+      21.6
+     ],
+     "s": [
+      0.5,
+      9.3,
+      0.5
+     ],
+     "line": "d",
+     "i": 1
+    },
+    {
+     "name": "pylon_d2",
+     "type": "box",
+     "kind": "pylon",
+     "c": [
+      11.8,
+      4.25,
+      21.2
+     ],
+     "s": [
+      0.5,
+      7.7,
+      0.5
+     ],
+     "line": "d",
+     "i": 2
+    },
+    {
+     "name": "pylon_d3",
+     "type": "box",
+     "kind": "pylon",
+     "c": [
+      8.8,
+      3.45,
+      6
+     ],
+     "s": [
+      0.5,
+      6.1,
+      0.5
+     ],
+     "line": "d",
+     "i": 3
+    },
+    {
+     "name": "heap_1",
+     "type": "cyl",
+     "kind": "heap",
+     "c": [
+      0,
+      0.95,
+      0
+     ],
+     "r": 1.3,
+     "h": 1.1,
+     "surface": "salt",
+     "enabled": false,
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "heap_2",
+     "type": "cyl",
+     "kind": "heap",
+     "c": [
+      0,
+      0.95,
+      0
+     ],
+     "r": 1.3,
+     "h": 1.1,
+     "surface": "salt",
+     "enabled": false,
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "heap_3",
+     "type": "cyl",
+     "kind": "heap",
+     "c": [
+      0,
+      0.95,
+      0
+     ],
+     "r": 1.3,
+     "h": 1.1,
+     "surface": "salt",
+     "enabled": false,
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "pan_1",
+     "type": "box",
+     "kind": "pan",
+     "c": [
+      -9,
+      0.525,
+      17.6
+     ],
+     "s": [
+      9.2,
+      0.25,
+      7.6
+     ],
+     "solid": false,
+     "surface": "salt"
+    },
+    {
+     "name": "pan_2",
+     "type": "box",
+     "kind": "pan",
+     "c": [
+      -9,
+      0.525,
+      1.6
+     ],
+     "s": [
+      9.2,
+      0.25,
+      18.4
+     ],
+     "solid": false,
+     "surface": "salt"
+    },
+    {
+     "name": "pan_3",
+     "type": "box",
+     "kind": "pan",
+     "c": [
+      7.85,
+      0.525,
+      15.7
+     ],
+     "s": [
+      6.9,
+      0.25,
+      11.4
+     ],
+     "solid": false,
+     "surface": "salt"
+    },
+    {
+     "name": "pan_4",
+     "type": "box",
+     "kind": "pan",
+     "c": [
+      6.8,
+      0.525,
+      -0.3
+     ],
+     "s": [
+      4.8,
+      0.25,
+      14.6
+     ],
+     "solid": false,
+     "surface": "salt"
+    },
+    {
+     "name": "stairs_l",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      -8.3,
+      2.114,
+      25.25
+     ],
+     "s": [
+      1.8,
+      0.2,
+      7.169
+     ],
+     "rx": 0.526,
+     "run": [
+      28.4,
+      0.4,
+      22.2,
+      4
+     ],
+     "surface": "grate"
+    },
+    {
+     "name": "bridge_l",
+     "type": "box",
+     "kind": "pipebridge",
+     "c": [
+      -8.3,
+      3.875,
+      5.9
+     ],
+     "s": [
+      1.8,
+      0.25,
+      32.6
+     ],
+     "surface": "grate"
+    },
+    {
+     "name": "bridge_x",
+     "type": "box",
+     "kind": "pipebridge",
+     "c": [
+      0,
+      3.875,
+      -2.1
+     ],
+     "s": [
+      14.8,
+      0.25,
+      1.8
+     ],
+     "surface": "grate"
+    },
+    {
+     "name": "bridge_end",
+     "type": "box",
+     "kind": "pipebridge",
+     "c": [
+      8.25,
+      3.875,
+      -2
+     ],
+     "s": [
+      1.7,
+      0.25,
+      6
+     ],
+     "surface": "grate"
+    },
+    {
+     "name": "stairs_r",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      12.55,
+      2.114,
+      9.25
+     ],
+     "s": [
+      1.7,
+      0.2,
+      7.169
+     ],
+     "rx": 0.526,
+     "run": [
+      12.4,
+      0.4,
+      6.2,
+      4
+     ],
+     "surface": "grate"
+    },
+    {
+     "name": "bridge_r",
+     "type": "box",
+     "kind": "pipebridge",
+     "c": [
+      12.55,
+      3.875,
+      -1.8
+     ],
+     "s": [
+      1.7,
+      0.25,
+      16
+     ],
+     "surface": "grate"
+    },
+    {
+     "name": "bridge_post_0",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      -8.3,
+      2.075,
+      17.4
+     ],
+     "s": [
+      0.24,
+      3.35,
+      0.24
+     ]
+    },
+    {
+     "name": "bridge_post_1",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      -8.3,
+      2.075,
+      12.3
+     ],
+     "s": [
+      0.24,
+      3.35,
+      0.24
+     ]
+    },
+    {
+     "name": "bridge_post_2",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      -8.3,
+      2.075,
+      4
+     ],
+     "s": [
+      0.24,
+      3.35,
+      0.24
+     ]
+    },
+    {
+     "name": "bridge_post_3",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      -8.3,
+      2.075,
+      -5
+     ],
+     "s": [
+      0.24,
+      3.35,
+      0.24
+     ]
+    },
+    {
+     "name": "bridge_post_4",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      -4.1,
+      2.075,
+      -2.1
+     ],
+     "s": [
+      0.24,
+      3.35,
+      0.24
+     ]
+    },
+    {
+     "name": "bridge_post_5",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      4.1,
+      2.075,
+      -2.1
+     ],
+     "s": [
+      0.24,
+      3.35,
+      0.24
+     ]
+    },
+    {
+     "name": "bridge_post_6",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      8.2,
+      2.075,
+      -4.6
+     ],
+     "s": [
+      0.24,
+      3.35,
+      0.24
+     ]
+    },
+    {
+     "name": "bridge_post_7",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      12.6,
+      2.075,
+      -2
+     ],
+     "s": [
+      0.24,
+      3.35,
+      0.24
+     ]
+    },
+    {
+     "name": "store_r_roof",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      14,
+      3.8,
+      26.7
+     ],
+     "s": [
+      5.2,
+      0.4,
+      5.8
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "slab",
+     "of": "store_r"
+    },
+    {
+     "name": "store_r_wall_0",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      11.55,
+      2,
+      24.7
+     ],
+     "s": [
+      0.3,
+      3.2,
+      1.8
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "store_r"
+    },
+    {
+     "name": "store_r_wall_1",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      11.55,
+      3.35,
+      26.7
+     ],
+     "s": [
+      0.3,
+      0.5,
+      2.2
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "store_r"
+    },
+    {
+     "name": "panel_w1",
+     "type": "box",
+     "kind": "panel",
+     "c": [
+      11.55,
+      1.75,
+      26.7
+     ],
+     "s": [
+      0.12,
+      2.7,
+      2.2
+     ],
+     "surface": "wood",
+     "of": "store_r",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "store_r_wall_2",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      11.55,
+      2,
+      28.7
+     ],
+     "s": [
+      0.3,
+      3.2,
+      1.8
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "store_r"
+    },
+    {
+     "name": "store_r_wall_3",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      16.45,
+      2,
+      26.7
+     ],
+     "s": [
+      0.3,
+      3.2,
+      5.8
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "store_r"
+    },
+    {
+     "name": "store_r_wall_4",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      14,
+      2,
+      29.45
+     ],
+     "s": [
+      4.6,
+      3.2,
+      0.3
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "store_r"
+    },
+    {
+     "name": "store_r_wall_5",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      14,
+      2,
+      23.95
+     ],
+     "s": [
+      4.6,
+      3.2,
+      0.3
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "store_r"
+    },
+    {
+     "name": "store_r_par_l0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      11.525,
+      4.225,
+      26.7
+     ],
+     "s": [
+      0.25,
+      0.45,
+      5.8
+     ],
+     "surface": "plaster",
+     "of": "store_r"
+    },
+    {
+     "name": "store_r_par_f0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      14,
+      4.225,
+      23.925
+     ],
+     "s": [
+      4.7,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "store_r"
+    },
+    {
+     "name": "sacks_w1",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -2,
+      0.975,
+      23.4
+     ],
+     "s": [
+      2.6,
+      1.15,
+      1.2
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "sacks_w2",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      2.2,
+      0.975,
+      16.6
+     ],
+     "s": [
+      2.6,
+      1.15,
+      1.2
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "crate_w1",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -3.4,
+      1.05,
+      14.6
+     ],
+     "s": [
+      1.3,
+      1.3,
+      1.3
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "sacks_w3",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -1.8,
+      0.975,
+      9.6
+     ],
+     "s": [
+      2.6,
+      1.15,
+      1.2
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "sacks_w4",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      2,
+      0.975,
+      4
+     ],
+     "s": [
+      2.6,
+      1.15,
+      1.2
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "crate_w2",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -3.4,
+      0.95,
+      1.6
+     ],
+     "s": [
+      1.1,
+      1.1,
+      1.1
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "sacks_w5",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -1.6,
+      0.975,
+      -4.6
+     ],
+     "s": [
+      2.6,
+      1.15,
+      1.2
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "crate_w3",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      13.6,
+      1.05,
+      17.6
+     ],
+     "s": [
+      1.3,
+      1.3,
+      1.3
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "crate_w4",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -15.2,
+      1.05,
+      12.2
+     ],
+     "s": [
+      1.3,
+      1.3,
+      1.3
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "shed_wall_0",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -13,
+      4.9,
+      -10.2
+     ],
+     "s": [
+      7.2,
+      9,
+      0.4
+     ],
+     "surface": "brick"
+    },
+    {
+     "name": "shed_wall_1",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -8.3,
+      2.075,
+      -10.2
+     ],
+     "s": [
+      2.2,
+      3.35,
+      0.4
+     ],
+     "surface": "brick"
+    },
+    {
+     "name": "shed_wall_2",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -8.3,
+      8,
+      -10.2
+     ],
+     "s": [
+      2.2,
+      2.8,
+      0.4
+     ],
+     "surface": "brick"
+    },
+    {
+     "name": "shed_wall_3",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -5,
+      4.9,
+      -10.2
+     ],
+     "s": [
+      4.4,
+      9,
+      0.4
+     ],
+     "surface": "brick"
+    },
+    {
+     "name": "shed_wall_4",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      0,
+      6.6,
+      -10.2
+     ],
+     "s": [
+      5.6,
+      5.6,
+      0.4
+     ],
+     "surface": "brick"
+    },
+    {
+     "name": "shed_wall_5",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      5.9,
+      4.9,
+      -10.2
+     ],
+     "s": [
+      6.2,
+      9,
+      0.4
+     ],
+     "surface": "brick"
+    },
+    {
+     "name": "shed_wall_6",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      10.4,
+      1.5,
+      -10.2
+     ],
+     "s": [
+      2.8,
+      2.2,
+      0.4
+     ],
+     "surface": "brick"
+    },
+    {
+     "name": "shed_wall_7",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      10.4,
+      8,
+      -10.2
+     ],
+     "s": [
+      2.8,
+      2.8,
+      0.4
+     ],
+     "surface": "brick"
+    },
+    {
+     "name": "shed_wall_8",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      14.2,
+      4.9,
+      -10.2
+     ],
+     "s": [
+      4.8,
+      9,
+      0.4
+     ],
+     "surface": "brick"
+    },
+    {
+     "name": "roof",
+     "type": "box",
+     "kind": "roof",
+     "c": [
+      0,
+      9.6,
+      -20
+     ],
+     "s": [
+      34,
+      0.4,
+      20
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "mezz_l",
+     "type": "box",
+     "kind": "catwalk",
+     "c": [
+      -8.3,
+      3.9,
+      -16
+     ],
+     "s": [
+      1.8,
+      0.2,
+      11.2
+     ],
+     "surface": "grate"
+    },
+    {
+     "name": "mezz_x",
+     "type": "box",
+     "kind": "catwalk",
+     "c": [
+      0.6,
+      3.9,
+      -22.6
+     ],
+     "s": [
+      30.4,
+      0.2,
+      2
+     ],
+     "surface": "grate"
+    },
+    {
+     "name": "mezz_r",
+     "type": "box",
+     "kind": "catwalk",
+     "c": [
+      12.55,
+      3.9,
+      -16.1
+     ],
+     "s": [
+      1.7,
+      0.2,
+      11
+     ],
+     "surface": "grate"
+    },
+    {
+     "name": "stairs_ml",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      -13.7,
+      2.113,
+      -18.449
+     ],
+     "s": [
+      1.7,
+      0.2,
+      7.343
+     ],
+     "rx": 0.512,
+     "run": [
+      -15.2,
+      0.4,
+      -21.6,
+      4
+     ],
+     "surface": "grate"
+    },
+    {
+     "name": "stairs_mr",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      14.9,
+      2.113,
+      -18.449
+     ],
+     "s": [
+      1.7,
+      0.2,
+      7.343
+     ],
+     "rx": 0.512,
+     "run": [
+      -15.2,
+      0.4,
+      -21.6,
+      4
+     ],
+     "surface": "grate"
+    },
+    {
+     "name": "mezz_post_0",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      -9,
+      2.1,
+      -21.4
+     ],
+     "s": [
+      0.24,
+      3.4,
+      0.24
+     ]
+    },
+    {
+     "name": "mezz_post_1",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      -3.4,
+      2.1,
+      -22.6
+     ],
+     "s": [
+      0.24,
+      3.4,
+      0.24
+     ]
+    },
+    {
+     "name": "mezz_post_2",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      3.4,
+      2.1,
+      -22.6
+     ],
+     "s": [
+      0.24,
+      3.4,
+      0.24
+     ]
+    },
+    {
+     "name": "mezz_post_3",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      11.9,
+      2.1,
+      -21.4
+     ],
+     "s": [
+      0.24,
+      3.4,
+      0.24
+     ]
+    },
+    {
+     "name": "mezz_post_4",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      -9,
+      2.1,
+      -16
+     ],
+     "s": [
+      0.24,
+      3.4,
+      0.24
+     ]
+    },
+    {
+     "name": "mezz_post_5",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      11.9,
+      2.1,
+      -13.4
+     ],
+     "s": [
+      0.24,
+      3.4,
+      0.24
+     ]
+    },
+    {
+     "name": "boiler_1",
+     "type": "cyl",
+     "kind": "boiler",
+     "c": [
+      -5,
+      3.1,
+      -16.4
+     ],
+     "r": 1.8,
+     "h": 5.4
+    },
+    {
+     "name": "boiler_2",
+     "type": "cyl",
+     "kind": "boiler",
+     "c": [
+      5,
+      3.1,
+      -16.4
+     ],
+     "r": 1.8,
+     "h": 5.4
+    },
+    {
+     "name": "boiler_3",
+     "type": "cyl",
+     "kind": "boiler",
+     "c": [
+      -5,
+      3.1,
+      -26.8
+     ],
+     "r": 1.8,
+     "h": 5.4
+    },
+    {
+     "name": "boiler_4",
+     "type": "cyl",
+     "kind": "boiler",
+     "c": [
+      5,
+      3.1,
+      -26.8
+     ],
+     "r": 1.8,
+     "h": 5.4
+    },
+    {
+     "name": "hopper",
+     "type": "box",
+     "kind": "machinery",
+     "c": [
+      10.4,
+      1.2,
+      -19.9
+     ],
+     "s": [
+      2.4,
+      1.6,
+      1.4
+     ]
+    },
+    {
+     "name": "coal_roof",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      -13.8,
+      3.8,
+      -27.3
+     ],
+     "s": [
+      5.6,
+      0.4,
+      4.6
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "slab",
+     "of": "coal"
+    },
+    {
+     "name": "coal_wall_0",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      -16.45,
+      2,
+      -27.3
+     ],
+     "s": [
+      0.3,
+      3.2,
+      4.6
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "coal"
+    },
+    {
+     "name": "coal_wall_1",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      -11.15,
+      2,
+      -29
+     ],
+     "s": [
+      0.3,
+      3.2,
+      1.2
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "coal"
+    },
+    {
+     "name": "coal_wall_2",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      -11.15,
+      3.35,
+      -27.3
+     ],
+     "s": [
+      0.3,
+      0.5,
+      2.2
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "coal"
+    },
+    {
+     "name": "panel_w2",
+     "type": "box",
+     "kind": "panel",
+     "c": [
+      -11.15,
+      1.75,
+      -27.3
+     ],
+     "s": [
+      0.12,
+      2.7,
+      2.2
+     ],
+     "surface": "wood",
+     "of": "coal",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "coal_wall_3",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      -11.15,
+      2,
+      -25.6
+     ],
+     "s": [
+      0.3,
+      3.2,
+      1.2
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "coal"
+    },
+    {
+     "name": "coal_wall_4",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      -13.8,
+      2,
+      -25.15
+     ],
+     "s": [
+      5,
+      3.2,
+      0.3
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "coal"
+    },
+    {
+     "name": "coal_wall_5",
+     "type": "box",
+     "kind": "house",
+     "c": [
+      -13.8,
+      2,
+      -29.45
+     ],
+     "s": [
+      5,
+      3.2,
+      0.3
+     ],
+     "surface": "plaster",
+     "storeys": 1,
+     "part": "wall",
+     "of": "coal"
+    },
+    {
+     "name": "coal_par_r0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      -11.125,
+      4.225,
+      -27.3
+     ],
+     "s": [
+      0.25,
+      0.45,
+      4.6
+     ],
+     "surface": "plaster",
+     "of": "coal"
+    },
+    {
+     "name": "coal_par_b0",
+     "type": "box",
+     "kind": "parapet",
+     "c": [
+      -13.8,
+      4.225,
+      -25.125
+     ],
+     "s": [
+      5.1,
+      0.45,
+      0.25
+     ],
+     "surface": "plaster",
+     "of": "coal"
+    },
+    {
+     "name": "sacks_w6",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      0,
+      0.975,
+      -14.6
+     ],
+     "s": [
+      2.6,
+      1.15,
+      1.2
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "crate_w5",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -10,
+      1.05,
+      -13.4
+     ],
+     "s": [
+      1.3,
+      1.3,
+      1.3
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "crate_w6",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      8.4,
+      1.05,
+      -12.6
+     ],
+     "s": [
+      1.3,
+      1.3,
+      1.3
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "sacks_w7",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      0.2,
+      0.975,
+      -20.4
+     ],
+     "s": [
+      2.6,
+      1.15,
+      1.2
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "crate_w7",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      9.6,
+      1.05,
+      -26.4
+     ],
+     "s": [
+      1.3,
+      1.3,
+      1.3
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "crate_w8",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      13.4,
+      1.05,
+      -27.6
+     ],
+     "s": [
+      1.3,
+      1.3,
+      1.3
+     ],
+     "surface": "wood"
+    }
+   ],
+   "markers": [
+    {
+     "name": "cp_works",
+     "type": "checkpoint",
+     "p": [
+      0,
+      0.4,
+      27.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_works_mid",
+     "type": "checkpoint",
+     "p": [
+      2.2,
+      0.4,
+      -7.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "gate_works",
+     "type": "objective",
+     "p": [
+      0,
+      0.4,
+      -28.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cable_d_0",
+     "type": "cable",
+     "p": [
+      -19,
+      9.3,
+      20
+     ],
+     "ry": 0,
+     "line": "d",
+     "i": 0,
+     "mount": "out"
+    },
+    {
+     "name": "cable_d_1",
+     "type": "cable",
+     "p": [
+      -5.6,
+      9.3,
+      20
+     ],
+     "ry": 0,
+     "line": "d",
+     "i": 1,
+     "mount": "pylon"
+    },
+    {
+     "name": "cable_d_2",
+     "type": "cable",
+     "p": [
+      10.4,
+      7.7,
+      20
+     ],
+     "ry": 0,
+     "line": "d",
+     "i": 2,
+     "mount": "pylon"
+    },
+    {
+     "name": "cable_d_3",
+     "type": "cable",
+     "p": [
+      10.4,
+      6.1,
+      6
+     ],
+     "ry": 0,
+     "line": "d",
+     "i": 3,
+     "mount": "pylon"
+    },
+    {
+     "name": "cable_d_4",
+     "type": "cable",
+     "p": [
+      10.4,
+      6.1,
+      -10.2
+     ],
+     "ry": 0,
+     "line": "d",
+     "i": 4,
+     "mount": "wall"
+    },
+    {
+     "name": "cable_d_5",
+     "type": "cable",
+     "p": [
+      10.4,
+      6.1,
+      -17
+     ],
+     "ry": 0,
+     "line": "d",
+     "i": 5,
+     "mount": "wall"
+    },
+    {
+     "name": "portal_d_in",
+     "type": "portal",
+     "p": [
+      -17,
+      7.2,
+      20
+     ],
+     "ry": 1.571,
+     "line": "d"
+    },
+    {
+     "name": "tippler_d",
+     "type": "fx",
+     "p": [
+      10.4,
+      4,
+      -17
+     ],
+     "ry": 0
+    },
+    {
+     "name": "step_d_on1",
+     "type": "step",
+     "p": [
+      8.5,
+      4,
+      -2
+     ],
+     "ry": -1.571,
+     "line": "d",
+     "ride": "on"
+    },
+    {
+     "name": "step_d_on2",
+     "type": "step",
+     "p": [
+      12.3,
+      4,
+      3
+     ],
+     "ry": 1.571,
+     "line": "d",
+     "ride": "on"
+    },
+    {
+     "name": "step_d_off1",
+     "type": "step",
+     "p": [
+      12.3,
+      4,
+      -13.4
+     ],
+     "ry": 1.571,
+     "line": "d",
+     "ride": "off"
+    },
+    {
+     "name": "vent_w1",
+     "type": "vent",
+     "p": [
+      0,
+      0.4,
+      20.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "vent_w2",
+     "type": "vent",
+     "p": [
+      -0.4,
+      0.4,
+      12
+     ],
+     "ry": 0
+    },
+    {
+     "name": "vent_w3",
+     "type": "vent",
+     "p": [
+      0.2,
+      0.4,
+      0.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "vent_w4",
+     "type": "vent",
+     "p": [
+      -0.2,
+      0.4,
+      -12.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "vent_w5",
+     "type": "vent",
+     "p": [
+      -2.2,
+      0.4,
+      -18.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "vent_w6",
+     "type": "vent",
+     "p": [
+      2.4,
+      0.4,
+      -19
+     ],
+     "ry": 0
+    },
+    {
+     "name": "vent_w7",
+     "type": "vent",
+     "p": [
+      7.6,
+      0.4,
+      -22.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "vent_w8",
+     "type": "vent",
+     "p": [
+      0,
+      0.4,
+      -25.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "works_1",
+     "type": "enemy",
+     "p": [
+      -1,
+      0.4,
+      18
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "works_2",
+     "type": "enemy",
+     "p": [
+      2.6,
+      0.4,
+      13
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "works_3",
+     "type": "enemy",
+     "p": [
+      -2.8,
+      0.4,
+      6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "works_4",
+     "type": "enemy",
+     "p": [
+      3,
+      0.4,
+      1
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "works_5",
+     "type": "enemy",
+     "p": [
+      0.6,
+      0.4,
+      -2.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "works_6",
+     "type": "enemy",
+     "p": [
+      7,
+      0.4,
+      8.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "works_7",
+     "type": "enemy",
+     "p": [
+      -12,
+      0.4,
+      12.2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "works_8",
+     "type": "enemy",
+     "p": [
+      14.4,
+      0.4,
+      14
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "works_9",
+     "type": "enemy",
+     "p": [
+      -8.3,
+      4,
+      8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "works_10",
+     "type": "enemy",
+     "p": [
+      -8.3,
+      4,
+      -4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "works_11",
+     "type": "enemy",
+     "p": [
+      0,
+      4,
+      -2.1
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "works_12",
+     "type": "enemy",
+     "p": [
+      12.6,
+      4,
+      0
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "works_in_1",
+     "type": "enemy",
+     "p": [
+      -1,
+      0.4,
+      -16.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "works_in_2",
+     "type": "enemy",
+     "p": [
+      3,
+      0.4,
+      -13
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "works_in_3",
+     "type": "enemy",
+     "p": [
+      -8,
+      0.4,
+      -18.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "works_in_4",
+     "type": "enemy",
+     "p": [
+      8.4,
+      0.4,
+      -17.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "works_in_5",
+     "type": "enemy",
+     "p": [
+      -2.6,
+      0.4,
+      -21
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "works_in_6",
+     "type": "enemy",
+     "p": [
+      2.4,
+      0.4,
+      -24.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "works_in_7",
+     "type": "enemy",
+     "p": [
+      -9.4,
+      0.4,
+      -26
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "works_in_8",
+     "type": "enemy",
+     "p": [
+      12,
+      0.4,
+      -25.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "works_in_9",
+     "type": "enemy",
+     "p": [
+      -8.3,
+      4,
+      -14
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "works_in_10",
+     "type": "enemy",
+     "p": [
+      0,
+      4,
+      -22.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "works_in_11",
+     "type": "enemy",
+     "p": [
+      12.6,
+      4,
+      -17
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "works_heavy",
+     "type": "enemy",
+     "p": [
+      0,
+      0.4,
+      -24
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "works_heavy_2",
+     "type": "enemy",
+     "p": [
+      0,
+      0.4,
+      2.2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "breach_w1",
+     "type": "breach",
+     "p": [
+      13.8,
+      0.4,
+      26.7
+     ],
+     "ry": 1.571,
+     "panel": "panel_w1"
+    },
+    {
+     "name": "breach_w2",
+     "type": "breach",
+     "p": [
+      -13.6,
+      0.4,
+      -27.3
+     ],
+     "ry": -1.571,
+     "panel": "panel_w2"
+    },
+    {
+     "name": "works_wall_1",
+     "type": "climb",
+     "p": [
+      -16.2,
+      0.4,
+      24
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "works_wall_2",
+     "type": "climb",
+     "p": [
+      16.2,
+      0.4,
+      20
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "works_wall_3",
+     "type": "climb",
+     "p": [
+      -16.2,
+      0.4,
+      5
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "works_wall_4",
+     "type": "climb",
+     "p": [
+      16.2,
+      0.4,
+      -5
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "works_air_1",
+     "type": "air",
+     "p": [
+      -12,
+      13.4,
+      10
+     ],
+     "ry": 0
+    },
+    {
+     "name": "works_air_2",
+     "type": "air",
+     "p": [
+      12,
+      13.4,
+      4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "works_air_3",
+     "type": "air",
+     "p": [
+      0,
+      7,
+      -17
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_wo1",
+     "type": "barrel",
+     "p": [
+      3.4,
+      0.4,
+      22.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_wo2",
+     "type": "barrel",
+     "p": [
+      -3.6,
+      0.4,
+      11.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_wo3",
+     "type": "barrel",
+     "p": [
+      3.6,
+      0.4,
+      6.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_wo4",
+     "type": "barrel",
+     "p": [
+      -9.8,
+      0.4,
+      -19.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_wo5",
+     "type": "barrel",
+     "p": [
+      7.8,
+      0.4,
+      -24.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "ammo_wo1",
+     "type": "ammo",
+     "p": [
+      -16.2,
+      0.4,
+      27
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_wo2",
+     "type": "ammo",
+     "p": [
+      16.2,
+      0.4,
+      9
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_wo3",
+     "type": "ammo",
+     "p": [
+      -16.2,
+      0.4,
+      -13
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_wo4",
+     "type": "ammo",
+     "p": [
+      16.2,
+      0.4,
+      -25.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_wo1",
+     "type": "health",
+     "p": [
+      -16.2,
+      0.4,
+      1
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "health_wo2",
+     "type": "health",
+     "p": [
+      16.2,
+      0.4,
+      -12.6
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_wo3",
+     "type": "health",
+     "p": [
+      -9.6,
+      0.4,
+      -24.4
+     ],
+     "ry": 1.571
+    }
+   ],
+   "train": 4,
+   "at": [
+    0,
+    0,
+    -54
+   ]
+  },
+  {
+   "id": "square",
+   "name": "Company Square",
+   "size": [
+    44,
+    0.4,
+    76
+   ],
+   "lines": [
+    {
+     "id": "e",
+     "pts": [
+      [
+       -24,
+       6.1,
+       33
+      ],
+      [
+       -13.9,
+       6.1,
+       33
+      ],
+      [
+       -13.9,
+       6.1,
+       23
+      ],
+      [
+       -13.9,
+       10.3,
+       8.5
+      ],
+      [
+       13.9,
+       10.3,
+       19
+      ],
+      [
+       24,
+       10.3,
+       19
+      ]
+     ],
+     "mounts": [
+      "out",
+      [
+       1.2,
+       1.2
+      ],
+      [
+       1.6,
+       0
+      ],
+      [
+       1.3,
+       -1.3
+      ],
+      "wall",
+      "out"
+     ],
+     "speed": 3,
+     "spacing": 15,
+     "enter": true,
+     "end": "exit"
+    },
+    {
+     "id": "f",
+     "pts": [
+      [
+       24,
+       6.1,
+       -33
+      ],
+      [
+       13.9,
+       6.1,
+       -33
+      ],
+      [
+       13.9,
+       6.1,
+       -23
+      ],
+      [
+       13.9,
+       10.3,
+       -8.5
+      ],
+      [
+       -13.9,
+       10.3,
+       -19
+      ],
+      [
+       -24,
+       10.3,
+       -19
+      ]
+     ],
+     "mounts": [
+      "out",
+      [
+       -1.2,
+       -1.2
+      ],
+      [
+       -1.6,
+       0
+      ],
+      [
+       -1.3,
+       1.3
+      ],
+      "wall",
+      "out"
+     ],
+     "speed": 3,
+     "spacing": 15,
+     "enter": true,
+     "end": "exit"
+    }
+   ],
+   "colliders": [
+    {
+     "name": "floor",
+     "type": "box",
+     "kind": "deck",
+     "c": [
+      0,
+      0.2,
+      0
+     ],
+     "s": [
+      44,
+      0.4,
+      76
+     ],
+     "surface": "paving"
+    },
+    {
+     "name": "wall_l",
+     "type": "box",
+     "kind": "front",
+     "c": [
+      -21.8,
+      5.9,
+      0
+     ],
+     "s": [
+      0.4,
+      11,
+      76
+     ],
+     "surface": "plaster"
+    },
+    {
+     "name": "wall_r",
+     "type": "box",
+     "kind": "front",
+     "c": [
+      21.8,
+      5.9,
+      0
+     ],
+     "s": [
+      0.4,
+      11,
+      76
+     ],
+     "surface": "plaster"
+    },
+    {
+     "name": "wall_front",
+     "type": "box",
+     "kind": "front",
+     "c": [
+      0,
+      5.9,
+      -37.8
+     ],
+     "s": [
+      43.2,
+      11,
+      0.4
+     ],
+     "surface": "plaster"
+    },
+    {
+     "name": "pylon_e1",
+     "type": "box",
+     "kind": "pylon",
+     "c": [
+      -12.7,
+      3.45,
+      34.2
+     ],
+     "s": [
+      0.5,
+      6.1,
+      0.5
+     ],
+     "line": "e",
+     "i": 1
+    },
+    {
+     "name": "pylon_e2",
+     "type": "box",
+     "kind": "pylon",
+     "c": [
+      -12.3,
+      3.45,
+      23
+     ],
+     "s": [
+      0.5,
+      6.1,
+      0.5
+     ],
+     "line": "e",
+     "i": 2
+    },
+    {
+     "name": "pylon_e3",
+     "type": "box",
+     "kind": "pylon",
+     "c": [
+      -12.6,
+      5.55,
+      7.2
+     ],
+     "s": [
+      0.5,
+      10.3,
+      0.5
+     ],
+     "line": "e",
+     "i": 3
+    },
+    {
+     "name": "pylon_f1",
+     "type": "box",
+     "kind": "pylon",
+     "c": [
+      12.7,
+      3.45,
+      -34.2
+     ],
+     "s": [
+      0.5,
+      6.1,
+      0.5
+     ],
+     "line": "f",
+     "i": 1
+    },
+    {
+     "name": "pylon_f2",
+     "type": "box",
+     "kind": "pylon",
+     "c": [
+      12.3,
+      3.45,
+      -23
+     ],
+     "s": [
+      0.5,
+      6.1,
+      0.5
+     ],
+     "line": "f",
+     "i": 2
+    },
+    {
+     "name": "pylon_f3",
+     "type": "box",
+     "kind": "pylon",
+     "c": [
+      12.6,
+      5.55,
+      -7.2
+     ],
+     "s": [
+      0.5,
+      10.3,
+      0.5
+     ],
+     "line": "f",
+     "i": 3
+    },
+    {
+     "name": "heap_1",
+     "type": "cyl",
+     "kind": "heap",
+     "c": [
+      0,
+      0.95,
+      0
+     ],
+     "r": 1.3,
+     "h": 1.1,
+     "surface": "salt",
+     "enabled": false,
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "heap_2",
+     "type": "cyl",
+     "kind": "heap",
+     "c": [
+      0,
+      0.95,
+      0
+     ],
+     "r": 1.3,
+     "h": 1.1,
+     "surface": "salt",
+     "enabled": false,
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "heap_3",
+     "type": "cyl",
+     "kind": "heap",
+     "c": [
+      0,
+      0.95,
+      0
+     ],
+     "r": 1.3,
+     "h": 1.1,
+     "surface": "salt",
+     "enabled": false,
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "arcade_l",
+     "type": "box",
+     "kind": "arcade",
+     "c": [
+      -18.4,
+      3.8,
+      3.5
+     ],
+     "s": [
+      6.4,
+      0.4,
+      55
+     ],
+     "surface": "plaster"
+    },
+    {
+     "name": "arcade_r",
+     "type": "box",
+     "kind": "arcade",
+     "c": [
+      18.4,
+      3.8,
+      -3.5
+     ],
+     "s": [
+      6.4,
+      0.4,
+      55
+     ],
+     "surface": "plaster"
+    },
+    {
+     "name": "arcade_pillar_1_l",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      -15.7,
+      2,
+      30.2
+     ],
+     "s": [
+      0.7,
+      3.2,
+      0.7
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "arcade_pillar_1_r",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      15.7,
+      2,
+      -30.2
+     ],
+     "s": [
+      0.7,
+      3.2,
+      0.7
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "arcade_pillar_2_l",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      -15.7,
+      2,
+      23.6
+     ],
+     "s": [
+      0.7,
+      3.2,
+      0.7
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "arcade_pillar_2_r",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      15.7,
+      2,
+      -23.6
+     ],
+     "s": [
+      0.7,
+      3.2,
+      0.7
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "arcade_pillar_3_l",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      -15.7,
+      2,
+      17.4
+     ],
+     "s": [
+      0.7,
+      3.2,
+      0.7
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "arcade_pillar_3_r",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      15.7,
+      2,
+      -17.4
+     ],
+     "s": [
+      0.7,
+      3.2,
+      0.7
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "arcade_pillar_4_l",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      -15.7,
+      2,
+      10.6
+     ],
+     "s": [
+      0.7,
+      3.2,
+      0.7
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "arcade_pillar_4_r",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      15.7,
+      2,
+      -10.6
+     ],
+     "s": [
+      0.7,
+      3.2,
+      0.7
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "arcade_pillar_5_l",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      -15.7,
+      2,
+      4.6
+     ],
+     "s": [
+      0.7,
+      3.2,
+      0.7
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "arcade_pillar_5_r",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      15.7,
+      2,
+      -4.6
+     ],
+     "s": [
+      0.7,
+      3.2,
+      0.7
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "arcade_pillar_6_l",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      -15.7,
+      2,
+      -3.6
+     ],
+     "s": [
+      0.7,
+      3.2,
+      0.7
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "arcade_pillar_6_r",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      15.7,
+      2,
+      3.6
+     ],
+     "s": [
+      0.7,
+      3.2,
+      0.7
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "arcade_pillar_7_l",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      -15.7,
+      2,
+      -9.6
+     ],
+     "s": [
+      0.7,
+      3.2,
+      0.7
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "arcade_pillar_7_r",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      15.7,
+      2,
+      9.6
+     ],
+     "s": [
+      0.7,
+      3.2,
+      0.7
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "arcade_pillar_8_l",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      -15.7,
+      2,
+      -16.6
+     ],
+     "s": [
+      0.7,
+      3.2,
+      0.7
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "arcade_pillar_8_r",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      15.7,
+      2,
+      16.6
+     ],
+     "s": [
+      0.7,
+      3.2,
+      0.7
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "arcade_pillar_9_l",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      -15.7,
+      2,
+      -23.4
+     ],
+     "s": [
+      0.7,
+      3.2,
+      0.7
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "arcade_pillar_9_r",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      15.7,
+      2,
+      23.4
+     ],
+     "s": [
+      0.7,
+      3.2,
+      0.7
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "arcade_stairs_l",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      -19,
+      2.114,
+      -27.05
+     ],
+     "s": [
+      1.8,
+      0.2,
+      7.169
+     ],
+     "rx": -0.526,
+     "run": [
+      -30.2,
+      0.4,
+      -24,
+      4
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "arcade_awning_l",
+     "type": "box",
+     "kind": "awning",
+     "c": [
+      -14.35,
+      2.64,
+      -6.6
+     ],
+     "s": [
+      1.7,
+      0.12,
+      5.6
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "arcade_awning_r",
+     "type": "box",
+     "kind": "awning",
+     "c": [
+      14.35,
+      2.64,
+      6.6
+     ],
+     "s": [
+      1.7,
+      0.12,
+      5.6
+     ],
+     "surface": "wood"
+    },
+    {
+     "name": "planter_s1_l",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -4.5,
+      0.975,
+      19.5
+     ],
+     "s": [
+      1.2,
+      1.15,
+      2.6
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "planter_s1_r",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      4.5,
+      0.975,
+      -19.5
+     ],
+     "s": [
+      1.2,
+      1.15,
+      2.6
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "planter_s2_l",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -4.4,
+      0.975,
+      7.4
+     ],
+     "s": [
+      2.6,
+      1.15,
+      1.2
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "planter_s2_r",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      4.4,
+      0.975,
+      -7.4
+     ],
+     "s": [
+      2.6,
+      1.15,
+      1.2
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "planter_s3_l",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -4.4,
+      0.975,
+      -7.4
+     ],
+     "s": [
+      2.6,
+      1.15,
+      1.2
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "planter_s3_r",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      4.4,
+      0.975,
+      7.4
+     ],
+     "s": [
+      2.6,
+      1.15,
+      1.2
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "planter_s4_l",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -4.5,
+      0.975,
+      -19.5
+     ],
+     "s": [
+      1.2,
+      1.15,
+      2.6
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "planter_s4_r",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      4.5,
+      0.975,
+      19.5
+     ],
+     "s": [
+      1.2,
+      1.15,
+      2.6
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "planter_s5_l",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -13.4,
+      0.975,
+      5.2
+     ],
+     "s": [
+      1.2,
+      1.15,
+      2.6
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "planter_s5_r",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      13.4,
+      0.975,
+      -5.2
+     ],
+     "s": [
+      1.2,
+      1.15,
+      2.6
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "planter_s6_l",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -13.4,
+      0.975,
+      18.4
+     ],
+     "s": [
+      1.2,
+      1.15,
+      2.6
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "planter_s6_r",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      13.4,
+      0.975,
+      -18.4
+     ],
+     "s": [
+      1.2,
+      1.15,
+      2.6
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "planter_s7_l",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -13.2,
+      0.975,
+      -20.4
+     ],
+     "s": [
+      1.2,
+      1.15,
+      2.6
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "planter_s7_r",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      13.2,
+      0.975,
+      20.4
+     ],
+     "s": [
+      1.2,
+      1.15,
+      2.6
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "planter_s8_l",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -5.4,
+      0.975,
+      31.6
+     ],
+     "s": [
+      2.6,
+      1.15,
+      1.2
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "planter_s8_r",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      5.4,
+      0.975,
+      -31.6
+     ],
+     "s": [
+      2.6,
+      1.15,
+      1.2
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "arcade_stairs_r",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      19,
+      2.114,
+      27.05
+     ],
+     "s": [
+      1.8,
+      0.2,
+      7.169
+     ],
+     "rx": 0.526,
+     "run": [
+      30.2,
+      0.4,
+      24,
+      4
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "bandstand",
+     "type": "cyl",
+     "kind": "bandstand",
+     "c": [
+      0,
+      0.85,
+      0
+     ],
+     "r": 3.4,
+     "h": 0.9,
+     "surface": "wood"
+    },
+    {
+     "name": "bandstand_roof",
+     "type": "cyl",
+     "kind": "bandstand",
+     "c": [
+      0,
+      4.1,
+      0
+     ],
+     "r": 3.5,
+     "h": 0.2,
+     "surface": "metal"
+    },
+    {
+     "name": "bandstand_post_1",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      3.1,
+      2.65,
+      0
+     ],
+     "s": [
+      0.16,
+      2.7,
+      0.16
+     ]
+    },
+    {
+     "name": "bandstand_post_2",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      1.55,
+      2.65,
+      2.685
+     ],
+     "s": [
+      0.16,
+      2.7,
+      0.16
+     ]
+    },
+    {
+     "name": "bandstand_post_3",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      -1.55,
+      2.65,
+      2.685
+     ],
+     "s": [
+      0.16,
+      2.7,
+      0.16
+     ]
+    },
+    {
+     "name": "bandstand_post_4",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      -3.1,
+      2.65,
+      0
+     ],
+     "s": [
+      0.16,
+      2.7,
+      0.16
+     ]
+    },
+    {
+     "name": "bandstand_post_5",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      -1.55,
+      2.65,
+      -2.685
+     ],
+     "s": [
+      0.16,
+      2.7,
+      0.16
+     ]
+    },
+    {
+     "name": "bandstand_post_6",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      1.55,
+      2.65,
+      -2.685
+     ],
+     "s": [
+      0.16,
+      2.7,
+      0.16
+     ]
+    },
+    {
+     "name": "hall_step_1",
+     "type": "box",
+     "kind": "dock",
+     "c": [
+      0,
+      0.55,
+      -34
+     ],
+     "s": [
+      22,
+      0.3,
+      7.2
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "hall_step_2",
+     "type": "box",
+     "kind": "dock",
+     "c": [
+      0,
+      0.85,
+      -34.25
+     ],
+     "s": [
+      21.2,
+      0.3,
+      6.7
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "hall_step_3",
+     "type": "box",
+     "kind": "dock",
+     "c": [
+      0,
+      1.15,
+      -34.5
+     ],
+     "s": [
+      20.4,
+      0.3,
+      6.2
+     ],
+     "surface": "concrete"
+    },
+    {
+     "name": "pay_hall",
+     "type": "box",
+     "kind": "front",
+     "c": [
+      0,
+      5.9,
+      -36.8
+     ],
+     "s": [
+      22,
+      11,
+      1.6
+     ],
+     "surface": "plaster"
+    },
+    {
+     "name": "whistle_console",
+     "type": "box",
+     "kind": "console",
+     "c": [
+      0,
+      1.925,
+      -34.8
+     ],
+     "s": [
+      2.2,
+      1.25,
+      0.9
+     ],
+     "surface": "armor"
+    },
+    {
+     "name": "whistle_cord",
+     "type": "box",
+     "kind": "cord",
+     "c": [
+      1.7,
+      2.9,
+      -35.2
+     ],
+     "s": [
+      0.3,
+      3.2,
+      0.3
+     ]
+    }
+   ],
+   "markers": [
+    {
+     "name": "cp_square",
+     "type": "checkpoint",
+     "p": [
+      0,
+      0.4,
+      35.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_paymaster",
+     "type": "checkpoint",
+     "p": [
+      3.6,
+      0.4,
+      30.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "whistle",
+     "type": "objective",
+     "p": [
+      0,
+      1.3,
+      -33.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cable_e_0",
+     "type": "cable",
+     "p": [
+      -24,
+      6.1,
+      33
+     ],
+     "ry": 0,
+     "line": "e",
+     "i": 0,
+     "mount": "out"
+    },
+    {
+     "name": "cable_e_1",
+     "type": "cable",
+     "p": [
+      -13.9,
+      6.1,
+      33
+     ],
+     "ry": 0,
+     "line": "e",
+     "i": 1,
+     "mount": "pylon"
+    },
+    {
+     "name": "cable_e_2",
+     "type": "cable",
+     "p": [
+      -13.9,
+      6.1,
+      23
+     ],
+     "ry": 0,
+     "line": "e",
+     "i": 2,
+     "mount": "pylon"
+    },
+    {
+     "name": "cable_e_3",
+     "type": "cable",
+     "p": [
+      -13.9,
+      10.3,
+      8.5
+     ],
+     "ry": 0,
+     "line": "e",
+     "i": 3,
+     "mount": "pylon"
+    },
+    {
+     "name": "cable_e_4",
+     "type": "cable",
+     "p": [
+      13.9,
+      10.3,
+      19
+     ],
+     "ry": 0,
+     "line": "e",
+     "i": 4,
+     "mount": "wall"
+    },
+    {
+     "name": "cable_e_5",
+     "type": "cable",
+     "p": [
+      24,
+      10.3,
+      19
+     ],
+     "ry": 0,
+     "line": "e",
+     "i": 5,
+     "mount": "out"
+    },
+    {
+     "name": "portal_e_in",
+     "type": "portal",
+     "p": [
+      -22,
+      4,
+      33
+     ],
+     "ry": 1.571,
+     "line": "e"
+    },
+    {
+     "name": "portal_e_out",
+     "type": "portal",
+     "p": [
+      22,
+      8.2,
+      19
+     ],
+     "ry": -1.571,
+     "line": "e"
+    },
+    {
+     "name": "cable_f_0",
+     "type": "cable",
+     "p": [
+      24,
+      6.1,
+      -33
+     ],
+     "ry": 0,
+     "line": "f",
+     "i": 0,
+     "mount": "out"
+    },
+    {
+     "name": "cable_f_1",
+     "type": "cable",
+     "p": [
+      13.9,
+      6.1,
+      -33
+     ],
+     "ry": 0,
+     "line": "f",
+     "i": 1,
+     "mount": "pylon"
+    },
+    {
+     "name": "cable_f_2",
+     "type": "cable",
+     "p": [
+      13.9,
+      6.1,
+      -23
+     ],
+     "ry": 0,
+     "line": "f",
+     "i": 2,
+     "mount": "pylon"
+    },
+    {
+     "name": "cable_f_3",
+     "type": "cable",
+     "p": [
+      13.9,
+      10.3,
+      -8.5
+     ],
+     "ry": 0,
+     "line": "f",
+     "i": 3,
+     "mount": "pylon"
+    },
+    {
+     "name": "cable_f_4",
+     "type": "cable",
+     "p": [
+      -13.9,
+      10.3,
+      -19
+     ],
+     "ry": 0,
+     "line": "f",
+     "i": 4,
+     "mount": "wall"
+    },
+    {
+     "name": "cable_f_5",
+     "type": "cable",
+     "p": [
+      -24,
+      10.3,
+      -19
+     ],
+     "ry": 0,
+     "line": "f",
+     "i": 5,
+     "mount": "out"
+    },
+    {
+     "name": "portal_f_in",
+     "type": "portal",
+     "p": [
+      22,
+      4,
+      -33
+     ],
+     "ry": -1.571,
+     "line": "f"
+    },
+    {
+     "name": "portal_f_out",
+     "type": "portal",
+     "p": [
+      -22,
+      8.2,
+      -19
+     ],
+     "ry": 1.571,
+     "line": "f"
+    },
+    {
+     "name": "pm_a1",
+     "type": "path",
+     "p": [
+      -9,
+      0.4,
+      26
+     ],
+     "ry": 0,
+     "links": [
+      "pm_a2",
+      "pm_b1"
+     ]
+    },
+    {
+     "name": "pm_a2",
+     "type": "path",
+     "p": [
+      0,
+      0.4,
+      26
+     ],
+     "ry": 0,
+     "links": [
+      "pm_a1",
+      "pm_a3",
+      "pm_b2"
+     ]
+    },
+    {
+     "name": "pm_a3",
+     "type": "path",
+     "p": [
+      9,
+      0.4,
+      26
+     ],
+     "ry": 0,
+     "links": [
+      "pm_a2",
+      "pm_b3"
+     ]
+    },
+    {
+     "name": "pm_b1",
+     "type": "path",
+     "p": [
+      -9,
+      0.4,
+      13
+     ],
+     "ry": 0,
+     "links": [
+      "pm_a1",
+      "pm_b2",
+      "pm_c1"
+     ]
+    },
+    {
+     "name": "pm_b2",
+     "type": "path",
+     "p": [
+      0,
+      0.4,
+      13
+     ],
+     "ry": 0,
+     "links": [
+      "pm_a2",
+      "pm_b1",
+      "pm_b3"
+     ]
+    },
+    {
+     "name": "pm_b3",
+     "type": "path",
+     "p": [
+      9,
+      0.4,
+      13
+     ],
+     "ry": 0,
+     "links": [
+      "pm_a3",
+      "pm_b2",
+      "pm_c3",
+      "pm_step_4"
+     ]
+    },
+    {
+     "name": "pm_c1",
+     "type": "path",
+     "p": [
+      -9,
+      0.4,
+      0
+     ],
+     "ry": 0,
+     "links": [
+      "pm_b1",
+      "pm_d1",
+      "pm_step_1"
+     ]
+    },
+    {
+     "name": "pm_c3",
+     "type": "path",
+     "p": [
+      9,
+      0.4,
+      0
+     ],
+     "ry": 0,
+     "links": [
+      "pm_b3",
+      "pm_d3",
+      "pm_step_3"
+     ]
+    },
+    {
+     "name": "pm_d1",
+     "type": "path",
+     "p": [
+      -9,
+      0.4,
+      -13
+     ],
+     "ry": 0,
+     "links": [
+      "pm_c1",
+      "pm_d2",
+      "pm_e1",
+      "pm_step_2"
+     ]
+    },
+    {
+     "name": "pm_d2",
+     "type": "path",
+     "p": [
+      0,
+      0.4,
+      -13
+     ],
+     "ry": 0,
+     "links": [
+      "pm_d1",
+      "pm_d3",
+      "pm_e2"
+     ]
+    },
+    {
+     "name": "pm_d3",
+     "type": "path",
+     "p": [
+      9,
+      0.4,
+      -13
+     ],
+     "ry": 0,
+     "links": [
+      "pm_c3",
+      "pm_d2",
+      "pm_e3"
+     ]
+    },
+    {
+     "name": "pm_e1",
+     "type": "path",
+     "p": [
+      -9,
+      0.4,
+      -26
+     ],
+     "ry": 0,
+     "links": [
+      "pm_d1",
+      "pm_e2"
+     ]
+    },
+    {
+     "name": "pm_e2",
+     "type": "path",
+     "p": [
+      0,
+      0.4,
+      -26
+     ],
+     "ry": 0,
+     "links": [
+      "pm_d2",
+      "pm_e1",
+      "pm_e3"
+     ]
+    },
+    {
+     "name": "pm_e3",
+     "type": "path",
+     "p": [
+      9,
+      0.4,
+      -26
+     ],
+     "ry": 0,
+     "links": [
+      "pm_d3",
+      "pm_e2"
+     ]
+    },
+    {
+     "name": "pm_step_1",
+     "type": "path",
+     "p": [
+      -12.1,
+      0.4,
+      0
+     ],
+     "ry": 0,
+     "links": [
+      "pm_c1",
+      "pm_roof_l3"
+     ]
+    },
+    {
+     "name": "pm_step_2",
+     "type": "path",
+     "p": [
+      -12.1,
+      0.4,
+      -13
+     ],
+     "ry": 0,
+     "links": [
+      "pm_d1",
+      "pm_roof_l4"
+     ]
+    },
+    {
+     "name": "pm_step_3",
+     "type": "path",
+     "p": [
+      12.1,
+      0.4,
+      0
+     ],
+     "ry": 0,
+     "links": [
+      "pm_c3",
+      "pm_roof_r3"
+     ]
+    },
+    {
+     "name": "pm_step_4",
+     "type": "path",
+     "p": [
+      12.1,
+      0.4,
+      13
+     ],
+     "ry": 0,
+     "links": [
+      "pm_b3",
+      "pm_roof_r4"
+     ]
+    },
+    {
+     "name": "pm_roof_l1",
+     "type": "path",
+     "p": [
+      -18.4,
+      4,
+      26
+     ],
+     "ry": 0,
+     "links": [
+      "pm_roof_l2"
+     ]
+    },
+    {
+     "name": "pm_roof_l2",
+     "type": "path",
+     "p": [
+      -18.4,
+      4,
+      13
+     ],
+     "ry": 0,
+     "links": [
+      "pm_roof_l1",
+      "pm_roof_l3"
+     ]
+    },
+    {
+     "name": "pm_roof_l3",
+     "type": "path",
+     "p": [
+      -18.4,
+      4,
+      0
+     ],
+     "ry": 0,
+     "links": [
+      "pm_step_1",
+      "pm_roof_l2",
+      "pm_roof_l4"
+     ]
+    },
+    {
+     "name": "pm_roof_l4",
+     "type": "path",
+     "p": [
+      -18.4,
+      4,
+      -13
+     ],
+     "ry": 0,
+     "links": [
+      "pm_step_2",
+      "pm_roof_l3",
+      "pm_roof_l5"
+     ]
+    },
+    {
+     "name": "pm_roof_l5",
+     "type": "path",
+     "p": [
+      -18.4,
+      4,
+      -19.6
+     ],
+     "ry": 0,
+     "links": [
+      "pm_roof_l4"
+     ]
+    },
+    {
+     "name": "pm_roof_r1",
+     "type": "path",
+     "p": [
+      18.4,
+      4,
+      -26
+     ],
+     "ry": 0,
+     "links": [
+      "pm_roof_r2"
+     ]
+    },
+    {
+     "name": "pm_roof_r2",
+     "type": "path",
+     "p": [
+      18.4,
+      4,
+      -13
+     ],
+     "ry": 0,
+     "links": [
+      "pm_roof_r1",
+      "pm_roof_r3"
+     ]
+    },
+    {
+     "name": "pm_roof_r3",
+     "type": "path",
+     "p": [
+      18.4,
+      4,
+      0
+     ],
+     "ry": 0,
+     "links": [
+      "pm_step_3",
+      "pm_roof_r2",
+      "pm_roof_r4"
+     ]
+    },
+    {
+     "name": "pm_roof_r4",
+     "type": "path",
+     "p": [
+      18.4,
+      4,
+      13
+     ],
+     "ry": 0,
+     "links": [
+      "pm_step_4",
+      "pm_roof_r3",
+      "pm_roof_r5"
+     ]
+    },
+    {
+     "name": "pm_roof_r5",
+     "type": "path",
+     "p": [
+      18.4,
+      4,
+      19.6
+     ],
+     "ry": 0,
+     "links": [
+      "pm_roof_r4"
+     ]
+    },
+    {
+     "name": "paymaster_home",
+     "type": "rail",
+     "p": [
+      0,
+      0.4,
+      -26
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "paymaster_eye",
+     "type": "camera",
+     "p": [
+      0,
+      5.4,
+      -26
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "hall_clock",
+     "type": "fx",
+     "p": [
+      0,
+      9,
+      -36
+     ],
+     "ry": 0
+    },
+    {
+     "name": "step_e_on1",
+     "type": "step",
+     "p": [
+      -15.8,
+      4,
+      27
+     ],
+     "ry": -1.571,
+     "line": "e",
+     "ride": "on"
+    },
+    {
+     "name": "step_e_off1",
+     "type": "step",
+     "p": [
+      18,
+      4,
+      19.4
+     ],
+     "ry": 1.571,
+     "line": "e",
+     "ride": "off",
+     "drop": 4.199999999999999
+    },
+    {
+     "name": "step_f_on1",
+     "type": "step",
+     "p": [
+      15.8,
+      4,
+      -27
+     ],
+     "ry": 1.571,
+     "line": "f",
+     "ride": "on"
+    },
+    {
+     "name": "step_f_off1",
+     "type": "step",
+     "p": [
+      -18,
+      4,
+      -19.4
+     ],
+     "ry": -1.571,
+     "line": "f",
+     "ride": "off",
+     "drop": 4.199999999999999
+    },
+    {
+     "name": "vent_s1",
+     "type": "vent",
+     "p": [
+      -9,
+      0.4,
+      19.5
+     ],
+     "ry": 0
+    },
+    {
+     "name": "vent_s2",
+     "type": "vent",
+     "p": [
+      9,
+      0.4,
+      19.5
+     ],
+     "ry": 0
+    },
+    {
+     "name": "vent_s3",
+     "type": "vent",
+     "p": [
+      0,
+      0.4,
+      20
+     ],
+     "ry": 0
+    },
+    {
+     "name": "vent_s4",
+     "type": "vent",
+     "p": [
+      -9,
+      0.4,
+      6.5
+     ],
+     "ry": 0
+    },
+    {
+     "name": "vent_s5",
+     "type": "vent",
+     "p": [
+      9,
+      0.4,
+      6.5
+     ],
+     "ry": 0
+    },
+    {
+     "name": "vent_s6",
+     "type": "vent",
+     "p": [
+      -9,
+      0.4,
+      -6.5
+     ],
+     "ry": 0
+    },
+    {
+     "name": "vent_s7",
+     "type": "vent",
+     "p": [
+      9,
+      0.4,
+      -6.5
+     ],
+     "ry": 0
+    },
+    {
+     "name": "vent_s8",
+     "type": "vent",
+     "p": [
+      0,
+      0.4,
+      -20
+     ],
+     "ry": 0
+    },
+    {
+     "name": "vent_s9",
+     "type": "vent",
+     "p": [
+      -9,
+      0.4,
+      -19.5
+     ],
+     "ry": 0
+    },
+    {
+     "name": "vent_s10",
+     "type": "vent",
+     "p": [
+      9,
+      0.4,
+      -19.5
+     ],
+     "ry": 0
+    },
+    {
+     "name": "sq_1",
+     "type": "enemy",
+     "p": [
+      -7,
+      0.4,
+      24
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "sq_2",
+     "type": "enemy",
+     "p": [
+      7,
+      0.4,
+      24
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "sq_3",
+     "type": "enemy",
+     "p": [
+      -11.6,
+      0.4,
+      14.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "sq_4",
+     "type": "enemy",
+     "p": [
+      11.6,
+      0.4,
+      10
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "sq_5",
+     "type": "enemy",
+     "p": [
+      -2,
+      0.4,
+      9.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "sq_6",
+     "type": "enemy",
+     "p": [
+      6,
+      0.4,
+      -2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "sq_7",
+     "type": "enemy",
+     "p": [
+      -6,
+      0.4,
+      -4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "sq_8",
+     "type": "enemy",
+     "p": [
+      0,
+      0.4,
+      -16
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "sq_9",
+     "type": "enemy",
+     "p": [
+      -11,
+      0.4,
+      -23
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "sq_10",
+     "type": "enemy",
+     "p": [
+      11,
+      0.4,
+      -22
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "sq_11",
+     "type": "enemy",
+     "p": [
+      -18.4,
+      4,
+      18
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "sq_12",
+     "type": "enemy",
+     "p": [
+      18.4,
+      4,
+      6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "sq_13",
+     "type": "enemy",
+     "p": [
+      -18.4,
+      4,
+      -9
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "sq_14",
+     "type": "enemy",
+     "p": [
+      18.4,
+      4,
+      -18
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "sq_heavy",
+     "type": "enemy",
+     "p": [
+      0,
+      0.4,
+      -22.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "sq_heavy_2",
+     "type": "enemy",
+     "p": [
+      0,
+      0.4,
+      16
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "sq_wall_1",
+     "type": "climb",
+     "p": [
+      -21.2,
+      0.4,
+      12
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "sq_wall_2",
+     "type": "climb",
+     "p": [
+      21.2,
+      0.4,
+      14
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "sq_wall_3",
+     "type": "climb",
+     "p": [
+      -21.2,
+      0.4,
+      -12
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "sq_wall_4",
+     "type": "climb",
+     "p": [
+      21.2,
+      0.4,
+      -14
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "sq_wall_5",
+     "type": "climb",
+     "p": [
+      -21.2,
+      0.4,
+      -32
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "sq_wall_6",
+     "type": "climb",
+     "p": [
+      21.2,
+      0.4,
+      34
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "sq_air_1",
+     "type": "air",
+     "p": [
+      -14,
+      13.4,
+      14
+     ],
+     "ry": 0
+    },
+    {
+     "name": "sq_air_2",
+     "type": "air",
+     "p": [
+      14,
+      13.4,
+      -12
+     ],
+     "ry": 0
+    },
+    {
+     "name": "sq_air_3",
+     "type": "air",
+     "p": [
+      0,
+      14.4,
+      0
+     ],
+     "ry": 0
+    },
+    {
+     "name": "ammo_sq1",
+     "type": "ammo",
+     "p": [
+      -21.2,
+      0.4,
+      34
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_sq2",
+     "type": "ammo",
+     "p": [
+      21.2,
+      0.4,
+      2
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_sq3",
+     "type": "ammo",
+     "p": [
+      -21.2,
+      0.4,
+      -2
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_sq4",
+     "type": "ammo",
+     "p": [
+      21.2,
+      0.4,
+      -35
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_sq1",
+     "type": "health",
+     "p": [
+      21.2,
+      0.4,
+      20
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_sq2",
+     "type": "health",
+     "p": [
+      -21.2,
+      0.4,
+      21
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "health_sq3",
+     "type": "health",
+     "p": [
+      -21.2,
+      0.4,
+      -20
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "health_sq4",
+     "type": "health",
+     "p": [
+      21.2,
+      0.4,
+      -21
+     ],
+     "ry": -1.571
+    }
+   ],
+   "train": 4,
+   "at": [
+    0,
+    0,
+    -122
+   ]
+  }
+ ],
+ "buckets": [
+  {
+   "id": "bucket_1",
+   "name": "Ropeway bucket",
+   "train": 4,
+   "bucket": true,
+   "noNav": true,
+   "size": [
+    1.7,
+    0,
+    1.7
+   ],
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "colliders": [
+    {
+     "name": "tub",
+     "type": "box",
+     "kind": "bucket",
+     "c": [
+      0,
+      -2.6,
+      0
+     ],
+     "s": [
+      1.7,
+      1,
+      1.7
+     ]
+    }
+   ],
+   "markers": [
+    {
+     "name": "plate",
+     "type": "plate",
+     "p": [
+      0,
+      -0.3,
+      0
+     ],
+     "ry": 0
+    }
+   ]
+  },
+  {
+   "id": "bucket_2",
+   "name": "Ropeway bucket",
+   "train": 4,
+   "bucket": true,
+   "noNav": true,
+   "size": [
+    1.7,
+    0,
+    1.7
+   ],
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "colliders": [
+    {
+     "name": "tub",
+     "type": "box",
+     "kind": "bucket",
+     "c": [
+      0,
+      -2.6,
+      0
+     ],
+     "s": [
+      1.7,
+      1,
+      1.7
+     ]
+    }
+   ],
+   "markers": [
+    {
+     "name": "plate",
+     "type": "plate",
+     "p": [
+      0,
+      -0.3,
+      0
+     ],
+     "ry": 0
+    }
+   ]
+  },
+  {
+   "id": "bucket_3",
+   "name": "Ropeway bucket",
+   "train": 4,
+   "bucket": true,
+   "noNav": true,
+   "size": [
+    1.7,
+    0,
+    1.7
+   ],
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "colliders": [
+    {
+     "name": "tub",
+     "type": "box",
+     "kind": "bucket",
+     "c": [
+      0,
+      -2.6,
+      0
+     ],
+     "s": [
+      1.7,
+      1,
+      1.7
+     ]
+    }
+   ],
+   "markers": [
+    {
+     "name": "plate",
+     "type": "plate",
+     "p": [
+      0,
+      -0.3,
+      0
+     ],
+     "ry": 0
+    }
+   ]
+  },
+  {
+   "id": "bucket_4",
+   "name": "Ropeway bucket",
+   "train": 4,
+   "bucket": true,
+   "noNav": true,
+   "size": [
+    1.7,
+    0,
+    1.7
+   ],
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "colliders": [
+    {
+     "name": "tub",
+     "type": "box",
+     "kind": "bucket",
+     "c": [
+      0,
+      -2.6,
+      0
+     ],
+     "s": [
+      1.7,
+      1,
+      1.7
+     ]
+    }
+   ],
+   "markers": [
+    {
+     "name": "plate",
+     "type": "plate",
+     "p": [
+      0,
+      -0.3,
+      0
+     ],
+     "ry": 0
+    }
+   ]
+  },
+  {
+   "id": "bucket_5",
+   "name": "Ropeway bucket",
+   "train": 4,
+   "bucket": true,
+   "noNav": true,
+   "size": [
+    1.7,
+    0,
+    1.7
+   ],
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "colliders": [
+    {
+     "name": "tub",
+     "type": "box",
+     "kind": "bucket",
+     "c": [
+      0,
+      -2.6,
+      0
+     ],
+     "s": [
+      1.7,
+      1,
+      1.7
+     ]
+    }
+   ],
+   "markers": [
+    {
+     "name": "plate",
+     "type": "plate",
+     "p": [
+      0,
+      -0.3,
+      0
+     ],
+     "ry": 0
+    }
+   ]
+  },
+  {
+   "id": "bucket_6",
+   "name": "Ropeway bucket",
+   "train": 4,
+   "bucket": true,
+   "noNav": true,
+   "size": [
+    1.7,
+    0,
+    1.7
+   ],
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "colliders": [
+    {
+     "name": "tub",
+     "type": "box",
+     "kind": "bucket",
+     "c": [
+      0,
+      -2.6,
+      0
+     ],
+     "s": [
+      1.7,
+      1,
+      1.7
+     ]
+    }
+   ],
+   "markers": [
+    {
+     "name": "plate",
+     "type": "plate",
+     "p": [
+      0,
+      -0.3,
+      0
+     ],
+     "ry": 0
+    }
+   ]
+  },
+  {
+   "id": "bucket_7",
+   "name": "Ropeway bucket",
+   "train": 4,
+   "bucket": true,
+   "noNav": true,
+   "size": [
+    1.7,
+    0,
+    1.7
+   ],
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "colliders": [
+    {
+     "name": "tub",
+     "type": "box",
+     "kind": "bucket",
+     "c": [
+      0,
+      -2.6,
+      0
+     ],
+     "s": [
+      1.7,
+      1,
+      1.7
+     ]
+    }
+   ],
+   "markers": [
+    {
+     "name": "plate",
+     "type": "plate",
+     "p": [
+      0,
+      -0.3,
+      0
+     ],
+     "ry": 0
+    }
+   ]
+  },
+  {
+   "id": "bucket_8",
+   "name": "Ropeway bucket",
+   "train": 4,
+   "bucket": true,
+   "noNav": true,
+   "size": [
+    1.7,
+    0,
+    1.7
+   ],
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "colliders": [
+    {
+     "name": "tub",
+     "type": "box",
+     "kind": "bucket",
+     "c": [
+      0,
+      -2.6,
+      0
+     ],
+     "s": [
+      1.7,
+      1,
+      1.7
+     ]
+    }
+   ],
+   "markers": [
+    {
+     "name": "plate",
+     "type": "plate",
+     "p": [
+      0,
+      -0.3,
+      0
+     ],
+     "ry": 0
+    }
+   ]
+  },
+  {
+   "id": "bucket_9",
+   "name": "Ropeway bucket",
+   "train": 4,
+   "bucket": true,
+   "noNav": true,
+   "size": [
+    1.7,
+    0,
+    1.7
+   ],
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "colliders": [
+    {
+     "name": "tub",
+     "type": "box",
+     "kind": "bucket",
+     "c": [
+      0,
+      -2.6,
+      0
+     ],
+     "s": [
+      1.7,
+      1,
+      1.7
+     ]
+    }
+   ],
+   "markers": [
+    {
+     "name": "plate",
+     "type": "plate",
+     "p": [
+      0,
+      -0.3,
+      0
+     ],
+     "ry": 0
+    }
+   ]
+  },
+  {
+   "id": "bucket_10",
+   "name": "Ropeway bucket",
+   "train": 4,
+   "bucket": true,
+   "noNav": true,
+   "size": [
+    1.7,
+    0,
+    1.7
+   ],
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "colliders": [
+    {
+     "name": "tub",
+     "type": "box",
+     "kind": "bucket",
+     "c": [
+      0,
+      -2.6,
+      0
+     ],
+     "s": [
+      1.7,
+      1,
+      1.7
+     ]
+    }
+   ],
+   "markers": [
+    {
+     "name": "plate",
+     "type": "plate",
+     "p": [
+      0,
+      -0.3,
+      0
+     ],
+     "ry": 0
+    }
+   ]
+  },
+  {
+   "id": "bucket_11",
+   "name": "Ropeway bucket",
+   "train": 4,
+   "bucket": true,
+   "noNav": true,
+   "size": [
+    1.7,
+    0,
+    1.7
+   ],
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "colliders": [
+    {
+     "name": "tub",
+     "type": "box",
+     "kind": "bucket",
+     "c": [
+      0,
+      -2.6,
+      0
+     ],
+     "s": [
+      1.7,
+      1,
+      1.7
+     ]
+    }
+   ],
+   "markers": [
+    {
+     "name": "plate",
+     "type": "plate",
+     "p": [
+      0,
+      -0.3,
+      0
+     ],
+     "ry": 0
+    }
+   ]
+  },
+  {
+   "id": "bucket_12",
+   "name": "Ropeway bucket",
+   "train": 4,
+   "bucket": true,
+   "noNav": true,
+   "size": [
+    1.7,
+    0,
+    1.7
+   ],
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "colliders": [
+    {
+     "name": "tub",
+     "type": "box",
+     "kind": "bucket",
+     "c": [
+      0,
+      -2.6,
+      0
+     ],
+     "s": [
+      1.7,
+      1,
+      1.7
+     ]
+    }
+   ],
+   "markers": [
+    {
+     "name": "plate",
+     "type": "plate",
+     "p": [
+      0,
+      -0.3,
+      0
+     ],
+     "ry": 0
+    }
    ]
   }
  ],

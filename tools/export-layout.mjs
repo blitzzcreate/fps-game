@@ -3,4 +3,4 @@ import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath }
 import { LAYOUT } from '../src/world/layout.js';
 const out = path.join(path.dirname(fileURLToPath(import.meta.url)), 'blender', 'layout.json');
 fs.writeFileSync(out, JSON.stringify(LAYOUT, null, 1));
-for (const p of [...LAYOUT.cars, ...LAYOUT.cars2, ...LAYOUT.cars3, ...LAYOUT.outriders]) console.log(p.id.padEnd(12), 'at', JSON.stringify(p.at), 'size', JSON.stringify(p.size), p.colliders.length, 'colliders', p.markers.length, 'markers');
+for (const p of [...LAYOUT.cars, ...LAYOUT.cars2, ...LAYOUT.cars3, ...LAYOUT.cars4, ...LAYOUT.outriders]) console.log(p.id.padEnd(12), 'at', JSON.stringify(p.at), 'size', JSON.stringify(p.size), p.colliders.length, 'colliders', p.markers.length, 'markers');

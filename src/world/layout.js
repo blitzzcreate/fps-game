@@ -490,6 +490,217 @@ const tower = () => {
   };
 };
 
+// ═════════════════════════════ "TRAIN" 4: BASIN NINE, the company's town (chapter 4). It stands still, like the yard: four sections of ground, joined without a gap.
+// Three heights: the street (TD), the low roofs (R1, one storey) and the high roofs (R2, two storeys). Heights in comments and in `lines` are above TD.
+// What the player can do decides the numbers: a jump lifts the feet 1.3 m and a ledge up to 1.85 m above them can be climbed, so 3.1 m is the most anyone gets up
+// in one go (3.5 m off a parapet). A low roof (3.6) needs a step under it: an awning (2.3), a crate (1.3) or stairs. A high roof (6.8) needs a ladder or a bucket from there.
+// A slide jump off a low roof with a dash in the air carries about 12 m, so the barricade stands 13 m from the nearest roof.
+// New collider kinds: 'front' (housefronts that close a section or a street, 11 m: nobody gets over them), 'house' (block with a walkable roof; `storeys`. Hollow ones are made of
+// several: `part: 'wall' | 'slab'`, all with `of: <house>`), 'parapet' (0.45 m, gaps where one is meant to pass), 'awning' (thin, walkable, 2.3 m up), 'stall' (counter; its canopy is an awning
+// with `of`), 'barricade', 'panel' (dynamic: a bailiff can go through; `of`: the house), 'ladder' (steep steps, 42 degrees, walked like stairs; 1.6 m wide, or the robots' grid finds no way up), 'pylon' (`line`, `i`: the support of that index), 'pan' (non-solid),
+// 'pipebridge', 'boiler', 'arcade' (roof of a colonnade), 'bandstand', 'heap' (dynamic, pooled, disabled), 'cord'.
+// New marker types: 'cable' (`line`, `i`, `mount`: 'out' beyond the wall, 'wall' a bracket, 'pylon'), 'step' (`line`, `ride`: 'on' | 'off'), 'breach' (`panel`), 'path' (`links`).
+// `lines`: {id, pts: [[x, y, z], ...] (the cable at its supports), speed, spacing, enter, end: 'exit' | 'tippler'}. The top of a bucket's load hangs BUCKET.drop below the cable.
+export const TD = 0.4;    // street height
+/** A ropeway bucket. drop: from the cable down to the top of the load (which is what one stands on), w: width and depth, h: height of the tub. half: free width either side of a line. */
+export const BUCKET = { drop: 2.1, w: 1.7, h: 1.0, half: 1.3, pool: 12 };
+const R1 = TD + 3.6, R2 = TD + 6.8, FRONT = 11, PL = { surface: 'plaster' };
+const ton = (name, kind, x, z, w, h, d, o = {}) => on(name, kind, x, z, w, h, d, { y0: TD, ...o });
+const tcrate = (name, x, z, s = 1.3, o = {}) => ton(name, 'crate', x, z, s, s, s, { surface: 'wood', ...o });
+const planter = (name, x, z, o = {}) => { const { turn, ...rest } = o; return ton(name, 'cover', x, z, turn ? 1.2 : 2.6, 1.15, turn ? 2.6 : 1.2, { surface: 'concrete', ...rest }); };
+const awning = (name, x0, x1, z0, z1, o = {}) => span(name, 'awning', x0, x1, TD + 2.18, TD + 2.3, z0, z1, { surface: 'wood', ...o });
+const stall = (name, x, z, turn = false) => [ton(name, 'stall', x, z, turn ? 1.1 : 2.6, 1.15, turn ? 2.6 : 1.1, { surface: 'wood' }), awning(`${name}_top`, x - (turn ? 1.1 : 1.5), x + (turn ? 1.1 : 1.5), z - (turn ? 1.5 : 1.1), z + (turn ? 1.5 : 1.1), { of: name })];
+/** Parapet round a roof. Each side: a list of openings [from, to] along it, or null for no parapet (a wall stands there). l, r run along z; b (rear, +Z), f (front) along x. */
+const parapet = (id, x0, x1, z0, z1, y, { l = [], r = [], b = [], f = [] } = {}) => {
+  const T = 0.25, out = []; for (const [k, open, a0, a1] of [['l', l, z0, z1], ['r', r, z0, z1], ['b', b, x0 + T, x1 - T], ['f', f, x0 + T, x1 - T]]) {
+    if (!open) continue; let a = a0, i = 0; for (const [p, q] of [...open.map((g) => [Math.min(...g), Math.max(...g)]).sort((m, n) => m[0] - n[0]), [a1, a1]]) {
+      if (p - a > 0.2) { const n = `${id}_par_${k}${i++}`, o = { ...PL, of: id }; out.push(k === 'l' ? span(n, 'parapet', x0, x0 + T, y, y + 0.45, a, p, o) : k === 'r' ? span(n, 'parapet', x1 - T, x1, y, y + 0.45, a, p, o) : k === 'b' ? span(n, 'parapet', a, p, y, y + 0.45, z1 - T, z1, o) : span(n, 'parapet', a, p, y, y + 0.45, z0, z0 + T, o)); } a = q; }
+  } return out;
+};
+/** A solid block with a flat roof. */
+const house = (id, x0, x1, z0, z1, storeys = 1, open = {}) => { const y = storeys === 2 ? R2 : R1; return [span(id, 'house', x0, x1, TD, y, z0, z1, { ...PL, storeys }), ...parapet(id, x0, x1, z0, z1, y, open)]; };
+/** A house of one storey that can be walked through: four walls and a roof. ways: [side 'l' | 'r' | 'b' | 'f', from, to, panel name?]: a doorway (2.4 high), or an opening closed by a panel (2.7 high). */
+const hollow = (id, x0, x1, z0, z1, ways, open = {}) => {
+  const T = 0.3, top = R1 - 0.4, out = [span(`${id}_roof`, 'house', x0, x1, top, R1, z0, z1, { ...PL, storeys: 1, part: 'slab', of: id })]; let n = 0;
+  for (const side of ['l', 'r', 'b', 'f']) {
+    const lr = side === 'l' || side === 'r', put = (name, kind, a, b, y0, y1, thin, o) => { const c = side === 'l' ? x0 + T / 2 : side === 'r' ? x1 - T / 2 : side === 'b' ? z1 - T / 2 : z0 + T / 2, h = (thin ? 0.12 : T) / 2; out.push(lr ? span(name, kind, c - h, c + h, y0, y1, a, b, o) : span(name, kind, a, b, y0, y1, c - h, c + h, o)); };
+    const wall = (a, b, y0, y1) => b - a > 0.02 && put(`${id}_wall_${n++}`, 'house', a, b, y0, y1, false, { ...PL, storeys: 1, part: 'wall', of: id }); let a = lr ? z0 : x0 + T; const end = lr ? z1 : x1 - T;
+    for (const [, p, q, panel] of ways.filter((w) => w[0] === side).sort((m, k) => m[1] - k[1])) { const h = panel ? 2.7 : 2.4; wall(a, p, TD, top); wall(p, q, TD + h, top); if (panel) put(panel, 'panel', p, q, TD, TD + h, true, dyn({ surface: 'wood', of: id })); a = q; } wall(a, end, TD, top);
+  } return [...out, ...parapet(id, x0, x1, z0, z1, R1, open)];
+};
+const heaps = () => [1, 2, 3].map((i) => cyl(`heap_${i}`, 'heap', 0, 0, 1.3, 1.1, dyn({ y0: TD, surface: 'salt', enabled: false })));
+/** Street, side fronts and the front wall with its gate. A rear wall only where nothing joins on. */
+const street = (W, L, { gate = null, rear = false } = {}) => {
+  const x = W / 2, z = L / 2, y1 = TD + FRONT, out = [span('floor', 'deck', -x, x, 0, TD, -z, z, { surface: 'paving' }), span('wall_l', 'front', -x, -x + 0.4, TD, y1, -z, z, PL), span('wall_r', 'front', x - 0.4, x, TD, y1, -z, z, PL)];
+  if (rear) out.push(span('wall_rear', 'front', -x + 0.4, x - 0.4, TD, y1, z - 0.4, z, PL)); if (!gate) out.push(span('wall_front', 'front', -x + 0.4, x - 0.4, TD, y1, -z, -z + 0.4, PL));
+  else { const [name, h] = gate, g = 2.2; out.push(span('wall_front_l', 'front', -x + 0.4, -g, TD, y1, -z, -z + 0.4, PL), span('wall_front_r', 'front', g, x - 0.4, TD, y1, -z, -z + 0.4, PL), span('wall_front_top', 'front', -g, g, TD + h, y1, -z, -z + 0.4, PL), span(name, 'door', -g, g, TD, TD + h, -z + 0.05, -z + 0.35, dyn({ surface: 'armor' }))); }
+  return out;
+};
+/**
+ * A line of the ropeway. at: [x, z, h, mount]: h is the height of the load's top above the street (3.6: level with a low roof, 6.8: with a high one),
+ * mount 'out' (beyond the wall), 'wall' (a bracket on the house beside it, or a short mast on the edge of its roof: no collider) or [dx, dz] (a pylon standing that far from the cable).
+ */
+const line = (id, at, o = {}) => ({ id, pts: at.map(([x, z, h]) => [r3(x), r3(TD + h + BUCKET.drop), r3(z)]), mounts: at.map((p) => p[3]), speed: 3, spacing: 12, enter: true, end: 'exit', ...o });
+const pylons = (lines) => lines.flatMap((l) => l.pts.flatMap(([x, y, z], i) => (Array.isArray(l.mounts[i]) ? [span(`pylon_${l.id}${i}`, 'pylon', x + l.mounts[i][0] - 0.25, x + l.mounts[i][0] + 0.25, TD, y + 0.4, z + l.mounts[i][1] - 0.25, z + l.mounts[i][1] + 0.25, { line: l.id, i })] : [])));
+/** Markers of the lines: one `cable` at every support, a `portal` where a line passes through the wall (at the height of the load). */
+const ropes = (lines, W, L) => lines.flatMap((l) => {
+  const out = l.pts.map(([x, y, z], i) => mk(`cable_${l.id}_${i}`, 'cable', x, y, z, 0, { line: l.id, i, mount: Array.isArray(l.mounts[i]) ? 'pylon' : l.mounts[i] }));
+  const portal = (name, a, b) => { const side = Math.abs(a[0]) > W / 2, t = side ? (Math.sign(a[0]) * (W / 2) - a[0]) / (b[0] - a[0]) : (Math.sign(a[2]) * (L / 2) - a[2]) / (b[2] - a[2]), p = a.map((v, k) => v + (b[k] - v) * t); out.push(mk(name, 'portal', p[0], p[1] - BUCKET.drop, p[2], side ? (a[0] < 0 ? 90 : -90) : a[2] > 0 ? 180 : 0, { line: l.id })); };
+  if (l.enter) portal(`portal_${l.id}_in`, l.pts[0], l.pts[1]); if (l.end === 'exit') portal(`portal_${l.id}_out`, l.pts.at(-1), l.pts.at(-2)); return out;
+});
+const tmk = (name, type, x, z, ry = 0, extra = {}) => mk(name, type, x, TD, z, ry, extra);
+const tfoes = (id, list) => foes(id, list.map(([x, z, y = TD]) => [x, z, y]));
+const offRoofs = (id, list) => list.map(([x, z, y = TD], i) => mk(`${id}_wall_${i + 1}`, 'climb', x, y, z, x < 0 ? 90 : -90));
+const tpickups = (id, ammo, health) => pickups(id, ...[ammo, health].map((l) => l.map(([x, z, y = TD]) => [x, z, y])));
+const barrels = (id, list) => list.map(([x, z], i) => tmk(`barrel_${id}${i + 1}`, 'barrel', x, z));
+const stepOn = (l, n, x, z, h, ry, extra = {}) => mk(`step_${l}_on${n}`, 'step', x, TD + h, z, ry, { line: l, ride: 'on', ...extra }), stepOff = (l, n, x, z, h, ry, extra = {}) => mk(`step_${l}_off${n}`, 'step', x, TD + h, z, ry, { line: l, ride: 'off', ...extra });
+
+// ───────────────────────────── HALT: the station halt, the café, the market. The street ends at a barricade; the way on is over it, on a bucket: the lesson.
+// Line `a` runs the length of the street on the right. It comes down level with the roof of house_r1, climbs over the barricade, and comes down again beside house_r2.
+const halt = () => {
+  const L = 56, W = 30, lines = [line('a', [[3.7, 30, 5.6, 'out'], [3.7, 18, 5, [-1.6, 0]], [3.7, 8.4, 3.6, 'wall'], [3.7, 2, 3.6, 'wall'], [3.7, -8.8, 6.4, 'wall'], [3.7, -14, 6.4, [-1.6, 0]], [3.7, -20.4, 3.6, 'wall'], [3.7, -25.6, 3.6, [1, -1.35]], [-17, -25.6, 5.4, 'out']])];
+  return {
+    id: 'halt', name: 'Basin Nine Halt', size: [W, TD, L], lines,
+    colliders: [
+      ...street(W, L, { gate: ['gate', 3.2], rear: true }), ...pylons(lines), ...heaps(),
+      // The halt: a low platform with a shelter. The skiff comes down in the open middle.
+      span('platform', 'dock', 7, 14.6, TD, TD + 0.9, 22, 27.6, { surface: 'concrete' }), slope('platform_ramp', 'ramp', 8.4, 2.4, 19.4, TD, 22, TD + 0.9, { surface: 'concrete' }),
+      span('shelter_top', 'awning', 9.6, 14.6, TD + 3.4, TD + 3.52, 23.6, 27.6, { surface: 'wood' }), on('shelter_post_1', 'pillar', 9.8, 23.8, 0.2, 2.5, 0.2, { y0: TD + 0.9 }), on('shelter_post_2', 'pillar', 9.8, 27.2, 0.2, 2.5, 0.2, { y0: TD + 0.9 }),
+      ...house('cafe', -14.6, -8.2, 17, 26.6, 1, { l: null, r: [[18.8, 24.4]] }), awning('awning_cafe', -8.2, -6.4, 18.6, 24.6), ton('table_1', 'crate', -5, 24.8, 0.9, 0.8, 0.9, { surface: 'wood' }), ton('table_2', 'crate', -4.6, 18.4, 0.9, 0.8, 0.9, { surface: 'wood' }),
+      // The market street between two rows of low houses. Stairs to the roof on the right, stalls for cover on the left of the line.
+      ...house('house_l1', -14.6, -6.4, 2, 15, 1, { l: null, f: null }), ...house('house_r1', 5, 14.6, 2, 14, 1, { r: null, f: null, l: [[2, 9]], b: [[12.7, 14.6]] }), slope('stairs_r1', 'stairs', 13.7, 1.7, 20.2, TD, 14, R1, { surface: 'concrete' }),
+      ...stall('stall_1', -4, 13), ...stall('stall_2', 0.2, 10), ...stall('stall_3', -4, 6.4), planter('planter_h1', 0.2, 5), tcrate('crate_h1', -5.6, 9.6), tcrate('crate_h2', -1.9, 14.6, 1.1),
+      // The dead end: tall fronts either side, the barricade across. Nothing here may be high enough to climb it from.
+      span('front_cl', 'front', -14.6, -5, TD, TD + FRONT, -13, 2, PL), span('front_cr', 'front', 5, 14.6, TD, TD + FRONT, -13, 2, PL), span('barricade', 'barricade', -5, 5, TD, TD + 5, -12.6, -11, { surface: 'wood' }),
+      tcrate('cart_1', -2.8, -1.2), planter('planter_h2', 0.4, -7.4), tcrate('crate_h3', -4.2, -8.4, 1.1),
+      // Beyond it: the roof to step off on, and the little square in front of the gate.
+      ...house('house_r2', 5, 14.6, -27.6, -18.2, 1, { r: null, f: null, l: [[-26, -19]], b: [[12.7, 14.6]] }), slope('stairs_r2', 'ladder', 13.7, 1.7, -14, TD, -18.2, R1, { surface: 'concrete' }),
+      ...house('house_l2', -14.6, -9, -23.6, -16, 1, { l: null }), tcrate('crate_h4', -8.2, -18.6), ...stall('stall_4', -3.4, -16.8), planter('planter_h3', -0.2, -20.6), planter('planter_h4', -5.4, -22.4, { turn: true }), tcrate('crate_h5', -12.6, -26.4),
+    ],
+    markers: [
+      tmk('town_start', 'spawn', -1, 22.6), tmk('cp_halt', 'checkpoint', -1, 22.6), mk('cp_halt_mid', 'checkpoint', 8, R1, -20.6), tmk('gate_halt', 'objective', 0, -26.4), tmk('skiff_halt', 'rail', -1, 22.6, 180), ...ropes(lines, W, L),
+      stepOn('a', 1, 5.6, 5.4, 3.6, 90), stepOff('a', 1, 5.6, -22, 3.6, 90),
+      ...tfoes('halt', [[-3.4, 15.4], [1, 12], [-5, 8], [-2, 3.6], [3, 16], [-10, 8, R1], [9, 5, R1], [-9.6, 20, R1], [-1.4, -17.6], [-6.6, -20.4], [1.8, -23], [-3, -24.6], [-12, -20, R1]]),
+      // A group that stands right under the line where it leaves the roof: the first load to drop.
+      ...tfoes('halt_under', [[3.7, -3], [2.4, -4.2], [4.3, -4.6], [3.2, -5.8]]), ...offRoofs('halt', [[-14.2, -14.6], [-4.4, 0.4], [14.2, 16]]), mk('halt_air_1', 'air', -10, TD + 13, 4), mk('halt_air_2', 'air', 12, TD + 13, -20),
+      ...barrels('ha', [[-7.4, 16.2], [2.2, 14.6], [-1.6, -9.6], [-7.6, -25.6]]), ...tpickups('ha', [[-14.2, 16], [14, 9, R1], [14, -23, R1]], [[13.8, 24.6, TD + 0.9], [-4.4, -3.6], [-14, -24.8]]),
+    ],
+  };
+};
+
+// ───────────────────────────── ROWS: two parallel streets with the terrace between them. The main fight, on all three heights.
+// The terrace from the rear: row_a (hollow, low), an alley with a plank over it, row_b1 (low) with a ladder up to row_b2 (high), an alley, row_c (hollow, low).
+// Line `b` runs up the left street: level with the roof of row_a, up to row_b2, over line `c`, and down beside row_c. Line `c` crosses both streets through the second alley, level with the low roofs.
+const rows = () => {
+  const L = 72, W = 30, lines = [
+    line('b', [[-17, 31, 5.4, 'out'], [-5.8, 31, 4.4, [1.2, 1.2]], [-5.8, 24.4, 3.6, 'wall'], [-5.8, 17, 3.6, 'wall'], [-5.8, 5, 6.8, 'wall'], [-5.8, -3, 6.8, 'wall'], [-5.8, -5.8, 7.2, 'wall'], [-5.8, -9.2, 7.2, [-1.6, 0]], [-5.8, -19, 3.6, 'wall'], [-5.8, -25.4, 3.6, [1.2, -1.2]], [-17, -25.4, 5.2, 'out']]),
+    line('c', [[17, -7.4, 3.6, 'out'], [7.6, -7.4, 3.6, [0, -1.6]], [-9.4, -7.4, 3.6, [0, -1.6]], [-17, -7.4, 3.6, 'out']]),
+  ];
+  return {
+    id: 'rows', name: 'The Rows', size: [W, TD, L], lines,
+    colliders: [
+      ...street(W, L, { gate: ['gate', 3.2] }), ...pylons(lines), ...heaps(),
+      ...stall('stall_r1', -1.4, 30), planter('planter_r1', 7.4, 31), tcrate('crate_r1', -10.6, 28), tcrate('crate_r2', -11.8, 28.4, 1.1),
+      // The terrace.
+      ...hollow('row_a', -4.5, 4.5, 14, 26, [['l', 22.4, 23.8], ['l', 16, 18.2, 'panel_a1'], ['r', 16, 17.4], ['r', 21, 23.2, 'panel_a2']], { l: [[17, 24.4]], b: [[2.5, 4.3]], f: [[-0.9, 0.9]] }), slope('stairs_a', 'stairs', 3.4, 1.7, 32.2, TD, 26, R1, { surface: 'concrete' }), ton('counter_a', 'cover', 0.2, 20, 3, 1.1, 0.8, { surface: 'wood' }),
+      span('plank', 'catwalk', -0.8, 0.8, R1 - 0.12, R1, 11, 14, { surface: 'wood' }), ...house('row_b1', -4.5, 4.5, 5.4, 11, 1, { f: null, b: [[-0.9, 0.9]] }), ...house('row_b2', -4.5, 4.5, -6, 5.4, 2, { l: [[-3.6, 4.6]], b: [[2.4, 4.1]] }), slope('ladder_b', 'ladder', 3.25, 1.6, 9, R1, 5.4, R2, { surface: 'wood' }), on('tank_b', 'tank', 1.4, -3.4, 1.8, 1.7, 1.8, { y0: R2 }),
+      ...hollow('row_c', -4.5, 4.5, -20.8, -8.8, [['l', -18.4, -17], ['l', -13.4, -11.2, 'panel_c1'], ['r', -12.4, -11], ['r', -18.4, -16.2, 'panel_c2']], { b: [[-3.4, 3.4]], l: [[-20.4, -16.4]], f: [[-3.3, -1.5]] }), slope('stairs_c', 'stairs', -2.4, 1.6, -27, TD, -20.8, R1, { surface: 'concrete' }), ton('counter_c', 'cover', -0.2, -14.8, 3, 1.1, 0.8, { surface: 'wood' }),
+      // Left street. house_l1 has a room behind a shopfront: a bailiff waits in it.
+      ...house('house_l0', -14.6, -11, 14, 25, 1, { l: null }), tcrate('crate_r3', -10.3, 20.4), ...hollow('house_l1', -14.6, -11, -6, 11, [['r', 3.8, 6, 'panel_l1']], { l: null, f: [[-14, -11.6]] }), ...house('house_l3', -14.6, -11, -20.4, -8.8, 1, { l: null, b: [[-14, -11.6]] }),
+      planter('planter_r2', -9.6, 12.4), tcrate('crate_r4', -10.3, 0.6), tcrate('crate_r5', -10, -0.8, 1.1), planter('planter_r3', -9.6, -3.4), planter('planter_r4', -9, -13.4), tcrate('crate_r6', -10.2, -18.2),
+      // Right street: an awning and a crate up to house_r1, from there a ladder to the high roof of house_r0, or line c.
+      ...house('house_r0', 11, 14.6, 8, 20, 2, { r: null, f: [[11.9, 13.6]] }), ...house('house_r1', 11, 14.6, -6, 8, 1, { r: null, b: null, f: [[11.6, 14]], l: [[0.6, 4.4]] }), slope('ladder_r', 'ladder', 12.75, 1.6, 4.4, R1, 8, R2, { surface: 'wood' }), awning('awning_r1', 9.2, 11, 0, 5), ...hollow('house_r2', 11, 14.6, -18.8, -8.8, [['l', -15.4, -13.2, 'panel_r2']], { r: null, b: [[11.6, 14]] }),
+      tcrate('crate_r7', 8.4, 6.6), ...stall('stall_r2', 7.8, 20.4), planter('planter_r5', 7.4, 13), tcrate('crate_r8', 5.4, 2.2), planter('planter_r6', 7.8, -2.6), planter('planter_r7', 7.2, -13), tcrate('crate_r9', 5.4, -18.8), 
+      // The pump square in front of the gate: the big one.
+      cyl('pump', 'tank', 0, -26, 0.9, 1.3, { y0: TD, surface: 'concrete' }), ...house('house_l4', -14.6, -9, -35.6, -28, 1, { l: null, f: null }), tcrate('crate_r10', -8.2, -31.4), ...house('house_r4', 8.6, 14.6, -35.6, -26.6, 1, { r: null, f: null, b: [[12.7, 14.6]] }), slope('stairs_r4', 'stairs', 13.7, 1.7, -20.5, TD, -26.6, R1, { surface: 'concrete' }),
+      planter('planter_r8', 4.6, -24.2), ...stall('stall_r3', 5.2, -30.4, true), planter('planter_r9', -4, -30.6), tcrate('crate_r11', -11.8, -22.6), planter('planter_r10', 0.4, -30.4),
+    ],
+    markers: [
+      tmk('cp_rows', 'checkpoint', 0, 34), tmk('cp_rows_mid', 'checkpoint', 0, 12.5), tmk('cp_rows_big', 'checkpoint', 2.4, -22.4), tmk('gate_rows', 'objective', 0, -34.4), ...ropes(lines, W, L),
+      stepOn('b', 1, -3.9, 20.6, 3.6, 90), stepOff('b', 1, -3.9, 1, 6.8, 90), stepOn('b', 2, -3.9, 1, 6.8, 90), stepOff('b', 2, -3.9, -19.4, 3.6, 90), stepOn('c', 1, 12.8, -5.4, 3.6, 0), stepOff('c', 1, 0, -9.4, 3.6, 180), stepOn('c', 2, 0, -9.4, 3.6, 180), stepOff('c', 2, -12.8, -5.4, 3.6, 0),
+      ...tfoes('rows', [[4.6, 28.4], [-7.6, 26.6], [-8.4, 16.4], [7, 24], [6.6, 15.6], [0, 17.4], [2, 24, R1], [-2, 9, R1], [0, 0.6, R2], [-8, 7], [7.6, 9.6], [8.4, 0.6], [-7.6, -11], [0, -12], [0, -18], [2, -14, R1], [6.4, -16], [-7.8, -20.6], [-12.8, 20, R1], [12.8, -16, R1]]),
+      ...tfoes('rows_big', [[-4.3, -24.2], [-7.8, -27.6], [3, -28.4], [6.6, -27], [-2, -32.4], [4, -33], [-11.8, -31, R1], [11.4, -30, R1]]), tmk('rows_heavy', 'enemy', -5.8, -23, 180), tmk('rows_heavy_2', 'enemy', 0.6, -33, 180), mk('rows_sniper', 'enemy', 12.8, R2, 15, 180), mk('rows_sniper_2', 'enemy', -2, R2, -4.4, 180),
+      // Bailiffs come through these. The marker is where one waits, on the far side; `ry` looks through the panel.
+      tmk('breach_a1', 'breach', -2.6, 17.1, 90, { panel: 'panel_a1' }), tmk('breach_a2', 'breach', 2.6, 22.1, -90, { panel: 'panel_a2' }), tmk('breach_l1', 'breach', -13, 4.9, -90, { panel: 'panel_l1' }), tmk('breach_c1', 'breach', -2.6, -12.3, 90, { panel: 'panel_c1' }), tmk('breach_c2', 'breach', 2.6, -17.3, -90, { panel: 'panel_c2' }), tmk('breach_r2', 'breach', 13, -14.3, 90, { panel: 'panel_r2' }),
+      ...offRoofs('rows', [[-14.2, 29], [14.2, 23], [-10.6, 8], [10.6, -10], [-14.2, -24], [12.2, -23.2]]), mk('rows_air_1', 'air', -9, TD + 13, 20), mk('rows_air_2', 'air', 9, TD + 13, -6), mk('rows_air_3', 'air', 0, TD + 13, -28),
+      ...barrels('ro', [[9.6, 28.6], [-9.8, 17.4], [5.6, 18.4], [-6.2, -1.6], [9.6, -11.6], [2.4, -28.6]]), ...tpickups('ro', [[14, 27], [3.6, 19.8], [-10.4, -5.8], [14, -10, R1]], [[-14, 34], [-10.4, 9.8], [3.8, -18.6], [-14, -26.4]]),
+    ],
+  };
+};
+
+// ───────────────────────────── WORKS: pans of hot brine either side of a causeway, pipe bridges over them, the boiler house across the front.
+// Two ways in: along the causeway through the big doorway, or up the stairs, along the pipe bridges, and in through the wall on the upper floor. Line `d` takes the second way too and ends at the tippler.
+const works = () => {
+  const L = 60, W = 34, H = 9, lines = [line('d', [[-19, 20, 6.8, 'out'], [-5.6, 20, 6.8, [0, 1.6]], [10.4, 20, 5.2, [1.4, 1.2]], [10.4, 6, 3.6, [-1.6, 0]], [10.4, -10.2, 3.6, 'wall'], [10.4, -17, 3.6, 'wall']], { end: 'tippler' })];
+  const wall = (n, x0, x1, y0 = 0, y1 = H) => span(`shed_wall_${n}`, 'wall', x0, x1, TD + y0, TD + y1, -10.4, -10, { surface: 'brick' }), post = (n, x, z) => span(`bridge_post_${n}`, 'pillar', x - 0.12, x + 0.12, TD, R1 - 0.25, z - 0.12, z + 0.12), pan = (n, x0, x1, z0, z1) => span(`pan_${n}`, 'pan', x0, x1, TD, TD + 0.25, z0, z1, { solid: false, surface: 'salt' });
+  const bridge = (name, x0, x1, z0, z1) => span(name, 'pipebridge', x0, x1, R1 - 0.25, R1, z0, z1, { surface: 'grate' }), deckOver = (name, x0, x1, z0, z1) => span(name, 'catwalk', x0, x1, R1 - 0.2, R1, z0, z1, { surface: 'grate' });
+  return {
+    id: 'works', name: 'Brine Works', size: [W, TD, L], lines,
+    colliders: [
+      ...street(W, L, { gate: ['works_door', 3.6] }), ...pylons(lines), ...heaps(),
+      pan(1, -13.6, -4.4, 13.8, 21.4), pan(2, -13.6, -4.4, -7.6, 10.8), pan(3, 4.4, 11.3, 10, 21.4), pan(4, 4.4, 9.2, -7.6, 7),
+      // Pipe bridges: the long one down the left side, one across the causeway to the line, a short one on the right.
+      slope('stairs_l', 'stairs', -8.3, 1.8, 28.4, TD, 22.2, R1, { surface: 'grate' }), bridge('bridge_l', -9.2, -7.4, -10.4, 22.2), bridge('bridge_x', -7.4, 7.4, -3, -1.2), bridge('bridge_end', 7.4, 9.1, -5, 1), slope('stairs_r', 'stairs', 12.55, 1.7, 12.4, TD, 6.2, R1, { surface: 'grate' }), bridge('bridge_r', 11.7, 13.4, -9.8, 6.2),
+      ...[[-8.3, 17.4], [-8.3, 12.3], [-8.3, 4], [-8.3, -5], [-4.1, -2.1], [4.1, -2.1], [8.2, -4.6], [12.6, -2]].map(([x, z], i) => post(i, x, z)),
+      ...hollow('store_r', 11.4, 16.6, 23.8, 29.6, [['l', 25.6, 27.8, 'panel_w1']], { r: null, b: null }),
+      planter('sacks_w1', -2, 23.4), planter('sacks_w2', 2.2, 16.6), tcrate('crate_w1', -3.4, 14.6), planter('sacks_w3', -1.8, 9.6), planter('sacks_w4', 2, 4), tcrate('crate_w2', -3.4, 1.6, 1.1), planter('sacks_w5', -1.6, -4.6), tcrate('crate_w3', 13.6, 17.6), tcrate('crate_w4', -15.2, 12.2),
+      // The boiler house. Its rear wall has the doorway, the bridge's opening and the one the buckets come through.
+      wall(0, -16.6, -9.4), wall(1, -9.4, -7.2, 0, 3.35), wall(2, -9.4, -7.2, 6.2, H), wall(3, -7.2, -2.8), wall(4, -2.8, 2.8, 3.4, H), wall(5, 2.8, 9), wall(6, 9, 11.8, 0, 2.2), wall(7, 9, 11.8, 6.2, H), wall(8, 11.8, 16.6), span('roof', 'roof', -17, 17, TD + H, TD + H + 0.4, -30, -10, { surface: 'metal' }),
+      deckOver('mezz_l', -9.2, -7.4, -21.6, -10.4), deckOver('mezz_x', -14.6, 15.8, -23.6, -21.6), deckOver('mezz_r', 11.7, 13.4, -21.6, -10.6), slope('stairs_ml', 'stairs', -13.7, 1.7, -15.2, TD, -21.6, R1, { surface: 'grate' }), slope('stairs_mr', 'stairs', 14.9, 1.7, -15.2, TD, -21.6, R1, { surface: 'grate' }),
+      ...[[-9, -21.4], [-3.4, -22.6], [3.4, -22.6], [11.9, -21.4], [-9, -16], [11.9, -13.4]].map(([x, z], i) => span(`mezz_post_${i}`, 'pillar', x - 0.12, x + 0.12, TD, R1 - 0.2, z - 0.12, z + 0.12)),
+      cyl('boiler_1', 'boiler', -5, -16.4, 1.8, 5.4, { y0: TD }), cyl('boiler_2', 'boiler', 5, -16.4, 1.8, 5.4, { y0: TD }), cyl('boiler_3', 'boiler', -5, -26.8, 1.8, 5.4, { y0: TD }), cyl('boiler_4', 'boiler', 5, -26.8, 1.8, 5.4, { y0: TD }), ton('hopper', 'machinery', 10.4, -19.9, 2.4, 1.6, 1.4),
+      ...hollow('coal', -16.6, -11, -29.6, -25, [['r', -28.4, -26.2, 'panel_w2']], { l: null, f: null }), planter('sacks_w6', 0, -14.6), tcrate('crate_w5', -10, -13.4), tcrate('crate_w6', 8.4, -12.6), planter('sacks_w7', 0.2, -20.4), tcrate('crate_w7', 9.6, -26.4), tcrate('crate_w8', 13.4, -27.6),
+    ],
+    markers: [
+      tmk('cp_works', 'checkpoint', 0, 27.6), tmk('cp_works_mid', 'checkpoint', 2.2, -7.6), tmk('gate_works', 'objective', 0, -28.4), ...ropes(lines, W, L), mk('tippler_d', 'fx', 10.4, TD + 3.6, -17),
+      stepOn('d', 1, 8.5, -2, 3.6, -90), stepOn('d', 2, 12.3, 3, 3.6, 90), stepOff('d', 1, 12.3, -13.4, 3.6, 90),
+      ...['0,20.6', '-0.4,12', '0.2,0.6', '-0.2,-12.2', '-2.2,-18.2', '2.4,-19', '7.6,-22.6', '0,-25.6'].map((p, i) => { const [x, z] = p.split(',').map(Number); return tmk(`vent_w${i + 1}`, 'vent', x, z); }),
+      ...tfoes('works', [[-1, 18], [2.6, 13], [-2.8, 6], [3, 1], [0.6, -2.4], [7, 8.6], [-12, 12.2], [14.4, 14], [-8.3, 8, R1], [-8.3, -4, R1], [0, -2.1, R1], [12.6, 0, R1]]), ...tfoes('works_in', [[-1, -16.6], [3, -13], [-8, -18.6], [8.4, -17.4], [-2.6, -21], [2.4, -24.4], [-9.4, -26], [12, -25.6], [-8.3, -14, R1], [0, -22.6, R1], [12.6, -17, R1]]), tmk('works_heavy', 'enemy', 0, -24, 180), tmk('works_heavy_2', 'enemy', 0, 2.2, 180),
+      tmk('breach_w1', 'breach', 13.8, 26.7, 90, { panel: 'panel_w1' }), tmk('breach_w2', 'breach', -13.6, -27.3, -90, { panel: 'panel_w2' }),
+      ...offRoofs('works', [[-16.2, 24], [16.2, 20], [-16.2, 5], [16.2, -5]]), mk('works_air_1', 'air', -12, TD + 13, 10), mk('works_air_2', 'air', 12, TD + 13, 4), mk('works_air_3', 'air', 0, TD + 6.6, -17),
+      ...barrels('wo', [[3.4, 22.8], [-3.6, 11.4], [3.6, 6.2], [-9.8, -19.6], [7.8, -24.8]]), ...tpickups('wo', [[-16.2, 27], [16.2, 9], [-16.2, -13], [16.2, -25.4]], [[-16.2, 1], [16.2, -12.6], [-9.6, -24.4]]),
+    ],
+  };
+};
+
+// ───────────────────────────── SQUARE: the Paymaster's arena, 44 m wide. It is the same turned through 180 degrees, so everything on the left has its twin on the right.
+// The boss walks the pm_* graph (3 m free either side of every link) and steps up on the arcade roofs at pm_step_*. Lines e and f start level with an arcade roof, climb, and cross the square
+// high enough for the vault to pass underneath (6.5 m).
+const square = () => {
+  const L = 76, W = 44, HI = 7.8, half = [[-24, 33, 3.6, 'out'], [-13.9, 33, 3.6, [1.2, 1.2]], [-13.9, 23, 3.6, [1.6, 0]], [-13.9, 8.5, HI, [1.3, -1.3]], [13.9, 19, HI, 'wall'], [24, 19, HI, 'out']], turn = ([x, z, h, m]) => [-x, -z, h, Array.isArray(m) ? [-m[0], -m[1]] : m];
+  const lines = [line('e', half, { spacing: 15 }), line('f', half.map(turn), { spacing: 15 })];
+  /** Boxes given for the left half, and their twins. */
+  const both = (list) => list.flatMap((c) => [{ ...c, name: `${c.name}_l` }, { ...c, name: `${c.name}_r`, c: [-c.c[0], c.c[1], -c.c[2]] }]);
+  const G = { a1: [-9, 26], a2: [0, 26], a3: [9, 26], b1: [-9, 13], b2: [0, 13], b3: [9, 13], c1: [-9, 0], c3: [9, 0], d1: [-9, -13], d2: [0, -13], d3: [9, -13], e1: [-9, -26], e2: [0, -26], e3: [9, -26], step_1: [-12.1, 0], step_2: [-12.1, -13], step_3: [12.1, 0], step_4: [12.1, 13], roof_l1: [-18.4, 26, R1], roof_l2: [-18.4, 13, R1], roof_l3: [-18.4, 0, R1], roof_l4: [-18.4, -13, R1], roof_l5: [-18.4, -19.6, R1], roof_r1: [18.4, -26, R1], roof_r2: [18.4, -13, R1], roof_r3: [18.4, 0, R1], roof_r4: [18.4, 13, R1], roof_r5: [18.4, 19.6, R1] };
+  const E = 'a1 a2,a2 a3,a1 b1,a2 b2,a3 b3,b1 b2,b2 b3,b1 c1,b3 c3,c1 d1,c3 d3,d1 d2,d2 d3,d1 e1,d2 e2,d3 e3,e1 e2,e2 e3,c1 step_1,d1 step_2,c3 step_3,b3 step_4,step_1 roof_l3,step_2 roof_l4,step_3 roof_r3,step_4 roof_r4,roof_l1 roof_l2,roof_l2 roof_l3,roof_l3 roof_l4,roof_l4 roof_l5,roof_r1 roof_r2,roof_r2 roof_r3,roof_r3 roof_r4,roof_r4 roof_r5'.split(',').map((s) => s.split(' '));
+  const graph = Object.entries(G).map(([n, [x, z, y = TD]]) => mk(`pm_${n}`, 'path', x, y, z, 0, { links: E.filter((e) => e.includes(n)).map(([p, q]) => `pm_${p === n ? q : p}`) }));
+  return {
+    id: 'square', name: 'Company Square', size: [W, TD, L], lines,
+    colliders: [
+      ...street(W, L), ...pylons(lines), ...heaps(),
+      // The arcades: a walkable roof with no more than a kerb, on pillars. Stairs at one end, an awning half way.
+      ...both([
+        span('arcade', 'arcade', -21.6, -15.2, R1 - 0.4, R1, -24, 31, PL), ...[30.2, 23.6, 17.4, 10.6, 4.6, -3.6, -9.6, -16.6, -23.4].map((z, i) => ton(`arcade_pillar_${i + 1}`, 'pillar', -15.7, z, 0.7, 3.2, 0.7, { surface: 'concrete' })),
+        slope('arcade_stairs', 'stairs', -19, 1.8, -30.2, TD, -24, R1, { surface: 'concrete' }), awning('arcade_awning', -15.2, -13.5, -9.4, -3.8),
+        planter('planter_s1', -4.5, 19.5, { turn: true }), planter('planter_s2', -4.4, 7.4), planter('planter_s3', -4.4, -7.4), planter('planter_s4', -4.5, -19.5, { turn: true }), planter('planter_s5', -13.4, 5.2, { turn: true }), planter('planter_s6', -13.4, 18.4, { turn: true }), planter('planter_s7', -13.2, -20.4, { turn: true }), planter('planter_s8', -5.4, 31.6),
+      ].map((c) => (c.rx ? { ...c, twin: true } : c))).filter((c) => !(c.twin && c.name.endsWith('_r'))).map(({ twin, ...c }) => c), slope('arcade_stairs_r', 'stairs', 19, 1.8, 30.2, TD, 24, R1, { surface: 'concrete' }),
+      cyl('bandstand', 'bandstand', 0, 0, 3.4, 0.9, { y0: TD, surface: 'wood' }), cyl('bandstand_roof', 'bandstand', 0, 0, 3.5, 0.2, { y0: TD + 3.6, surface: 'metal' }), ...[0, 1, 2, 3, 4, 5].map((i) => on(`bandstand_post_${i + 1}`, 'pillar', r3(3.1 * Math.cos((i * Math.PI) / 3)), r3(3.1 * Math.sin((i * Math.PI) / 3)), 0.16, 2.7, 0.16, { y0: TD + 0.9 })),
+      // The pay hall: three steps up, the console and the cord of the works whistle at the top, the front with the clock behind.
+      span('hall_step_1', 'dock', -11, 11, TD, TD + 0.3, -37.6, -30.4, { surface: 'concrete' }), span('hall_step_2', 'dock', -10.6, 10.6, TD + 0.3, TD + 0.6, -37.6, -30.9, { surface: 'concrete' }), span('hall_step_3', 'dock', -10.2, 10.2, TD + 0.6, TD + 0.9, -37.6, -31.4, { surface: 'concrete' }),
+      span('pay_hall', 'front', -11, 11, TD, TD + FRONT, -37.6, -36, PL), on('whistle_console', 'console', 0, -34.8, 2.2, 1.25, 0.9, { y0: TD + 0.9, surface: 'armor' }), on('whistle_cord', 'cord', 1.7, -35.2, 0.3, 3.2, 0.3, { y0: TD + 0.9 }),
+    ],
+    markers: [
+      tmk('cp_square', 'checkpoint', 0, 35.6), tmk('cp_paymaster', 'checkpoint', 3.6, 30.4), mk('whistle', 'objective', 0, TD + 0.9, -33.6), ...ropes(lines, W, L), ...graph,
+      tmk('paymaster_home', 'rail', 0, -26, 180), mk('paymaster_eye', 'camera', 0, TD + 5, -26, 180), mk('hall_clock', 'fx', 0, TD + 8.6, -36), 
+      stepOn('e', 1, -15.8, 27, 3.6, -90), stepOff('e', 1, 18, 19.4, 3.6, 90, { drop: HI - 3.6 }), stepOn('f', 1, 15.8, -27, 3.6, 90), stepOff('f', 1, -18, -19.4, 3.6, -90, { drop: HI - 3.6 }),
+      ...[[-9, 19.5], [9, 19.5], [0, 20], [-9, 6.5], [9, 6.5], [-9, -6.5], [9, -6.5], [0, -20], [-9, -19.5], [9, -19.5]].map(([x, z], i) => tmk(`vent_s${i + 1}`, 'vent', x, z)),
+      ...tfoes('sq', [[-7, 24], [7, 24], [-11.6, 14.6], [11.6, 10], [-2, 9.4], [6, -2], [-6, -4], [0, -16], [-11, -23], [11, -22], [-18.4, 18, R1], [18.4, 6, R1], [-18.4, -9, R1], [18.4, -18, R1]]), tmk('sq_heavy', 'enemy', 0, -22.4, 180), tmk('sq_heavy_2', 'enemy', 0, 16, 180),
+      ...offRoofs('sq', [[-21.2, 12], [21.2, 14], [-21.2, -12], [21.2, -14], [-21.2, -32], [21.2, 34]]), mk('sq_air_1', 'air', -14, TD + 13, 14), mk('sq_air_2', 'air', 14, TD + 13, -12), mk('sq_air_3', 'air', 0, TD + 14, 0),
+      ...tpickups('sq', [[-21.2, 34], [21.2, 2], [-21.2, -2], [21.2, -35]], [[21.2, 20], [-21.2, 21], [-21.2, -20], [21.2, -21]]),
+    ],
+  };
+};
+
 const GAP = 3.5;
 /** Line cars up nose to tail from z = 104 forwards. Both trains use the same stretch of the world; only one is on stage at a time (ctx.convoy.setTrain). */
 const lineUp = (cars, train, gap = GAP) => { let z = 104; return cars.map((c) => { const L = c.size[2]; const at = z - L / 2; z -= L + gap; return { ...c, train, at: [0, 0, at] }; }); };
@@ -498,9 +709,16 @@ export const CARS = lineUp([tail(), refinery(), crane(), gundeck(), engine()], 1
 export const CARS2 = lineUp([slagcar(), foundry(), casthouse(), vesper()], 2);
 /** The Terminus (chapter 3): four sections of yard, end to end. It is handled like a train that stands still. */
 export const CARS3 = lineUp([throat(), sorting(), depot(), tower()], 3, 0);
+/** Basin Nine (chapter 4): four sections of town, handled like the yard. */
+export const CARS4 = lineUp([halt(), rows(), works(), square()], 4, 0);
 export const OUTRIDERS = [
   { ...outrider('outrider_a', 'cargo'), at: [60, 0, 60] },
   { ...outrider('outrider_b', 'gunner'), at: [70, 0, 40] },
   { ...outrider('outrider_c', 'harpoon'), at: [-70, 0, -80] },
 ];
-export const LAYOUT = { deckY: D, outriderDeckY: OD, yardY: YD, trackHalf: TRACK_HALF, gap: GAP, cars: CARS, cars2: CARS2, cars3: CARS3, outriders: OUTRIDERS };
+/**
+ * The buckets of the ropeway: small vehicles of their own (no cars, not in convoy.vehicles, no navigation grid: `noNav`). Their origin is where the hanger holds the cable;
+ * the only collider is the tub with its heaped load, whose top hangs BUCKET.drop below. `plate`: the release plate, just above the head of whoever rides.
+ */
+export const BUCKETS = Array.from({ length: BUCKET.pool }, (_, i) => ({ id: `bucket_${i + 1}`, name: 'Ropeway bucket', train: 4, bucket: true, noNav: true, size: [BUCKET.w, 0, BUCKET.w], at: [0, 0, 0], colliders: [box('tub', 'bucket', 0, -BUCKET.drop - BUCKET.h / 2, 0, BUCKET.w, BUCKET.h, BUCKET.w)], markers: [mk('plate', 'plate', 0, -0.3, 0)] }));
+export const LAYOUT = { deckY: D, outriderDeckY: OD, yardY: YD, trackHalf: TRACK_HALF, townY: TD, bucket: BUCKET, gap: GAP, cars: CARS, cars2: CARS2, cars3: CARS3, cars4: CARS4, buckets: BUCKETS, outriders: OUTRIDERS };

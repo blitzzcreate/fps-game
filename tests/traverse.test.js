@@ -1,12 +1,12 @@
 // Proves the level can be crossed on foot: a scripted walker follows waypoints through every car using the real physics.
 import { describe, it, expect } from 'vitest';
 import { Vector3 } from 'three';
-import { Physics, makeBody } from '../src/core/physics.js'; import { ConvoySim } from '../src/world/convoySim.js'; import { Events } from '../src/core/events.js'; import { D, OD, YD, TRACK_HALF } from '../src/world/layout.js';
+import { Physics, makeBody } from '../src/core/physics.js'; import { ConvoySim } from '../src/world/convoySim.js'; import { Events } from '../src/core/events.js'; import { BUCKET, D, OD, TD, YD, TRACK_HALF } from '../src/world/layout.js'; import { createRopeway } from '../src/stubs/ropeway.js';
 
 const world = () => { const ctx = { events: new Events() }; ctx.physics = new Physics(ctx.events); ctx.convoy = new ConvoySim(ctx); return ctx; };
-/** steps: [platform, x, z, mode?] mode: 'crouch' | 'jump' (jump when within 0.5 m of the previous waypoint's exit) */
+/** from: [platform, x, z, y?], or a body that is somewhere already. steps: [platform, x, z, mode?] mode: 'crouch' | 'jump' (jump when within 0.5 m of the previous waypoint's exit) */
 function walk(ctx, from, steps, { speed = 7.6, limit = 8, before } = {}) {
-  const b = (ctx._b = makeBody()), P0 = ctx.convoy.get(from[0]); b.pos.copy(P0.toWorld(new Vector3(from[1], (from[3] ?? D) + 0.05, from[2]))); const goal = new Vector3(), log = [];
+  const b = (ctx._b = from.pos ? from : makeBody()); if (!from.pos) b.pos.copy(ctx.convoy.get(from[0]).toWorld(new Vector3(from[1], (from[3] ?? D) + 0.05, from[2]))); const goal = new Vector3(), log = [];
   for (const [pid, x, z, mode] of steps) {
     const P = ctx.convoy.get(pid); let t = 0, jumped = false, stuck = 0; const last = b.pos.clone(); b.height = mode === 'crouch' ? 0.95 : 1.8;
     for (;;) {
@@ -19,6 +19,18 @@ function walk(ctx, from, steps, { speed = 7.6, limit = 8, before } = {}) {
     log.push([pid, x, z, +t.toFixed(1)]);
   }
   return { ok: true, body: b, log };
+}
+/** Wait at a `step` marker for a bucket, step on, stand still on it, and step off at another marker. Returns { why?, body, rode, wait }: seconds on the bucket and seconds spent waiting. */
+function ride(ctx, b, id, on, off, { dt = 1 / 60, limit = 40 } = {}) {
+  const P = ctx.convoy.get(id), A = P.marker(on), B = P.marker(off), rope = ctx.rope, l = rope.lines.find((x) => x.platform === id && x.id === A.line), at = (m) => l.path.nearest(new Vector3(m.pos.x, m.pos.y + (m.drop ?? 0) + BUCKET.drop, m.pos.z)), s0 = at(A), s1 = at(B), goal = new Vector3(); let q = null, rode = 0, wait = 0, off_ = false, t = 0;
+  for (;;) {
+    ctx.convoy.update(dt); let vx = 0, vz = 0, want = null; if (!q) q = rope.buckets.find((x) => x.line === l && x.state === 'riding' && x.s > s0 - 1.1 && x.s < s0 - 0.3) ?? null;
+    if (!q) wait += dt; else if (!off_ && q.s >= s1 - 0.5) off_ = true; if (off_) want = P.toWorld(B.pos, goal); else if (q && Math.hypot(q.pos.x - b.pos.x, q.pos.z - b.pos.z) > 0.12) want = q.pos;
+    if (want) { const dx = want.x - b.pos.x, dz = want.z - b.pos.z, d = Math.hypot(dx, dz), sp = Math.min(5.4, d * 6); vx = (dx / (d || 1)) * sp; vz = (dz / (d || 1)) * sp; }
+    const k = Math.min(1, (b.grounded ? 0.35 : 0.12) * dt * 60); b.vel.x += (vx - b.vel.x) * k; b.vel.z += (vz - b.vel.z) * k; b.vel.y -= 20 * dt; ctx.physics.moveBody(b, dt); t += dt; const y = P.toLocal(b.pos, new Vector3()).y;
+    if (q && b.platform === q.vehicle) rode += dt; if (y < Math.min(A.pos.y, B.pos.y) - 0.6) return { why: `fell off ${l.id} between ${on} and ${off} at ${P.toLocal(b.pos).toArray().map((v) => v.toFixed(1))}`, body: b, rode, wait };
+    if (off_ && b.grounded && b.platform === P && Math.hypot(goal.x - b.pos.x, goal.z - b.pos.z) < 0.4) return { body: b, rode, wait }; if (t > limit) return { why: `never got from ${on} to ${off}: ${P.toLocal(b.pos).toArray().map((v) => v.toFixed(1))}`, body: b, rode, wait };
+  }
 }
 const open = (ctx) => { for (const [p, n] of [['refinery', 'shutter_1'], ['crane', 'blast_door']]) { const c = ctx.convoy.get(p).collider(n); c.enabled = false; } };
 
@@ -85,4 +97,30 @@ describe('level traversal', () => {
       for (const m of P.markers.values()) if (['checkpoint', 'spawn', 'ammo', 'health', 'barrel', 'lever', 'objective'].includes(m.type)) for (const t of def.tracks) for (let i = 0; i < t.pts.length - 1; i++) { const [x, z] = seg(m.pos.x, m.pos.z, t.pts[i], t.pts[i + 1]); expect(Math.hypot(x - m.pos.x, z - m.pos.z), `${P.id}: ${m.name} is on ${t.id}`).toBeGreaterThan(TRACK_HALF + 0.25); }
     }
   });
+
+  // ── "Train" 4: Basin Nine, on three heights.
+  const world4 = (section) => { const c = world(); c.rope = createRopeway(c); c.convoy.setTrain(4); for (const [p, n] of [['halt', 'gate'], ['rows', 'gate'], ['works', 'works_door']]) c.convoy.get(p).collider(n).enabled = false; if (section) c.rope.setActive(section, true); return c; };
+  const on = (id, ...pts) => pts.map((p) => [id, ...p]), ok = (r) => { expect(r.why ?? '').toBe(''); return r.body; }, R1 = TD + 3.6, R2 = TD + 6.8;
+  it('the town stands still and only it is on stage', () => { const c = world(); c.convoy.setTrain(4); expect(c.convoy.still).toBe(true); expect(c.convoy.speed).toBe(0); expect(c.convoy.trainCars().map((p) => p.id)).toEqual(['halt', 'rows', 'works', 'square']); expect(c.convoy.get('throat').enabled).toBe(false); expect(c.convoy.outriders.some((p) => p.enabled)).toBe(false); for (let i = 0; i < 60; i++) c.convoy.update(1 / 60); expect(c.convoy.get('rows').position.toArray()).toEqual([0, 0, 12]); expect(c.convoy.distance).toBe(0); });
+  it('town: from where the skiff sets you down to the cord of the whistle, by stairs, a bucket, and on foot through all three gates', () => {
+    const c = world4('halt'); let b = ok(walk(c, ['halt', -1, 22.6, TD], on('halt', [3.4, 20.6], [5.6, 18.4], [11.4, 18.4], [11.8, 20.9], [13.7, 21], [13.7, 12.6], [5.6, 5.4]))); expect(b.pos.y).toBeCloseTo(R1, 1);
+    const r = ride(c, b, 'halt', 'step_a_on1', 'step_a_off1'); b = ok(r); expect(r.rode).toBeGreaterThan(4); expect(r.rode).toBeLessThan(14); expect(b.pos.y).toBeCloseTo(R1, 1);
+    b = ok(walk(c, b, [...on('halt', [3, -23.4], [0, -26.4]), ...on('rows', [0, 34], [4.9, 33.6], [5.3, 28], [5.4, 24], [5.4, 10], [6.9, 2.4], [5.6, -2.6], [5.2, -10], [5.2, -15.4], [7, -18.6], [3, -22.4], [2.2, -24], [2.4, -28.2], [2.6, -30.6], [0, -33.4], [0, -35.4]),
+      ...on('works', [0, 28.6], [0.6, 23.4], [-0.3, 17], [0.7, 12], [0.9, 9.4], [-0.2, 4], [0.8, -4.6], [0.8, -9], [2.2, -13], [2.3, -18], [2.4, -20.4], [1.2, -23.4], [0, -29.4]),
+      ...on('square', [0, 36.8], [0, 14], [-7.4, 9], [-7.4, -9], [0, -14], [0, -29], [0, -33.6])], { limit: 12 })); expect(b.pos.y).toBeCloseTo(TD + 0.9, 1); expect(b.pos.distanceTo(c.convoy.get('square').markerWorld('whistle'))).toBeLessThan(0.5);
+  });
+  it('town: the barricade holds, on foot and from the roofs', () => { const c = world4(); for (const x of [-4.4, -1, 2, 4.4]) { const r = walk(c, ['halt', x, -9.8, TD], on('halt', [x, -14, 'jump']), { limit: 3 }); expect(r.ok, `x ${x}`).toBe(false); } const j = walk(c, ['halt', 1.5, 6, TD + 3.6], on('halt', [1.5, -14, 'jump']), { limit: 6, speed: 11.5 }); expect(j.ok).toBe(false); });
+  it('rows: over the roofs, up line b to the high roof, down it again, and by the ladders', () => {
+    const c = world4('rows'); let b = ok(walk(c, ['rows', 3.4, 33.6, TD], on('rows', [3.4, 25], [-3.9, 20.6]))); expect(b.pos.y).toBeCloseTo(R1, 1); const r = ride(c, b, 'rows', 'step_b_on1', 'step_b_off1'); b = ok(r); expect(r.rode).toBeGreaterThan(4); expect(r.rode).toBeLessThan(10); expect(b.pos.y).toBeCloseTo(R2, 1);
+    b = ok(ride(c, b, 'rows', 'step_b_on2', 'step_b_off2')); expect(b.pos.y).toBeCloseTo(R1, 1);
+    b = ok(walk(c, ['rows', 0, 16, R1], on('rows', [0, 14.8], [0, 10, 'jump'], [3.5, 9.6], [3.5, 4.6], [2, 2]))); expect(b.pos.y).toBeCloseTo(R2, 1); b = ok(walk(c, ['rows', 12.8, 2, R1], on('rows', [12.8, 9.4]))); expect(b.pos.y).toBeCloseTo(R2, 1);
+    b = ok(walk(c, ['rows', 12, -19.7, TD], on('rows', [13.7, -19.9], [13.7, -28]))); expect(b.pos.y).toBeCloseTo(R1, 1);
+  });
+  it('rows: line c takes you across both streets, from low roof to low roof', () => { const c = world4('rows'); let b = ok(walk(c, ['rows', 12.8, 2, R1], on('rows', [12.8, -5.4]))); b = ok(ride(c, b, 'rows', 'step_c_on1', 'step_c_off1')); expect(b.pos.y).toBeCloseTo(R1, 1); b = ok(ride(c, b, 'rows', 'step_c_on2', 'step_c_off2')); expect(b.pos.x).toBeLessThan(-12); expect(b.pos.y).toBeCloseTo(R1, 1); });
+  it('rows: through both open houses from street to street, not past a shut panel', () => { const c = world4(); ok(walk(c, ['rows', -7, 23.1, TD], on('rows', [-3, 23.1], [2.6, 21.6], [3, 16.7], [6, 16.7]))); ok(walk(c, ['rows', -7, -17.7, TD], on('rows', [-3, -17.7], [-2.6, -12.4], [2.6, -11.7], [6, -11.7]))); const r = walk(c, ['rows', -7, 17.1, TD], on('rows', [-3, 17.1]), { limit: 2 }); expect(r.ok).toBe(false); });
+  it('works: the high way in, along the pipe bridge on foot or by line d, and down the stairs', () => {
+    const c = world4('works'); let b = ok(walk(c, ['works', -8.3, 29.2, TD], on('works', [-8.3, 20], [-8.3, -2.1], [8.5, -2]))); expect(b.pos.y).toBeCloseTo(R1, 1); const r = ride(c, b, 'works', 'step_d_on1', 'step_d_off1'); b = ok(r); expect(r.rode).toBeGreaterThan(2.5); ok(walk(c, b, on('works', [12.5, -20.6], [14.9, -21.9], [14.9, -14.2]))); expect(b.pos.y).toBeCloseTo(TD, 1);
+    b = ok(walk(c, ['works', -8.3, -2, R1], on('works', [-8.3, -16], [-8.3, -22.4], [-13.7, -22.4], [-13.7, -14.2]))); expect(b.pos.y).toBeCloseTo(TD, 1); b = ok(walk(c, ['works', 12.55, 13.4, TD], on('works', [12.4, 3]))); b = ok(ride(c, b, 'works', 'step_d_on2', 'step_d_off1'));
+  });
+  it('square: up the stairs at both ends, along the arcades, and across on either line', () => { const c = world4('square'); for (const [k, l] of [[1, 'e'], [-1, 'f']]) { let b = ok(walk(c, ['square', -19 * k, -31.4 * k, TD], on('square', [-19 * k, -22 * k], [-19 * k, 26 * k], [-15.8 * k, 27 * k]), { limit: 12 })); expect(b.pos.y).toBeCloseTo(R1, 1); const r = ride(c, b, 'square', `step_${l}_on1`, `step_${l}_off1`); b = ok(r); expect(r.rode).toBeGreaterThan(8); expect(b.pos.y).toBeCloseTo(R1, 1); } });
 });
