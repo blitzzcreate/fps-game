@@ -40,7 +40,7 @@ export class Encounters {
   }
   _send(P, p, marker = null) {
     p.done = true; const E = this.ctx.enemies, base = { platform: p.platform, ry: p.ry, tag: p.tag, intro: p.intro };
-    try { let e = E.spawn(p.type, p.line ? { ...base, line: p.line, intro: undefined } : { ...base, marker }); if (!e && INSTEAD[p.type] && (p.or ?? marker)) e = E.spawn(INSTEAD[p.type], { ...base, marker: p.or ?? marker }); if (p.doze === 'deep') this._deep(e); else if (p.doze) this._doze(e); else if (P.def.train >= 3) this.fresh.push({ e, at: this.t + 1.6 }); } catch (e) { console.error(`[mission] could not spawn ${p.type}`, e); }
+    try { let e = E.spawn(p.type, p.line ? { ...base, line: p.line, intro: undefined } : { ...base, marker }); if (!e && INSTEAD[p.type] && (p.or ?? marker)) e = E.spawn(INSTEAD[p.type], { ...base, marker: p.or ?? marker }); if (e && p.line) /** The line a lineman was sent along (the Night Shift counts them). */ e.sentOn = p.line; if (p.doze === 'deep') this._deep(e); else if (p.doze) this._doze(e); else if (P.def.train >= 3) this.fresh.push({ e, at: this.t + 1.6 }); } catch (e) { console.error(`[mission] could not spawn ${p.type}`, e); }
   }
   /** Can the player see somebody standing at a marker? */
   _seen(P, marker) { const mk = P.markers.get(marker), p = this.ctx.player; if (!mk) return false; P.toWorld(_w.copy(mk.pos), _w).y += 1.1; _d.subVectors(_w, p.eyePos); const l = _d.length(); return _d.dot(p.forward) > l * 0.3 && this.ctx.physics.clearLine(p.eyePos, _w); }

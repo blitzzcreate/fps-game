@@ -52,7 +52,7 @@
 - **Saves:** `v: 3`. Whoever had finished part two finds chapters 1 to 11 open and "Continue" at the yard; the best time is dropped as before.
 - **Pilot, every real module, cutscenes skipped, one run per line (final version):** story: throat to `sorting_big` 1.7 min, tower to the end 5.1 min, no deaths. Normal: 2.7 min and 0 deaths, then `sorting_big` to the tower 4.3 min and 2 deaths (both `depot_mid`), then 6.7 min and 0 deaths: 13.7 min in all; a later run in one piece 12.4 min, 7 deaths.
 - **Hard:** in `sorting_big` the crew comes first and the guard alone after it (`hardGuard`), without a mender, while the third road is kept busy. Story and normal have their old waves. The pilot now shoots the plate when a wagon is coming and the guard stands on the other way (`_yardWork`). `sorting_big` alone, 6 runs: 1, 5, 6, 1, 2, 12 deaths, always finished (before: never, 26 deaths). Throat to the end, 2 runs: 15 and 17 min, 10 deaths each, at most 4 in one beat.
-- **Night Shift:** `sorting` and `depot` are in the bag (nine places). Problems `shunters` and `couplers` only where there are roads. In the shed mortars become stokers, and whatever would climb drops in.
+- **Night Shift:** `sorting` and `depot` are in the bag (nine places then). Problems `shunters` and `couplers` only where there are roads. In the shed mortars become stokers, and whatever would climb drops in.
 
 ## Part four
 - **Beats** (`sections/halt.js, rows.js, works.js, paymaster.js`): `breakfast, halt, halt_mid, rows, rows_mid, rows_big, works, works_mid, square, paymaster, paymaster_2, paymaster_3, whistle, ending`. `breakfast` can not be started from and saves as `halt`. It opens with the first shot of the old ending (the Matins in the sand); the rest of the ending is now filmed in the town.
@@ -82,7 +82,7 @@
 - **A first human run**: my guess is 20 to 25 minutes on normal, cutscenes (about 2.5 min) included. It comes from the pilot; nobody has played it.
 - **Too hard or too slow?** `rows_big` is the hardest place on normal and on hard (about 2 and 3 deaths a visit), nearly all of it the bulwark and grenades. On hard its crew comes first and has to be cleared only once. A last robot on a roof without a way down used to cost a minute; in the town it is taken away after 28 s out of sight.
 - **Requests.** *Art*: the shutters stay down; Lark says they go up. Please open those of the rows (and the canteen's) on `whistle:blow` or `boilers:vent`. *Layout or enemies*: `rows_wall_3` puts skitters on the roof of `house_l1`, and linemen whose line ends leap onto `house_l4`, both without a way down; I avoid the first. *Enemies*: a drudge got stuck on `house_r1` at (13.7, 4.0, -1.7) once.
-- **Not done**: Night Shift in `rows` and `works` (needs two arenas, `BIOME[4]`, music prefix `town_`, `RUN_NEXT` in the audio module and new numbers in `tests/mission.run.test.js`). `rows_sniper` (high roof of `house_r0`) is not used.
+- `rows_sniper` (high roof of `house_r0`) is used by the Night Shift only.
 
 ## Night Shift (`src/mission/run/`)
 - `index.js` the loop, score and end of a run; `waves.js` budget, problems, inspections (pure functions, easy to tune); `arenas.js` start, weather, hazards and entrances per car, the shuffled bag. It uses the campaign's runner, encounters and dialogue. Nothing in it reacts while `run.active` is false.
@@ -96,15 +96,20 @@
 - **Falling off** costs 25 health but never the last point, so it does not end a run. Seven seconds on a neighbouring car and you are put back.
 - **Best** round and score (they may come from different runs) are in `progress.shift`, key `hardpan.shift.v1`, written after every cleared car, so abandoning a run keeps them. `progress.clear()` erases them.
 - **Upgrades:** the script waits for the promise of `ui.choosePerk()`. If it fails, the run goes on without one. Leaving meanwhile is safe.
-- **Tests:** `tests/mission.run.test.js` (stubs, plus one run with every real module; `HP_FULL=1` for all of it). `playShift()` in `mission.bot.js` kills what spawns; `flyShift()` in `mission.pilot.js` plays with the real controls.
+- **The town** (`rows`, `works`; eleven places in the bag now). Arena fields: `lines` (the ropeway runs, linemen come in along these, one a line, two from round 8), `breach` (a bailiff takes the nearest door that is still whole, or the street once there are none), `steam`, `narrow` (bailiffs instead of bulwarks: on the causeway between the pans nobody gets round a shield, and it took the pilot 300 s). Problems `riggers` and `bailiffs` and the inspection `seizure` exist only there. Boilers stay at 0.15.
+  - Entering a car clears buckets, heaps and panels (`convoyArt.reset()`, then `hazards()`), and the player is put down in the same tick, so it does not matter whether they were riding a bucket. Riding one does not count as leaving the section (`_leash`).
+  - Robots left on a roof without a way down are taken away as in the campaign (28 s out of sight).
+  - Pilot, normal, health kept up, all three guns from round 5, no upgrades, 3 tries each, seconds to clear: round 1 `rows` 18 to 29, `works` 12 to 17, `crane` 13 to 19, `sorting` 15 to 39; round 5 (inspection) `rows` 36 to 64, `works` 33 to 57, `crane` 28 to 45, `sorting` 59 to 75; round 10 (inspection) `rows` 68 to 76, `works` 41 to 122, `crane` 78 to 260, `sorting` 83 to 85. The inspections differ by place. With the same one everywhere (`guards`, round 10): `rows` 149, 208 and one not cleared in 420; `works` 41 to 122; `crane` 166, 214; `sorting` 141 to 284.
+- **Tests:** `tests/mission.run.test.js` (stubs, plus two runs with every real module, one of 34 shifts; `HP_FULL=1` for all of it). `playShift()` in `mission.bot.js` kills what spawns; `flyShift()` in `mission.pilot.js` plays with the real controls.
 - **Pilot, final numbers, real modules, upgrades picked at random:** normal, 8 runs: rounds 5, 5, 5, 6, 6, 6, 7, 7 (2 to 5.5 min); story, 4 runs: 7, 11, 11, 12; hard, 4 runs: 5, 5, 7, 8. It hardly uses med kits, picks badly and handles bulwarks badly, so a person should get further, but nobody has played it. Nothing beyond round 12 has been fought with the controls, only by the script (23 rounds without an error).
-- **Tuning:** first `budget`, `crowd` and `toughness` in `waves.js`, then `ease` in `index.js` `enter()`.
+- **Tuning:** first `budget`, `crowd` and `toughness` in `waves.js`, then `ease` in `index.js` `enter()`. `mission.shift.begin(n)` starts a run at round n, for measuring.
 
 ## Lines and wording
 The 32 lines of part two, the 33 of part three and the 34 of part four are used as they are.
 
 ## Known gaps
 - Never played by a person or on a real GPU. Pacing and difficulty come from the pilot, and its results vary a lot from run to run. Try first: the two bulwark fights, the first fight on hard, how long the raider waves feel.
+- Menders sometimes end up outside the housefronts of the town (seen at x 19, z 41 of `rows` and x -19 of `works`): *enemies*.
 - Fullscreen with the Keyboard Lock API (Escape pauses instead of leaving full screen) is Chrome only and was not testable here. Firefox and Safari were not tried at all.
 - Gamepad: simulated pad only.
 - Night Shift in the yard was played only by the script.

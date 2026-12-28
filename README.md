@@ -44,7 +44,7 @@ Then open http://127.0.0.1:5173. A first run takes about an hour and a quarter, 
 | Use, throw the points | E | d-pad up |
 | Pause | Esc or P | Start |
 
-**Night Shift**, on the title screen, is the other way to play: no story, one life. You clear a car, pick one of three upgrades, and get moved to the next car, which has more robots on it than the last one did. Every fifth car is an inspection, which is what the company calls sending the heavy machines. It goes on until you die. Your best round and score are kept, and the campaign's progress is not touched.
+**Night Shift**, on the title screen, is the other way to play: no story, one life. You clear a car, pick one of three upgrades, and get moved to the next car, which has more robots on it than the last one did. The yard and the town count as cars here, so some nights you end up in the rows or at the brine works. Every fifth car is an inspection, which is what the company calls sending the heavy machines. It goes on until you die. Your best round and score are kept, and the campaign's progress is not touched.
 
 You go in with one gun. More turn up in crates along the way, up to three. The company pays in scrip, more for a longer run, and scrip buys four more guns at the company store on the title screen. Every gun also keeps count of what it has destroyed: use one long enough and it gets better parts, and in the end a paint job. Those parts work in the campaign too.
 

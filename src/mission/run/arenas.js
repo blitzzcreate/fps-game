@@ -1,9 +1,9 @@
-// The nine places a shift can be: seven cars, and two sections of the yard. As arenas for the Night Shift: where the player starts, what the sky does, which hazards run, and who may arrive where.
+// The eleven places a shift can be: seven cars, two sections of the yard and two of the town. As arenas for the Night Shift: where the player starts, what the sky does, which hazards run, and who may arrive where.
 // Marker names are those of src/world/layout.js. `ground` is for anything on legs, `high` for lancers and mortars, `heavy` has room for a bulwark.
 import { D, YD } from '../../world/layout.js';
 
 const names = (prefix, ...list) => list.map((n) => prefix + n);
-/** art: what ctx.convoyArt has to do on this car (see hazards() below). roof: nothing can be lobbed or climb in; what would, drops from the beams. */
+/** lines: the ropeway of a town section runs, and linemen may come in along these. breach: where a bailiff waits behind a panel. narrow: no way round a shield, so no bulwarks. art: what ctx.convoyArt has to do on this car (see hazards() below). roof: nothing can be lobbed or climb in; what would, drops from the beams. */
 export const ARENAS = {
   tail: {
     name: 'cargo tail', train: 1, start: [0, D, 5.2], weather: ['clear', 'haze', 'sunset', 'storm'],
@@ -41,17 +41,27 @@ export const ARENAS = {
     name: 'transfer shed', train: 3, start: 'cp_depot', weather: ['morning', 'smoke'], wagons: true, live: true, roof: true,
     ground: names('dep_', 1, 2, 7, 8, 9, 10, 11), high: names('dep_', 3, 4, 5, 6), heavy: ['dep_heavy', 'dep_9', 'dep_2'], climb: [], air: ['dep_air_1', 'dep_air_2'],
   },
+  rows: { // nobody comes over rows_wall_3: it leads to a roof without a way down
+    name: 'rows', train: 4, start: 'cp_rows', weather: ['noon'], lines: ['b', 'c'], breach: names('breach_', 'a1', 'a2', 'l1', 'c1', 'c2', 'r2'),
+    ground: names('rows_', 1, 2, 3, 4, 5, 10, 11, 12, 13, 17, 18), high: ['rows_7', 'rows_8', 'rows_16', 'rows_sniper', 'rows_sniper_2'], heavy: ['rows_2', 'rows_4', 'rows_10', 'rows_heavy', 'rows_heavy_2'], climb: names('rows_wall_', 1, 2, 4, 5, 6), air: names('rows_air_', 1, 2, 3),
+  },
+  works: { // half of it is roofed: mortars and flyers stay outside, over the pans
+    name: 'brine works', train: 4, start: 'cp_works', weather: ['noon'], lines: ['d'], steam: true, narrow: true, breach: names('breach_', 'w1', 'w2'),
+    ground: names('works_', 1, 2, 3, 4, 5, 7, 8, 'in_1', 'in_2', 'in_5'), high: names('works_', 9, 10, 11, 12), heavy: ['works_heavy_2', 'works_4', 'works_heavy'], climb: names('works_wall_', 1, 2, 3, 4), air: ['works_air_1', 'works_air_2'],
+  },
 };
 export const CARS = Object.keys(ARENAS);
-const LADLES = ['slagcar', 'foundry'], YARDS = ['sorting', 'depot'];
-/** What the ground is called under each train. */ export const BIOME = { 1: 'salt', 2: 'char', 3: 'yard' };
+const LADLES = ['slagcar', 'foundry'], YARDS = ['sorting', 'depot'], TOWN = ['halt', 'rows', 'works', 'square'];
+/** What the ground is called under each train. */ export const BIOME = { 1: 'salt', 2: 'char', 3: 'yard', 4: 'town' };
 
-/** Every hazard of both trains and the yard off, then the ones of this car on; its doors open. */
+/** Every hazard of both trains, the yard and the town off, then the ones of this car on; its doors open. */
 export function hazards(m, car) {
   const A = ARENAS[car], art = m.ctx.convoyArt;
   m._try(() => art.gantry?.setActive?.(!!A.gantry), 'gantry'); m._try(() => art.vents?.setActive?.('refinery', !!A.vents), 'vents');
   for (const id of LADLES) m.ladles(id, !!A.ladles && id === car); m.presses('foundry', !!A.presses);
   for (const id of YARDS) { m.wagons(id, !!A.wagons && id === car); m.live(id, !!A.live && id === car); }
+  // The buckets are one pool for the whole town, so whatever still runs goes first. The boilers are only warm: nobody is writing the town off tonight.
+  for (const id of TOWN) if (id !== car) m.ropeway(id, false); if (A.lines) { m.ropeway(car, true); m.pressure(0.15, 0); } m.vents('works', !!A.steam); m.vents('square', false);
   if (A.shutter) m._try(() => art.shutter?.(car, 'shutter_1', true, 0), 'shutter'); if (A.door) m.door(car, 'blast_door', true, 0);
 }
 
