@@ -701,6 +701,211 @@ const square = () => {
   };
 };
 
+// ───────────────────────────── Part five: Head Office. A tower of four halls, each a platform of its own that stands higher than the last. See section 17 of docs/ARCHITECTURE.md.
+// Every hall is written in its own frame, with its floor at HD: `at[1]` lifts the platform (RISE), so the door on the top gallery of one hall is level with the floor of the next.
+// A storey is ST = 4 m. A jump and a climb reach 3.15 m (3.1 measured), but 4.15 m off a balustrade and 4.3 m off a desk, and whoever jumps off a rising car takes its speed along (4.45 m at
+// 3 m/s, 3.97 m at 2 m/s). So on the storey that only a hoist gives (`climb` in each def: the level below it) nothing one can stand on is near the opening above: glass screens up to the slab
+// instead of balustrades, bridges without any, desks far away. tests/office.layout.test.js measures it.
+// New collider kinds: 'hallwall', 'window' (solid; `part: 'screen'` is a partition of frosted glass inside), 'ceiling', 'gallery' (slab, 0.4 m), 'balustrade' (1.0 m, `of` its gallery, open at stops),
+// 'desk', 'counter', 'cabinet' (3.6 m: up to the slab above. The towers in Records are three storeys), 'stack' (dynamic: `aisle`, `dir` +1 | -1 along x, `stroke`), 'hoistframe' (`hoist`, `i`), 'pit' (`hoist`, not solid),
+// 'wreck' (dynamic, pooled, disabled), 'table' (the halves are dynamic), 'dais', 'chair', 'gavel', 'bay' (dynamic, `row`, `side`), 'drawer' (dynamic, `lane`: how far it comes out).
+// New marker types: 'hoist' (`hoist`, `stops`), 'stop' (`hoist`, `ride`, `side`, `level`), 'plate' (on a car), 'aisle' (`stack`), 'governor' (`hoist`), 'drop' (a floor under a ceiling hatch), 'light' (a lamp hangs here).
+// `hoists`: {id, kind, x, z, y0, y1, stops, speed, dwell, weight: [dx, dz], weightTop, open}. y0 is the pit, where a car that has been let go lands. In service it runs between the first and the last of `stops`; that is
+// from the pit upwards for a, b, e and f, but c, g, h and j stay above it (somebody or something is meant to stand there). The top of the weight is always at weightTop - (y - y0). `open`: the sides of the car without a rail.
+export const HD = 0.4;    // floor of every hall, in its own frame
+export const ST = 4;      // a storey
+/** How far each hall stands above the salt: at[1] of its platform. */
+export const RISE = { lobby: 0, records: 3 * ST, counting: 6 * ST, boardroom: 10 * ST };
+/**
+ * Hoists. The origin of a car and of a weight is the middle of the surface one stands on. car, pater: width and depth of a car; floor: its thickness. weight: size along x, height, size along z.
+ * half, clear: half the landing, free space round a car; weightClear: round a weight (whoever stands on it is thrown past the galleries). pater*: 1.2 m/s, a car every 4 m, down 2 m beside up, turning `over` above and below the last floor.
+ */
+export const LIFT = { car: 2.4, floor: 0.3, pater: 1.6, weight: [1.4, 1.2, 0.8], half: 1.5, clear: 0.3, weightClear: 0.4, speed: 3, dwell: 2.5, launch: 14, gravity: 20, wind: 2, lie: 12, strike: 1.9, wreck: 1.4, paterSpeed: 1.2, paterSpacing: 4, paterAcross: 2, paterOver: 1, cars: 12, weights: 6 };
+/** How far the boss's floor may move: a sunk bay can be jumped out of, a raised one jumped onto (nobody climbs a `dynamic` edge by hand). thick: so that no gap opens under a raised one. */
+export const BAY = { min: -1, max: 1.1, thick: 2 };
+const lv = (n) => HD + ST * n, BAL = 1.0, SLAB = 0.4, LINO = { surface: 'lino' }, CONC = { surface: 'concrete' }, WOOD = { surface: 'wood' }, PAPER = { surface: 'paper' };
+/** Something on a gallery (or on the floor: level 0). */
+const oon = (name, kind, x, z, w, h, d, n = 0, o = {}) => on(name, kind, x, z, w, h, d, { y0: lv(n), ...o });
+const desk = (name, x, z, n = 0, turn = false) => oon(name, 'desk', x, z, turn ? 1 : 2.2, 1.15, turn ? 2.2 : 1, n, WOOD);
+const counter = (name, x, z, w, d, n = 0) => oon(name, 'counter', x, z, w, 1.15, d, n, WOOD);
+/** Filing cabinets up to the slab of the next gallery. */
+const files = (name, x0, x1, z0, z1, n = 0, h = ST - SLAB, o = {}) => span(name, 'cabinet', x0, x1, lv(n), lv(n) + h, z0, z1, { ...PAPER, ...o });
+const column = (name, x, z, top, n = 0, w = 0.7) => span(name, 'pillar', x - w / 2, x + w / 2, lv(n), top, z - w / 2, z + w / 2, CONC);
+/** Partition of frosted glass from a gallery up to the next slab, along x or along z. */
+const screen = (name, x0, x1, z0, z1, n) => span(name, 'window', x0 === x1 ? x0 - 0.06 : x0, x0 === x1 ? x1 + 0.06 : x1, lv(n), lv(n + 1) - SLAB, z0 === z1 ? z0 - 0.06 : z0, z0 === z1 ? z1 + 0.06 : z1, { surface: 'glass', part: 'screen' });
+/** A gallery at level n with its balustrade. Each side: a list of openings [from, to], or null for none at all (a wall, or another slab, joins on). l, r run along z; b (rear, +Z), f (front) along x. */
+const gallery = (id, x0, x1, z0, z1, n, { l = null, r = null, b = null, f = null } = {}) => {
+  const T = 0.14, y = lv(n), out = [span(id, 'gallery', x0, x1, y - SLAB, y, z0, z1, { ...LINO, level: n })]; for (const [k, open, a0, a1] of [['l', l, z0, z1], ['r', r, z0, z1], ['b', b, x0, x1], ['f', f, x0, x1]]) {
+    if (!open) continue; let a = a0, i = 0; for (const [p, q] of [...open.map((g) => [Math.min(...g), Math.max(...g)]).sort((m, j) => m[0] - j[0]), [a1, a1]]) {
+      if (p - a > 0.2) { const nm = `${id}_bal_${k}${i++}`, o = { surface: 'metal', of: id }, put = (c0, c1, d0, d1) => out.push(span(nm, 'balustrade', c0, c1, y, y + BAL, d0, d1, o)); if (k === 'l') put(x0, x0 + T, a, p); else if (k === 'r') put(x1 - T, x1, a, p); else if (k === 'b') put(a, p, z1 - T, z1); else put(a, p, z0, z0 + T); } a = q; }
+  } return out;
+};
+/**
+ * Outer walls and ceiling. h: free height. win: middles of the windows along both side walls, from wy0 to wy1 above the floor. rear: the opening the door of the hall behind leads through (null: closed).
+ * gate: [name, level]: the door in the front wall. All doors are 4.4 x 3.2 m, in the middle.
+ */
+const hall = (W, L, h, { win, wy = [1.4, h - 1.6], ww = 1.8, rear = true, gate = null }) => {
+  const x = W / 2, z = L / 2, y1 = HD + h, T = 0.4, g = 2.2, dh = 3.2, out = [span('ceiling', 'ceiling', -x, x, y1, y1 + 0.4, -z, z, CONC)], wall = (n, ...e) => out.push(span(n, 'hallwall', ...e, CONC));
+  for (const [s, a, b] of [['l', -x, -x + T], ['r', x - T, x]]) { let p = -z, i = 0; for (const c of [...win].sort((m, n) => m - n)) { const q0 = c - ww / 2, q1 = c + ww / 2; wall(`wall_${s}_pier_${i}`, a, b, HD, y1, p, q0); wall(`wall_${s}_sill_${i}`, a, b, HD, HD + wy[0], q0, q1); wall(`wall_${s}_head_${i}`, a, b, HD + wy[1], y1, q0, q1); out.push(span(`window_${s}${i + 1}`, 'window', a, b, HD + wy[0], HD + wy[1], q0, q1, { surface: 'glass' })); p = q1; i++; } wall(`wall_${s}_pier_${i}`, a, b, HD, y1, p, z); }
+  const across = (n, za, zb, level) => { if (level === null) { wall(n, -x + T, x - T, HD, y1, za, zb); return; } const y = lv(level); wall(`${n}_l`, -x + T, -g, HD, y1, za, zb); wall(`${n}_r`, g, x - T, HD, y1, za, zb); wall(`${n}_top`, -g, g, y + dh, y1, za, zb); if (level > 0) wall(`${n}_low`, -g, g, HD, y, za, zb); };
+  across('wall_rear', z - T, z, rear ? 0 : null); across('wall_front', -z, -z + T, gate ? gate[1] : null); if (gate) out.push(span(gate[0], 'door', -g, g, lv(gate[1]), lv(gate[1]) + dh, -z + 0.05, -z + 0.35, dyn({ surface: 'wood' }))); return out;
+};
+const flat = (name, x0, x1, z0, z1, surface, deep = SLAB) => span(name, 'deck', x0, x1, HD - deep, HD, z0, z1, { surface });
+const wrecks = (n) => Array.from({ length: n }, (_, i) => oon(`wreck_${i + 1}`, 'wreck', 0, 0, LIFT.car, LIFT.wreck, LIFT.car, 0, dyn({ enabled: false })));
+/** levels: the storeys it stops at. top: where the weight ends up when the car is in the pit (default: the last stop). */
+const hoist = (id, x, z, levels, weight, { top = levels.at(-1), open = [], ...o } = {}) => ({ id, kind: 'hoist', x, z, y0: lv(0), y1: lv(levels.at(-1)), stops: levels.map(lv), speed: LIFT.speed, dwell: LIFT.dwell, weight, weightTop: lv(top), open, ...o });
+const paternoster = (id, x, z, top) => ({ id, kind: 'paternoster', x, z, y0: lv(0), y1: lv(top), stops: [], speed: LIFT.paterSpeed, dwell: 0, weight: null, weightTop: null, open: ['f'] });
+/** Guide posts (up to the ceiling, h above the floor) and the landing of every hoist. */
+const frames = (hoists, h) => hoists.flatMap((s) => { const pat = s.kind === 'paternoster', cx = pat ? s.x + LIFT.paterAcross / 2 : s.x, hx = pat ? LIFT.paterAcross / 2 + LIFT.pater / 2 + LIFT.clear : LIFT.half, hz = pat ? LIFT.pater / 2 + LIFT.clear : LIFT.half; return [span(`pit_${s.id}`, 'pit', cx - hx, cx + hx, HD, HD + 0.05, s.z - hz, s.z + hz, { solid: false, surface: 'metal', hoist: s.id }), ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b], i) => span(`frame_${s.id}${i}`, 'hoistframe', cx + a * (hx + 0.1) - 0.08, cx + a * (hx + 0.1) + 0.08, HD, HD + h, s.z + b * (hz + 0.1) - 0.08, s.z + b * (hz + 0.1) + 0.08, { surface: 'metal', hoist: s.id, i }))]; });
+/** Markers of the hoists: the foot, the motor under the ceiling. */
+const feet = (hoists, h) => hoists.flatMap((s) => [mk(`hoist_${s.id}`, 'hoist', s.x, HD, s.z, 0, { hoist: s.id, stops: s.stops }), mk(`motor_${s.id}`, 'fx', s.x + (s.weight ? 0 : LIFT.paterAcross / 2), HD + h - 0.8, s.z, 0, { hoist: s.id })]);
+/** Where to get on or off. list: [level, 'on' | 'off' | 'both', x, z, ry, side]. Names: stop_<hoist>_<on|off><level>, for a weight stop_<hoist>_w<on|off><level>. `both` gives two markers in one spot. */
+const stopsOf = (id, list) => list.flatMap(([n, ride, x, z, ry, side = 'car']) => (ride === 'both' ? ['on', 'off'] : [ride]).map((r) => mk(`stop_${id}_${side === 'weight' ? 'w' : ''}${r}${n}`, 'stop', x, lv(n), z, ry, { hoist: id, ride: r, side, level: n })));
+/** Marker helpers: lists of [x, z, level = 0]. */
+const up = (list) => list.map(([x, z, n = 0]) => [x, z, lv(n)]), ofoes = (id, list) => foes(id, up(list)), opickups = (id, a, h) => pickups(id, up(a), up(h));
+const hatches = (id, list) => list.map(([x, z, n = 0], i) => mk(`${id}_hatch_${i + 1}`, 'climb', x, lv(n), z, x < 0 ? 90 : -90)), drops = (id, h, list) => list.map(([x, z, n = 0], i) => mk(`${id}_drop_${i + 1}`, 'drop', x, lv(n), z, 180, { from: HD + h }));
+const omk = (name, type, x, z, n = 0, ry = 0, extra = {}) => mk(name, type, x, lv(n), z, ry, extra), kegs = (id, list) => list.map(([x, z, n = 0], i) => omk(`barrel_${id}${i + 1}`, 'barrel', x, z, n));
+const lamps = (list) => list.map(([x, y, z], i) => mk(`lamp_${i + 1}`, 'light', x, HD + y, z)), cam = (name, x, y, z, look) => mk(name, 'camera', x, HD + y, z, (Math.atan2(x - look[0], z - look[2]) * 180) / Math.PI, { look: [look[0], r3(HD + look[1]), look[2]] });
+/** Whoever stands here is hit by the car of this hoist, but the car passes them on its way down. */
+const underCar = (id, h) => ofoes(id, (Math.abs(h.weight[0]) > 2 ? [[1.76, 0.45], [1.76, -0.6], [0, 1.76], [0.5, -1.76]] : [[1.76, 0.45], [1.76, -0.6], [-1.76, 0.45], [-1.76, -0.6]]).map(([x, z]) => [h.x + x, h.z + z]));
+
+// ───────────────────────────── LOBBY: the front hall. The lesson: ride the car, then drop it on something.
+// Hoist `a` stands in the middle, its open side towards the front gallery. Steps lead to the first and the second gallery; the top one, where the door is, is reached only by the car or its weight.
+const lobby = () => {
+  const L = 48, W = 30, H = 16, a = hoist('a', 0, -8, [0, 1, 2, 3], [-2.7, -0.7], { open: ['f', 'b'] }), hoists = [a];
+  return {
+    id: 'lobby', name: 'Front Hall', size: [W, HD, L], hoists, climb: 2,
+    colliders: [
+      flat('floor', -15, 15, -24, 24, 'marble'), ...hall(W, L, H, { win: [18, 11, 4, -3, -10, -17], rear: false, gate: ['hall_door', 3] }), ...frames(hoists, H), ...wrecks(2), oon('revolving_door', 'door', 0, 23.2, 3, 2.9, 0.8, 0, WOOD),
+      // First gallery: all round but for the rear. Steps up to it at the back on the left, steps on from it on the right.
+      ...gallery('g1_f', -14.6, 14.6, -23.6, -9.5, 1, { b: [[-14.6, -10], [-1.5, 1.5], [10, 14.6]] }), ...gallery('g1_l', -14.6, -10, -9.5, 14, 1, { r: [], b: [[-13.2, -11.4]] }), ...gallery('g1_r', 10, 14.6, -9.5, 14, 1, { l: [], b: [] }),
+      slope('ladder_1', 'ladder', -12.3, 1.8, 18.5, lv(0), 14, lv(1), WOOD), slope('ladder_2', 'ladder', 13.6, 1.8, 12.5, lv(1), 8, lv(2), WOOD),
+      // Second: both sides, joined along the front wall, and a bare bridge out to the hoist.
+      ...gallery('g2_l', -14.6, -10, -20, 8, 2, { r: [[-15, -4]], b: [] }), ...gallery('g2_r', 10, 14.6, -20, 8, 2, { l: [], b: [[12.7, 14.5]] }), ...gallery('g2_f', -14.6, 14.6, -23.6, -20, 2, { b: [[-14.6, -10], [-1.5, 1.5], [10, 14.6]] }), ...gallery('g2_x', -1.5, 1.5, -20, -9.5, 2), screen('screen_1', -10.07, -10.07, -15, -4, 2),
+      // Top: the deep front gallery with the door to Records.
+      ...gallery('g3_f', -14.6, 14.6, -23.6, -9.5, 3, { b: [[-14.6, -10], [-3.8, 1.5], [10, 14.6]] }), ...gallery('g3_l', -14.6, -10, -9.5, 4, 3, { r: [], b: [] }), ...gallery('g3_r', 10, 14.6, -9.5, 4, 3, { l: [], b: [] }),
+      ...[[-9.4, 12], [9.4, 12], [-9.4, 3], [9.4, 3], [-9.4, -5.5], [9.4, -5.5]].map(([x, z], i) => column(`column_${i + 1}`, x, z, HD + H)), column('post_1', -5.4, -12.6, lv(1) - SLAB), column('post_2', 5.4, -12.6, lv(1) - SLAB),
+      // The enquiries desk, and what stands about.
+      counter('enquiries', 0, 8, 8, 1), counter('enquiries_l', -4.5, 6.4, 1, 4.2), counter('enquiries_r', 4.5, 6.4, 1, 4.2), desk('desk_1', -6, 15.4), desk('desk_2', 6.2, 16, 0, true), desk('desk_3', -6.6, -0.6), desk('desk_4', 5.6, -2), desk('desk_5', -6.4, -16.6), desk('desk_6', 5.4, -18), desk('desk_7', -6.4, -15.6, 1), desk('desk_8', 6.4, -14.4, 1), desk('desk_9', 12.3, 1, 2), desk('desk_10', -12.3, 3, 2), desk('desk_11', -7, -15.6, 3), desk('desk_12', 6, -14.6, 3),
+      files('files_1', -14.6, -13.8, -8, -1), files('files_2', 13.8, 14.6, 2, 9), files('files_3', -12.4, -5, -23.6, -22.8), files('files_4', 5, 12.4, -23.6, -22.8), files('files_5', -13, -4, -23.6, -22.8, 1), files('files_6', 4, 13, -23.6, -22.8, 1),
+    ],
+    markers: [
+      omk('office_start', 'spawn', 0, 20), omk('cp_lobby', 'checkpoint', 0, 20), omk('cp_lobby_mid', 'checkpoint', 6.2, -21.9, 2), omk('gate_lobby', 'objective', 0, -22.4, 3), ...feet(hoists, H),
+      ...stopsOf('a', [[0, 'on', 0, -5.6, 0], [1, 'both', 0, -10.4, 180], [2, 'both', 0, -10.4, 180], [3, 'off', 0, -10.4, 180], [0, 'on', -2.7, -7.2, 0, 'weight'], [3, 'off', -2.7, -10.4, 180, 'weight']]),
+      ...ofoes('lobby', [[-7.4, 9], [8, 7.6], [0, 5.2], [-3, 0.4], [6.4, -5.4], [-9.6, -13.4], [8.6, -14.4], [0, -19]]), ...underCar('lobby_under', a), ...ofoes('lobby_up', [[-12.3, 6, 1], [12, -2, 1], [-4, -12, 1], [4, -19, 1], [-12.3, -2, 2], [11.8, -8, 2], [-6, -21.8, 2]]), ...ofoes('lobby_top', [[-6, -12.6, 3], [6, -12, 3], [0, -16.4, 3], [-12.3, -1, 3], [12.3, 0, 3]]), omk('lobby_heavy', 'enemy', -1, -15.6, 0, 180), omk('lobby_heavy_2', 'enemy', 0, -18.6, 3, 180),
+      ...hatches('lobby', [[-13, 21.4], [13, 19], [-12.8, 11], [12.8, -12], [-12.6, -14, 1], [12.8, -16, 2]]), ...drops('lobby', H, [[-5, 11.6], [6.8, 11.4], [0, 1.6], [-8.6, -13, 3]]), mk('lobby_air_1', 'air', -4, HD + 9, 6), mk('lobby_air_2', 'air', 5, HD + 10, 2),
+      ...kegs('lo', [[-8.4, 5.6], [8.2, -9.2], [-3.6, -13], [12.4, 5.4, 1]]), ...opickups('lo', [[-14, 9], [14, -6], [13.8, -12, 1], [-13.8, -8, 3]], [[14, 16], [-13.8, -21, 1], [13.8, -4, 2]]),
+      mk('clock_lobby', 'fx', 0, HD + 14.2, -23.5), ...lamps([[-5, 13, 12], [5, 13, 12], [-5, 13, 1], [5, 13, 1], [-6, 3.3, -16], [6, 3.3, -16], [0, 7.3, -18], [-6, 15, -16], [6, 15, -16], [-12.3, 3.3, 2], [12.3, 3.3, 2], [-12.3, 7.3, -2], [12.3, 7.3, -2]]), cam('cam_lobby', 9, 10.4, 21, [-2, 4, -8]), cam('cam_lobby_2', -7, 1.7, 14, [0, 7, -8]),
+    ],
+  };
+};
+
+// ───────────────────────────── RECORDS: filing towers three storeys high, rolling stacks across the floor, two hoists. The lesson: the counterweight.
+// Hoist `b` at the back on the left goes to both galleries. Hoist `c` in front is the lock on the top one: its car only runs between the first and the second gallery and its weight hangs a storey higher, so that
+// the weight waits at the first gallery while the car is at the second. Drop that car and the weight goes to the third. Slow (2 m/s), or a jump off it while it rises would reach the top as well.
+const records = () => {
+  const L = 64, W = 30, H = 16, b = hoist('b', -8.9, 18, [0, 1, 2], [-0.4, -2.5], { open: ['l', 'r'] }), c = hoist('c', 1.4, -20.5, [1, 2], [-2.7, -0.7], { top: 3, speed: 2, dwell: 3, open: ['f'] }), hoists = [b, c], Q = 0.3, RH = 3.2;
+  /** A bank of rolling stacks from z0 to z1 with a roof over it: [back wall 0.2][stack 2.2][aisle 2.2] three times. The gap a stack leaves behind it is shut by the back wall, the two gables and the roof, so nobody can get in there. */
+  const bank = (id, dir, z0, z1) => [0, 1, 2].flatMap((i) => { const x = dir * (-7 + 4.6 * i), at = (p, q) => [Math.min(x + dir * p, x + dir * q), Math.max(x + dir * p, x + dir * q)], n = `${id}${i + 1}`; return [files(`back_${n}`, ...at(0, 0.2), z0, z1, 0, RH), files(`gable_${n}_a`, ...at(0.2, 2.4), z0, z0 + Q, 0, RH), files(`gable_${n}_b`, ...at(0.2, 2.4), z1 - Q, z1, 0, RH), span(`stack_${n}`, 'stack', ...at(0.2, 2.4), HD, HD + RH - 0.04, z0 + Q, z1 - Q, dyn({ ...PAPER, aisle: `aisle_${n}`, dir, stroke: 2.15 }))]; }).concat(span(`roof_${id}`, 'cabinet', -7 * dir, 6.8 * dir, HD + RH, HD + RH + 0.3, z0, z1, { ...PAPER, part: 'roof' }));
+  const aisles = (id, dir, z0, z1) => [0, 1, 2].map((i) => omk(`aisle_${id}${i + 1}`, 'aisle', dir * (-7 + 4.6 * i + 3.5), (z0 + z1) / 2, 0, 0, { stack: `stack_${id}${i + 1}`, w: 2.2, l: z1 - z0 }));
+  return {
+    id: 'records', name: 'Records', size: [W, HD, L], hoists, climb: 2,
+    colliders: [
+      flat('floor', -15, 15, -32, 32, 'lino'), ...hall(W, L, H, { win: [27, 20, 13, 6, -1, -8, -15, -26], gate: ['hall_door', 3] }), ...frames(hoists, H), ...wrecks(3),
+      // First gallery: sides and front. Steps: at the back on the right, and up from the front floor.
+      ...gallery('g1_l', -14.6, -10.4, -22, 26, 1, { r: [[16.5, 19.5]], b: [] }), ...gallery('g1_r', 10.4, 14.6, -22, 26, 1, { l: [], b: [[11.6, 13.4]] }), ...gallery('g1_f', -14.6, 14.6, -31.6, -22, 1, { b: [[-14.6, -10.4], [-2.4, 2.9], [6.6, 8.4], [10.4, 14.6]] }),
+      slope('ladder_1', 'ladder', 12.5, 1.8, 30.5, lv(0), 26, lv(1), WOOD), slope('ladder_3', 'ladder', 7.5, 1.8, -17.5, lv(0), -22, lv(1), WOOD), slope('ladder_2', 'ladder', 13.6, 1.8, 8.5, lv(1), 4, lv(2), WOOD),
+      // Second: the left side all along, the right side from the steps forwards, a bridge between them over the middle lane, and the front behind glass.
+      ...gallery('g2_l', -14.6, -10.4, -22, 26, 2, { r: [[-22, -17], [-0.5, 2.5], [14.7, 19.5]], b: [] }), ...gallery('g2_r', 10.4, 14.6, -22, 4, 2, { l: [[-22, -17], [-0.5, 2.5]], b: [[12.7, 14.5]] }), ...gallery('g2_x', -10.4, 10.4, -0.5, 2.5, 2, { b: [], f: [] }), ...gallery('g2_f', -14.6, 14.6, -31.6, -22, 2),
+      screen('screen_1', -10.4, -2.4, -22.07, -22.07, 2), screen('screen_2', 2.9, 10.4, -22.07, -22.07, 2), screen('screen_3', -10.47, -10.47, -22, -17, 2), screen('screen_4', 10.47, 10.47, -22, -17, 2),
+      // Top: the front, with the door. Open only where the weight arrives.
+      ...gallery('g3_f', -14.6, 14.6, -31.6, -22, 3, { b: [[-14.6, -10.4], [-2.4, -0.2], [10.4, 14.6]] }), ...gallery('g3_l', -14.6, -10.4, -22, -12, 3, { r: [], b: [] }), ...gallery('g3_r', 10.4, 14.6, -22, -12, 3, { l: [], b: [] }),
+      // Two banks of rolling stacks between towers. The passage under the gallery is open on the left of the first and on the right of the second: the long way round.
+      ...bank('a', 1, 4.5, 10.5), ...bank('b', -1, -10.5, -4.5), files('tower_1', -10.4, -7, 4.5, 10.5, 0, 12), files('tower_2', 6.8, 10.4, 4.5, 10.5, 0, 12), files('tower_3', 7, 10.4, -10.5, -4.5, 0, 12), files('tower_4', -10.4, -6.8, -10.5, -4.5, 0, 12), files('files_1', 10.4, 14.6, 6.6, 8.4), files('files_2', -14.6, -10.4, -8.4, -6.6),
+      files('tower_5', -8.6, -6.2, -19, -14.6, 0, 12), files('files_3', -14.6, -13.8, -20, -12), files('files_4', 13.8, 14.6, 12, 22), files('files_5', -12, -5, -31.6, -30.8), files('files_6', 5, 12, -31.6, -30.8), files('files_7', -13, -4, -31.6, -30.8, 1), files('files_8', 4, 13, -31.6, -30.8, 1), files('files_9', -14.6, -13.8, 6, 14, 1), files('files_10', 5, 13, -31.6, -30.8, 2),
+      ...[[-10, 24], [10, 24], [10, 14]].map(([x, z], i) => column(`column_${i + 1}`, x, z, HD + H)), column('post_1', -6, -24.6, lv(1) - SLAB), column('post_2', 4.6, -24.6, lv(1) - SLAB),
+      counter('counter_1', 0, 22.6, 6, 0.9), desk('desk_1', -4.6, 16.4), desk('desk_2', 5.4, 17.6), desk('desk_3', 3, 13.4, 0, true), desk('desk_4', -4.4, 0.4), desk('desk_5', 4.2, -0.6), desk('desk_6', -1.8, -15.6), desk('desk_7', 5, -14, 0, true), desk('desk_8', 11.6, -17.6), desk('desk_9', -4, -27.4), desk('desk_10', 7, -27.6),
+      desk('desk_11', -11.8, 3.4, 1, true), desk('desk_12', 11.6, -6, 1, true), desk('desk_13', -6, -26, 1), desk('desk_14', 6.4, -27, 1), desk('desk_15', -11.8, 8, 2, true), desk('desk_16', -6, -27, 3), desk('desk_17', 5.4, -26.4, 3),
+    ],
+    markers: [
+      omk('cp_records', 'checkpoint', 0, 28.4), omk('cp_records_mid', 'checkpoint', 1.6, -12.6), omk('gate_records', 'objective', 0, -30.4, 3), ...feet(hoists, H), ...aisles('a', 1, 4.5, 10.5), ...aisles('b', -1, -10.5, -4.5),
+      ...stopsOf('b', [[0, 'on', -6.5, 18, 90], [1, 'both', -11.3, 18, -90], [2, 'off', -11.3, 18, -90], [0, 'on', -9.3, 14.1, 0, 'weight'], [2, 'off', -11.3, 15.5, -90, 'weight']]), ...stopsOf('c', [[1, 'both', 1.4, -22.9, 180], [2, 'both', 1.4, -22.9, 180], [1, 'on', -1.3, -22.9, 180, 'weight'], [3, 'off', -1.3, -22.9, 180, 'weight']]),
+      ...ofoes('records', [[-6, 13.4], [7.4, 20], [-1, 20.6], [0.4, 14.6], [-12.4, 12], [-7.4, 2.4], [0, 2.8], [7.6, 1.6], [2, -2.6], [12.4, -3]]), ...ofoes('records_up', [[-12.4, 11, 1], [-12.2, -4, 1], [12.4, 14, 1], [12.4, -11, 1], [0, 1, 2], [-12.4, 6, 2], [12.2, -7, 2], [-12.4, -14, 2]]), ...ofoes('records_big', [[-3.4, -13.2], [7.8, -13], [-4.4, -20], [5, -18.4], [11.8, -14.4], [-11.6, -16], [-8, -27.6], [2, -27.6], [10.6, -26.4], [-3.6, -24, 1], [10, -24.6, 1]]), ...underCar('records_under', c), ...ofoes('records_top', [[-7, -24, 3], [7, -24.2, 3], [0, -27.4, 3], [-12.4, -16, 3], [12.4, -15, 3]]),
+      omk('records_heavy', 'enemy', -0.4, -17.5, 0, 180), omk('records_heavy_2', 'enemy', 0, 0.8, 0, 180), omk('records_heavy_3', 'enemy', 2, -26.4, 3, 180),
+      ...hatches('records', [[-13, 29], [6.8, 29], [-13, 1.8], [12.8, -13], [-12.6, -29], [12.8, -29.4], [-12.6, 20, 1], [12.4, -18, 2]]), ...drops('records', H, [[-2, 18.6], [6, 13.6], [4, -17], [-3.6, -18], [-7.4, -28.6, 3]]), mk('records_air_1', 'air', 2, HD + 9, 18), mk('records_air_2', 'air', 4, HD + 11, -13),
+      ...kegs('re', [[8.6, 26.4], [-5.4, 26.6], [-9, -1.6], [8.6, -2.8], [-10.4, -24.4], [10, -20.4]]), ...opickups('re', [[-14, 23], [14, -1.6], [9.6, -29.6], [-14, 23, 1], [13.8, -26, 3]], [[13.8, 10], [-14, -10], [-13.8, -30, 1], [13.8, 1, 2]]),
+      mk('clock_records', 'fx', 0, HD + 15.2, -31.5), ...lamps([[0, 13, 22], [0, 13, 13], [-3.6, 13, -14], [6, 13, -16], [-2.4, 6.6, 1], [5, 6.6, 1], [-6, 3.3, -27], [6, 3.3, -27], [-6, 7.3, -27], [6, 7.3, -27], [-6, 15, -27], [6, 15, -27], [-12.5, 3.3, 14], [12.5, 3.3, 14], [-12.5, 7.3, -6], [12.5, 7.3, -6]]), cam('cam_records', 8, 10.6, 29, [-2, 2, 4]), cam('cam_records_2', 9, 2.4, -12.6, [0, 7, -21]),
+    ],
+  };
+};
+
+// ───────────────────────────── COUNTING: the Counting House. Four storeys round an open well: the biggest fight.
+// The paternoster `d` in the middle calls at a bridge on every level but the top one. From there it is hoist `e` (right, in front) or the weight of `f` (left, at the back), which goes from the floor to the top in just over a second.
+const counting = () => {
+  const L = 64, W = 34, H = 20.4, d = paternoster('d', -1, 0, 3), e = hoist('e', 9, -17, [0, 1, 2, 3, 4], [0.4, 2.5], { open: ['l', 'r'] }), f = hoist('f', -9, 12, [0, 1, 2, 4], [-0.4, -2.5], { open: ['l', 'r'] }), hoists = [d, e, f], X = 10.5, O = 16.6, E = [-18.5, -15.5], F = [10.5, 13.5], B = [-4.1, -1.1];
+  const bridge = (n) => gallery(`g${n}_x`, -X, X, B[0], B[1], n, { b: [[-2.1, 2.1]], f: [] });
+  return {
+    id: 'counting', name: 'Counting House', size: [W, HD, L], hoists, climb: 3,
+    colliders: [
+      flat('floor', -17, 17, -32, 32, 'lino'), ...hall(W, L, H, { win: [27, 20, 13, 6, -1, -8, -15, -22, -28], gate: ['board_door', 4] }), ...frames(hoists, H), ...wrecks(3),
+      ...gallery('g1_l', -O, -X, -24, 24, 1, { r: [B, F] }), ...gallery('g1_r', X, O, -24, 24, 1, { l: [E, B] }), ...gallery('g1_f', -O, O, -31.6, -24, 1, { b: [[-O, -X], [X, O]] }), ...gallery('g1_b', -O, O, 24, 31.6, 1, { f: [[-O, -X], [6.1, 7.9], [X, O]] }), ...bridge(1),
+      ...gallery('g2_l', -O, -X, -24, 20, 2, { r: [B, F], b: [] }), ...gallery('g2_r', X, O, -24, 10, 2, { l: [E, B], b: [[14.7, 16.5]] }), ...gallery('g2_f', -O, O, -31.6, -24, 2, { b: [[-O, -X], [X, O]] }), ...bridge(2),
+      ...gallery('g3_l', -O, -X, -24, -0.5, 3, { r: [B], b: [[-16.5, -14.7]] }), ...gallery('g3_r', X, O, -24, 6, 3, { l: [[-24, -1.1]], b: [] }), ...gallery('g3_f', -O, O, -31.6, -24, 3, { b: [[-O, -X], [4, O]] }), ...bridge(3), screen('screen_1', 10.57, 10.57, -24, -18.5, 3), screen('screen_2', 10.57, 10.57, -15.5, -4.1, 3), screen('screen_3', 4, 10.5, -24.07, -24.07, 3),
+      ...gallery('g4_l', -O, -X, -24, 20, 4, { r: [[8.7, 13.5]], b: [] }), ...gallery('g4_r', X, O, -24, 6, 4, { l: [[-18.5, -13.7]], b: [] }), ...gallery('g4_f', -O, O, -31.6, -24, 4, { b: [[-O, -X], [X, O]] }),
+      slope('ladder_1', 'ladder', 7, 1.8, 19.5, lv(0), 24, lv(1), WOOD), slope('ladder_2', 'ladder', 15.6, 1.8, 14.5, lv(1), 10, lv(2), WOOD), slope('ladder_3', 'ladder', -15.6, 1.8, 4, lv(2), -0.5, lv(3), WOOD),
+      ...[[-10.15, 18.4], [10.15, 18.4], [-10.15, 5], [10.15, 5], [-10.15, -8], [10.15, -8], [-10.15, -19], [10.15, -21.6]].map(([x, z], i) => column(`column_${i + 1}`, x, z, HD + H)), column('post_1', -5, 25.4, lv(1) - SLAB), column('post_2', 5, 25.4, lv(1) - SLAB), column('post_3', -5, -25.4, lv(1) - SLAB), column('post_4', 5, -25.4, lv(1) - SLAB),
+      // Ranks of desks on the floor, a counter across the back, and a few on every gallery.
+      counter('counter_1', -5.6, 21, 6, 0.9), counter('counter_2', 0.4, -13.4, 5, 0.9), ...[[-4.4, 15.6], [0, 15.6], [4.4, 15.6], [-4.4, 10], [0, 10], [4.4, 10], [-5, -8], [5, -8], [-5.4, -14.4], [-5, -20.4], [0, -20.4], [5, -21]].map(([x, z], i) => desk(`desk_${i + 1}`, x, z)),
+      desk('desk_13', 14, 20, 0, true), desk('desk_14', -14, 6), desk('desk_15', 14.2, -6), desk('desk_16', -14, -20), desk('desk_17', -13.4, 15, 1), desk('desk_18', -13.4, -10, 1), desk('desk_19', 13, 4, 1), desk('desk_20', 13.4, -12, 1), desk('desk_21', 0, -28, 1), desk('desk_22', -13.4, 8, 2), desk('desk_23', -13.4, -13, 2), desk('desk_24', 13, 2.6, 2), desk('desk_25', 3, -28, 2), desk('desk_26', -13.4, -14, 3), desk('desk_27', 13.6, 2.4, 3), desk('desk_28', -4, -28, 3), desk('desk_29', -13.6, 0, 4), desk('desk_30', 13.6, -4, 4), desk('desk_31', -6, -28, 4), desk('desk_32', 6, -28, 4),
+      files('files_1', -16.6, -15.8, -16, -4), files('files_2', 15.8, 16.6, -20, -10), files('files_3', -13, -5, -31.6, -30.8), files('files_4', 5, 13, -31.6, -30.8), files('files_5', -14, -6, -31.6, -30.8, 1), files('files_6', 6, 14, -31.6, -30.8, 1), files('files_7', -14, -6, -31.6, -30.8, 2), files('files_8', 6, 14, -31.6, -30.8, 3), files('files_9', -14, -5, 30.8, 31.6, 1), files('files_10', 5, 14, 30.8, 31.6, 1), files('files_11', 15.8, 16.6, -22, -12, 2),
+    ],
+    markers: [
+      omk('cp_counting', 'checkpoint', 0, 28), omk('cp_counting_mid', 'checkpoint', -13.4, -21, 2), omk('cp_counting_big', 'checkpoint', -13.4, -21, 3), omk('gate_counting', 'objective', 0, -30.4, 4), ...feet(hoists, H),
+      ...stopsOf('d', [[0, 'on', -1, 1.9, 180], [1, 'both', -1, -1.9, 0], [2, 'both', -1, -1.9, 0], [3, 'off', -1, -1.9, 0]]), omk('stop_d_down3', 'stop', 1, -1.9, 3, 0, { hoist: 'd', ride: 'on', side: 'car', level: 3, down: true }), omk('stop_d_down0', 'stop', 1, 1.9, 0, 180, { hoist: 'd', ride: 'off', side: 'car', level: 0, down: true }),
+      ...stopsOf('e', [[0, 'on', 6.6, -17, -90], [1, 'both', 11.4, -17, 90], [2, 'both', 11.4, -17, 90], [3, 'both', 11.4, -17, 90], [4, 'off', 11.4, -17, 90], [0, 'on', 9.4, -13.1, 0, 'weight'], [4, 'off', 11.4, -14.5, 90, 'weight']]), ...stopsOf('f', [[0, 'on', -6.6, 12, 90], [1, 'both', -11.4, 12, -90], [2, 'both', -11.4, 12, -90], [4, 'off', -11.4, 12, -90], [0, 'on', -9.4, 8.1, 0, 'weight'], [4, 'off', -11.4, 9.5, -90, 'weight']]),
+      ...ofoes('counting', [[-2.2, 13], [2.4, 12.8], [7.6, 9], [-6.8, 5.6], [5, 4], [-3, -6], [3, -10.6], [-7.6, -17.4], [2.6, -17.8], [13.8, 9], [-13.6, -1], [0, -27.6]]), ...ofoes('counting_up', [[-13.4, 20, 1], [13.4, 8, 1], [6, -2.8, 1], [-13.4, -5.6, 1], [13.6, -20, 1], [-4, -27, 1], [-13.4, 4.6, 2], [-6, -2.8, 2], [13.2, -5, 2], [13.2, -21, 2], [6.4, -27, 2]]), ...ofoes('counting_big', [[6, -2.8, 3], [-13.4, -8, 3], [13.4, -8, 3], [13.4, 4.2, 3], [0, -27, 3], [-8.6, -26.6, 3], [-13.4, 3.4, 4], [-13.4, -12, 4], [13.4, -10, 4], [13.4, 2, 4], [-3, -26, 4], [3, -26, 4]]), ...underCar('counting_under', e), ...underCar('counting_under_f', f),
+      omk('counting_heavy', 'enemy', 0, -23.6, 0, 180), omk('counting_heavy_2', 'enemy', 13.4, -2.6, 2, 180), omk('counting_heavy_3', 'enemy', 0, -28.4, 4, 180),
+      ...hatches('counting', [[-13.4, 27.4], [13.4, 27.4], [13.6, -26], [-13.6, -27], [-13.6, 22, 1], [14, -14, 2], [-13.2, -11, 3], [13.6, -14, 3]]), ...drops('counting', H, [[-7, 17.6], [6.8, 14], [-2.6, -10.8], [6.8, -10.6], [-13.4, 16, 4], [13.4, -21, 4]]), mk('counting_air_1', 'air', -5, HD + 11, 7), mk('counting_air_2', 'air', 5, HD + 13, -9), mk('counting_air_3', 'air', 0, HD + 16, 14),
+      ...kegs('co', [[9, 22], [-13.8, 11], [7.4, -5.4], [-8, -11], [14, -26, 1], [-13.6, -16, 2]]), ...opickups('co', [[-16, 18], [16, 2], [-16, -2, 1], [16, -2, 2], [-16, -28, 3], [16, 4, 4]], [[16, 24], [-16, -25], [16, -26, 1], [-16, 17, 2], [16, -9, 3]]),
+      mk('clock_counting', 'fx', 0, HD + 19.4, -31.5), ...lamps([[-4, 17, 14], [4, 17, 14], [-4, 17, -10], [4, 17, -10], [0, 17, -20], ...[1, 2, 3, 4].flatMap((n) => [[-13.5, ST * n - 0.7, n === 3 ? -4 : 12], [-13.5, ST * n - 0.7, -14], [13.5, ST * n - 0.7, 0], [13.5, ST * n - 0.7, -20], [0, ST * n - 0.7, -28]]), [-13.5, 19.6, 6], [13.5, 19.6, -8], [0, 19.6, -28]]), cam('cam_counting', -8.6, 14.6, 22, [3, 3, -8]), cam('cam_counting_2', 6, 1.7, 18, [-1, 8, 0]),
+    ],
+  };
+};
+
+// ───────────────────────────── BOARDROOM: the Chairman's arena, 44 m wide. The left side is the right side in a mirror.
+// The floor either side of the table is a grid of bays that rise and sink; everything else of it stays. Galleries at +4 along both walls, a box above each at +8. Hoists g and h belong to a gallery, j stands before the dais.
+// A governor stands in the pit of each, so their cars stay above it (+4 and +8). The way up is the weight: it comes down to the floor when its car is at the top, and goes up to the gallery by itself, or to the box when the car is dropped.
+const boardroom = () => {
+  const L = 76, W = 44, H = 14, G = 16, O = 21.6, IN = 3.6, OUT = 12.8, Z0 = -14, Z1 = 22, rows = 6, D5 = 2.4;
+  const hoists = [hoist('g', -14.5, 2, [1, 2], [-0.4, 2.5], { open: ['l'] }), hoist('h', 14.5, 2, [1, 2], [0.4, 2.5], { open: ['r'] }), hoist('j', 0, -21.5, [1, 2], [-2.7, 0], { open: ['b'] })];
+  const both = (fn) => [...fn('l', -1), ...fn('r', 1)], X = (s, a, b) => (s < 0 ? [-Math.max(a, b), -Math.min(a, b)] : [Math.min(a, b), Math.max(a, b)]), LANES = [19, 11, -6, -12];
+  return {
+    id: 'boardroom', name: 'The Boardroom', size: [W, HD, L], hoists, climb: 0, bays: { rows, x: [IN, (IN + OUT) / 2, OUT], z: [Z0, Z1] }, lanes: LANES,
+    colliders: [
+      flat('floor', -22, 22, Z1, 38, 'carpet', D5), flat('floor_front', -22, 22, -38, Z0, 'carpet', D5), flat('floor_mid', -IN, IN, Z0, Z1, 'carpet', D5), ...both((k, s) => [flat(`floor_${k}`, ...X(s, OUT, 22), Z0, Z1, 'carpet', D5)]), ...hall(W, L, H, { win: [32, 26, 20, 14, 8, 2, -4, -10, -16, -22], wy: [1.4, 12.4] }), ...frames(hoists, H), ...wrecks(3),
+      /* bay_<l|r><row 1..6 from the rear><a inner | b outer> */ ...both((k, s) => Array.from({ length: rows }, (_, i) => i).flatMap((i) => { const h = (Z1 - Z0) / rows, z = Z1 - h * i, mid = (IN + OUT) / 2; return [['a', IN, mid], ['b', mid, OUT]].map(([c, a, b]) => span(`bay_${k}${i + 1}${c}`, 'bay', ...X(s, a, b), HD - BAY.thick, HD, z - h, z, dyn({ surface: 'carpet', row: i + 1, side: k }))); })),
+      /* drawer_<l|r><1..4>: flush with the wall when shut. It comes out to |x| = lane, always from the wall: lengthen the box, do not carry it off */ ...both((k, s) => LANES.map((z, i) => span(`drawer_${k}${i + 1}`, 'drawer', ...X(s, O - 0.3, O), HD + 0.02, HD + 2.02, z - 1, z + 1, dyn({ ...PAPER, lane: s * 4.2 })))),
+      ...both((k, s) => [
+        ...gallery(`g1_${k}`, ...X(s, G, O), -24, 30, 1, { [s < 0 ? 'r' : 'l']: [[0.5, 5.3]], b: [], f: [] }), ...gallery(`box_${k}`, ...X(s, G, O), -2, 8, 2, { [s < 0 ? 'r' : 'l']: [[0.5, 5.3]], b: [], f: [] }),
+        ...[28, 23, 15.4, 7.6, -1.6, -9, -16, -22.4].map((z, i) => column(`post_${k}${i + 1}`, s * 16.6, z, lv(1) - SLAB, 0, 0.6)), column(`column_${k}1`, s * 9, 30, HD + H, 0, 1), column(`column_${k}2`, s * 11, -20, HD + H, 0, 1),
+        desk(`desk_${k}1`, s * 19, 25.6), desk(`desk_${k}2`, s * 19, -17.4), desk(`desk_${k}3`, s * 6.4, -17.6), counter(`counter_${k}1`, s * 5.4, 27, 4, 0.9), desk(`desk_${k}4`, s * 18.6, 16, 1), desk(`desk_${k}5`, s * 18.6, -13, 1), files(`files_${k}1`, ...X(s, O - 0.8, O), 22, 29.8, 0, ST - SLAB),
+      ]),
+      // The table: two halves that can slide apart, and the Chairman's end, which stays, with the gavel's block on it.
+      span('table_l', 'table', -2.4, 0, HD, HD + 1, -12.9, 20.6, dyn(WOOD)), span('table_r', 'table', 0, 2.4, HD, HD + 1, -12.9, 20.6, dyn(WOOD)), span('table_head', 'table', -2.4, 2.4, HD, HD + 1, -17, -13, WOOD), span('gavel_block', 'gavel', -0.3, 0.3, HD + 1, HD + 1.2, -16.6, -16, WOOD),
+      span('dais', 'dais', -9, 9, HD, HD + 1, -37.6, -26, WOOD), span('dais_step_1', 'dais', -9, 9, HD, HD + 0.68, -26, -25.3, WOOD), span('dais_step_2', 'dais', -9, 9, HD, HD + 0.34, -25.3, -24.6, WOOD), span('chair', 'chair', -2.6, 2.6, HD + 1, HD + 10, -35.6, -30.4, WOOD),
+    ],
+    markers: [
+      omk('cp_boardroom', 'checkpoint', 0, 34.6), omk('cp_chairman', 'checkpoint', 0, 24.4), omk('gavel', 'objective', 0, -18.2, 0, 180), ...feet(hoists, H), ...hoists.map((s) => mk(`governor_${s.id}`, 'governor', s.x, HD, s.z, 0, { hoist: s.id })),
+      mk('chairman_home', 'rail', 0, HD + 1, -33, 180), mk('chairman_eye', 'camera', 0, HD + 8.4, -30.2, 180), mk('chairman_seal', 'fx', 0, HD + 6.6, -30.4, 180), ...both((k, s) => [mk(`hand_rail_${k}_a`, 'rail', s * 8.2, HD + 12.8, 26), mk(`hand_rail_${k}_b`, 'rail', s * 8.2, HD + 12.8, -24)]),
+      ...stopsOf('g', [[0, 'on', -14.9, 6.2, 0, 'weight'], [1, 'off', -16.8, 4.5, -90, 'weight'], [2, 'off', -16.8, 4.5, -90, 'weight'], [1, 'on', -16.8, 2, 90], [2, 'off', -16.8, 2, -90]]), ...stopsOf('h', [[0, 'on', 14.9, 6.2, 0, 'weight'], [1, 'off', 16.8, 4.5, 90, 'weight'], [2, 'off', 16.8, 4.5, 90, 'weight'], [1, 'on', 16.8, 2, -90], [2, 'off', 16.8, 2, 90]]), ...stopsOf('j', [[0, 'on', -2.7, -19.8, 0, 'weight']]),
+      ...ofoes('board', [[-19, 22], [19, 22], [-14.6, 30], [14.6, 30], [-7, -22.6], [7, -22.6], [-19, -20.6], [19, -20.6], [-14.6, -10], [14.6, -10]]), ...ofoes('board_up', [[-18.8, 21, 1], [18.8, 21, 1], [-18.8, -4, 1], [18.8, -4, 1], [-18.8, -19, 1], [18.8, -19, 1], [-19, 6, 2], [19, 6, 2]]), omk('board_heavy', 'enemy', -15, -20, 0, 180), omk('board_heavy_2', 'enemy', 15, -20, 0, 180),
+      ...hatches('board', [[-19.6, 8.4], [19.6, 8.4], [-19.6, -3.4], [19.6, -3.4], [-19.4, 27, 1], [19.4, 27, 1]]), ...drops('board', H, [[-13, 27], [13, 27], [-14.4, -17], [14.4, -17], [-18.8, 12, 1], [18.8, 12, 1]]), mk('board_air_1', 'air', -11, HD + 9, 12), mk('board_air_2', 'air', 11, HD + 9, -6),
+      ...opickups('bo', [[-20.6, 13.4], [20.6, 13.4], [-20.6, -21], [20.6, -21], [-20.8, 26, 1], [20.8, -21, 1]], [[-20.6, -9], [20.6, -9], [20.8, 26, 1], [-20.8, -21, 1], [-20.8, 0, 2], [20.8, 0, 2]]),
+      mk('clock_boardroom', 'fx', 0, HD + 12.2, 37.5, 180), ...lamps([[-6, 11, 24], [6, 11, 24], [-6, 11, 12], [6, 11, 12], [-6, 11, 0], [6, 11, 0], [-6, 11, -12], [6, 11, -12], ...[22, 8, -6, -18].flatMap((z) => [[-19, 3.3, z], [19, 3.3, z]])]), cam('cam_boardroom', 12, 6.6, 33, [-1, 3, -20]), cam('cam_boardroom_2', -7, 1.7, 20, [0, 6, -32]),
+    ],
+  };
+};
+
 const GAP = 3.5;
 /** Line cars up nose to tail from z = 104 forwards. Both trains use the same stretch of the world; only one is on stage at a time (ctx.convoy.setTrain). */
 const lineUp = (cars, train, gap = GAP) => { let z = 104; return cars.map((c) => { const L = c.size[2]; const at = z - L / 2; z -= L + gap; return { ...c, train, at: [0, 0, at] }; }); };
@@ -711,6 +916,8 @@ export const CARS2 = lineUp([slagcar(), foundry(), casthouse(), vesper()], 2);
 export const CARS3 = lineUp([throat(), sorting(), depot(), tower()], 3, 0);
 /** Basin Nine (chapter 4): four sections of town, handled like the yard. */
 export const CARS4 = lineUp([halt(), rows(), works(), square()], 4, 0);
+/** Head Office (chapter 5): four halls, handled like the town, but each stands higher than the last (at[1]). */
+export const CARS5 = lineUp([lobby(), records(), counting(), boardroom()], 5, 0).map((c) => ({ ...c, at: [0, RISE[c.id], c.at[2]] }));
 export const OUTRIDERS = [
   { ...outrider('outrider_a', 'cargo'), at: [60, 0, 60] },
   { ...outrider('outrider_b', 'gunner'), at: [70, 0, 40] },
@@ -721,4 +928,12 @@ export const OUTRIDERS = [
  * the only collider is the tub with its heaped load, whose top hangs BUCKET.drop below. `plate`: the release plate, just above the head of whoever rides.
  */
 export const BUCKETS = Array.from({ length: BUCKET.pool }, (_, i) => ({ id: `bucket_${i + 1}`, name: 'Ropeway bucket', train: 4, bucket: true, noNav: true, size: [BUCKET.w, 0, BUCKET.w], at: [0, 0, 0], colliders: [box('tub', 'bucket', 0, -BUCKET.drop - BUCKET.h / 2, 0, BUCKET.w, BUCKET.h, BUCKET.w)], markers: [mk('plate', 'plate', 0, -0.3, 0)] }));
-export const LAYOUT = { deckY: D, outriderDeckY: OD, yardY: YD, trackHalf: TRACK_HALF, townY: TD, bucket: BUCKET, gap: GAP, cars: CARS, cars2: CARS2, cars3: CARS3, cars4: CARS4, buckets: BUCKETS, outriders: OUTRIDERS };
+/**
+ * The cars and counterweights of the hoists: small vehicles of their own, like the buckets (`lift`, `noNav`; not in convoy.vehicles). The origin is the middle of the surface one stands on. A paternoster car is
+ * smaller: put(id, x, y, z, { w: LIFT.pater }). `plate`: the brake plate, on the safety gear under the floor.
+ */
+export const LIFTS = [
+  ...Array.from({ length: LIFT.cars }, (_, i) => ({ id: `lift_${i + 1}`, name: 'Hoist car', train: 5, lift: 'car', noNav: true, size: [LIFT.car, 0, LIFT.car], at: [0, 0, 0], colliders: [box('floor', 'liftcar', 0, -LIFT.floor / 2, 0, LIFT.car, LIFT.floor, LIFT.car, { surface: 'wood' })], markers: [mk('plate', 'plate', 0, -LIFT.floor - 0.25, 0)] })),
+  ...Array.from({ length: LIFT.weights }, (_, i) => ({ id: `weight_${i + 1}`, name: 'Counterweight', train: 5, lift: 'weight', noNav: true, size: [LIFT.weight[0], 0, LIFT.weight[2]], at: [0, 0, 0], colliders: [box('floor', 'liftweight', 0, -LIFT.weight[1] / 2, 0, ...LIFT.weight, { surface: 'metal' })], markers: [] })),
+];
+export const LAYOUT = { deckY: D, outriderDeckY: OD, yardY: YD, trackHalf: TRACK_HALF, townY: TD, bucket: BUCKET, officeY: HD, storey: ST, rise: RISE, lift: LIFT, bay: BAY, gap: GAP, cars: CARS, cars2: CARS2, cars3: CARS3, cars4: CARS4, cars5: CARS5, buckets: BUCKETS, lifts: LIFTS, outriders: OUTRIDERS };

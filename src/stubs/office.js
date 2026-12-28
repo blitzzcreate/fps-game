@@ -1,0 +1,35 @@
+// Stand-ins for what moves in Head Office besides the hoists: rolling stacks, the bays and drawers of the boardroom, the gavel, the blinds. Right shapes, colliders and events; no looks, no sound, no warnings.
+// The real ones live in src/convoy/office/ (section 17 of docs/ARCHITECTURE.md). Everything solid is moved from convoy.onTick(), before the player moves.
+import { Vector3 } from 'three'; import { HD, BAY } from '../world/layout.js';
+/** Seconds of one round of a stack. */ export const CYCLE = { open: 2.6, warn: 0.7, close: 0.3, shut: 0.6, part: 0.8 };
+const PHASES = Object.keys(CYCLE), ROUND = PHASES.reduce((s, k) => s + CYCLE[k], 0), _v = new Vector3();
+
+export function createOffice(ctx) {
+  const C = ctx.convoy, R = C.get('records'), B = C.get('boardroom'), emit = (n, e) => ctx.events.emit(n, e), local = (P, b) => P.toLocal(b.pos, _v);
+  const hurt = (amount, weapon, dir) => { ctx.player.damage(amount, { amount, weapon, type: 'melee', team: 'neutral', source: weapon, dir }); ctx.player.knockback?.(dir.clone().multiplyScalar(6).setY(2)); };
+  // ── stacks
+  const stacks = R.colliders.filter((c) => c.kind === 'stack').map((c, i) => ({ name: c.name, platform: R, collider: c, aisle: c.def.aisle, x0: c.center.x, t: (i * 2 * ROUND) / 5 % ROUND, x: 0, phase: 'open', at: 0 })); let rolling = false;
+  const slide = (s, x) => { s.x = x; s.collider.center.x = s.x0 + s.collider.def.dir * s.collider.def.stroke * x; s.collider.refresh(); }, inAisle = (s, p, pad = 0.35) => { const c = s.collider, from = s.x0 + c.def.dir * c.half.x, d = (p.x - from) * c.def.dir; return d > -0.4 && d < c.def.stroke + 0.4 && Math.abs(p.z - c.center.z) < c.half.z + pad && p.y < c.aabb.max.y; };
+  const shut = (s) => { emit('stack:shut', { platform: R.id, name: s.name, pos: R.toWorld(R.marker(s.aisle).pos.clone()) }); for (const e of [...(ctx.enemies?.list ?? [])]) if (e.alive && e.platform === R && e.root && inAisle(s, e.root.position)) ctx.enemies.kill?.(e, { weapon: 'stack', type: 'melee' }); };
+  /** Whoever stands in an aisle when it closes is put out of its nearer end, then hurt: never shut in. */
+  const squeeze = (s) => { const b = ctx.player?.body; if (!b || !R.enabled || !inAisle(s, local(R, b))) return; const c = s.collider, dir = _v.z < c.center.z ? -1 : 1; b.pos.copy(R.toWorld(new Vector3(_v.x, _v.y, c.center.z + dir * (c.half.z + 0.8)))); hurt(60, 'stack', new Vector3(0, 0, dir)); };
+  const roll = (s, dt) => { s.t = (s.t + dt) % ROUND; let k = 0, t = s.t; while (t >= CYCLE[PHASES[k]]) t -= CYCLE[PHASES[k++]]; const was = s.phase; s.phase = PHASES[k]; s.at = t; if (s.phase === 'close' && was !== 'close') squeeze(s); slide(s, s.phase === 'close' ? t / CYCLE.close : s.phase === 'shut' ? 1 : s.phase === 'part' ? 1 - t / CYCLE.part : 0); if (s.phase === 'shut' && was !== 'shut') { squeeze(s); shut(s); } };
+  // ── bays
+  const bays = B.colliders.filter((c) => c.kind === 'bay').map((c) => ({ name: c.name, platform: B, collider: c, level: 0, from: 0, to: 0, t: 0, warn: 0, seconds: 0, stage: null })), setBay = (b, y) => { b.level = y; b.collider.center.y = HD + y - b.collider.half.y; b.collider.refresh(); };
+  const lift = (b, dt) => { if (!b.stage) return; if (b.stage === 'telegraph') { if ((b.warn -= dt) > 0) return; b.stage = 'start'; b.t = 0; b.from = b.level; emit('bay:move', { name: b.name, level: b.to, stage: 'start' }); } b.t += dt; const k = Math.min(1, b.t / b.seconds); setBay(b, b.from + (b.to - b.from) * k); if (k >= 1) { b.stage = null; emit('bay:move', { name: b.name, level: b.to, stage: 'end' }); } };
+  // ── drawers: the box grows out of the wall and shrinks back into it, so there is nothing behind it to be caught by
+  const drawers = B.colliders.filter((c) => c.kind === 'drawer').map((c) => ({ name: c.name, platform: B, collider: c, wall: Math.sign(c.center.x) * 21.6, home: c.half.x, stage: null, t: 0, out: 0, hit: false })), reach = (d, k) => { d.out = k; const c = d.collider, full = Math.abs(d.wall - c.def.lane) / 2; c.half.x = d.home + (full - d.home) * k; c.center.x = d.wall - Math.sign(d.wall) * c.half.x; c.refresh(); };
+  const push = (d, dt) => {
+    if (!d.stage) return; d.t -= dt; const c = d.collider, b = ctx.player?.body, sg = Math.sign(d.wall); if (d.stage === 'telegraph') { if (d.t > 0) return; d.stage = 'start'; d.t = 0.35; d.hit = false; emit('drawer:fire', { name: d.name, stage: 'start' }); }
+    if (d.stage === 'start') { reach(d, 1 - Math.max(0, d.t) / 0.35); if (b && !d.hit && B.enabled) { const p = local(B, b); if (Math.abs(p.z - c.center.z) < c.half.z + 0.35 && p.y < HD + 2 && (p.x - (c.center.x - sg * (c.half.x + 0.35))) * sg > 0 && Math.abs(p.x) < 21.6) { d.hit = true; const side = p.z < c.center.z ? -1 : 1; b.pos.copy(B.toWorld(new Vector3(p.x, p.y, c.center.z + side * (c.half.z + 0.45)))); hurt(40, 'drawer', new Vector3(-sg, 0, side * 0.4).normalize()); } } if (d.t <= 0) { d.stage = 'out'; d.t = 0.5; } }
+    else if (d.stage === 'out') { if (d.t <= 0) { d.stage = 'back'; d.t = 0.9; } } else if (d.stage === 'back') { reach(d, Math.max(0, d.t) / 0.9); if (d.t <= 0) { d.stage = null; emit('drawer:fire', { name: d.name, stage: 'end' }); } }
+  };
+  C.onTick((dt) => { if (C.train !== 5) return; if (rolling) for (const s of stacks) roll(s, dt); for (const b of bays) lift(b, dt); for (const d of drawers) push(d, dt); });
+  const gavel = { struck: false, strike() { if (gavel.struck) return 0; gavel.struck = true; return 1.2; } }, blinds = { p: 0, to: 0, rate: 0, set(p, seconds = 0) { blinds.to = p; if (seconds > 0) blinds.rate = Math.abs(p - blinds.p) / seconds; else blinds.p = p; } };
+  const api = {
+    stacks: { list: stacks, setActive(id, on = true) { if (id !== 'records') return; rolling = on; if (!on) for (const s of stacks) { s.phase = 'open'; s.at = 0; slide(s, 0); } }, state(id, name) { const s = stacks.find((q) => q.name === name); return s && id === 'records' ? { x: s.x, phase: s.phase, t: s.at } : null; } },
+    bays: { list: bays, set(name, level, seconds = 0.8) { const b = bays.find((q) => q.name === name); if (!b) return false; b.to = Math.max(BAY.min, Math.min(BAY.max, level)); b.seconds = Math.max(0.1, seconds); b.warn = 1; b.stage = 'telegraph'; emit('bay:move', { name, level: b.to, stage: 'telegraph' }); return true; }, reset() { for (const b of bays) { b.stage = null; setBay(b, 0); } } },
+    drawers: { list: drawers, fire(name, { warn = 0.9 } = {}) { const d = drawers.find((q) => q.name === name); if (!d || d.stage) return false; d.stage = 'telegraph'; d.t = warn; emit('drawer:fire', { name, stage: 'telegraph' }); return true; } }, gavel, blinds,
+  };
+  return { api, reset() { rolling = false; for (const [i, s] of stacks.entries()) { s.t = (i * 2 * ROUND) / 5 % ROUND; s.phase = 'open'; s.at = 0; slide(s, 0); } api.bays.reset(); for (const d of drawers) { d.stage = null; reach(d, 0); } gavel.struck = false; blinds.p = blinds.to = 0; }, update(dt) { if (blinds.p !== blinds.to) { const d = blinds.to - blinds.p, k = blinds.rate * dt; blinds.p = Math.abs(d) <= k ? blinds.to : blinds.p + Math.sign(d) * k; } } };
+}

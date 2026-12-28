@@ -128,7 +128,7 @@ export const makeBody = (o = {}) => ({
 });
 
 export class Physics {
-  constructor(events) { this.events = events; this.platforms = []; this.byId = new Map(); this.groundY = 0; this.time = 0; }
+  constructor(events) { /** Metres a body has been pushed out from under a car this tick. */ this._slid = 0; this.events = events; this.platforms = []; this.byId = new Map(); this.groundY = 0; this.time = 0; }
   addPlatform(p) { this.platforms.push(p); this.byId.set(p.id, p); return p; }
   removePlatform(p) { this.platforms = this.platforms.filter((x) => x !== p); this.byId.delete(p.id); }
   platform(id) { return this.byId.get(id); }
@@ -156,8 +156,8 @@ export class Physics {
       if (!body.platform.enabled) { body.platform = null; body.grounded = false; }
       else { body.pos.applyMatrix4(body.platform.delta); body.carryYaw = body.platform.yawDelta; }
     }
-    const steps = Math.max(1, Math.ceil(dt / SUB - 1e-6)), h = dt / steps;
-    let grounded = false, gPlat = null, gCol = null;
+    const lifts = this._lifts(body, dt), steps = Math.max(1, Math.ceil(dt / SUB - 1e-6)), h = dt / steps;
+    let grounded = false, gPlat = null, gCol = null, settled = false; this._slid = 0;
     const ref = _refVel; if (body.platform) body.platform.velocityAt(body.pos, ref); else ref.set(0, 0, 0);
     const fall0 = body.vel.y;
     for (let s = 0; s < steps; s++) {
@@ -165,7 +165,7 @@ export class Physics {
       for (let it = 0; it < 4; it++) {
         let any = false;
         for (const P of this.platforms) {
-          if (!P.enabled) continue;
+          if (!P.enabled || (lifts && P._through === body)) continue;
           _a.copy(body.pos); _a.y += body.radius; _b.copy(body.pos); _b.y += Math.max(body.height - body.radius, body.radius);
           _a.applyMatrix4(P.inv); _b.applyMatrix4(P.inv);
           _segBox.makeEmpty().expandByPoint(_a).expandByPoint(_b).expandByScalar(body.radius + SKIN);
@@ -179,9 +179,15 @@ export class Physics {
               if (nW.y > 0.65) { P.velocityAt(body.pos, _pv); if (_rel.copy(body.vel).add(ref).sub(_pv).dot(nW) < 0.25) { grounded = true; gPlat = P; gCol = c; body.groundNormal.copy(nW); } }
               continue;
             }
-            if (nW.y < 0.5 && nW.y > -0.5 && body.stepHeight > 0 && (wasGrounded || grounded) && body.vel.y <= 0.5 && this._tryStep(body, P, nW)) { any = true; grounded = true; gPlat = P; gCol = c; break; }
+            if (P._under !== body && nW.y < 0.5 && nW.y > -0.5 && body.stepHeight > 0 && (wasGrounded || grounded) && body.vel.y <= 0.5 && this._tryStep(body, P, nW)) { any = true; grounded = true; gPlat = P; gCol = c; break; }
+            if (lifts && (nW.y < -0.1 || P._under === body) && this._aside(body, P, c, nW, pen, wasGrounded || grounded, dt)) { any = true; _a.copy(body.pos); _a.y += body.radius; _b.copy(body.pos); _b.y += Math.max(body.height - body.radius, body.radius); _a.applyMatrix4(P.inv); _b.applyMatrix4(P.inv); continue; }
             body.pos.addScaledVector(nW, pen); any = true;
-            P.velocityAt(body.pos, _pv); _rel.copy(body.vel).add(ref).sub(_pv); const vn = _rel.dot(nW); if (vn < 0) body.vel.addScaledVector(nW, -vn);
+            // A floor under somebody whose car has just come down level with it: the ride down is over already (the body was carried exactly as far), so its speed must not come back as a kick upwards.
+            if (nW.y > 0.65 && ref.y < 0 && body.platform?.def?.lift && P !== body.platform) { if (body.vel.y < 0) body.vel.y = 0; settled = true; grounded = true; gPlat = P; gCol = c; body.groundNormal.copy(nW); _a.copy(body.pos); _a.y += body.radius; _b.copy(body.pos); _b.y += Math.max(body.height - body.radius, body.radius); _a.applyMatrix4(P.inv); _b.applyMatrix4(P.inv); continue; }
+            P.velocityAt(body.pos, _pv); _rel.copy(body.vel).add(ref).sub(_pv); const vn = _rel.dot(nW);
+            // Landing on a car: it has made its whole move for this tick already, so from here on the body counts relative to it. Otherwise the rest of the substeps would carry it up a second time and it would hop along above the floor.
+            if (vn < 0 && nW.y > 0.65 && P.def?.lift && P !== body.platform) { body.vel.copy(_rel).addScaledVector(nW, -vn); ref.copy(_pv); body.platform = P; }
+            else if (vn < 0) body.vel.addScaledVector(nW, -vn);
             if (nW.y > 0.65) { grounded = true; gPlat = P; gCol = c; body.groundNormal.copy(nW); }
             else if (Math.abs(nW.y) < 0.5 && body.walls.length < 6) body.walls.push({ normal: nW.clone(), collider: c, platform: P });
             _a.copy(body.pos); _a.y += body.radius; _b.copy(body.pos); _b.y += Math.max(body.height - body.radius, body.radius); _a.applyMatrix4(P.inv); _b.applyMatrix4(P.inv);
@@ -200,12 +206,35 @@ export class Physics {
     if (body.pos.y <= this.groundY) { body.pos.y = this.groundY; if (body.vel.y < 0) body.vel.y = 0; body.onSalt = true; if (!grounded) { grounded = true; gPlat = null; gCol = null; body.groundNormal.copy(UP); } }
     // Keep velocity relative to the platform being stood on.
     if (grounded) {
-      if (gPlat !== body.platform) { body.vel.add(ref); if (gPlat) body.vel.sub(gPlat.velocityAt(body.pos, _pv)); body.platform = gPlat; if (body.vel.y > 0 && fall0 <= 0) body.vel.y = 0; }
+      if (gPlat !== body.platform) { body.vel.add(ref); if (gPlat) body.vel.sub(gPlat.velocityAt(body.pos, _pv)); body.platform = gPlat; if ((body.vel.y > 0 && fall0 <= 0) || settled) body.vel.y = 0; }
       if (!wasGrounded) body.landSpeed = Math.max(0, -fall0);
       body.airTime = 0;
     } else { if (body.platform) { body.vel.add(ref); body.platform = null; } body.airTime += dt; }
     body.grounded = grounded; body.groundCollider = gCol;
     return body;
+  }
+
+  /**
+   * Hoist cars and counterweights (platforms whose def has `lift`) move up to 0.7 m in one tick, more than their own thickness, and nobody may be caught by one. Settled here once per tick, before the body moves itself:
+   * whoever was above one before it moved is above it afterwards, and one that comes down fast on somebody goes through them (its landing is the hazard's business, not a collision). True if any lift is near.
+   */
+  _lifts(body, dt) {
+    let near = false; for (const P of this.platforms) {
+      if (!P.def?.lift || !P.enabled) continue; P._through = P._under = null; const c = P.colliders[0], dx = body.pos.x - P.position.x, dz = body.pos.z - P.position.z; if (Math.abs(dx) > c.half.x + 1.2 || Math.abs(dz) > c.half.z + 1.2) continue; near = true; if (P === body.platform) continue;
+      const rise = P.delta.elements[13], top = P.position.y + c.aabb.max.y, foot = body.pos.y; if (!c.enabled || foot > top + 0.5 || foot + body.height < top - c.half.y * 2 - 1.5) continue;
+      const above = foot >= top - rise - 0.06; // above it before this tick's move?
+      if (above && rise > 0 && foot < top && Math.abs(dx) < c.half.x + body.radius * 0.6 && Math.abs(dz) < c.half.z + body.radius * 0.6) body.pos.y = top; else if (!above && rise < -4 * dt) P._through = body; else if (rise < 0 && foot + body.stepHeight + 0.03 < top) P._under = body;
+    } return near;
+  }
+  /**
+   * Something solid overhead while a lift is involved: a gallery's edge over somebody who leans out of a rising car, or a car that settles on somebody's head. Pushing them down would leave them between two things that do
+   * not give, so they slide sideways: in towards the middle of the car they ride, or out from under the one that comes down.
+   */
+  _aside(body, P, c, nW, pen, grounded, dt) {
+    const ride = body.platform?.def?.lift && body.platform !== P ? body.platform : null;
+    if (ride) { const dx = ride.position.x - body.pos.x, dz = ride.position.z - body.pos.z, d = Math.hypot(dx, dz); if (d < 0.05) return false; const s = Math.min(d, pen + 0.02) / d; body.pos.x += dx * s; body.pos.z += dz * s; return true; }
+    if (!P.def?.lift || !grounded || P === body.platform) return false;
+    const dx = body.pos.x - P.position.x, dz = body.pos.z - P.position.z, ox = c.half.x + body.radius - Math.abs(dx), oz = c.half.z + body.radius - Math.abs(dz), s = Math.min(pen + 0.02, 6 * dt - this._slid); if (s <= 0) return true; /* no faster than 6 m/s: it is a shove, not a jump cut */ this._slid += s; if (ox < oz) body.pos.x += (dx < 0 ? -1 : 1) * Math.min(s, ox + 0.01); else body.pos.z += (dz < 0 ? -1 : 1) * Math.min(s, oz + 0.01); return true;
   }
 
   _tryStep(body, P, nW) {

@@ -1,4 +1,4 @@
-// Plain renderer so other modules can be seen before the real pipeline exists.
+// Plain renderer so other modules can be seen before the real pipeline exists. Takes any grade name ('office' and 'blackout' are the latest) and ignores it.
 import { Vector2, WebGLRenderer, AgXToneMapping, EquirectangularReflectionMapping, DirectionalLight, Color } from 'three'; import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'; import { CONFIG } from '../core/config.js'; import { LAYERS } from '../core/layers.js';
 export async function create(ctx) {
   if (ctx.headless) return { fxUniforms: null, sunVisibility: 1, pulse() {}, setGrade() {}, setDof() {}, setExposure() {}, look: () => null, setLook() {}, capture: async () => null, setQuality() {}, quality: 'high', stats: () => ({}) };

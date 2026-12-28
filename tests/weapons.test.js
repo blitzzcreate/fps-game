@@ -84,9 +84,9 @@ describe('ammunition boxes and med kits on the deck', () => {
   const cross = (g, name) => { const [a, b] = twins(g, name), z = (a.pos.z + b.pos.z) / 2, x = a.pos.x; g.teleport(a.platform.id, [x, a.pos.y + 0.02, z + 3], 0); drive(g, 0.2, {}); drive(g, 1.1, { move: { x: 0, y: 1 } }); };
   const full = (g) => { for (const s of Object.values(g.A.slots)) s.reserve = s.def.maxReserve; g.W.grenades = 2; };
   const dry = (g) => { for (const s of Object.values(g.A.slots)) s.reserve = 0; g.W.grenades = 0; };
-  it('stand at every marker of both trains, the yard and the town, on solid deck, clear of slag, hammers and each other, where a person can walk', async () => {
+  it('stand at every marker of both trains, the yard, the town and the tower, on solid deck, clear of slag, hammers and each other, where a person can walk', async () => {
     const g = await boot(), all = g.W.pickups.placed, C = g.ctx.convoy, navs = new Map(); let marks = 0; for (const P of [...C.cars, ...C.outriders]) for (const kind of ['ammo', 'health']) for (const m of P.markersOf(kind)) { marks++; const own = all.filter((b) => b.marker === m); expect(own.length, m.name).toBe(PLACED.each); for (const b of own) { expect(b.kind).toBe(kind); expect(b.platform).toBe(P); } }
-    expect(marks).toBeGreaterThan(30); expect(all.length).toBe(marks * PLACED.each); expect(new Set(all.map((b) => b.platform.def.train))).toEqual(new Set([1, 2, 3, 4]));
+    expect(marks).toBeGreaterThan(30); expect(all.length).toBe(marks * PLACED.each); expect(new Set(all.map((b) => b.platform.def.train))).toEqual(new Set([1, 2, 3, 4, 5]));
     for (const b of all) {
       const P = b.platform, { x, y, z } = b.pos, id = `${P.id}:${b.marker.name}`; if (P.def.train !== C.train) C.setTrain(P.def.train); expect(Math.hypot(x - b.marker.pos.x, z - b.marker.pos.z), id).toBeLessThan(2.5); expect(clearDeck(P, x, y, z), id).toBe(true);
       const h = g.ctx.physics.raycast(P.toWorld(new Vector3(x, y + 0.5, z)), new Vector3(0, -1, 0), 2, { solidOnly: true }); expect(h?.platform, id).toBe(P); expect(h.distance, id).toBeCloseTo(0.5, 1);
