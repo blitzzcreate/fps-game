@@ -108,7 +108,7 @@ vec3 slagRamp(float h) { h = clamp(h, 0.0, 1.35); return vec3(h * h * 1.5, 0.52 
 
 export const LINE_VERT = /* glsl */`
 attribute vec4 iA, iB, iC, iD; // a,widthA | b,widthB | colour,seed | type,time,amp,soft
-uniform float uPx, uTime, uHot; varying vec2 vUv; varying vec3 vCol; varying float vZ, vLen, vSeed; flat varying vec4 vD; varying vec4 vHaze;
+uniform float uPx, uTime, uHot; uniform vec3 uSunDir; varying vec2 vUv; varying vec3 vCol; varying float vZ, vLen, vSeed; flat varying vec4 vD; varying vec4 vHaze; varying vec3 vLit;
 float h1(float n) { return fract(sin(n) * 43758.5453); }
 float vn(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(h1(i), h1(i + 1.0), f) * 2.0 - 1.0; }
 void main() {
@@ -122,10 +122,11 @@ void main() {
     p += (q * cos(ph) + r * sin(ph)) * iD.z * e + r * vn(s * L * 0.8 - uTime * 3.0 + iC.w) * 0.06 * e;
   } else if (iD.x > 5.5 && iD.x < 6.5) { vec3 q = abs(dir.y) < 0.95 ? normalize(cross(dir, vec3(0.0, 1.0, 0.0))) : vec3(1.0, 0.0, 0.0); p += (q * vn(s * L * 0.55 - uTime * 4.0 + iC.w) + cross(dir, q) * vn(s * L * 0.5 - uTime * 4.0 + iC.w + 40.0)) * 0.10 * iB.w * s * 2.0; } // molten: sways a little as it falls
   vec3 toCam = cameraPosition - p; float dist = length(toCam); vec3 side = cross(dir, toCam); float sl = length(side); side = sl > 1e-4 ? side / sl : vec3(0.0, 1.0, 0.0);
+  vLit = vec3(0.0); if (iD.x > 8.5) { vec3 front = cross(side, dir); front *= sign(dot(front, toCam)); vLit = vec3(dot(uSunDir, side), dot(uSunDir, front), dot(uSunDir, dir)); }
   float w = mix(iA.w, iB.w, s), mn = dist * uPx * 0.7, ww = max(w, mn); p += side * position.y * ww; vec4 mv = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; vZ = -mv.z; vUv = vec2(s, position.y); vCol = iC.rgb * uHot * min(1.0, 0.25 + 0.75 * w / mn); vD = iD; vLen = L; vSeed = iC.w; vHaze = fxHaze(p, cameraPosition);
 }`;
 export const LINE_FRAG = SLAG_RAMP + /* glsl */`
-uniform sampler2D tNoise; uniform float uTime; varying vec2 vUv; varying vec3 vCol; varying float vZ, vLen, vSeed; flat varying vec4 vD; varying vec4 vHaze;
+uniform sampler2D tNoise; uniform float uTime, uHot; uniform vec3 uSunCol, uAmbM; varying vec2 vUv; varying vec3 vCol; varying float vZ, vLen, vSeed; flat varying vec4 vD; varying vec4 vHaze; varying vec3 vLit;
 void main() {
   float t = vD.x, a, g = clamp(1.0 - abs(vUv.y), 0.0, 1.0); vec3 c = vCol;
   if (t > 5.5 && t < 6.5) { // molten slag: an opaque rope, brightest in the middle, darker skin torn along the flow, breaking up at both ends
@@ -138,6 +139,23 @@ void main() {
     #include <colorspace_fragment>
     return;
   }
+  if (t > 8.5) { // 9: salt falling out of a tub, 10: steam roaring out of a grate, 11: rope. Lit bodies with a sunny and a shaded side. vCol = brightness, share of sun, opacity
+    float y = vUv.y, l = vUv.x * vLen; vec3 k = vCol / max(uHot, 1e-3); float body, ny = y, shade = 1.0, wrap = 0.0;
+    if (t < 9.5) { // the pattern belongs to the salt: it is measured from the head and falls with it
+      float q = (1.0 - vUv.x) * vLen; vec4 n1 = texture2D(tNoise, vec2(y * 0.24 + vSeed, q * 0.055)), n2 = texture2D(tNoise, vec2(y * 0.85 - vSeed, q * 0.13 + 0.3)); float r = n1.r - 0.5, f = n2.g - 0.5;
+      float e = 0.92 - abs(y) + r * 0.75 + f * 0.40 - 0.22 * (1.0 - vUv.x), head = q - 0.95 + r * 1.9 + f * 0.8 - y * y * 0.6, tail = l - 1.1 + (n2.r - 0.5) * 2.2 - y * y * 0.6;
+      body = smoothstep(0.0, 0.13, e) * smoothstep(0.0, 0.22, head) * smoothstep(0.0, 0.7, tail) * smoothstep(-0.40, -0.20, f + 0.35 * vUv.x); ny = clamp(y * 1.15 + f * 1.1, -0.98, 0.98); shade = 0.52 + 0.48 * smoothstep(-0.24, 0.20, f + r * 0.6);
+    } else if (t < 10.5) {
+      float q = l - vD.y * uTime; vec4 n1 = texture2D(tNoise, vec2(y * 0.20 + vSeed, q * 0.060)), n2 = texture2D(tNoise, vec2(y * 0.55 - vSeed, q * 0.150 + 0.3)); float r = n1.r - 0.5, f = n2.g - 0.5, u = vUv.x;
+      float e = 0.72 - abs(y) + (r * 0.95 + f * 0.55) * (0.35 + 0.65 * u); body = smoothstep(0.0, 0.26 + 0.40 * u, e) * smoothstep(1.0, 0.55, u + r * 0.5) * smoothstep(0.0, 0.03, u); ny = clamp(y * 1.05 + (r + f) * 0.9, -0.98, 0.98); shade = 0.74 + 0.26 * smoothstep(-0.28, 0.24, f + r * 0.8); wrap = 0.55;
+    } else { float n = texture2D(tNoise, vec2(l * 0.9 + y * 0.35, 0.37)).g; body = smoothstep(1.0, 0.75, abs(y)); shade = 0.6 + 0.6 * n; }
+    float sun = max(0.0, (vLit.x * ny + vLit.y * sqrt(1.0 - ny * ny) + wrap) / (1.0 + wrap)); c = k.r * mix(vec3(0.90, 0.95, 1.06), vec3(1.0), shade) * shade * (uSunCol * k.g * (0.14 + 0.86 * sun) + uAmbM * (0.55 + 0.35 * shade));
+    a = clamp(body * k.b, 0.0, 1.0) * softFade(vZ, vD.w) * smoothstep(0.25, 1.1, vZ); if (a < 0.004) discard; c = mix(c, vHaze.rgb, vHaze.a) * a; gl_FragColor = vec4(c, a);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    return;
+  }
+  float ink = smoothstep(0.34, 0.22, max(vCol.r, vCol.g) / max(vCol.b, 1e-4)); // Head Office's blue covers what is behind it: added to white plaster it would be white
   if (t > 7.5) { // slag thrown through the air: lumpy, white-orange inside, skinning over as it flies
     float y = vUv.y, l = vD.y + (1.0 - vUv.x) * vLen; vec4 n1 = texture2D(tNoise, vec2(y * 0.12 + vSeed, l * 0.16)), n2 = texture2D(tNoise, vec2(y * 0.3 - vSeed, l * 0.55 + uTime * 0.4)); float e = 0.86 - abs(y) + (n1.r - 0.5) * 0.7 + (n2.g - 0.5) * 0.45 - vD.z * 0.35;
     a = smoothstep(0.0, 0.14, e) * softFade(vZ, vD.w) * smoothstep(0.15, 0.6, vZ); if (a < 0.01) discard; float heat = 0.93 - 0.34 * vD.z - 0.30 * abs(y) - 0.45 * smoothstep(0.55, 0.9, n2.a) * (0.3 + vD.z); c = slagRamp(max(heat, 0.42)) * vCol; c = mix(c, vHaze.rgb, vHaze.a * 0.6) * a; gl_FragColor = vec4(c, a);
@@ -145,10 +163,10 @@ void main() {
     #include <colorspace_fragment>
     return;
   }
-  if (t < 0.5) { a = (pow(g, 2.2) * 0.55 + pow(g, 9.0)) * smoothstep(0.0, 0.8, vUv.x) * smoothstep(1.0, 0.985, vUv.x); c = mix(c, vec3(1.0, 0.78, 0.6) * max(c.r, max(c.g, c.b)), 0.75 * pow(g, 12.0)); }               // tracer: hot head, fading tail
+  if (t < 0.5) { a = (pow(g, 2.2) * 0.55 + pow(g, 9.0)) * smoothstep(0.0, 0.8, vUv.x) * smoothstep(1.0, 0.985, vUv.x); c = mix(c, vec3(1.0, 0.78, 0.6) * max(c.r, max(c.g, c.b)), 0.75 * (1.0 - ink) * pow(g, 12.0)); }               // tracer: hot head, fading tail
   else if (t < 1.5) { // sustained beam in three layers: white-hot core, burning sheath, wide glow
     float n = texture2D(tNoise, vec2(vUv.x * vLen * 0.10 - uTime * 3.2, vUv.y * 0.25 + vSeed)).r, n2 = texture2D(tNoise, vec2(vUv.x * vLen * 0.31 - uTime * 7.5, vUv.y * 0.55 - vSeed)).g, m = max(c.r, max(c.g, c.b));
-    if (vD.z < 0.5) { float q = clamp(1.0 - abs(vUv.y) / (0.66 + 0.34 * n2), 0.0, 1.0); a = smoothstep(0.0, 0.4, q) * (0.8 + 0.4 * n); c = mix(c, vec3(m) * (c.b > c.r ? vec3(0.94, 0.9, 1.0) : vec3(1.0, 0.9, 0.76)), (c.b > c.r ? 0.35 : 0.7) * smoothstep(0.15, 0.8, q)); }
+    if (vD.z < 0.5) { float q = clamp(1.0 - abs(vUv.y) / (0.66 + 0.34 * n2), 0.0, 1.0); a = smoothstep(0.0, 0.4, q) * (0.8 + 0.4 * n); c = mix(c, vec3(m) * (c.b > c.r ? vec3(0.94, 0.9, 1.0) : vec3(1.0, 0.9, 0.76)), (c.b > c.r ? 0.35 : 0.7) * (1.0 - 0.7 * ink) * smoothstep(0.15, 0.8, q)); }
     else if (vD.z < 1.5) a = g * sqrt(g) * smoothstep(0.42, 0.95, n * 0.6 + n2 * 0.5 + g * 0.2);
     else a = pow(g, 2.8);
     a *= smoothstep(0.0, 0.006, vUv.x);
@@ -158,7 +176,7 @@ void main() {
   else if (t < 4.5) { a = pow(g, 1.5) * smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.55, vUv.x); }                                                         // soft streak
   else if (t > 6.5) { float n = texture2D(tNoise, vec2(vUv.x * vLen * 0.22 - uTime * 1.6, vSeed)).g, pu = 0.5 + 0.5 * sin(vUv.x * vLen * 1.9 - uTime * 13.0 + vSeed * 0.3); pu *= pu * pu; a = (pow(g, 2.4) * 0.30 + pow(g, 9.0) * 1.3) * (0.35 + 0.5 * n + 1.5 * pu) * smoothstep(0.0, 0.03, vUv.x) * smoothstep(1.0, 0.97, vUv.x); } // tether: pulses run to the patient
   else { float n = texture2D(tNoise, vec2(vUv.x * vLen * 0.09 + vSeed, vUv.y * 0.22 + vD.y * 0.12)).r, n2 = texture2D(tNoise, vec2(vUv.x * vLen * 0.24 + vSeed, vUv.y * 0.5 - vD.y * 0.2)).g; a = pow(g, 1.4) * smoothstep(vD.z, vD.z + 0.35, n * 0.6 + n2 * 0.4 + 0.12); a += pow(g, 10.0) * (1.0 - vD.z) * 0.8; } // ion trail left by the coil weapons
-  a *= softFade(vZ, vD.w) * smoothstep(0.02, 0.35, vZ); c = c * a * (1.0 - vHaze.a * 0.85); if (max(c.r, max(c.g, c.b)) < 0.0015) discard; gl_FragColor = vec4(c, 0.0);
+  a *= softFade(vZ, vD.w) * smoothstep(0.02, 0.35, vZ); c = c * a * (1.0 - vHaze.a * 0.85); if (max(c.r, max(c.g, c.b)) < 0.0015) discard; gl_FragColor = vec4(c, ink * clamp(a * (t > 3.5 && t < 4.5 ? 0.55 : 1.6), 0.0, 0.96));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;

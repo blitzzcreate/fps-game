@@ -35,6 +35,8 @@ export class Decals {
     _m.makeBasis(_x, _y, _z).scale(_s.set(size * aspect, size, 1)).setPosition(pos.x + normal.x * 0.006, pos.y + normal.y * 0.006, pos.z + normal.z * 0.006); R.toSlot(_m, platform).toArray(this.mesh.instanceMatrix.array, i * 16);
     const k = cell + ((rnd() * cells) | 0), u = this.uv.array, col = this.mesh.instanceColor.array; u[i * 4] = (k % 4) * 0.25; u[i * 4 + 1] = (3 - Math.floor(k / 4)) * 0.25; u[i * 4 + 2] = alpha; u[i * 4 + 3] = heat; this.born.array[i * 2] = now; this.born.array[i * 2 + 1] = now + life; this.slotA.array[i] = sl; col[i * 3] = tint[0]; col[i * 3 + 1] = tint[1]; col[i * 3 + 2] = tint[2]; this.dies[i] = now + life; if (now + life > this.last) this.last = now + life; if (i < this.from) this.from = i; if (i > this.to) this.to = i;
   }
+  /** Take away every mark on a platform: a bucket that comes round again is another bucket. */
+  forget(P) { const sl = this.riders.slot(P); if (sl <= 0) return; for (let i = 0; i < this.used; i++) if (this.slotA.array[i] === sl && this.dies[i] > 0) { this.dies[i] = 0; this.born.array[i * 2 + 1] = 0; if (i < this.from) this.from = i; if (i > this.to) this.to = i; } }
   /** Costs nothing unless marks were added. */
   update() {
     const m = this.mesh; if (this.to >= 0) { const f = this.from, n = this.to - f + 1; for (const [a, k] of (this.attrs ??= [[m.instanceMatrix, 16], [this.uv, 4], [this.born, 2], [this.slotA, 1], [m.instanceColor, 3]])) { a.clearUpdateRanges(); a.addUpdateRange(f * k, n * k); a.needsUpdate = true; } this.from = 1e9; this.to = -1; }
@@ -53,6 +55,15 @@ uniform float uTime, uHot; uniform sampler2D tNoise; varying vec2 vP; varying fl
 float band(float x, float w, float aa) { return 1.0 - smoothstep(w - aa, w + aa, abs(x)); }
 void main() {
   float t = clamp(vC.w, 0.0, 1.0), a = 0.0, e = 0.0; // a darkens the floor, e glows
+  if (vS.z > 5.5) { // 6: the shadow something in the air throws on sunlit ground (vC: strength, roundness, seed). 7: a ring running out over the paving (vC.x radius now, vC.y opacity)
+    vec2 m = vP * vS.xy; float vis = uHasDepth > 0.5 ? smoothstep(-0.45, -0.25, sceneZ() - vZ) : 1.0, al; vec3 c = vec3(0.0);
+    if (vS.z < 6.5) { vec4 n = texture2D(tNoise, m * 0.13 + vC.z * 7.0); float r = length(vP), e = mix(max(abs(vP.x), abs(vP.y) * 0.98), r, vC.y); al = vC.x * smoothstep(1.0, 0.45, e + (n.r - 0.5) * 0.45) * vis; }
+    else { float d = length(m) - vC.x, ang = atan(vP.y, vP.x), n = texture2D(tNoise, vec2(ang * 1.9, uTime * 0.4)).r - 0.5; float line = exp(-pow((d + 0.10) * 5.5, 2.0)), wake = smoothstep(-3.4 + n * 1.6, 0.0, d) * smoothstep(0.12, -0.05, d); al = clamp(0.95 * line + 0.50 * wake, 0.0, 0.95) * vis * vC.y; c = vec3(0.035, 0.11, 1.0) * (line * 2.6 + wake * wake * 0.55) * vis * vC.y; }
+    if (al < 0.004) discard; c = mix(c, vHaze.rgb * al, vHaze.a * 0.4); gl_FragColor = vec4(c, al);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    return;
+  }
   if (vS.z > 4.5) { // 5: live rail. Everything between the rails is charged: a thin sheen with veins that jump about
     vec2 m = vP * vS.xy, q = m * 0.42; float j = floor(uTime * 17.0); vec2 o = vec2(fract(j * 0.371), fract(j * 0.713)); float n1 = texture2D(tNoise, q + o).r - 0.5, n2 = texture2D(tNoise, q * 2.3 - o * 1.7).g - 0.5; float vein = pow(clamp(1.0 - abs(n1 * 0.7 + n2 * 0.5) * 9.0, 0.0, 1.0), 3.0), edge = smoothstep(1.0, 0.9, abs(vP.x)) * smoothstep(1.0, 0.97, abs(vP.y)), rail = exp(-pow((abs(vP.x) - 0.72) * vS.x * 7.0, 2.0));
     float vis = (uHasDepth > 0.5 ? smoothstep(-0.45, -0.25, sceneZ() - vZ) : 1.0) * edge * vC.z; float al = 0.30 * vis; vec3 c = (vec3(0.50, 0.34, 1.0) * (0.10 + 1.7 * vein + 1.5 * rail * (0.6 + 0.4 * sin(uTime * 61.0 + m.y * 3.0))) + vec3(0.9, 0.85, 1.0) * vein * vein * 1.6) * vis * uHot; c = mix(c, vHaze.rgb * al, vHaze.a * 0.5); if (al < 0.004) discard; gl_FragColor = vec4(c, al);
@@ -89,7 +100,7 @@ void main() {
   }
   float vis = uHasDepth > 0.5 ? smoothstep(-0.45, -0.25, sceneZ() - vZ) : 1.0; float in_ = smoothstep(0.0, 0.08, t + 0.02); a *= vis * in_; e *= vis * in_ * blink * mix(uHot, 1.0, 0.35);
   vec2 nu = vP * vS.xy; float grit = texture2D(tNoise, nu * 0.21).g * 0.6 + texture2D(tNoise, nu * 0.83).b * 0.4; e *= 0.62 + 0.62 * grit; // looks painted on by light, not printed
-  float hot = smoothstep(0.55, 1.1, e) * (vS.z > 3.5 ? 0.25 : 1.0); vec3 c = (vC.rgb * e * 2.3 + vec3(1.0, 0.42, 0.10) * hot * e * 1.5 * max(vC.r, max(vC.g, vC.b))) + vC.rgb * vec3(0.04) * a; c = mix(c, vHaze.rgb * a, vHaze.a * 0.4); gl_FragColor = vec4(c, clamp(a, 0.0, 0.92));
+  float hot = smoothstep(0.55, 1.1, e) * (vS.z > 3.5 ? 0.25 : 1.0); float ink = smoothstep(0.34, 0.22, max(vC.r, vC.g) / max(vC.b, 1e-4)); vec3 c = (vC.rgb * e * 2.3 + mix(vec3(1.0, 0.42, 0.10), vec3(0.10, 0.24, 1.0), ink) * hot * e * 1.5 * max(vC.r, max(vC.g, vC.b))) + vC.rgb * vec3(0.04) * a; c = mix(c, vHaze.rgb * a, vHaze.a * 0.4); gl_FragColor = vec4(c, clamp(a, 0.0, 0.92));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;

@@ -14,6 +14,8 @@ const V = {
   drip: { sheet: S.glow, cell: C.core, size: [0.005, 0.01], grow: 0.6, life: [0.12, 0.3], alpha: 0, tint: SLAG, emit: 15, drag: 1, rise: -5, wind: 0, floor: false, soft: 0.01, out: 0.4 },
   puff: { sheet: S.smoke, size: [0.012, 0.02], grow: [6, 9], life: [0.35, 0.6], alpha: 0.24, in: 0.04, out: 0.2, outPow: 1.4, tint: [0.6, 0.58, 0.55], drag: 4, rise: 0.12, wind: 0.07, turb: 0.25, erode: 0.8, spin: 1.2, soft: 0.01, floor: false },
   wisp: { sheet: S.smoke, size: [0.005, 0.008], grow: [9, 14], ease: 1.5, life: [0.7, 1.1], alpha: 0.26, in: 0.08, out: 0.25, outPow: 1.4, tint: [0.66, 0.64, 0.6], drag: 3, rise: 0.22, wind: 0.05, turb: 0.3, erode: 0.8, spin: 1, soft: 0.01, floor: false, frame0: [0, 14], frames: 46 },
+  vapour: { sheet: S.smoke, size: [0.05, 0.08], grow: [2.6, 3.8], ease: 1.8, life: [0.4, 0.75], alpha: 0.42, in: 0.1, out: 0.25, outPow: 1.4, tint: [0.86, 0.885, 0.92], drag: 2.5, rise: 0.25, wind: 0.03, turb: 0.4, erode: 0.85, spin: 1, soft: 0.01, floor: false, frame0: [8, 18], frames: 40 },
+  grain: { sheet: S.solid, cell: C.chunks, cells: 4, size: [0.018, 0.034], grow: [1.8, 2.6], life: [0.22, 0.42], alpha: 0.95, out: 0.5, tint: [0.8, 0.79, 0.77], drag: 0.8, rise: -3, wind: 0, floor: false, soft: 0.01 },
   zap: { sheet: S.glow, cell: C.burst, cells: 4, size: [0.07, 0.13], grow: 1.2, life: [0.05, 0.1], alpha: 0, tint: [0.46, 0.3, 1], emit: 5, drag: 0, wind: 0, floor: false, soft: 0.01, out: 0.2, ride: 1, pop: 0.05 },
   spit: { sheet: S.glow, cell: C.core, size: [0.004, 0.008], grow: 0.4, life: [0.15, 0.4], alpha: 0, tint: [0.7, 0.55, 1], emit: 18, drag: 1.5, rise: -1.5, wind: 0, turb: 3, floor: false, soft: 0.01, out: 0.3 },
   ember: { sheet: S.glow, cell: C.core, size: [0.004, 0.009], grow: 0.5, life: [0.35, 0.8], alpha: 0, tint: [1, 0.36, 0.07], emit: 16, drag: 1.5, rise: 0.5, wind: 0.04, turb: 2.2, floor: false, soft: 0.01, out: 0.4 },
@@ -58,6 +60,16 @@ export class ViewFx {
   scorch(k = 1) {
     for (let i = 0, n = Math.ceil(7 * k); i < n && this.puffs.n < 70; i++) { const z = rr(0.32, 0.7), x = (rnd() < 0.5 ? -1 : 1) * rr(0.25, 0.75) * z; _p.set(x, rr(-0.6, -0.15) * z, -z); _v.set(-x * rr(0.1, 0.6), rr(0.35, 0.95), rr(-0.1, 0.1)); this._emit(V.ember, _p, _v, rr(0.6, 1.3), null, 0); }
     if (rnd() < 0.5 * k) { _p.set(rr(-0.25, 0.25), -0.3, -0.5); _v.set(0, rr(0.2, 0.35), 0); this._emit(V.puff, _p, _v, 3, [0.12, 0.11, 0.1], 0); }
+  }
+  /** Scalded: white vapour rolls up over the hands and drops fly past. k about 0.4 to 1.7. */
+  scald(k = 1) {
+    for (let i = 0, n = Math.ceil(4 * k); i < n && this.puffs.n < 70; i++) { const z = rr(0.35, 0.7), x = (rnd() < 0.5 ? -1 : 1) * rr(0.2, 0.75) * z; _p.set(x, rr(-0.62, -0.38) * z, -z); _v.set(-x * rr(0, 0.3), rr(0.25, 0.6), rr(-0.05, 0.05)); this._emit(V.vapour, _p, _v, rr(0.8, 1.3) * z * 2, null, 0); }
+    for (let i = 0, n = Math.ceil(3 * k); i < n && this.puffs.n < 70; i++) { _p.set(rr(-0.4, 0.4), rr(-0.35, -0.2), -0.55); _v.set(rr(-0.4, 0.4), rr(0.5, 1.2), 0); this._emit(V.grain, _p, _v, rr(0.7, 1.2), null, 0); }
+  }
+  /** Under a load of salt: a white rush from above, grains running down in front of the eyes. */
+  salted(k = 1) {
+    for (let i = 0, n = Math.ceil(9 * k); i < n && this.puffs.n < 70; i++) { const z = rr(0.35, 0.7); _p.set(rr(-0.8, 0.8) * z, rr(0.1, 0.6) * z, -z); _v.set(rr(-0.15, 0.15), -rr(0.3, 1.2), 0); this._emit(V.grain, _p, _v, rr(0.8, 1.6), null, 0); }
+    for (let i = 0, n = Math.ceil(5 * k); i < n && this.puffs.n < 70; i++) { const z = rr(0.4, 0.7); _p.set(rr(-0.7, 0.7) * z, rr(-0.5, 0.5) * z, -z); _v.set(rr(-0.2, 0.2), -rr(0.05, 0.4), 0); this._emit(V.vapour, _p, _v, rr(1, 1.7) * z * 2, [0.8, 0.79, 0.77], 0); }
   }
   /** Electric shock: violet-white discharge jumps in from the edges of the view, over the hands. k about 0.4 to 1.6. */
   shock(k = 1) {

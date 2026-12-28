@@ -2,7 +2,7 @@
 `src/fx/` draws muzzle flashes, tracers, impacts, sparks, smoke, dust, steam, fire, explosions, beams, decals, brass, wreckage and all projectiles.
 Everything in section 8 of the contract works through `ctx.fx.spawn(name, opts)`. Most of it happens by itself from events, so **emit the events** and only call `spawn` for the rest.
 ## Requests
-- **Lead:** `dev/fx.js` is not mine: add the part three names to its button list and `?biome=yard` next to `?night`.
+- **Lead:** `dev/fx.js` is not mine: add the names of parts three and four to its button list and `?biome=yard|town` next to `?night`.
 - **Environment:** expose the sky's light as a colour (now recovered from `sky.u.uGround`; a rename there would silently fall back to fixed values).
 - **Enemies:** `coupler`: call `chain.set({sag: 0})` while it drags (taut, trembles once) and `chain.snap()` when 60 damage breaks it; a dash already snaps it from here.
 ## Calling it
@@ -17,7 +17,7 @@ Everything in section 8 of the contract works through `ctx.fx.spawn(name, opts)`
 `tracer, impact, explosion, projectile:*, weapon:fire` (flash on `viewMuzzle`, view light, barrel smoke, brass on `weapon:casing`, world light at `muzzle`), `enemy:fire, raider:fire, turret:fire, enemy:death, enemy:step` (weight > 0.35), `player:step/land/slide/dash/leap/salt, convoy:bump`.
 Explosions shake the camera and pulse the screen when close. A blocked shot shows through its `impact` with surface `shield`. Decals are skipped on targets and on `dynamic` colliders. `raider:death`, `boss:*` do nothing here: call `combat.explode` or `spawn`. Projectiles: `bolt, heavybolt, grenade, rocket, missile, shell, harpoon, lance, plasma, debris`; optional `p.scale`, `p.color`. The harpoon's cable is not drawn.
 ## How it works
-Files: `effects.js` (templates `T`, sparks `K`, recipes: tune looks here), `foundry.js` + `reactions.js` (part two), `terminus.js` + `yard.js` (part three), `feel.js` (store guns);
+Files: `effects.js` (templates `T`, sparks `K`, recipes: tune looks here), `foundry.js` + `reactions.js` (part two), `terminus.js` + `yard.js` (part three), `town.js` + `coin.js` + `square.js` (part four), `feel.js` (store guns);
 `puffs.js` (lit sprites, glows and flashes in one sorted draw call, simulated on the CPU), `sparks.js`, `lines.js`, `trails.js`, `marks.js` (decals, telegraphs), `debris.js`, `casings.js`, `riders.js`, `lights.js`;
 `view.js` (first-person side), `projectiles.js`, `index.js` (API, events), `shaders.js`, `textures.js`.
 - Smoke, blast, dust, fire and steam are real fluid simulations (`tools/blender/fx/fluid.cpp`, driven by `tools/textures/fx_flipbooks.py`; Mantaflow is broken in this Blender wheel). Each sheet stores light arriving from six directions, opacity, heat and motion vectors, so sprites take the sun, sky and muzzle flashes correctly in every weather and blend between frames. `fx_misc.py` and `fx_decals.py` make the rest. Total about 7 MB. Nothing third-party.
@@ -61,6 +61,38 @@ Recipes, `Arcs` and `Chains` in `terminus.js`; reactions in `yard.js`. Violet-wh
 - **Nothing is drawn twice:** reactions wait a tick and look (`fx.recent(name, pos, metres)`, live emitters, strips on the road). Owners may spawn at the exact place; the event then adds nothing.
 - **Still world** (`convoy.still`): wind is capped at 3 m/s, smoke and dust last 1.5 times as long, dust sinks, the convoy's side shadow is off. `setTrain` to the yard clears sprites and sparks. `tintGround(char, yard)` makes ground effects grey; steps, slides, landings and brass follow surface `gravel`.
 - New draw calls only while in use: one each for planks, splinters, stones, links. Arcs are lines, live floors and roads are telegraphs. Look at it: `/dev/fx.html?shot&train=3&real=fx,render,environment&place=throat:0,0.6,8`, then `fxg.c.environment.setBiome('yard', 0)`. Tests: `tests/fx.yard.test.js`.
+## Part four: Basin Nine
+Files: `town.js` (salt, steam, rope, doors, impacts; `Columns`), `coin.js` (the Paymaster's set, `Coins`), `square.js` (what plays by itself). Everything white is shaped by shaded cores, ragged edges and the shadow it throws on the ground, not by brightness. **Ink blue** (`INK` in `coin.js`) covers what is behind it, in glows, lines, beams and telegraphs alike: any colour whose blue is more than about 3.5 times its red and green is treated so. Pass such a colour and it stays blue on white plaster; the coil's cyan and Dispatch's violet are far outside.
+
+| name | options (besides pos, dir, normal, node, platform, scale) |
+|---|---|
+| `salt_dump` | `pos` where the hanger holds the cable (or `top`: height the salt leaves from), `at` where it lands, `time` seconds from the shot; both worked out when missing. `salt_land {caught}` is the arrival alone; caught: on something in the air |
+| `steam_column` | scale 1 is 1.3 m wide, 6 m high (`length`); `rate` below 0.6 is the warning |
+| `brine_steam` | `extent` (half sizes) or `width, length` or `radius`; several pans share one budget |
+| `steam_drift` | `radius`; only on request, the weather `steam` has its own |
+| `stack_vent`, `whistle_steam`, `bucket_tip`, `breach_dust` (`time`) | end by themselves after 1.5, 6, 0.6, 0.6 s unless given `life` |
+| `panel_breach` | `dir` the way through; the size of the panel is looked up (else `width, height`). Works for walls, pillars and ceilings (dir down) |
+| `cable_snap` (`dir` along the cable), `cable_fall` (`from, to, delay`) | the art hides a line that is down, so the rope is drawn here: 14 lines a span, lies for 16 s |
+| `stomp_ring` | `radius` 17, `speed` 11; starts at 1.6 m. The blue line is what has to be jumped |
+| `coin_spill` | `pos` at the mouth, `dir` outwards, `life` 4: 420 tokens slide or roll, then lie until a reset or the next stage |
+| plain | `salt_puff, plaster_puff, plate_ping, bucket_crash, brine_splash, trolley_spark, impact_plaster, impact_paving, impact_wood, impact_slug, muzzle_coin, seal_burst, knee_burst, lamp_blue_die` |
+
+- **Reacts to** `bucket:*` (also `crash`, `tippler`), `ropeway:hold / cut`, `panel:breach` (not `by: 'cutscene'`), `vent:burst`, `boilers:vent` (only if no `stack_vent` runs), `whistle:blow` (only with `at`), `paymaster:*` (`open` makes the place wink), `lineman`, `bailiff`, slugs that hit, `player:damage` by brine, steam (`fx.view.scald`) and salt (`fx.view.salted`), steps, landings and slides on `paving`, `plaster`, `wood`. `bucket:land` decides the moment of the burst; without it the clock does.
+- **`Columns`**: a falling load, a standing jet and a rope are one to eight instances of the line mesh (types 9 to 11, lit in the shader), their shadows one quad of the telegraph mesh (type 6; the ring is type 7). No draw call of their own.
+- **Riders** have 34 slots (0 is the ground, then every platform). `decals.forget(P)` clears a platform: done when a bucket comes round again.
+
+| costs (quality high) | sprites | lines | draws |
+|---|---|---|---|
+| a dump | 85 thrown, 75 at most at once, gone after 2 s | 1 | 1 (stones), its shadow |
+| a vent burst | 30 far, 60 near, for 1.6 s | 2 | none |
+| pay-out | 90 at most, none for a slug in flight | 2 a slug, 130 to 260 | 1 (tokens), its shadow |
+| the spill | under 20 | 0 | 1, its shadow; 40k triangles, nothing once it lies |
+| a breach | 45 | 0 | 5 (leaf, plank, splinter, stone; shadows) for 12 s |
+
+Worst case (three dumps a second, four grates, ring, pay-out, drift): about 800 sprites of 1600, 275 lines of 560, 200 bodies; a test keeps it there.
+- **Requests.** Whistle: `whistle:blow` should carry `at`, the mouth of the works whistle (its `pos` is the cord), or spawn `whistle_steam` there. Layout or art: nothing. Paymaster: `coin_spill` is drawn together with your 420 tokens; together they read as one heap (yours have no hole and are larger); if the triangles are needed, drop yours outside 3 m.
+- **Known gaps.** Marks on a tub do not turn with it while it tips. The fallen rope is a drawing: it goes through stalls. The shadow quads lie flat at the height of the landing and do not climb walls.
+- Tests: `tests/fx.town.test.js`. Look at it: `play.html?shot&real=render,environment,convoy,player,fx&at=square:0,0.5,30`, `setTrain(4)`, biome `town`, weather `noon`, then `convoyArt.ropeway.setActive('square', true)` and `release(bucket, 'player')`.
 ## Feel pass
 Tests: `tests/fx.feel.test.js`, `tests/enemies.parts.test.js`, `feel` in `tests/player.test.js`. No number that decides a fight is read or written here.
 - **Store guns:** `slag_stream {from, dir, speed 22, gravity 9, life, width}` (`set({from, dir})` every tick, ends 0.3 s after the last call), `slag_pool {radius, seconds}`, `arc_beam {from, to, power, link}` (link 0 main arc, 1.. jumps), `rivet {pos, dir, node}` (until `stop()`, at most 64), `muzzle_riveter / ladle / notice / splicer` (from `weapon:fire`; `stream: true` means no flash), `casing_notice {count}`, `impact_brick`, `slag_splat`, `splice`, `part_off {robot}`, `punch`. Every `casing_*` takes `view`.

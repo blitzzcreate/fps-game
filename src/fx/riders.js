@@ -3,7 +3,7 @@
 import { Matrix4, Vector3 } from 'three';
 
 /** Vehicles the shaders know about; slot 0 is the ground, which scrolls away. */
-export const SLOTS = 20;
+export const SLOTS = 34;
 export class Riders {
   constructor(ctx) { this.ctx = ctx; this.uniform = { value: Array.from({ length: SLOTS }, () => new Matrix4()) }; this.base = 0; }
   /** Slot of a platform; 0 for the ground, -1 when it has none (then draw nothing). */

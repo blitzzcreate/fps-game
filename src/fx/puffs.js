@@ -39,6 +39,8 @@ export class Puffs {
     d[o + EM] = T.emit ? pick(T.emit) : 0; d[o + EK] = T.cool ?? 0; d[o + ES] = T.heatCool ?? 0; d[o + HT] = T.heat ? pick(T.heat) : 1; d[o + DR] = T.drag ?? 1; d[o + BU] = hang && T.sheet === 2 && T.rise > 0 ? T.rise * 0.25 - 0.13 * (T.drag ?? 1) : T.rise ?? 0; d[o + WK] = (T.wind ?? 1) * e.air; d[o + TU] = T.turb ?? 0; d[o + AS] = (T.aspect ? pick(T.aspect) : 1) * (T.sheet < 4.5 && rnd() < 0.5 ? -1 : 1); d[o + MO] = T.mode ?? 0; d[o + AX] = 0; d[o + AX + 1] = 1; d[o + AX + 2] = 0;
     d[o + SO] = (T.soft ?? 0.35) * Math.max(0.15, sz); d[o + ER] = T.erode ?? 0; d[o + PL] = e.ride || T.ride ? e.platform : -1; d[o + FL] = T.floor === false ? -1e4 : e.floor; d[o + SU] = T.shade && !this.still ? 2 : e.sun; /* 2: shaded by the convoy's outline, see write() */ d[o + SD] = rnd() * 100; d[o + OP] = T.pop ?? 0; return o;
   }
+  /** What glows blue on white has to cover it, or it burns out to white. c: the colour it was given. */
+  ink(o, c) { if (o >= 0 && c[2] > 3 * Math.max(c[0], c[1])) this.d[o + AL] = 0.72; return o; }
   /** Set the axis of the record just emitted (stretched or flat sprites). */
   axis(o, x, y, z) { if (o >= 0) { this.d[o + AX] = x; this.d[o + AX + 1] = y; this.d[o + AX + 2] = z; } }
   update(dt, wind, platforms) {

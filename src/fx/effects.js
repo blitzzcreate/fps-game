@@ -71,7 +71,7 @@ export function burst(fx, t, n, p, dir, spread, v0, v1, k = 1, r = 0) { n = fx.c
 export function sparks(fx, t, n, p, dir, spread, v0, v1, k = 1) { n = fx.count(n); for (let i = 0; i < n; i++) { cone(dir, spread, _v); const s = rr(v0, v1) * (0.35 + 0.65 * rnd()); fx.sparks.emit(t, p.x, p.y, p.z, _v.x * s, _v.y * s, _v.z * s, fx.E, k); } }
 const ZERO = new Vector3();
 /** Emission-only sprite with its own colour. */
-export function glow(fx, t, p, size, emit, life, color) { const o = fx.puffs.emit(t, p.x, p.y, p.z, 0, 0, 0, fx.E, size / (Array.isArray(t.size) ? t.size[1] : t.size)); if (o < 0) return o; const d = fx.puffs.d; if (emit) d[o + O.EMIT] = emit; if (life) d[o + O.LIFE] = life; if (color) { d[o + O.TINT] = color[0]; d[o + O.TINT + 1] = color[1]; d[o + O.TINT + 2] = color[2]; } return o; }
+export function glow(fx, t, p, size, emit, life, color) { const o = fx.puffs.emit(t, p.x, p.y, p.z, 0, 0, 0, fx.E, size / (Array.isArray(t.size) ? t.size[1] : t.size)); if (o < 0) return o; const d = fx.puffs.d; if (emit) d[o + O.EMIT] = emit; if (life) d[o + O.LIFE] = life; if (color) { d[o + O.TINT] = color[0]; d[o + O.TINT + 1] = color[1]; d[o + O.TINT + 2] = color[2]; fx.puffs.ink(o, color); } return o; }
 /** Stretched sprite whose base sits at p and that points along dir. */
 export function tongue(fx, t, p, dir, w, len, emit, life, color) { _q.copy(p).addScaledVector(dir, len * 0.92); const o = glow(fx, t, _q, w, emit, life, color); if (o >= 0) { fx.puffs.axis(o, dir.x, dir.y, dir.z); fx.puffs.d[o + O.ASPECT] = len / w; } return o; }
 function reflect(d, n, out) { return out.copy(d).addScaledVector(n, -2 * d.dot(n)).normalize(); }
@@ -118,7 +118,7 @@ function hitMetal(fx, s, { t = K.metal, n = 12, fine = 5, hot = 2, decal = DECAL
 function glance(fx, s, len) { reflect(s.d, s.n, _r); _w.copy(s.pos).addScaledVector(cone(_r, 0.03, _v), len * rr(0.7, 1.2)); fx.lines.tracer(s.pos, _w, GLANCE); }
 const GLANCE = { speed: 90, tail: 2.6, width: 0.012, color: [22, 13, 5] }, _sa = new Vector3();
 const PLATE = { size: 0.09, life: 7 }; /** Colour of each robot's plating, for what is knocked off it. */
-export const PAINTS = { drudge: [0.56, 0.1, 0.006], skitter: [0.65, 0.32, 0.01], bulwark: [0.17, 0.02, 0.01], wasp: [0.6, 0.55, 0.47], lancer: [0.5, 0.47, 0.4], stoker: [0.2, 0.05, 0.02], thumper: [0.16, 0.24, 0.35], mender: [0.62, 0.59, 0.5] };
+export const PAINTS = { drudge: [0.56, 0.1, 0.006], skitter: [0.65, 0.32, 0.01], bulwark: [0.17, 0.02, 0.01], wasp: [0.6, 0.55, 0.47], lancer: [0.5, 0.47, 0.4], stoker: [0.2, 0.05, 0.02], thumper: [0.16, 0.24, 0.35], mender: [0.62, 0.59, 0.5], lineman: [0.5, 0.05, 0.015], bailiff: [0.05, 0.06, 0.075] };
 /** A flake of plating in the robot's own colour. */
 function flake(fx, s, k = 1) { cone(s.n, 0.8, _v); _d.copy(_v).multiplyScalar(rr(2, 5.5)); _d.y += 1.2; const it = fx.debris.spawn(rnd() < 0.5 ? 'plate' : 'plate2', s.pos, _d, { platform: s.platform, size: PLATE.size * k * rr(0.7, 1.5), spin: 22, color: PAINTS[s.o?.robot] ?? ROBOT[ri(0, 3)], life: PLATE.life }); return it; }
 

@@ -2,7 +2,7 @@
 import { Vector3 } from 'three';
 import { LINE } from './lines.js'; import { O } from './puffs.js'; import { T, K, sparks, tongue } from './effects.js';
 import { MORTAR_TRAIL } from './foundry.js';
-import { rnd, rr } from './util.js';
+import { rnd, rr } from './util.js'; import { INK } from './coin.js';
 
 const RED = [1, 0.2, 0.045], ORANGE = [1, 0.42, 0.1], GOLD = [1, 0.62, 0.26], CYAN = [0.3, 0.8, 1], MOLTEN = [1, 0.4, 0.07];
 const STYLE = {
@@ -15,6 +15,7 @@ const STYLE = {
   mortar: { body: 'mortar', spin: 0, size: 2.1, color: ORANGE, core: 11, halo: 2.1, glow: 3.4, width: 0.2, tail: 2, ember: 30, trail: MORTAR_TRAIL },
   rivet: { body: 'rivet', size: 1.3, color: GOLD, width: 0.028, tail: 5, core: 13, halo: 0.35, glow: 1.6 },
   /** One gob in the ladle's stream. */ slag: { color: MOLTEN, width: 0.07, tail: 0.5, core: 7, halo: 0.42, glow: 1.5 },
+  /** A token on edge in an ink-blue streak. No halo sprite: a pay-out has a hundred of them in the air. */ coin_slug: { body: 'token', spin: 0, size: 1.15, color: INK, width: 0.1, tail: 1.1, core: 7.5, halo: 0, glow: 2.4 },
   debris: { body: 'lump', spin: 7, size: 1, trail: { life: 1.2, step: 0.5, w0: 0.08, w1: 0.4, alpha: 0.8, hot: 0.2, color: [0.13, 0.12, 0.11] } },
 };
 const _d = new Vector3(), _a = new Vector3(), _b = new Vector3();
@@ -32,7 +33,7 @@ export class Projectiles {
     const L = this.fx.lines, cam = this.ctx.camera.position, time = this.fx.uniforms.uTime.value;
     for (const p of this.ctx.combat.projectiles) {
       if (!p.alive) continue; const f = p._fx ?? this._begin(p), s = f.st, c = p.color ?? (p.team === 'player' && s.color === RED ? GOLD : s.color); _d.copy(p.vel); const sp = _d.length(); if (sp > 1e-4) _d.multiplyScalar(1 / sp); const big = p.scale ?? 1, dist = cam.distanceTo(p.pos), nf = Math.min(1, Math.max(0.08, (dist - 0.6) / 9)), nc = 0.3 + 0.7 * nf; // dim what passes right in front of the eyes
-      if (s.width) { const fly = f.start.distanceTo(p.pos), near = Math.min(1, dist / 6), t = Math.min(s.tail * big * (1.6 - 0.6 * near), fly), w = s.width * big; _b.copy(p.pos).addScaledVector(_d, 0.12 * big); _a.copy(p.pos).addScaledVector(_d, -t); L.add(LINE.tracer, _a.x, _a.y, _a.z, _b.x, _b.y, _b.z, w * 0.4, w, c[0] * s.core * nc, c[1] * s.core * nc, c[2] * s.core * nc, 0, 0, 0, 0.03); _a.copy(p.pos).addScaledVector(_d, -t * 0.7); L.add(LINE.streak, _a.x, _a.y, _a.z, _b.x, _b.y, _b.z, w * 3, w * 4, c[0] * s.glow * 0.6 * nf, c[1] * s.glow * 0.6 * nf, c[2] * s.glow * 0.6 * nf, 0, 0, 0, 0.1); if (dt > 0) this._dot(p.pos, s.halo * big, nf * s.glow * (0.9 + 0.1 * Math.sin(time * 60 + f.roll)), c); }
+      if (s.width) { const fly = f.start.distanceTo(p.pos), near = Math.min(1, dist / 6), t = Math.min(s.tail * big * (1.6 - 0.6 * near), fly), w = s.width * big; _b.copy(p.pos).addScaledVector(_d, 0.12 * big); _a.copy(p.pos).addScaledVector(_d, -t); L.add(LINE.tracer, _a.x, _a.y, _a.z, _b.x, _b.y, _b.z, w * 0.4, w, c[0] * s.core * nc, c[1] * s.core * nc, c[2] * s.core * nc, 0, 0, 0, 0.03); _a.copy(p.pos).addScaledVector(_d, -t * 0.7); L.add(LINE.streak, _a.x, _a.y, _a.z, _b.x, _b.y, _b.z, w * 3, w * 4, c[0] * s.glow * 0.6 * nf, c[1] * s.glow * 0.6 * nf, c[2] * s.glow * 0.6 * nf, 0, 0, 0, 0.1); if (dt > 0 && s.halo) this._dot(p.pos, s.halo * big, nf * s.glow * (0.9 + 0.1 * Math.sin(time * 60 + f.roll)), c); }
       if (s.flame && dt > 0) { const k = s.flame * big; _a.copy(p.pos).addScaledVector(_d, -0.62 * s.size); _b.copy(_d).negate(); this.fx.E.reset(); tongue(this.fx, T.tongue, _a, _b, 0.12 * k, 0.75 * k * rr(0.8, 1.15), 30, 1e-4, c); this._dot(_a, 0.75 * k, 3.4 * rr(0.8, 1.1), c); this._dot(_a, 0.16 * k, 26, GOLD); }
       if (s.blink && dt > 0) { const b = (time * (p.fuse !== undefined ? 3 + 9 * Math.max(0, 1 - p.fuse) : 4)) % 1 < 0.4 ? 1 : 0.15; this._dot(p.pos, 0.17, 4 * b, s.blink); }
       if (s.arcs) for (let i = 0; i < 2; i++) { const a = time * 9 + i * 3; _a.set(Math.sin(a + i), Math.cos(a * 1.3), Math.sin(a * 0.7)).multiplyScalar(0.34 * big).add(p.pos); L.add(LINE.arc, p.pos.x, p.pos.y, p.pos.z, _a.x, _a.y, _a.z, 0.02, 0.008, 14, 7, 2, i * 7 + f.roll, time, 0.12, 0.02); }
