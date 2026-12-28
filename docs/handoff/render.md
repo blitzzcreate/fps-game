@@ -70,3 +70,13 @@ Draw calls at `high`, all modules real, both shadow tiles every frame: tail 158,
 - `hpBounce()` is 1 wherever `convoy.still`. The shelter of the transfer shed is used for the boiler house too, taken from the `roof` collider of `works`. The hollow houses in the rows are not covered: there is one shelter slot.
 - Known gap: not seen on a real GPU or a real screen.
 
+
+## Part five: indoors
+- **`interior.js`**: the light of the halls, for every lit material, from the layout (`HALLS`). Inside, the environment map is replaced by `hpRoomLight()` (sky through both rows of windows, the sun thrown up by the floor, fill, ink-blue emergency lamps with the blinds) and `hpRoomMirror()` (reflections: bright windows where they really stand). Materials with baked room light (`convoy/officemat.js`) take only part of it. `setRoom(null)` switches all of it off; the environment calls it.
+- **Sun**: only the shadow map lets it in. In a hall the near tile follows the camera up and the wide one is fitted to the hall and stands still (4 to 5 cm a texel). Where the map knows nothing, a point inside the tower is dark. Blinds are cut in the shader (`hpBlinds()`, slats every 0.42 m).
+- **`beams.js`**: dust in the sun, marched through the shadow map at half size (a quarter on low), three passes, only while the camera is in a hall. `ctx.render.beams.strength` is light per metre.
+- `atmoGlass()` in `atmosphere.js` dims what stands outside, or the windows would burn out.
+- `sunVisibility` looks through window glass; `shelterAt()` answers for the halls, so the hands match the room.
+- **Grades** `office` and `blackout`.
+- **For the art**: outer walls and ceilings must cast shadows, glass and blinds must not.
+- Known gaps: windows out of step with the rest (last one in Records and in the Counting House) are missing from reflections. Reflections do not know galleries or furniture. Never seen on a real GPU.

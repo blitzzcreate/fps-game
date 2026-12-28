@@ -89,3 +89,24 @@ Part one (sky, storm, salt, ruts, far haulers) is described in `render.md`.
 - Layout: the square is 44 m wide and joins the works, 34 m wide, with no rear wall. At z -84, |x| 17 to 22, there is a hole in the fronts on both sides: you see out, and a player may be able to walk out.
 - Convoy art: the front colliders are 11 m high. Drawn that high they hide the whole town from every roof. Let many crowns stop at 7 to 8.5 m and leave the collider above them invisible.
 
+
+## Part five: Head Office
+**API**
+- `setBiome('office', seconds)`: what is seen through the windows. Dissolves like the town, `0` is a cut; `land.office` is its share. Town and office are one `TownScene` put down in two places: on the way from one to the other it goes down here and comes up there. Use a cut.
+- `setWeather('afternoon')`: sun on the **left**, a little ahead, 41 degrees up; direction to it (-0.679, 0.656, -0.329). `'blackout'`: the same sun through shut blinds. On train 5 the weather also sends the blinds there (`convoyArt.blinds.set`), unless they are already on their way; the light always follows `blinds.p`, so nothing is out of step.
+- Indoors `skyLight` and `sky.u.uGround` speak of the hall at the camera, not of the open sky, so effects light their smoke correctly. Beams and motes belong to the environment: FX needs no `dust_shaft*`.
+- New numbers in every weather: `roomSky, roomFill, roomBounce, roomInk` (light of the halls), `blind`, `beams`, `motes`, `glass` (how much the panes take from what is outside).
+
+**Where things are**
+- `office.js`: `TOWN` (where Basin Nine lies: right-hand windows, the yard, the trains and the Matins ahead of it on the right), sidings, station, goods shed, salt, wind pumps (left), the building's mass under the raised halls. `inView()`: the town is not drawn when the camera looks the other way.
+- `town.js`: `put(place)`, `placement()`, `HOME`; simpler tanks, trestles and buckets from afar (`slim`), plain shapes for the sections.
+- `sidings.js` `OFFICE_ROADS`, `ground.js` `officeOf()` and `uPlace`: the ground knows the turned town.
+- `motes.js`: motes that look themselves up in the shadow map.
+- **Cost**: under 100k triangles from any window (test), usually 60 to 90k; the tower's own art comes on top.
+
+**Known gaps**
+- Seen from outside the tower is only as good as the halls' own art; below them stand plain blocks.
+- The far town throws no shadow on itself.
+
+**Requests**
+- FX: `inSun()` in `fx/util.js` should let rays through colliders of kind `window` unless `part === 'screen'`; now everything indoors counts as shade.

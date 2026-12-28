@@ -49,5 +49,7 @@ export class Crawler {
       _a.subVectors(_t, _h).applyQuaternion(_q3.copy(this.Q).conjugate()); const an = clamp(wrapPi(Math.atan2(_a.x, _a.z) - l.ang), -1.1, 1.1); _q.set(0, Math.sin(an / 2), 0, Math.cos(an / 2)); l.coxa.quaternion.copy(_q); _q.premultiply(this.Q); _f.copy(l.oF).applyQuaternion(_q).add(_h); _up.set(0, 1, 0).applyQuaternion(this.Q); twoBone(_f, _t, _up, l.bF.len, l.bT.len, _k); l.bF.aim(_p.subVectors(_k, _f), _up, _q2); toLocal(_q, _q2, l.femur.quaternion); l.bT.aim(_p.subVectors(_t, _k), _up, _q3); toLocal(_q2, _q3, l.tibia.quaternion);
     }
   }
+  /** See Biped.carry. */
+  carry(dx, dy, dz, on = null, y = 0) { for (const l of this.legs) if (!on || (on.over(l.pos.x, l.pos.z) && Math.abs(l.pos.y + dy - y) < 0.7)) { l.pos.x += dx; l.pos.y += dy; l.pos.z += dz; l.from.x += dx; l.from.y += dy; l.from.z += dz; l.to.x += dx; l.to.y += dy; l.to.z += dz; } this.y += dy; }
   land(b, k = 1) { const cy = Math.cos(b.yaw), sy = Math.sin(b.yaw); for (const l of this.legs) { if (l.gone) continue; const x = b.x + (l.home.x * cy + l.home.z * sy) * 1.12, z = b.z + (-l.home.x * sy + l.home.z * cy) * 1.12, f = b.nav?.floor(x, z, b.y, 0.5, 0.6); l.to.set(x, f === f && f !== undefined ? f : b.y, z); l.planted = true; l.pos.copy(l.to); l.t = 0; } this.y = b.y; this.hs.kick(-this.c.kick * 3.2 * k); this.onStep?.(this.legs[0], 0.4 + 0.6 * k); }
 }

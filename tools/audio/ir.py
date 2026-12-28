@@ -1,5 +1,5 @@
-"""Impulse responses for the reverb sends: open flats, between steel, down in the service trench; and for Basin Nine a street between plastered houses and a
-room in one of them. python ir.py [name ...]"""
+"""Impulse responses for the reverb sends: open flats, between steel, down in the service trench; for Basin Nine a street between plastered houses and a
+room in one of them; for Head Office a hall in marble and concrete, and the boardroom. python ir.py [name ...]"""
 from parts import *
 import dsp
 def trench(r):
@@ -14,8 +14,17 @@ def street(r):
 def house(r):
     """A room five by four with a low ceiling, bare plaster, a table: short, bright for a moment, boxy at 200 Hz."""
     d = .55; x = decay_ir(d, [(130, .42, .9), (400, .40, 1), (1300, .32, .9), (4000, .20, .5)], r, 2, .004); e = taps(d, [(t, g, f, p) for t, g, f, p in ((.009, .8, 5000, -.7), (.013, .7, 4600, .7), (.017, .6, 4200, .1), (.026, .45, 3400, -.4), (.031, .4, 3000, .5), (.044, .3, 2400, 0))]); x = fit(x, e.shape[-1]); return x / np.abs(x).max() * .5 + e
+def hall(r):
+    """Thirty by sixty metres of marble, concrete and glass, four storeys with a gallery round each: separate, bright first reflections, galleries that flutter, and nearly
+    three seconds of tail that hardly loses its treble. The longest room in the game, and the brightest."""
+    d = 3.2; L = [(t, .62 * .86 ** k, 11000 * .94 ** k, r.uniform(-1, 1)) for k, t in enumerate((.017, .026, .044, .052, .071, .088, .097, .123, .147, .171, .196, .231, .27)) for t in [t * r.uniform(.97, 1.03)]]; e = taps(d, L)
+    for k in range(1, 9): add(e, stereo(lp(fades(np.eye(1, N(.01))[0], 0, .001), 8000 * .9 ** k, 1), .85 * (-1) ** k), .0233 * k + .03, .26 * .8 ** k)  # floor to gallery, four metres
+    x = fit(decay_ir(d, [(90, 1.9, .5), (250, 2.6, .8), (800, 2.8, 1), (2500, 2.3, .95), (6000, 1.4, .7), (12000, .7, .4)], r, 2, .024, .035), e.shape[-1]); return x / np.abs(x).max() * .55 + e
+def board(r):
+    """The same building with a carpet, forty chairs in leather and curtains to the floor: a few late, soft returns and next to nothing after them."""
+    d = .8; e = taps(d, [(t, g, f, p) for t, g, f, p in ((.031, .55, 3200, -.8), (.047, .5, 2700, .8), (.064, .42, 2400, 0), (.079, .34, 2000, -.5), (.118, .25, 1500, .6), (.152, .16, 1200, -.2))]); x = fit(decay_ir(d, [(90, .75, .9), (250, .62, 1), (800, .42, .6), (2500, .24, .28), (7000, .12, .08)], r, 2, .012, .01), e.shape[-1]); return x / np.abs(x).max() * .5 + e
 if __name__ == '__main__':
-    import sys; want = sys.argv[1:]; out = {'open': flats(2.8, 900, 0.8, 2.2, 1.15), 'steel': steelroom(1.1, 901, 150, 2), 'trench': trench(rng('trench')), 'street': street(rng('street')), 'house': house(rng('house'))}
+    import sys; want = sys.argv[1:]; out = {'open': flats(2.8, 900, 0.8, 2.2, 1.15), 'steel': steelroom(1.1, 901, 150, 2), 'trench': trench(rng('trench')), 'street': street(rng('street')), 'house': house(rng('house')), 'hall': hall(rng('hall')), 'board': board(rng('board'))}
     for k, x in out.items():
         if want and k not in want: continue
         x = fades(norm(x, -1), 0, 0.05); e = dict(files=[f'ir/{k}.mp3'], dur=[round(x.shape[-1] / SR, 4)]); mp3(OUT / f'ir/{k}.mp3', x, 3); write_wav(TMP / 'wav' / f'ir_{k}.wav', x); dsp._pending[k] = e

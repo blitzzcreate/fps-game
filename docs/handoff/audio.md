@@ -1,6 +1,6 @@
 # Audio: handoff
 
-Everything the player hears: 346 effects, 176 spoken lines, 78 music stems and cues, 5 reverbs, and the runtime that mixes them. 65.4 MB (1229 files), all rendered by scripts in `tools/audio`; no samples used. The second train, Night Shift, the armoury, the Terminus and Basin Nine (part four) have their own sections at the end.
+Everything the player hears: 405 effects, 216 spoken lines, 98 music stems and cues, 7 reverbs, and the runtime that mixes them. 80.7 MB (1454 files), all rendered by scripts in `tools/audio`; no samples used. The second train, Night Shift, the armoury, the Terminus, Basin Nine (part four) and Head Office (part five) have their own sections at the end.
 
 **Requests to the lead:** none that block. See "For others" in the Terminus section.
 
@@ -19,7 +19,7 @@ Everything the player hears: 346 effects, 176 spoken lines, 78 music stems and c
 ```bash
 export HP_AUDIO_TMP=<scratch>          # kernels, WAV masters, reports
 python build.py [name or prefix* ...]  # effects; prints duration, crest, loudness, octave balance, decay; seconds for all
-python voice.py [line id ...]          # lines from script.json (new lines work without changes; direction table on top)
+python voice.py <line id> ...          # lines from script.json (new lines work without changes; direction table on top). Always give ids: without any, all are rendered and the old ones come out as other takes
 python music.py [stem ...]             # stems and cues, about 4 minutes for all
 python ir.py                           # reverbs
 python check.py                        # decodes every shipped file: clipping, DC, loop seams, late starts, size
@@ -194,3 +194,34 @@ Added: 60 effects (`sfx_town.py`, `sfx_paymaster.py`; 163 files, 4.2 MB), 19 ste
 
 **Known gaps.** Nobody has listened to it. Start with `works_whistle` over `whistle`, `salt_land`, `office_p1`, `ropeway_loop` for a minute. A headless test runs it against the real ropeway, boilers, whistle, lineman and Paymaster (each sound once); the mission's cutscenes were not captured with sound.
 **Requests.** Enemies: a lineman can have NaN in `root.position` for its first tick (`pose0` in `drudge.js`, `arms.l.S`); audio now ignores a joint without a position, others may not.
+
+## Part five: Head Office
+Added: 59 effects (`sfx_office.py`, `sfx_chairman.py`; 163 files, 3.9 MB), 20 stems (`music_office.py`, 9.0 MB), 40 lines (2.3 MB), 2 reverbs (`ir.py hall board`). 15.3 MB; total 80.7, budget in the test now 81. No older file was rendered again (checksums).
+
+**What sounds when** (`src/audio/office.js`, called from `reactions.js`; `beds.js`, `index.js`):
+| event or state | sound |
+|---|---|
+| train 5 | reverb `hall` (2.5 s, bright) in three halls, `board` (0.6 s, dull) in the boardroom, by where the camera is; `office_amb_loop`; `clock_tick_loop` at `clock_<hall>`; now and then `tube_whoosh` and `tube_thunk` under the ceiling; `revolving_door` once, at the first step into the lobby |
+| `hoists.list` (polled, the hall one is in) | `hoist_motor_loop` at `motor_<id>`, `hoist_car_loop` on a moving car (louder when ridden), `hoist_wind_loop` while `winding`, `paternoster_loop` at the listener's height |
+| `lift:stop`, `leave`, `release`, `land`, `wind` | `hoist_stop` and `hoist_gate`; `hoist_gate`; `brake_ping` (only `by` player), `brake_release`, `lift_fall` until it lands; `lift_crash`; a soft `brake_release` |
+| `weight:launch`, `top`, `land`; `hoist:hold`, `kill` | `weight_launch` on the weight, `weight_top`, a small `lift_crash`; `hoist_hold`; `cable_snap` and `lift_fall` |
+| `stack:warn`, `stack:shut`; phases `close`, `part` | `stack_bell`, `stack_shut`; `stack_roll` |
+| `enemy:ride`, `enemy:ledger` | `usher_bell`; `registrar_plant`, `registrar_ledger_break`, a clatter for `take` |
+| `bay:move`, `drawer:fire` | servo, `chairman_bay`; a low `stack_bell`, `chairman_drawer`, `tube_thunk`. The attacks `bays`, `drawers`, `aisles` add nothing |
+| `chairman:attack` by name | canisters, carpet; press; pen (stretched to `time`); reach; beam; out_of_order; rage: horn; anything else: `chairman_servo` |
+| `chairman:lock`, `open`, `part` | `chairman_lock`; `tube_thunk`, high when it opens; `chairman_governor_break`, `_housing_break`, `_hands_dead` when both joints of a hand are gone |
+| `chairman:dying` | `chairman_die`, cut to `src/chairman/finale.js` (lamps from 1.4, clockwork 2.65, leans back 6.6, settles 8.3): tell audio if those change |
+| `clocks_stop`, whoever plays it | after it no clock ticks and the bed is gone, until a reset |
+| `blinds:set`, `gavel:blow` | `blinds_move` stretched to `seconds`, `gavel` |
+
+What a module plays itself merges within the gap or is only filled in if missing. `door_move` and `gate_move` become `hall_door` here, `door_slam` becomes `weight_top` (oak, not steel). `voice('office_meeting')` rings `curfew_chime` first, like `office_notice`. Steps on `paper` are `step_wood`.
+
+**Music.** 96 BPM, everything on B, the dominant of `victory`'s E: a meeting that is never adjourned never resolves. One tune, "the minute" (B F# G F#), rendered once per stem and laid in again as the same recording; in `chair3_top` it sticks. Clocks on the beat, a typist in lines of seven beats, an adding machine, stamps, ledgers for a backbeat, message tubes as an organ, an upright piano, the division bell on F sharp. `adjourned` is the cadence. `python music_office.py [stem] [--jobs 2]`.
+
+**Voices.** `voice.py`: `VAULT` ends at `office_closed`. `office_meeting` is on the town's horns, `office_hq_lobby`, `records`, `counting` on the hall's own speakers (`tower_pa`), from `office_hq_board` on she sits in the room (`at_table`) and types a few words after each of the minutes. `CHAIR` (`chairman`) is made sentence by sentence, each seeded by its own words, so a repeated sentence is the same recording: correlation 0.99 for the repeat in `chair_governor_2`, 1.00 with `chair_governor_1`, 0.99 for all three "There being none". `chair_die` runs down.
+
+**Loading.** `OFFICE` in `defs.js` and `tools/pack-audio.mjs` (`sfx-office.bin` 3.9 MB, `voice-office.bin` 2.3 MB; `OFFICE_VOICE` is asked before `TOWN_VOICE`). Fetched at the `meeting` music, the office biome or train 5; the town's sounds go only when train 5 is on stage. 68 MB decoded. Night Shift: if `records` and `counting` join the bag, add `office_combat` to `RUN_NEXT`.
+
+**Measured.** `check.py`: 1454 files, no remarks. Music with all layers: explore -21 LUFS, fights -17, the Chairman -17.6 to -18.0 (part four: -21.7, -17, -17.6 to -18.0). Intelligibility of the lines alone (STOI): the hall speakers 0.87 to 0.88, the secretary in the room 0.96, `office_meeting` 0.79, the Chairman against his own dry voice 0.93 and up. Headless tests run it against the real hoists, stacks, doors and Chairman, each sound once.
+
+**Known gaps.** Nobody has listened to it, and it was not captured in Chrome this time. Start with `lift_crash`, `hoist_motor_loop` for a minute, `office_type` under a fight, `stack_bell`, the first words of `chair_boss_1`. His short sentences ("Falls.", "New.", "Item.") are single words to the voice model, which is where it is weakest. `chair_boss_1` and `chair_boss_3` last 14 s.

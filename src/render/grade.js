@@ -26,6 +26,9 @@ export const GRADES = {
   // Part four: white houses in full sun. Closed down a stop against the morning so that lime keeps its grain (clean roofs land at 93% of white, tests/render.test.js), with shade opened from below.
   noon: G({ exposure: 0.12, key: -0.7, wb: [1.0, 1.0, 1.0], slope: [1.105, 1.105, 1.10], offset: [-0.012, -0.012, -0.010], power: [1.50, 1.50, 1.48], sat: 1.26, shadow: [0.0010, 0.0028, 0.0070], high: [1.01, 1.0, 0.98], bloom: 0.7, vig: 0.12, chroma: 0.10, grain: 0.3 }),
   steam: G({ exposure: 0.24, key: -0.8, wb: [1.0, 1.0, 1.0], slope: [1.08, 1.08, 1.075], offset: [-0.010, -0.010, -0.009], power: [1.42, 1.42, 1.42], sat: 1.16, shadow: [0.0010, 0.0024, 0.0055], high: [1.01, 1.0, 0.985], bloom: 0.8, vig: 0.15, chroma: 0.12, grain: 0.4 }),
+  // Part five: indoors. Tuned for the hall and not for the windows: a wall in the shade shows at about 40% of white, a floor in the sun at 85%, and what is outside stays below white.
+  office: G({ exposure: 0.98, key: -3.1, wb: [0.975, 1.0, 1.04], slope: [1.10, 1.09, 1.08], offset: [-0.008, -0.008, -0.007], power: [1.40, 1.40, 1.40], sat: 1.10, shadow: [0.0016, 0.0020, 0.0032], high: [1.02, 1.0, 0.96], bloom: 0.7, vig: 0.15, chroma: 0.10, grain: 0.35 }),
+  blackout: G({ exposure: 1.06, key: -3.4, wb: [1.0, 1.0, 1.0], slope: [1.08, 1.08, 1.09], offset: [-0.004, -0.004, -0.004], power: [1.34, 1.34, 1.31], sat: 1.16, shadow: [0.0016, 0.0026, 0.0062], high: [1.03, 1.0, 0.95], bloom: 0.65, vig: 0.18, chroma: 0.12, grain: 0.45 }),
 };
 const KEYS = Object.keys(GRADES.day), flat = (g) => KEYS.flatMap((k) => g[k]), OFF = {}; { let o = 0; for (const k of KEYS) { OFF[k] = o; o += Array.isArray(GRADES.day[k]) ? 3 : 1; } }
 

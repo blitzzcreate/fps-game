@@ -4,11 +4,13 @@
 // Both share the light's orientation, so the wide tile's coordinates are a scale and offset of the first tile's.
 // Bounce: the environment map has bright salt below the horizon. On the deck that light is blocked by the car, and on the
 // side away from the sun the salt lies in the convoy's own shadow; hpBounce() estimates how much really arrives.
+// Head Office is an interior: interior.js says what light there is in its halls, and the shadow map is fitted to them (updateMatrices).
 import { DoubleSide, Frustum, LightShadow, Matrix4, Object3D, OrthographicCamera, ShaderChunk, ShaderLib, Vector3, Vector4 } from 'three';
+import { ROOM_GLSL, enterRoom, fitHall, hallAt, leaveRoom, room, roomLight, roomUniforms } from './interior.js';
 
 const N = 9;
 const L = new Float32Array(N * 4);
-export const lightUniforms = { uHpLight: { value: L } };
+export const lightUniforms = { uHpLight: { value: L }, ...roomUniforms };
 
 export const SHADOW_GLSL = /* glsl */`
 #ifndef HP_LIGHT_U
@@ -21,8 +23,9 @@ uniform vec4 uHpLight[${N}];
 #endif
 `;
 
-const PCF = /* glsl */`
+export const PCF = /* glsl */`
 ${SHADOW_GLSL}
+${ROOM_GLSL}
 /** Tent-filtered lookups (after Castano, "Shadow Mapping Summary"): smooth, stable, no noise. p in tile uv, tile 0 or 1. */
 float hpTap(sampler2DShadow m, vec2 b, vec2 o, float z, float tile, vec2 inv) { vec2 uv = clamp((b + o) * inv, inv * 1.5, 1.0 - inv * 1.5); return texture(m, vec3((uv.x + tile) * 0.5, uv.y, z)); }
 float hpPcf3(sampler2DShadow m, vec3 p, float tile, vec2 size) {
@@ -52,6 +55,7 @@ vec2 hpSunShadow2(sampler2DShadow m, vec2 size, vec3 c0, vec3 n) {
 
 export const BOUNCE_GLSL = /* glsl */`
 ${SHADOW_GLSL}
+${ROOM_GLSL}
 /** Share of the sky that reaches a world point: 1 outdoors, less under the roof of a hall, least in the middle of it. */
 float hpShelter(vec3 p) {
   if (uHpLight[8].x <= 0.0) return 1.0; float dx = uHpLight[7].y - abs(p.x - uHpLight[7].x), dz = min(p.z - uHpLight[7].z, uHpLight[7].w - p.z); if (min(dx, dz) < -3.0) return 1.0;
@@ -85,7 +89,7 @@ ${PCF}
 `;
   must('lights_fragment_begin', 'directionalLightShadow = directionalLightShadows[ i ];', /* glsl */`directionalLightShadow = directionalLightShadows[ i ];
 		#ifdef HP_SUN_SHADOW
-		if ( directLight.visible && receiveShadow ) { vec3 hpN = normalize( ( vec4( hpGeoNormal, 0.0 ) * viewMatrix ).xyz ); directLight.color *= hpSunShadow2( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, vDirectionalShadowCoord[ i ].xyz, hpN ).x; }
+		if ( directLight.visible && receiveShadow ) { vec3 hpN = normalize( ( vec4( hpGeoNormal, 0.0 ) * viewMatrix ).xyz ); directLight.color *= hpSunIn( hpSunShadow2( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, vDirectionalShadowCoord[ i ].xyz, hpN ), cameraPosition + ( vec4( geometryPosition, 0.0 ) * viewMatrix ).xyz ); }
 		#else`);
   must('lights_fragment_begin', 'directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;', 'directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;\n\t\t#endif');
   // Geometry normal for the shadow offset (the shading normal is too noisy).
@@ -106,10 +110,11 @@ vec3 hpGeoNormal = normalize( vNormal ) * ( gl_FrontFacing ? 1.0 : - 1.0 );
 	vec3 getIBLIrradiance( const in vec3 normal ) {`);
   must('envmap_physical_pars_fragment', 'vec4 envMapColor = textureLod( envMap, envMapRotation * worldNormal, ENVMAP_MAX_LOD );', /* glsl */`vec3 hpDir = envMapRotation * worldNormal; vec4 envMapColor = textureLod( envMap, hpDir, ENVMAP_MAX_LOD );
 			vec3 hpAt = hpWorldPos(); hpBounceHere = hpBounce( hpAt ); hpShelterHere = hpShelter( hpAt );
-			envMapColor.rgb = max( envMapColor.rgb - uHpLight[4].rgb * ( 0.5 - 0.5 * hpDir.y ) * ( 1.0 - hpBounceHere ), vec3( 0.0 ) ) * mix( sqrt( hpShelterHere ), hpShelterHere, 0.5 + 0.5 * hpDir.y );`); // the floor sends more up than the roof lets down
+			envMapColor.rgb = max( envMapColor.rgb - uHpLight[4].rgb * ( 0.5 - 0.5 * hpDir.y ) * ( 1.0 - hpBounceHere ), vec3( 0.0 ) ) * mix( sqrt( hpShelterHere ), hpShelterHere, 0.5 + 0.5 * hpDir.y );
+			{ int hpK = hpHall( hpAt ); if ( hpK >= 0 ) return PI * hpRoomLight( hpK, hpAt, worldNormal ) * envMapIntensity; }`); // the floor sends more up than the roof lets down
   must('envmap_physical_pars_fragment', 'vec4 envMapColor = textureLod( envMap, envMapRotation * reflectVec, roughnessToMip( roughness ) );', /* glsl */`vec3 hpDir = envMapRotation * reflectVec; vec4 envMapColor = textureLod( envMap, hpDir, roughnessToMip( roughness ) );
-			{ float hpW = 0.03 + 0.9 * roughness * roughness, hpLow = 1.0 - smoothstep( - hpW, hpW, hpDir.y ); envMapColor.rgb = max( envMapColor.rgb - uHpLight[4].rgb * hpLow * ( 1.0 - hpBounceHere ), vec3( 0.0 ) ) * hpShelterHere; }`);
-  for (const k in ShaderLib) if (ShaderLib[k].uniforms?.directionalLights || ShaderLib[k].uniforms?.envMap) ShaderLib[k].uniforms.uHpLight = lightUniforms.uHpLight;
+			{ float hpW = 0.03 + 0.9 * roughness * roughness, hpLow = 1.0 - smoothstep( - hpW, hpW, hpDir.y ); envMapColor.rgb = max( envMapColor.rgb - uHpLight[4].rgb * hpLow * ( 1.0 - hpBounceHere ), vec3( 0.0 ) ) * hpShelterHere; vec3 hpAt = hpWorldPos(); int hpK = hpHall( hpAt ); if ( hpK >= 0 ) return hpRoomMirror( hpK, hpAt, reflectVec, roughness, envMapColor.rgb ) * envMapIntensity; }`);
+  for (const k in ShaderLib) if (ShaderLib[k].uniforms?.directionalLights || ShaderLib[k].uniforms?.envMap) Object.assign(ShaderLib[k].uniforms, lightUniforms);
 }
 patch();
 
@@ -123,23 +128,23 @@ export class SunShadow extends LightShadow {
   constructor() {
     super(new OrthographicCamera(-5, 5, 5, -5, 0.5, 500)); this.isDirectionalLightShadow = this.isSunShadow = true; this._viewportCount = 2; this._frameExtents.set(2, 1); this._viewports = [new Vector4(0, 0, 1, 1), new Vector4(1, 0, 1, 1)];
     this.cams = [this.camera, new OrthographicCamera()]; this.frustums = [(this._frustum = new SizedFrustum(0.05)), new SizedFrustum(0.6)]; this.range = 340; this.back = 190; this.normalBias = 0; this.bias = 0; this.radius = 1;
-    /** Width of each tile in metres. */ this.near = 28; this.far = 132; this.filter = 2; this.focus = null; this.wide = 1; /** Redraw the wide tile every n frames; it holds distant, mostly static things. */ this.farEvery = 1; this.n = 0; this.last = null;
+    /** Width of each tile in metres. */ this.near = 28; this.far = 132; this.filter = 2; this.focus = null; this.wide = 1; /** Redraw the wide tile every n frames; it holds distant, mostly static things. */ this.farEvery = 1; this.n = 0; this.last = null; /** The hall the camera is in: the wide tile then holds that hall and stands still. */ this.hall = null;
   }
   /** Call once per frame before rendering: decides whether the wide tile is redrawn. A cut, a fast turn or a new map forces it. */
   step(view) {
-    const p = view.position, d = _f.set(0, 0, -1).applyQuaternion(view.quaternion), l = this.last, jump = !l || !this.map || this.map.width !== this.mapSize.x * 2 || (p.x - l[0]) ** 2 + (p.y - l[1]) ** 2 + (p.z - l[2]) ** 2 > 9 || d.x * l[3] + d.y * l[4] + d.z * l[5] < 0.985 || this.wide !== l[6];
-    const far = jump || ++this.n >= this.farEvery; if (far) { this.n = 0; this.last = [p.x, p.y, p.z, d.x, d.y, d.z, this.wide]; } this._viewportCount = far ? 2 : 1;
+    const p = view.position, d = _f.set(0, 0, -1).applyQuaternion(view.quaternion), l = this.last, hall = hallAt(p), jump = !l || hall !== this.hall || !this.map || this.map.width !== this.mapSize.x * 2 || (p.x - l[0]) ** 2 + (p.y - l[1]) ** 2 + (p.z - l[2]) ** 2 > 9 || d.x * l[3] + d.y * l[4] + d.z * l[5] < 0.985 || this.wide !== l[6];
+    this.hall = hall; const far = jump || ++this.n >= this.farEvery; if (far) { this.n = 0; this.last = [p.x, p.y, p.z, d.x, d.y, d.z, this.wide]; } this._viewportCount = far ? 2 : 1;
   }
   getCamera(i) { return this.cams[i]; }
   getFrustum(i) { return this.frustums[i]; }
   /** sunDir points towards the sun. Called by three.js while it renders the map. */
   updateMatrices(light, view) {
     if (!view) return; const d = _t.copy(light.position).sub(light.target.position).normalize(); _r.crossVectors(_up, d).normalize(); _u.crossVectors(d, _r);
-    _f.set(0, 0, -1).applyQuaternion(view.quaternion); const fl = Math.hypot(_f.x, _f.z), fx = _f.x, fz = _f.z, looking = Math.max(fl, 0.25); const px = this.mapSize.x, far = this.far * this.wide, sizes = [this.near * Math.min(this.wide, 2.2), far], ahead = [sizes[0] * 0.34, sizes[1] * 0.36];
+    _f.set(0, 0, -1).applyQuaternion(view.quaternion); const fl = Math.hypot(_f.x, _f.z), fx = _f.x, fz = _f.z, looking = Math.max(fl, 0.25); const px = this.mapSize.x, far = this.far * this.wide, sizes = [this.near * Math.min(this.wide, 2.2), far], ahead = [sizes[0] * 0.34, sizes[1] * 0.36], hall = this.hall; if (hall) sizes[1] = fitHall(hall, _r, _u, _mid);
     const count = this._viewportCount; if (this.map) { this.map.scissorTest = count === 1; this.map.scissor.set(0, 0, px, px); } // clearing one tile must not touch the other
     for (let i = 0; i < count; i++) {
       const S = sizes[i], cam = this.cams[i], texel = S / px; _c.copy(view.position); _c.x += (fx / looking) * ahead[i] * Math.min(1, fl * 1.4); _c.z += (fz / looking) * ahead[i] * Math.min(1, fl * 1.4); if (this.focus) _c.lerp(this.focus, i ? this.focusWeight ?? 0 : 0);
-      _c.y = Math.min(_c.y, 9 + (view.position.y - 9) * 0.25); // stay near the deck when the camera flies high
+      if (hall) { if (i) _c.copy(_mid); } else _c.y = Math.min(_c.y, 9 + (view.position.y - 9) * 0.25); // stay near the deck when the camera flies high
       const a = Math.round(_c.dot(_r) / texel) * texel, b = Math.round(_c.dot(_u) / texel) * texel, c = Math.round(_c.dot(d) / 4) * 4; // snap to whole texels: edges stay still while the camera moves
       cam.left = cam.bottom = -S / 2; cam.right = cam.top = S / 2; cam.near = 0; cam.far = this.range; cam.position.set(0, 0, 0).addScaledVector(_r, a).addScaledVector(_u, b).addScaledVector(d, c + this.back); cam.up.copy(_up); cam.quaternion.setFromRotationMatrix(_basis(cam.matrix, _r, _u, d)); cam._reversedDepth = this.camera._reversedDepth; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
       this._updateMatrix(cam, i ? _scratch : this.matrix, this.frustums[i]); this[i ? 'c1' : 'c0'] = { a, b, c, S };
@@ -149,7 +154,7 @@ export class SunShadow extends LightShadow {
     L[8] = _r.x; L[9] = _r.y; L[10] = _r.z; L[11] = this.filter; L[12] = _u.x; L[13] = _u.y; L[14] = _u.z; L[15] = (0.012 + 1.1 * (c0.S / px)) / this.range;
   }
 }
-const _scratch = new Matrix4(); const _basis = (m, x, y, z) => m.makeBasis(x, y, z);
+const _scratch = new Matrix4(), _mid = new Vector3(); const _basis = (m, x, y, z) => m.makeBasis(x, y, z);
 
 /** Never culls: the first-person layer is small and always in front of the camera. */
 class OpenFrustum extends Frustum { intersectsObject() { return true; } intersectsSphere() { return true; } }
@@ -166,7 +171,7 @@ export class ViewShadow extends LightShadow {
 }
 const _spare = new Frustum(), _keep = new Float32Array(16);
 /** The view layer borrows the shadow uniforms of the world. Wrap its draw in these two. */
-export const keepShadow = () => _keep.set(L.subarray(0, 16)); export const restoreShadow = () => L.set(_keep, 0);
+export const keepShadow = () => { _keep.set(L.subarray(0, 16)); leaveRoom(); }; export const restoreShadow = () => { L.set(_keep, 0); enterRoom(); };
 
 /** Bounce parameters. salt: linear radiance of the ground half of the environment map. */
 export function setBounce({ salt, deckY = 7, halfWidth = 7, zFront = -178, zRear = 104, shaded = 0.42, deck = 0.3, sunSide = -1, below = 0.2, force = -1 } = {}) {
@@ -174,8 +179,9 @@ export function setBounce({ salt, deckY = 7, halfWidth = 7, zFront = -178, zRear
 }
 /** A roofed hall that keeps most of the sky out: {x, half, z0, z1, top}, or null. deep and mouth: what is left of the sky's light in the middle and at the ends. */
 export function setShelter(h, { deep = 0.46, mouth = 0.80 } = {}) { if (!h) { L[32] = 0; return; } L[28] = h.x; L[29] = h.half; L[30] = h.z0; L[31] = h.z1; L[32] = h.top; L[33] = deep; L[34] = mouth; }
-/** CPU version of hpShelter(). */
+/** CPU version of hpShelter(); inside Head Office, how the light there compares with the open sky's. */
 export function shelterAt(p) {
+  const q = roomLight(p); if (q) return Math.min(1, (q[0] + q[1] + q[2]) / Math.max(room.open ?? 1, 0.05));
   if (!(L[32] > 0)) return 1; const s = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, dx = L[29] - Math.abs(p.x - L[28]), dz = Math.min(p.z - L[30], L[31] - p.z);
   const k = s(0, 0.35, dx) * s(-3, 1.5, dz) * (1 - s(-0.1, 0.1, p.y - L[32])); return 1 + (L[34] + (L[33] - L[34]) * s(0, 14, dz) * s(-2, 5, dx) - 1) * k;
 }

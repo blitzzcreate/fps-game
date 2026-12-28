@@ -1,6 +1,7 @@
 // Things that hurt whoever stands in the wrong place: the Vesper's drop hammers and ladles (owned by the convoy art, robots only keep out
-// of their way), the yard's wagons and live rail (likewise), burning patches of floor left by stokers, and the thumpers' shells on their way down.
-import { Vector3 } from 'three'; import { clamp } from '../core/math.js'; import { TRACK_HALF } from '../world/layout.js';
+// of their way), the yard's wagons and live rail (likewise), burning patches of floor left by stokers, and the thumpers' shells on their way down,
+// and what moves in Head Office: falling cars, the rolling stacks of Records, the drawers and the floor of the boardroom.
+import { Vector3 } from 'three'; import { clamp } from '../core/math.js'; import { TRACK_HALF, LIFT } from '../world/layout.js';
 
 /** Length of each phase of a hammer's cycle, seconds. Blow at the end of 'drop'. */
 export const PRESS = { up: 1.5, warn: 0.45, drop: 0.12, down: 0.5, rise: 0.85 };
@@ -9,16 +10,19 @@ const ORDER = ['up', 'warn', 'drop'], MARGIN = 0.55, CLEAR = 0.62; // CLEAR: sec
 export const LIVE = { off: 2.6, warn: 0.6, on: 1.4 }; const EARLY = 0.75;
 /** A bucket: radius that its salt hits, and seconds until it is upside down. */
 const SALT = 2.4, TIP = 0.5, NONE = [];
-const MAX_FIRES = 14, _v = new Vector3(), _w = new Vector3(), _n = { x: 0, z: 0 }, UP = new Vector3(0, 1, 0);
+/** A rolling stack: seconds of each phase. Robots are out of the aisle before it starts to close. */
+export const STACK = { open: 2.6, warn: 0.7 };
+const MAX_FIRES = 14, _v = new Vector3(), _w = new Vector3(), _n = { x: 0, z: 0 }, _soft = { x0: 0, x1: 0, z0: 0, z1: 0 }, UP = new Vector3(0, 1, 0);
 
 export class Hazards {
-  constructor(sys) { this.sys = sys; this.pours = []; /** Bucket loads on their way down: {b, P, x, y, z, r, t, born}. */ this.loads = []; /** Since when each landing place that the ropeway names has been known. */ this.known = new WeakMap(); this.zones = new Map(); this.fires = []; this.shells = []; this.press = new Map(); this.fireT = 0; /** Roads that are about to be used, by vehicle: {segs, born: Map(road -> since when)}. */ this.roads = new Map(); this.strips = new Map(); }
+  constructor(sys) { this.sys = sys; this.pours = []; /** Bucket loads on their way down: {b, P, x, y, z, r, t, born}. */ this.loads = []; /** Since when each landing place that the ropeway names has been known. */ this.known = new WeakMap(); this.zones = new Map(); this.fires = []; this.shells = []; this.press = new Map(); this.fireT = 0; /** Roads that are about to be used, by vehicle: {segs, born: Map(road -> since when)}. */ this.roads = new Map(); this.strips = new Map(); /** Marked ground in the boardroom: {x0, x1, z0, z1, y, born, until, key}. */ this.marks = new Map(); /** What falls down the hoistways, by hall. */ this.pits = new Map(); /** Since when each stack has been in its phase. */ this.rolls = new Map(); }
   init() {
     const e = this.sys.ctx.events; e.on('convoy:train', () => this.press.clear());
     e.on('bucket:release', ({ bucket: b }) => { const P = this.sys.section(b?.vehicle); if (P && b.vehicle) { this.loads.push({ b, P, x: 0, y: 0, z: 0, r: SALT, t: 2.5, born: this.sys.ctx.time.now }); this._aim(this.loads.at(-1)); } }); e.on('bucket:land', ({ bucket: b }) => { this.loads = this.loads.filter((q) => q.b !== b); });
+    this._towerEvents(e);
     e.on('ladle:pour', ({ platform, marker, pos, stage, time = 1.4 }) => { if (stage !== 'telegraph') return; const P = typeof platform === 'string' ? this.sys.ctx.convoy.get(platform) : platform, m = P?.markers.get(marker); if (!P || !(m || pos)) return; if (m) _v.copy(m.pos); else P.toLocal(pos, _v); this.pours.push({ P, x: _v.x, y: _v.y, z: _v.z, r: m?.def?.r ?? m?.r ?? 1.5, t: time + 1.2 + 4 }); });
   }
-  clear() { for (const f of this.fires) f.fx.stop(); for (const s of this.shells) s.ring?.stop?.(); this.loads.length = this.pours.length = this.fires.length = this.shells.length = 0; this.press.clear(); this.roads.clear(); this.strips.clear(); }
+  clear() { for (const f of this.fires) f.fx.stop(); for (const s of this.shells) s.ring?.stop?.(); this.loads.length = this.pours.length = this.fires.length = this.shells.length = 0; this.press.clear(); this.roads.clear(); this.strips.clear(); this.marks.clear(); this.pits.clear(); this.rolls.clear(); }
 
   update(dt) {
     for (const h of this.press.values()) h.fresh = false;
@@ -101,6 +105,55 @@ export class Hazards {
     const N = r.nav, p = r.pos; for (let d = 0.6; d < reach * 2 + 4; d += 0.5) { let best = null, bs = 1e9; for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, x = p.x + Math.sin(a) * d, z = p.z + Math.cos(a) * d; if (!free(x, z)) continue; const n = N.node(x, p.y, z); if (n < 0 || !N.pass[r.cls][n] || !N.straight(r.cls, p.x, p.y, p.z, x, p.y, z)) continue; const s = -(Math.sin(a) * r.vel.x + Math.cos(a) * r.vel.z); if (s < bs) { bs = s; best = { x, z, until: 0 }; } } if (best) return best; }
     return { x: p.x + _n.x, z: p.z + _n.z, until: 0 };
   }
+
+  // ── the tower
+  _towerEvents(e) {
+    const C = this.sys.ctx.convoy, now = () => this.sys.ctx.time.now, drop = (id, key) => { const L = this.marks.get(C.get(id)); if (L) for (let i = L.length - 1; i >= 0; i--) if (L[i].key === key) L.splice(i, 1); };
+    const put = (id, m) => { const P = C.get(id); let L = this.marks.get(P); if (!L) this.marks.set(P, (L = [])); m.born = now(); L.push(m); };
+    e.on('lift:release', ({ car, by }) => { for (const r of this.sys.alive) if (r.car === car || r.cargo === car) r.by = by; }); e.on('lift:land', ({ pos }) => { if (pos) this.sys.crush(pos, LIFT.strike + 0.3); });
+    e.on('stack:shut', ({ platform, name }) => { const P = C.get(platform?.id ?? platform), s = this.sys.navs.get(P)?.stacks.find((q) => q.name === name); if (s) this.sys.crushIn(P, s); });
+    e.on('drawer:fire', ({ name, stage }) => { const P = C.get('boardroom'), c = P?.collider(name); if (!c) return; if (stage === 'end') return drop('boardroom', name); if (stage !== 'telegraph') return; const wall = Math.sign(c.center.x) * (P.size[0] / 2), to = c.def.lane ?? 0; drop('boardroom', name); put('boardroom', { key: name, x0: Math.min(wall, to) - 0.2, x1: Math.max(wall, to) + 0.2, z0: c.center.z - c.half.z, z1: c.center.z + c.half.z, y: P.size[1], until: now() + 4 }); });
+    e.on('bay:move', ({ name, stage }) => { const P = C.get('boardroom'), c = P?.collider(name); if (!c) return; drop('boardroom', name); if (stage === 'telegraph') put('boardroom', { key: name, x0: c.aabb.min.x, x1: c.aabb.max.x, z0: c.aabb.min.z, z1: c.aabb.max.z, y: c.aabb.max.y, until: now() + 2 }); else if (stage === 'start') this.sys.wrecks.rouse(P); });
+  }
+  /** Seconds until a stack starts to close its aisle; 0 while it does, Infinity when the stacks stand still. */
+  stackIn(P, s) {
+    const now = this.sys.ctx.time.now; let h = this.rolls.get(s.s.c); if (!h) this.rolls.set(s.s.c, (h = { phase: 'open', since: now - 99, at: -1 })); if (h.at !== this.sys.frame) { h.at = this.sys.frame; let q = null; try { q = this.sys.ctx.convoyArt?.stacks?.state?.(P.id, s.name) ?? null; } catch { /* not there yet */ } const p = q?.phase ?? 'open'; if (p !== h.phase) { h.phase = p; h.since = now; } }
+    const t = now - h.since; if (h.phase === 'open') return t > STACK.open + 0.5 ? Infinity : Math.max(0, STACK.open - t) + STACK.warn; return h.phase === 'warn' ? Math.max(0, STACK.warn - t) : 0;
+  }
+  /** Does the car of this hoist hang low over its landing, or stand on it? Then nobody lingers there. */
+  _low(h) { const c = h.car; return !!c && (c.state === 'riding' || c.state === 'dwell' || c.state === 'winding') && c.y - h.def.y0 < (c.dir < 0 || c.state === 'dwell' ? 3.4 : 1.8); }
+  /** Like yard(), for the halls: out from under a car that has been let go (after a moment: they have to look up first), out of an aisle that is about to shut, off marked ground, and not onto any of it. */
+  tower(r, w) {
+    const P = r.platform, N = r.nav, p = r.pos; if (r.airborne || r.st === 'charge' || r.st === 'rush' || r.st === 'burst') return; const now = this.sys.ctx.time.now, k = Math.sqrt(this.sys.ctx.difficulty.tempo), m = r.def.gap * 0.55;
+    for (const s of N.stacks) { if (p.y > s.y1 - 0.5 || p.y < s.y0 - 0.5 || p.x < s.x0 - 0.2 || p.x > s.x1 + 0.2 || p.z < s.z0 - 1.2 || p.z > s.z1 + 1.2) continue; const left = this.stackIn(P, s); if (left === Infinity) continue; if (this._aisle(r, w, s, left)) return; }
+    for (const q of this.falls(P)) { if (Math.abs(q.y - p.y) > 1.2 || now - q.born < this._looks(r, q) / k) continue; if (this._leave(r, w, q, 0)) return; }
+    const L = this.marks.get(P); if (L) for (let i = L.length - 1; i >= 0; i--) {
+      const q = L[i]; if (now > q.until) { L.splice(i, 1); continue; } if (Math.abs(q.y - p.y) > 1.2) continue; if (now - q.born < ((r.def.reflex ?? 0.6) * 0.35) / k) continue; if (this._leave(r, w, q, m)) return;
+    }
+    const H = this.sys.ctx.convoyArt?.hoists?.list; if (H && p.y < P.size[1] + 1) for (const h of H) { if (h.P !== P && (h.platform?.id ?? h.platform) !== P.id) continue; const d = h.def; if (!d || Math.abs(p.x - d.x) > 5 || Math.abs(p.z - d.z) > 3.4) continue; const endless = h.kind === 'paternoster'; if (endless ? !h.car : !this._low(h)) continue; const e = (endless ? LIFT.pater : LIFT.car) / 2 + 0.3, z = _soft; z.x0 = d.x - e; z.x1 = d.x + e + (endless ? LIFT.paterAcross : 0); z.z0 = d.z - e; z.z1 = d.z + e; if (this._leave(r, w, z, 0)) return; }
+  }
+  /** Pits that something is falling into: the hoists say so (`lanes`); the stand-in does not, so there the cars are asked. One list a tick; each fall is the same object from the first tick to the last. */
+  falls(P) {
+    let F = this.pits.get(P); if (!F) this.pits.set(P, (F = { at: -1, list: [], known: new Map() })); if (F.at === this.sys.frame) return F.list; F.at = this.sys.frame; F.list.length = 0; const H = this.sys.ctx.convoyArt?.hoists, now = this.sys.ctx.time.now; if (!H) return F.list; for (const q of F.known.values()) q.on = false;
+    const add = (key, x, y, z, r) => { let q = F.known.get(key); if (!q) F.known.set(key, (q = { x0: x - r, x1: x + r, z0: z - r, z1: z + r, y, born: now, on: true })); q.on = true; F.list.push(q); };
+    if (H.lanes) for (const l of H.lanes(P.id) ?? []) add(l.track, l.pos.x, l.pos.y, l.pos.z, l.r + 0.12); else for (const c of H.cars) if (c.state === 'falling' && (c.platform?.id ?? c.platform) === P.id) add(c.hoist.id, c.hoist.def.x, c.hoist.def.y0, c.hoist.def.z, LIFT.strike + 0.12); for (const [k, q] of F.known) if (!q.on) F.known.delete(k); return F.list;
+  }
+  /** How long this one takes to hear that a car is coming down on it. Some are quick, most are not. */
+  _looks(r, q) { if (r.heard !== q) { r.heard = q; r.hears = (r.def.reflex ?? 0.6) * this.sys.rng.range(1.15, 2.3); } return r.hears; }
+  /** On marked ground: off it by the nearest way that is free. Beside it: not onto it. True if it is getting off. */
+  _leave(r, w, q, m) {
+    const p = r.pos, x0 = q.x0 - m, x1 = q.x1 + m, z0 = q.z0 - m, z1 = q.z1 + m; if (p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1) {
+      const now = this.sys.ctx.time.now; if (!r.lane || now > r.lane.until || Math.hypot(r.lane.x - p.x, r.lane.z - p.z) < 0.2) { r.flushed?.(); r.lane = this._exit(r, Math.min(x1 - x0, z1 - z0) / 2 + 1, (x, z) => x < x0 - 0.1 || x > x1 + 0.1 || z < z0 - 0.1 || z > z1 + 0.1); r.lane.until = now + 0.35; } const ax = r.lane.x - p.x, az = r.lane.z - p.z, l = Math.hypot(ax, az) || 1, v = Math.max(r.def.run, 3); w.set((ax / l) * v, 0, (az / l) * v); r.eyeBoost = Math.max(r.eyeBoost, 0.4); return true;
+    }
+    const nx = p.x + w.x * 0.22, nz = p.z + w.z * 0.22; if (nx > x0 && nx < x1 && nz > z0 && nz < z1) { const a = p.x < x0 || p.x > x1, b = p.z < z0 || p.z > z1; if (a) w.x = 0; if (b) w.z = 0; if (Math.hypot(w.x, w.z) < 0.6) { /* go round by the nearer end */ if (Math.hypot(r.dest.x - (x0 + x1) / 2, r.dest.z - (z0 + z1) / 2) < 1.6 || !r.going) { w.set(0, 0, 0); r.held = true; } else { const v = r.def.walk * 1.2; if (a) w.z = (r.dest.z > (z0 + z1) / 2 ? 1 : -1) * v; else w.x = (r.dest.x > (x0 + x1) / 2 ? 1 : -1) * v; } } } return false;
+  }
+  /** An aisle that shuts: straight through if there is time, else back out; wait at its end until it has opened again. */
+  _aisle(r, w, s, left) {
+    const p = r.pos, z0 = s.z0 - 0.5, z1 = s.z1 + 0.5, fast = Math.max(r.def.run, 3), inside = p.z > z0 && p.z < z1; if (!inside) { if (!(w.z * ((s.z0 + s.z1) / 2 - p.z) > 0) || Math.min(Math.abs(p.z - z0), Math.abs(p.z - z1)) > Math.max(0.3, Math.abs(w.z) * 0.25)) return false; if (left - 0.45 < (z1 - z0) / fast) { w.set(0, 0, 0); r.held = true; } else w.z = Math.sign(w.z) * fast; return false; }
+    const near = p.z - z0 < z1 - p.z ? -1 : 1, way = Math.abs(w.z) > 0.3 ? Math.sign(w.z) : near, far = way > 0 ? z1 - p.z : p.z - z0; if (!this._flush(r, left, far, fast)) return false; const x = clamp(((s.x0 + s.x1) / 2 - p.x) * 2, -1, 1); if (far / fast < left - 0.15) w.set(x, 0, way * fast); else w.set(x, 0, near * fast); return true;
+  }
+  /** Nobody stops in an aisle, whatever they were doing there. */
+  _flush(r, left, far, fast) { if (left > far / fast + 1.6) return false; if (!r.flushT || this.sys.ctx.time.now > r.flushT) { r.flushT = this.sys.ctx.time.now + 1.5; r.flushed?.(); } r.eyeBoost = Math.max(r.eyeBoost, 0.3); return true; }
 
   // ── burning floor
   /** Set a patch of a vehicle's floor on fire (platform-local position). */

@@ -2,7 +2,7 @@
 // and dying. Subclasses add a brain (think), a body (animate) and weapons (late). Positions are platform-local throughout.
 import { Vector3, Matrix4 } from 'three';
 import { clamp, damp, smoothstep, wrapPi, noise1 } from '../core/math.js';
-import { TYPES } from './types.js'; import { Plates } from './parts.js'; import { Path } from './nav.js';
+import { TYPES } from './types.js'; import { Plates } from './parts.js'; import { Path } from './nav.js'; import { load, carried } from './passenger.js';
 
 const _v = new Vector3(), _w = new Vector3(), _d = new Vector3(), _m = new Matrix4(), _k = new Vector3();
 
@@ -17,7 +17,7 @@ export class Robot {
     this.path = new Path(); this.dest = new Vector3(); this.going = false; this.needPath = false; this.pathWait = 0; this.speed = 0; this.push = new Vector3(); this.knock = new Vector3(); this.real = new Vector3(); this.stuckT = 0; this.stuckN = 0; this.stuckAt = this.pos.clone(); this.hop = null; this.face = null; this.moveT = 0;
     this.stun = 0; this.tokenKind = 'rifle'; this.hurtT = 9; this.recent = 0; this.fxT = 0; this.flick = 1; this.eyeBoost = 0; this.dieT = 0;
     this.rig = sys.rigs.get(o.rig ?? type); this.root = this.rig.root; /** Pieces that can be shot off for show. */ this.plates = new Plates(this); this.build(); this.target = { team: 'enemy', alive: false, root: this.root, platform: o.P, radius: this.def.bounds.r, center: new Vector3(0, this.def.bounds.y, 0), blastRadius: this.def.bounds.r * 0.45, hitboxes: this.hitboxes(), enemy: this, aimPoint: (out) => this.centre(out), velocity: (out) => o.P.dirToWorld(this.real, out).multiplyScalar(this.real.length()), onDamage: (i) => this.damage(i) };
-    if (this.pos.y > -90 && this.introKind !== 'line') { if (!this.def.flies && this.introKind !== 'climb' && this.nav.slagAt(this.pos.x, this.pos.y, this.pos.z)) { const n = this.nav.nearest(this.cls, this.pos.x, this.pos.y, this.pos.z, 3); if (n >= 0) this.nav.nodePos(n, this.pos); this.home.copy(this.pos); this.stuckAt.copy(this.pos); } const f = this.nav.floor(this.pos.x, this.pos.z, this.pos.y, 0.5, 1.2); if (f === f && this.introKind !== 'fly' && this.introKind !== 'climb') this.pos.y = f; } this.root.matrixWorld.makeTranslation(this.pos.x, this.pos.y, this.pos.z).premultiply(o.P.matrix);
+    if (this.pos.y > -90 && this.introKind !== 'line' && this.introKind !== 'lift') { if (!this.def.flies && this.introKind !== 'climb' && this.nav.slagAt(this.pos.x, this.pos.y, this.pos.z)) { const n = this.nav.nearest(this.cls, this.pos.x, this.pos.y, this.pos.z, 3); if (n >= 0) this.nav.nodePos(n, this.pos); this.home.copy(this.pos); this.stuckAt.copy(this.pos); } const f = this.nav.floor(this.pos.x, this.pos.z, this.pos.y, 0.5, 1.2); if (f === f && this.introKind !== 'fly' && this.introKind !== 'climb') this.pos.y = f; } this.root.matrixWorld.makeTranslation(this.pos.x, this.pos.y, this.pos.z).premultiply(o.P.matrix); /** The car that brings it up: see passenger.js. */ this.cargo = null; if (o.car && this.introKind === 'lift' && !o.lift) load(this, o.car, o.berth);
   }
   // ── to be filled in by each type
   build() {} hitboxes() { return []; } think() {} animate() {} late() {} flinch() {} startIntro() { return false; } intro() { return true; } cleanup() {} onAware() {}
@@ -27,15 +27,22 @@ export class Robot {
   // ── arriving
   appear() {
     if (this.introKind === 'stand' && this.marker && this.type !== 'lancer' && !this.def.flies && this.sys.watched(this)) this.introKind = this.sys.entrance(this);
-    this.platform.object3D.add(this.root); this.platform.object3D.matrixWorld.copy(this.platform.matrix); this.target.alive = true; this.ctx.combat.register(this.target); this.mode = this.startIntro(this.introKind) ? 'intro' : 'live'; this.pose0?.(); this.rig.fk(); this.ctx.events.emit('enemy:spawn', { enemy: this });
+    this.platform.object3D.add(this.root); this.platform.object3D.matrixWorld.copy(this.platform.matrix); this.target.alive = true; this.ctx.combat.register(this.target); this.mode = this.cargo || this.startIntro(this.introKind) ? 'intro' : 'live'; this.pose0?.(); this.rig.fk(); this.ctx.events.emit('enemy:spawn', { enemy: this });
   }
   update(dt) {
     if (this.mode === 'wait') { this.wait -= dt; if (this.wait > 0) return; this.appear(); }
-    this.t += dt; this.stT += dt; this.hurtT += dt; this.scare = Math.max(0, this.scare - dt); this.recent = Math.max(0, this.recent - dt * 30); this.eyeBoost = Math.max(0, this.eyeBoost - dt * 3);
+    if (this.nav.bays.length) this._ground(); this.t += dt; this.stT += dt; this.hurtT += dt; this.scare = Math.max(0, this.scare - dt); this.recent = Math.max(0, this.recent - dt * 30); this.eyeBoost = Math.max(0, this.eyeBoost - dt * 3);
     if (this.mode === 'dying') { this.dieT -= dt; this.vel.multiplyScalar(Math.exp(-5 * dt)); if (this.dieT <= 0) return this.collapse(); }
-    else if (this.mode === 'intro') { this.sense(dt); if (this.intro(dt)) { this.mode = 'live'; this.wake(true); } }
+    else if (this.mode === 'intro') { this.sense(dt); if (this.cargo ? carried(this, dt) : this.intro(dt)) { this.mode = 'live'; this.wake(true); } }
     else { this.sense(dt); if (this.stun > 0) { this.stun -= dt; this.speed = 0; if (this.stun <= 0) this.recovered?.(); } else this.think(dt); }
     if (!this.alive && this.mode !== 'dying') return; if (this.mode !== 'intro') this.locomote(dt); this.target.center.y = this.mid(); this.animate(dt); this.rig.fk(); if (this.alive) this.late(dt); this.glow(dt);
+  }
+
+  /** The floor of the boardroom moves: whoever stands on a bay goes up and down with it, feet and all. */
+  _ground() {
+    const s = this.def.flies || this.riding ? null : this.nav.bayAt(this.pos.x, this.pos.z), y = s ? s.y1 : 0, d = s && s === this.bay ? y - this.bayY : 0; this.bay = s; this.bayY = y; if (!s) return;
+    if (this.mode === 'intro') { if (this.floorY !== undefined && Math.abs(this.floorY - y) < 2.3) this.floorY = y; if (d) this.body?.carry?.(0, d, 0, s, y); return; } if (this.airborne) { const h = this.hop; if (h && s.over(h.to.x, h.to.z) && Math.abs(h.to.y - y) < 1.3) h.to.y = y; return; }
+    if (Math.abs(this.pos.y - y) < 1.4 && (d || this.pos.y !== y)) { this.pos.y = y; /* the bays may have done that already, but not for the feet */ if (d) this.body?.carry?.(0, d, 0, s, y); }
   }
 
   // ── senses
@@ -58,7 +65,7 @@ export class Robot {
   wake(quiet = false) { if (this.aware || !this.alive) return; this.aware = true; this.react = this.rng.range(0.25, 0.6) / this.ctx.difficulty.tempo; this.ctx.events.emit('enemy:alert', { enemy: this }); this.onAware(); if (!quiet) this.sys.spread(this, 15); }
 
   // ── getting around
-  go(x, y, z, speed) { if (this.sys.aloft) { const f = this.T.feet; if (x === f.x && y === f.y && z === f.z) { const g = this.sys.goal(this); if (g) { x = g.x; y = g.y; z = g.z; } } } if (!this.going || Math.hypot(x - this.dest.x, z - this.dest.z) > 0.3 || Math.abs(y - this.dest.y) > 0.5) { this.dest.set(x, y, z); this.needPath = true; this.pathWait = 0; } this.going = true; this.speed = speed; }
+  go(x, y, z, speed) { if (this.sys.aloft || (this.nav.tower && this.sys.cutOff(this))) { const f = this.T.feet; if (x === f.x && y === f.y && z === f.z) { const g = this.sys.goal(this); if (g) { x = g.x; y = g.y; z = g.z; } } } if (!this.going || Math.hypot(x - this.dest.x, z - this.dest.z) > 0.3 || Math.abs(y - this.dest.y) > 0.5) { this.dest.set(x, y, z); this.needPath = true; this.pathWait = 0; } this.going = true; this.speed = speed; }
   halt() { this.going = false; this.needPath = false; this.speed = 0; this.path.clear(); }
   /** Called by the system when it is this robot's turn to plan. */
   plan() { this.needPath = false; const p = this.pos; if (this.hop) { this.needPath = true; return; } if (!this.nav.path(this.cls, p.x, p.y, p.z, this.dest.x, this.dest.y, this.dest.z, this.path, this.def.route)) { this.path.clear(); this.going = false; this.blocked?.(); } this.stuckAt.copy(p); this.stuckT = 0; }
@@ -87,7 +94,7 @@ export class Robot {
   /** Keeps clear of slag, hammers, pours, roads with a wagon on them and live rail; changes the wanted velocity w. True while a trough does not stop this body: it was thrown in, or is getting out. */
   _avoid(w) {
     const N = this.nav; this.held = false; if (N.slag.length) { const s = N.slagAt(this.pos.x, this.pos.y, this.pos.z); if (s) { if (this.alive && this.stun <= 0) { const p = this.pos, a = p.x - s.x0, b = s.x1 - p.x, c = p.z - s.z0, d = s.z1 - p.z, m = Math.min(a, b, c, d), v = Math.max(3, this.def.run); w.set(m === a ? -v : m === b ? v : 0, 0, m === c ? -v : m === d ? v : 0); this.eyeBoost = Math.max(this.eyeBoost, 0.4); } return true; } }
-    if (this.alive && this.mode === 'live' && this.stun <= 0) { this.sys.hazards.steer(this, w); this.sys.hazards.yard(this, w); } return this.knock.lengthSq() > 9;
+    if (this.alive && this.mode === 'live' && this.stun <= 0) { this.sys.hazards.steer(this, w); if (N.tower) this.sys.hazards.tower(this, w); else this.sys.hazards.yard(this, w); } return this.knock.lengthSq() > 9;
   }
   /** Mended by someone. Returns what was actually put back. */
   heal(amount) { if (!this.alive) return 0; const a = Math.min(amount, this.maxHealth - this.health); this.health += a; return a; }

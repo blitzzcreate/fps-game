@@ -15,6 +15,8 @@ export const PLATES = {
   coupler: [p('cowl_l', ['cowl_l'], [-0.41, 1.06, -0.33], [0.26, 0.24, 0.7], 26, 42, 0.5, 'coxa_fl'), p('cowl_r', ['cowl_r'], [0.41, 1.06, -0.33], [0.26, 0.24, 0.7], 26, 42, 0.5, 'coxa_fr')],
   lineman: [p('pauldron_r', ['pauldron_r'], [0.25, 1.42, 0], [0.16, 0.16, 0.2], 3, 16, 0.36, 'upperarm_r')],
   bailiff: [p('pauldron_r', ['pauldron_r'], [0.60, 1.74, 0.02], [0.36, 0.34, 0.46], 24, 55, 0.5, 'upperarm_r'), p('lamp', ['core'], [0.40, 2.24, 0.10], [0.2, 0.3, 0.2], 5, 34, 0.32, 'chest')],
+  usher: [p('pauldron_r', ['pauldron_r'], [0.22, 1.40, 0], [0.16, 0.1, 0.16], 2, 15, 0.34, 'upperarm_r'), p('pauldron_l', ['pauldron_l'], [-0.22, 1.40, 0], [0.16, 0.1, 0.16], 2, 15, 0.34, 'upperarm_l')],
+  registrar: [p('pauldron_l', ['pauldron_l'], [-0.58, 1.66, 0.02], [0.32, 0.32, 0.42], 22, 55, 0.5, 'upperarm_l'), p('pauldron_r', ['pauldron_r'], [0.58, 1.66, 0.02], [0.32, 0.32, 0.42], 22, 55, 0.5, 'upperarm_r')],
   mender: ['l', 'r', 'c'].map((i, k) => p(`arm_${i}`, [`upperarm_${i}`, `forearm_${i}`, `claw_${i}`], [[-0.2, -0.36, -0.01], [0.2, -0.36, -0.01], [0, -0.38, 0.15]][k], [0.08, 0.5, 0.12], 2.5, 13, 0.5, 'body')),
 };
 const _p = new Vector3(), _d = new Vector3();

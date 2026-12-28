@@ -2,7 +2,7 @@
 // convoy's own shadow; the Char, black volcanic glass with fire in its cracks; and the ground of the Terminus with its sidings. One shader on a disc that follows the camera. Pattern coordinates scroll with the distance travelled and are
 // wrapped per layer in double precision, so nothing drifts or jitters however long the run lasts.
 import { BufferAttribute, BufferGeometry, Color, Mesh, NoColorSpace, RepeatWrapping, ShaderMaterial, TextureLoader, UniformsLib, UniformsUtils, Vector2, Vector4 } from 'three';
-import { ATMO_GLSL, atmoUniforms } from '../render/atmosphere.js'; import { lightUniforms } from '../render/lighting.js'; import { SKY_GLSL } from './sky.js'; import { LINE_X, NROAD, roadUniforms } from './sidings.js';
+import { ATMO_GLSL, atmoUniforms } from '../render/atmosphere.js'; import { lightUniforms } from '../render/lighting.js'; import { SKY_GLSL } from './sky.js'; import { LINE_X, NROAD, OFFICE_ROADS, roadUniforms } from './sidings.js';
 
 /** Texture tile sizes in metres. crustB is the same picture turned by 90 degrees at another size; the two are mixed in patches so the eye finds no repeat. */
 export const TILE = { crust: 24, crustB: 33.7, grain: 1.6, macro: 210, wide: 1490, drift: 95 };
@@ -64,7 +64,7 @@ ${SKY_GLSL}
 #include <lights_pars_begin>
 #include <shadowmap_pars_fragment>
 uniform sampler2D tCrust, tGrain, tMacro, tChar; uniform vec4 uBiome; uniform vec3 uFire; uniform float uAsh, uTime; uniform samplerCube tEnv; uniform float uEnvLod, uEnvGain, uWet, uGlint, uGlitter, uDrift; uniform vec2 uFront; uniform vec4 uScroll, uScroll2; uniform vec2 uBlur; uniform vec3 uSunCol, uSaltA, uSaltB, uBrine, uDriftCol;
-uniform sampler2D tYard; uniform float uYard, uTown, uMirage; uniform vec4 uRoadA[${NROAD}], uRoadB[${NROAD}]; // the Terminus: its share, its roads
+uniform sampler2D tYard; uniform float uYard, uTown, uMirage, uOffice; uniform vec4 uPlace; uniform vec4 uRoadA[${NROAD}], uRoadB[${NROAD}]; // the Terminus: its share, its roads
 uniform vec4 uBoxC[${NBOX}], uBoxH[${NBOX}], uCarA[${NCAR}], uCarB[${NCAR}]; // shadow boxes: centre, half size; cars: x, z centre, half width, half length | top, underside
 vec4 fetch(sampler2D t, vec2 p, float tile, vec2 g1, vec2 g2) { return textureGrad(t, p / tile, g1 / tile, g2 / tile); }
 #define MACRO(p) texture2D(tMacro, p)
@@ -155,6 +155,12 @@ vec3 charFinish(vec3 col, vec2 P, vec2 g1, vec2 g2, vec3 ray, vec3 V, vec3 L) {
 
 // ── The Terminus: rolled hardpan, stained and oiled, with the last of the salt in it; roads of ballast, sleepers and rails run off in bundles (sidings.js).
 /** Where the yard has already come through while it dissolves in. */
+/** Head Office stands on the same rolled hardpan, in a ragged apron round the tower, and so do its railways. */
+float officeOf(vec2 P, vec4 mac) {
+  float r = (mac.r - 0.5) * 34.0 + (mac.a - 0.5) * 12.0, k = smoothstep(5.0, -4.0, length(max(abs(P - vec2(0.0, -22.0)) - vec2(22.0, 126.0), 0.0)) - 52.0 + r);
+  for (int i = 0; i < ${NROAD}; i++) { if (uRoadB[i].z <= 0.0) continue; vec2 o = P - uRoadA[i].xy; float s = dot(o, vec2(-uRoadA[i].w, uRoadA[i].z)), t = dot(o, uRoadA[i].zw), w = (uRoadB[i].x - 1.0) * uRoadB[i].y, far = length(max(vec2(max(-s, s - w), max(-t, t - uRoadB[i].z)), 0.0)), wide = step(2.5, uRoadB[i].x); k = max(k, smoothstep(3.0, -2.0, far - mix(4.5, 20.0, wide) + r * mix(0.12, 0.6, wide))); }
+  return uOffice * k;
+}
 float yardOf(vec4 wide, vec4 mac) { return smoothstep(0.0, 0.16, uYard * 1.16 - (mac.r * 0.45 + mac.a * 0.35 + mac.b * 0.20)); }
 vec3 yardGround(vec2 P, vec3 V, vec3 L, float dist, vec4 wide, vec4 mac, vec2 g1, vec2 g2, float px, vec3 ray) {
   float near = smoothstep(90.0, 8.0, dist); vec4 a = fetch(tYard, P, 8.0, g1, g2), b = fetch(tYard, P.yx * vec2(1.0, -1.0) + 3.7, 37.0, g1.yx, g2.yx);
@@ -204,16 +210,20 @@ vec3 yardGround(vec2 P, vec3 V, vec3 L, float dist, vec4 wide, vec4 mac, vec2 g1
 }
 
 // ── Basin Nine: streets of trodden salt and grey dust between the houses, coal-black round the boilers, the railway beside the halt. Past its edge the salt goes on, laid out in evaporation pans.
+/** The town's own metres: seen from Head Office it lies turned and far off (town.js, placement()). */
+vec2 inTown(vec2 P) { P -= uPlace.zw; return vec2(uPlace.x * P.x - uPlace.y * P.y, uPlace.y * P.x + uPlace.x * P.y); }
+vec2 turned(vec2 v) { return vec2(uPlace.x * v.x - uPlace.y * v.y, uPlace.y * v.x + uPlace.x * v.y); }
 /** Where the town's own ground lies: a ragged oval. */
 float townOf(vec2 P, vec4 mac) { return uTown * smoothstep(1.05, 0.93, length((P + vec2(0.0, 48.0)) / vec2(256.0, 330.0)) + (mac.r - 0.5) * 0.16 + (mac.a - 0.5) * 0.06); }
-vec3 townGround(vec2 P, vec3 V, vec3 L, float dist, vec2 g1, vec2 g2, float px, vec3 ray) {
+/** P: in the town's metres, W: in the world's. */
+vec3 townGround(vec2 P, vec2 W, vec3 V, vec3 L, float dist, vec2 g1, vec2 g2, float px, vec3 ray) {
   float near = smoothstep(90.0, 8.0, dist); vec4 a = fetch(tYard, P, 8.0, g1, g2), b = fetch(tYard, P.yx * vec2(1.0, -1.0) + 3.7, 37.0, g1.yx, g2.yx); float lm = max(0.0, log2(px / 0.9)); vec4 m1 = textureLod(tMacro, P / 310.0 + 0.23, lm - 0.6), m2 = textureLod(tMacro, P.yx / 71.0 + 0.17, lm + 1.4);
   float tone = (a.b - 0.5) * mix(0.6, 1.0, near) + (b.b - 0.5) * 0.6; vec2 slope = (a.xy * 2.0 - 1.0) * 0.55 * mix(0.35, 1.0, near) + (b.yx * 2.0 - 1.0) * 0.15;
   vec3 alb = mix(vec3(0.575, 0.535, 0.475), vec3(0.420, 0.375, 0.315), smoothstep(0.30, 0.85, m1.r * 0.6 + m2.a * 0.4)) * (1.0 + 0.8 * tone); alb = mix(alb, vec3(0.70, 0.68, 0.64), 0.7 * smoothstep(0.62, 0.95, m1.b * 0.45 + m2.r * 0.40 + tone * 0.3)); float rough = 0.9;
   { float s = abs(P.x) - 39.5, k = floor(s / 28.5 + 0.5), d = abs(s - k * 28.5), w = 0.05 + px * 0.6; if (s > -6.0) { float rut = smoothstep(w + 0.16, 0.16 - w, abs(d - 0.8)) * (1.0 - smoothstep(0.4, 1.2, px)); alb *= 1.0 - 0.24 * rut * smoothstep(0.2, 0.6, m2.b); alb *= 1.0 + 0.10 * smoothstep(2.6, 1.2, d); } } // the middle of a street is worn pale, with two ruts
   { vec2 q = abs(P - vec2(48.0, -68.0)) - vec2(24.0, 30.0); float d = length(max(q, 0.0)), soot = smoothstep(16.0, 1.0, d + (m2.r - 0.5) * 16.0); alb *= mix(vec3(1.0), vec3(0.22, 0.21, 0.20), soot * 0.9); q = abs(P - vec2(-82.0, -62.0)) - vec2(62.0, 27.0); d = length(max(q, 0.0)); float brine = smoothstep(8.0, 0.0, d) * smoothstep(0.52, 0.66, m2.g * 0.6 + m1.a * 0.4); alb = mix(alb, vec3(0.27, 0.22, 0.17), brine * 0.8); rough = mix(rough, 0.25, brine); slope *= 1.0 - 0.8 * brine; }
   float bed = 0.0, rail = 0.0; if (P.y > 56.0 && P.x > 29.0 && P.x < 45.0) { float d = P.x - ${f1(LINE_X)}; d = d > 2.8 ? d - 5.6 : d; float t = P.y, w = 0.30 + px * 0.5; bed = smoothstep(1.85 + w, 1.85 - w, abs(d) + (m2.a - 0.5) * 0.5); float st = abs(fract(t / 0.65) - 0.5) * 0.65, sl = mix(smoothstep(0.125 + px, 0.125 - px, st), 0.385, smoothstep(0.2, 0.6, px)) * step(abs(d), 1.25); alb = mix(alb, mix(vec3(0.27, 0.25, 0.23) * (0.4 + 1.1 * mix(0.45, a.a, near)), vec3(0.15, 0.125, 0.10), sl), bed); rail = clamp((0.036 + px * 0.25 - abs(abs(d) - 0.76)) / max(px * 0.5, 0.01), 0.0, 1.0) * min(1.0, 0.072 / px); }
-  vec3 N = normalize(vec3(slope.x, 1.0, slope.y)), g = vec3(P.x, 0.0, P.y), H = normalize(L + V); float NV = max(dot(N, V), 0.03), nl = max(dot(N, L), 0.0), sun = sunAt(g, L), cover = abs(P.x) < 90.0 ? convoyCover(g) : 0.0;
+  vec3 N = normalize(vec3(slope.x, 1.0, slope.y)), g = vec3(W.x, 0.0, W.y), H = normalize(L + V); float NV = max(dot(N, V), 0.03), nl = max(dot(N, L), 0.0), sun = sunAt(g, L), cover = abs(W.x) < 90.0 ? convoyCover(g) : 0.0;
   vec3 amb = PI * textureLod(tEnv, N, uEnvLod).rgb * uEnvGain * (1.0 - 0.6 * cover) * vec3(1.02, 0.97, 0.88), E = uSunCol * nl * sun + amb; float fr = pow(1.0 - max(dot(V, H), 0.0), 5.0); vec3 col = alb * E * RECIPROCAL_PI + uSunCol * sun * nl * (0.04 + 0.96 * fr) * min(ggx(max(dot(N, H), 0.0), rough), 20.0) * 0.25 / max(nl * NV * 1.6 + 0.15, 0.15);
   if (rough < 0.6) { vec3 R = reflect(-V, N); R.y = max(R.y, 0.02); col += textureLod(tEnv, normalize(R), 1.5).rgb * uEnvGain * (0.03 + 0.97 * pow(1.0 - NV, 5.0)) * (1.0 - rough); } if (rail > 0.001) { vec3 R = reflect(-V, vec3(0.0, 1.0, 0.0)); R.y = max(R.y, 0.03); col = mix(col, textureLod(tEnv, normalize(R), 1.6).rgb * uEnvGain * 0.55, rail); }
   return col;
@@ -232,7 +242,9 @@ void main() {
   // Large-scale character of the flat.
   vec2 P = vPos.xz; vec4 wide = wideAt(P), mac = macroAt(P); vec2 warp = warpOf(wide, mac);
   float yd = 0.0; vec3 yard = vec3(0.0); if (uYard > 0.0) { yd = uYard >= 1.0 ? 1.0 : yardOf(wide, mac); if (yd > 0.0) yard = yardGround(P, V, L, dist, wide, mac, g1, g2, px, ray); if (yd >= 1.0) { gl_FragColor = vec4(yard, 1.0); return; } }
-  float tn = 0.0; vec3 town = vec3(0.0); if (uTown > 0.0) { tn = townOf(P, mac); if (tn > 0.0) town = atmoApply(mirage(townGround(P, V, L, dist, g1, g2, px, ray), ray, dist), ray); if (tn >= 0.999) { gl_FragColor = vec4(town, 1.0); return; } }
+  if (uOffice > 0.0) { yd = officeOf(P, mac); if (yd > 0.0) yard = yardGround(P, V, L, dist, wide, mac, g1, g2, px, ray); if (yd >= 1.0) { gl_FragColor = vec4(yard, 1.0); return; } }
+  vec2 T = P; if (uTown > 0.0) T = inTown(P);
+  float tn = 0.0; vec3 town = vec3(0.0); if (uTown > 0.0) { tn = townOf(T, mac) * (1.0 - yd); if (tn > 0.0) town = atmoApply(mirage(townGround(T, P, V, L, dist, turned(g1), turned(g2), px, ray), ray, dist), ray); if (tn >= 0.999) { gl_FragColor = vec4(town, 1.0); return; } }
   float ch = 0.0; vec3 burnt = vec3(0.0);
   if (uBiome.y + uBiome.z > 0.0) { ch = charOf(P, wide, mac, 0.35 + px); float into = uBiome.y > uBiome.z ? uBiome.x - P.y : P.y - uBiome.x; if (min(uBiome.y, uBiome.z) > 0.0) into = 1e5; if (ch > 0.0) burnt = charGround(P, V, L, dist, wide, mac, warp, g1, g2, fine, px, into); if (ch >= 1.0) { gl_FragColor = vec4(mix(mix(charFinish(burnt, P, g1, g2, ray, V, L), yard, yd), town, tn), 1.0); return; } }
 
@@ -264,7 +276,7 @@ void main() {
   float water = smoothstep(level + band, level - band, hgt) * step(0.001, basin) * (1.0 - 0.35 * lane) * (1.0 - 0.8 * bed), damp = max(smoothstep(level + 0.22 + band, level - 0.02, hgt) * step(0.001, basin), lane * 0.42);
 
   // Beyond the town the brine is led into pans, forty metres by seventy, with low dykes of salt between them.
-  float dyke = 0.0, tint = 0.0; if (uTown > 0.0) { vec2 c = vec2((abs(P.x) - 290.0) / 46.0, P.y / 74.0), i = floor(c), f = fract(c), q = min(f, 1.0 - f) * vec2(46.0, 74.0); float h = fract(sin(dot(i, vec2(127.1, 311.7)) + step(0.0, P.x) * 9.0) * 43758.5453); if (c.x > 0.0 && c.x < 11.0 && abs(P.y) < 900.0 && h > 0.10) { float e = min(q.x, q.y) + (gr.b - 0.5) * 0.5 * grainFade + (mac.a - 0.5) * 1.6, w = 0.12 + px * 0.6; dyke = uTown * smoothstep(1.5 + w, 1.5 - w, e); water = mix(water, h > 0.30 ? 0.96 : 0.0, uTown * (1.0 - dyke)); water *= 1.0 - dyke; tint = h * uTown * (1.0 - dyke); slope *= 1.0 - 0.7 * tint; } }
+  float dyke = 0.0, tint = 0.0; if (uTown > 0.0) { vec2 c = vec2((abs(T.x) - 290.0) / 46.0, T.y / 74.0), i = floor(c), f = fract(c), q = min(f, 1.0 - f) * vec2(46.0, 74.0); float h = fract(sin(dot(i, vec2(127.1, 311.7)) + step(0.0, T.x) * 9.0) * 43758.5453); if (c.x > 0.0 && c.x < 11.0 && abs(T.y) < 900.0 && h > 0.10) { float e = min(q.x, q.y) + (gr.b - 0.5) * 0.5 * grainFade + (mac.a - 0.5) * 1.6, w = 0.12 + px * 0.6; dyke = uTown * smoothstep(1.5 + w, 1.5 - w, e); water = mix(water, h > 0.30 ? 0.96 : 0.0, uTown * (1.0 - dyke)); water *= 1.0 - dyke; tint = h * uTown * (1.0 - dyke); slope *= 1.0 - 0.7 * tint; } }
 
   // Colour.
   float age = clamp(mac.r * 0.55 + wide.r * 0.6 - 0.18, 0.0, 1.0); vec3 alb = mix(uSaltA, uSaltB, age * age * (3.0 - 2.0 * age)); alb *= 0.60 + 0.58 * cr.a + (gr.a - 0.5) * 0.30 * grainFade; alb *= (0.95 + 0.10 * mac.a) * pits;
@@ -323,10 +335,12 @@ function disc(rings, seg) { // polar grid: fine near the camera, coarse far away
 function yardBoxes(v, out) { let n = 0; for (const c of v.platform.colliders) { if (!/yardwall|roof|parked|cabin|towerleg|container/.test(c.kind)) continue; const s = c.half, h = [s.x, s.y, s.z]; out.push({ v, c: [c.center.x, c.center.y, c.center.z], h, dyn: null, score: c.kind === 'roof' || !n++ ? 1e6 : s.y * Math.max(s.x, s.z) * (c.center.y + s.y) }); } }
 /** The town: its closing fronts and the roof of the boiler house. What is lower stands behind them. */
 function townBoxes(v, out) { let n = 0; for (const c of v.platform.colliders) { if (c.kind !== 'front' && c.kind !== 'roof') continue; const s = c.half; out.push({ v, c: [c.center.x, c.center.y, c.center.z], h: [s.x, s.y, s.z], dyn: null, score: c.kind === 'roof' || !n++ ? 1e6 : s.y * Math.max(s.x, s.z) * (c.center.y + s.y) }); } }
+/** Head Office: each hall from the salt up to its roof, for the shadow of the tower. */
+function officeBoxes(v, out) { const lid = v.platform.colliders.find((c) => c.kind === 'ceiling'); if (!lid) return; const [w, , l] = v.platform.size, up = v.def.at[1], top = lid.center.y + lid.half.y; out.push({ v, c: [0, (top - up) / 2, 0], h: [w / 2, (top + up) / 2, l / 2], dyn: null, score: 1e6 }); }
 /** The biggest things on each vehicle, as boxes, for shadows and reflections beyond the shadow map. Platform-local. */
 export function shadowBoxes(vehicles, limit = NBOX) {
   const out = []; for (const v of vehicles) {
-    const P = v.platform; if (v.def.train === 3) { yardBoxes(v, out); continue; } if (v.def.train === 4) { townBoxes(v, out); continue; } const hull = P.colliders.filter((c) => c.kind === 'hull'), [w, , l] = P.size; const y0 = Math.min(2.4, ...hull.map((c) => c.aabb.min.y)); out.push({ v, c: [0, (y0 + v.def.size[1]) / 2, 0], h: [w / 2, (v.def.size[1] - y0) / 2, l / 2], score: 1e6 });
+    const P = v.platform; if (v.def.train === 3) { yardBoxes(v, out); continue; } if (v.def.train === 4) { townBoxes(v, out); continue; } if (v.def.train === 5) { officeBoxes(v, out); continue; } const hull = P.colliders.filter((c) => c.kind === 'hull'), [w, , l] = P.size; const y0 = Math.min(2.4, ...hull.map((c) => c.aabb.min.y)); out.push({ v, c: [0, (y0 + v.def.size[1]) / 2, 0], h: [w / 2, (v.def.size[1] - y0) / 2, l / 2], score: 1e6 });
     for (const c of P.colliders) { if (!/container|tank|house|stack|tower|cabin|wall|gantry|machinery/.test(c.kind)) continue; const s = c.half, top = c.center.y + s.y - v.def.size[1]; if (top < 2 || v.isCar === false) continue; const k = c.type === 'cyl' ? 0.9 : 1; out.push({ v, c: [c.center.x, c.center.y, c.center.z], h: [s.x * k, s.y, s.z * k], dyn: c.tags.includes('dynamic') ? c : null, score: s.y * Math.max(s.x, s.z) * (top + 1) }); }
   }
   return out.sort((a, b) => b.score - a.score).slice(0, limit);
@@ -340,7 +354,7 @@ function reliefDisc() {
 export class Ground {
   constructor(ctx, sky) {
     this.ctx = ctx; const V4 = (n) => ({ value: Array.from({ length: n }, () => new Vector4(0, -1e4, 0, 0)) });
-    const own = { tCrust: { value: null }, tGrain: { value: null }, tMacro: { value: null }, tChar: { value: null }, tYard: { value: null }, /** Shares of the yard and the town, 0..1. */ uYard: { value: 0 }, uTown: { value: 0 }, /** Heat shimmer over far ground, 0..1. */ uMirage: { value: 0 }, uRoadA: { value: roadUniforms()[0].map((v) => new Vector4(...v)) }, uRoadB: { value: roadUniforms()[1].map((v) => new Vector4(...v)) }, /** z of the border, share of char in front of it, behind it. */ uBiome: { value: new Vector4(1e6, 0, 0, 0) }, uFire: { value: new Color(1, 1, 1) }, uAsh: { value: 1 }, uTime: sky.u.uTime, tEnv: { value: null }, uEnvLod: { value: 5 }, uEnvGain: { value: 1 }, uScroll: { value: new Vector4() }, uScroll2: { value: new Vector4() }, uBlur: { value: new Vector2(0, 0.22) }, uRelief: { value: 1 }, uWet: { value: 1 }, uGlint: { value: 1 }, uGlitter: { value: 1 }, uDrift: { value: 0.1 }, uFront: { value: new Vector2(-172, -112) }, uSunCol: { value: new Color() }, uSaltA: { value: new Color(0.84, 0.83, 0.805) }, uSaltB: { value: new Color(0.70, 0.665, 0.615) }, uBrine: { value: new Color(0.30, 0.285, 0.25) }, uDriftCol: { value: new Color(0.72, 0.68, 0.62) }, uBoxC: V4(NBOX), uBoxH: V4(NBOX), uCarA: V4(NCAR), uCarB: V4(NCAR) };
+    const own = { tCrust: { value: null }, tGrain: { value: null }, tMacro: { value: null }, tChar: { value: null }, tYard: { value: null }, /** Shares of the yard and the town, 0..1; the town also lies below Head Office, somewhere else (uPlace: cos, sin, x, z). */ uYard: { value: 0 }, uTown: { value: 0 }, /** Share of the ground round Head Office. */ uOffice: { value: 0 }, uPlace: { value: new Vector4(1, 0, 0, 0) }, /** Heat shimmer over far ground, 0..1. */ uMirage: { value: 0 }, uRoadA: { value: roadUniforms()[0].map((v) => new Vector4(...v)) }, uRoadB: { value: roadUniforms()[1].map((v) => new Vector4(...v)) }, /** z of the border, share of char in front of it, behind it. */ uBiome: { value: new Vector4(1e6, 0, 0, 0) }, uFire: { value: new Color(1, 1, 1) }, uAsh: { value: 1 }, uTime: sky.u.uTime, tEnv: { value: null }, uEnvLod: { value: 5 }, uEnvGain: { value: 1 }, uScroll: { value: new Vector4() }, uScroll2: { value: new Vector4() }, uBlur: { value: new Vector2(0, 0.22) }, uRelief: { value: 1 }, uWet: { value: 1 }, uGlint: { value: 1 }, uGlitter: { value: 1 }, uDrift: { value: 0.1 }, uFront: { value: new Vector2(-172, -112) }, uSunCol: { value: new Color() }, uSaltA: { value: new Color(0.84, 0.83, 0.805) }, uSaltB: { value: new Color(0.70, 0.665, 0.615) }, uBrine: { value: new Color(0.30, 0.285, 0.25) }, uDriftCol: { value: new Color(0.72, 0.68, 0.62) }, uBoxC: V4(NBOX), uBoxH: V4(NBOX), uCarA: V4(NCAR), uCarB: V4(NCAR) };
     const s = sky.u, shared = {}; for (const k of ['tLoA', 'tHiA', 'tLoB', 'tHiB', 'uSkyA', 'uSkyB', 'uSkyMix', 'uSkyAzA', 'uSkyAzB', 'uDetail', 'tLoC', 'tHiC', 'uSkyC', 'uNight', 'uSkyAzC', 'tLoD', 'tHiD', 'uSkyD', 'uEarly', 'uSkyAzD']) shared[k] = s[k];
     this.u = { ...UniformsUtils.clone(UniformsLib.lights), ...own, ...shared, ...atmoUniforms, ...lightUniforms }; this.mat = new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: this.u, defines: { Q: 2 }, lights: true, fog: false });
     this.mesh = new Mesh(disc([0.25, 0.7, 1.6, 3.4, 7, 14, 28, 56, 112, 230, 480, 1000, 2100, 4000, 5900], 64), this.mat); this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.mesh.renderOrder = 900; this.mesh.name = 'salt'; this.drift = [0, 0];
@@ -352,15 +366,17 @@ export class Ground {
   setQuality(q, aniso) { for (const k of ['tCrust', 'tGrain', 'tChar', 'tYard']) { const t = this.u[k].value; if (t && t.anisotropy !== aniso) { t.anisotropy = aniso; t.needsUpdate = true; } } for (const m of [this.mat, this.near.material]) if (m.defines.Q !== q) { m.defines.Q = q; m.needsUpdate = true; } }
   /** Boxes for the train on stage (the other one stands hidden in the same place) and the outriders. */
   stage(n) { this.train = n; this.on = [...this.ctx.convoy.vehicles.values()].filter((v) => !v.isCar || v.def.train === undefined || v.def.train === n); this.boxes = shadowBoxes(this.on); }
+  /** Whose railways the ground shows. */
+  roads(office) { if (this.office === office) return; this.office = office; const [a, b] = roadUniforms(office ? OFFICE_ROADS : undefined); a.forEach((v, i) => this.u.uRoadA.value[i].set(...v)); b.forEach((v, i) => this.u.uRoadB.value[i].set(...v)); }
   update(dt, dist, speed, wind) {
     if (this.train !== this.ctx.convoy.train) this.stage(this.ctx.convoy.train);
     const u = this.u, W = TILE.drift / 0.01, m = (x, p) => ((x % p) + p) % p; u.uScroll.value.set(m(dist, TILE.crust), m(dist, TILE.grain), m(dist, TILE.macro), m(dist, TILE.wide)); this.drift[0] = m(this.drift[0] + wind.x * dt, W); this.drift[1] = m(this.drift[1] + wind.z * 1.4 * dt, W); u.uScroll2.value.set(m(dist, TILE.crustB), m(dist, TILE.drift), this.drift[0], this.drift[1]); 
     // Shutter: half a frame at 60 Hz, using the ground's velocity relative to the camera. A camera left standing on the salt sees it sharp.
     const c = this.ctx.camera.position, rd = Math.max(dt, 1e-4); if (dt > 0) { const px = this.prev, dx = px ? c.x - px[0] : 0, dz = px ? c.z - px[1] : 0; if (Math.hypot(dx, dz) < 1.2 + 60 * rd) { const k = Math.min(1, dt * 20); this.vel.x += (dx / rd - this.vel.x) * k; this.vel.y += (dz / rd - this.vel.y) * k; } else this.cut = true; this.prev = [c.x, c.z]; if (this.cut) { this.cut = false; this.vel.set(0, 0); this.settle = 2; } else if (this.settle > 0) { this.settle--; this.vel.set(dx / rd, dz / rd); } }
     const ts = (this.ctx.time.scale / 120) * (this.ctx.settings.motionBlur === false ? 0.3 : 1); u.uBlur.value.set(-this.vel.x * ts, (speed - this.vel.y) * ts);
-    this.mesh.position.set(c.x, 0, c.z); const low = c.y < 3.2 && u.uYard.value + u.uTown.value < 0.999; /* the yard and the town have no raised crust */ this.near.visible = low; this.near.position.copy(this.mesh.position); this.mesh.geometry.setDrawRange(low ? (64 + (INNER - 1) * 128) * 3 : 0, Infinity); u.uRelief.value = Math.min(1, Math.max(0, (3.2 - c.y) / 0.8));
+    this.mesh.position.set(c.x, 0, c.z); const low = c.y < 3.2 && u.uYard.value + u.uTown.value < 0.999; /* the yard, the town and what lies round Head Office have no raised crust */ this.near.visible = low; this.near.position.copy(this.mesh.position); this.mesh.geometry.setDrawRange(low ? (64 + (INNER - 1) * 128) * 3 : 0, Infinity); u.uRelief.value = Math.min(1, Math.max(0, (3.2 - c.y) / 0.8));
     for (let i = 0; i < NBOX; i++) { const b = this.boxes[i], C = u.uBoxC.value[i], H = u.uBoxH.value[i]; if (!b || b.v.hidden) { C.set(0, -1e4, 0, 0); H.set(0, 0, 0, 0); continue; } const p = b.v.platform.position, q = b.dyn?.center; C.set((q ? q.x : b.c[0]) + p.x, (q ? q.y : b.c[1]) + p.y, (q ? q.z : b.c[2]) + p.z, 0); H.set(b.h[0], b.dyn && !b.dyn.enabled ? 0 : b.h[1], b.h[2], 0); }
-    let i = 0; for (const v of this.on) { if (i >= NCAR) break; const p = v.platform.position, [w, h, l] = v.platform.size; u.uCarA.value[i].set(p.x, p.z, w / 2 - 0.4, l / 2); u.uCarB.value[i].set(v.hidden ? 0.001 : v.def.train === 3 ? 5.1 : v.def.train === 4 ? 9 : h + (v.isCar ? 1.5 : 1), 2, 0, 0); if (v.hidden) u.uCarA.value[i].y = 1e5; i++; }
+    let i = 0; for (const v of this.on) { if (i >= NCAR) break; const p = v.platform.position, [w, h, l] = v.platform.size; u.uCarA.value[i].set(p.x, p.z, w / 2 - 0.4, l / 2); u.uCarB.value[i].set(v.hidden ? 0.001 : v.def.train === 3 ? 5.1 : v.def.train === 4 ? 9 : v.def.train === 5 ? 18 : h + (v.isCar ? 1.5 : 1), 2, 0, 0); if (v.hidden) u.uCarA.value[i].y = 1e5; i++; }
     if (this.train >= 3) { u.uFront.value.set(1e5, 1e5); return; } const two = this.train === 2, z = (id) => this.ctx.convoy.vehicle(id).platform.position.z; u.uFront.value.set(z(two ? 'vesper' : 'engine') - 24, z(two ? 'casthouse' : 'gundeck') - 28);
   }
 }

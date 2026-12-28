@@ -104,6 +104,8 @@ export class Biped {
       if (l.digi) { l.bF.aim(_p.subVectors(_t, _b), _pole.set(fx, 0, fz), _q3); toLocal(_q2, _q3, l.foot.quaternion); toLocal(_q3, _toe, l.toe.quaternion); } else toLocal(_q2, _toe, l.foot.quaternion);
     }
   }
+  /** What it stands on has moved by this much: the feet and the smoothed height go along. on: only feet that rest on this shape, whose top is now at y. */
+  carry(dx, dy, dz, on = null, y = 0) { for (const l of this.legs) if (!on || (on.over(l.pos.x, l.pos.z) && Math.abs(l.pos.y + dy - y) < 0.7)) { l.pos.x += dx; l.pos.y += dy; l.pos.z += dz; l.from.x += dx; l.from.y += dy; l.from.z += dz; l.to.x += dx; l.to.y += dy; l.to.z += dz; } this.y += dy; }
   /** After a fall or leap: both feet come down here and now. */
   land(b, strength = 1) { const sy = Math.sin(b.yaw), cy = Math.cos(b.yaw); for (const l of this.legs) { const hx = l.home.x * 1.25, hz = l.home.z + l.side * 0.08; l.to.set(b.x + hx * cy + hz * sy, b.y, b.z - hx * sy + hz * cy); const f = b.nav?.floor(l.to.x, l.to.z, b.y, 0.5, 0.6); if (f === f && f !== undefined) l.to.y = f; l.toYaw = b.yaw - l.side * 0.12; l.planted = true; l.pos.copy(l.to); l.yaw = l.toYaw; l.t = 0; } this.y = b.y; this.hs.kick(-this.c.kick * 3.4 * strength); this.leanP.kick(-1.6 * strength); this.onStep?.(this.legs[0], 0.5 + 0.5 * strength); }
 }

@@ -3,13 +3,13 @@
  * viewShadow: map for the hands and weapon shading themselves (0 = off).
  * maxDpr, maxPixels: cap the size of the 3D picture; the canvas itself stays at screen size. msaa: samples. shadow: size of each of the two tiles,
  * filter: 1 = 3x3, 2 = 5x5 tent near the camera, farEvery: redraw the wide tile every n frames. ao: n8ao samples (0 = off), at half size unless aoFull.
- * bloom: mip levels. shafts: light shafts on or off. ground: 0..2 detail of the salt shader. air: dust layers. props: density of small things on the salt.
+ * beams: sunbeams indoors, steps through the hall and size (shift 1 = half, 2 = a quarter). bloom: mip levels. shafts: light shafts on or off. ground: 0..2 detail of the salt shader. air: dust layers. props: density of small things on the salt.
  */
 export const TIERS = {
-  low: { maxDpr: 1, maxPixels: 1280 * 720, msaa: 0, shadow: 1024, viewShadow: 0, filter: 1, farEvery: 2, ao: 0, aoDenoise: 0, bloom: 4, smaa: 'LOW', shafts: 0, aniso: 4, ground: 0, air: 4, props: 0.4 },
-  medium: { maxDpr: 1, maxPixels: 1920 * 1080, msaa: 2, shadow: 1536, viewShadow: 768, filter: 1, farEvery: 2, ao: 8, aoDenoise: 4, bloom: 5, smaa: 'MEDIUM', shafts: 1, aniso: 8, ground: 1, air: 5, props: 0.7 },
-  high: { maxDpr: 1.25, maxPixels: 2560 * 1440, msaa: 4, shadow: 2048, viewShadow: 1024, filter: 2, farEvery: 2, ao: 16, aoDenoise: 8, bloom: 6, smaa: 'HIGH', shafts: 1, aniso: 16, ground: 2, air: 7, props: 1 },
-  ultra: { maxDpr: 2, maxPixels: 3840 * 2160, msaa: 4, shadow: 4096, viewShadow: 2048, filter: 2, farEvery: 1, ao: 32, aoDenoise: 8, aoFull: true, bloom: 6, smaa: 'ULTRA', shafts: 1, aniso: 16, ground: 2, air: 8, props: 1 },
+  low: { maxDpr: 1, maxPixels: 1280 * 720, msaa: 0, shadow: 1024, viewShadow: 0, filter: 1, farEvery: 2, ao: 0, aoDenoise: 0, bloom: 4, smaa: 'LOW', shafts: 0, aniso: 4, ground: 0, air: 4, props: 0.4, beams: { steps: 10, shift: 2 } },
+  medium: { maxDpr: 1, maxPixels: 1920 * 1080, msaa: 2, shadow: 1536, viewShadow: 768, filter: 1, farEvery: 2, ao: 8, aoDenoise: 4, bloom: 5, smaa: 'MEDIUM', shafts: 1, aniso: 8, ground: 1, air: 5, props: 0.7, beams: { steps: 12, shift: 1 } },
+  high: { maxDpr: 1.25, maxPixels: 2560 * 1440, msaa: 4, shadow: 2048, viewShadow: 1024, filter: 2, farEvery: 2, ao: 16, aoDenoise: 8, bloom: 6, smaa: 'HIGH', shafts: 1, aniso: 16, ground: 2, air: 7, props: 1, beams: { steps: 18, shift: 1 } },
+  ultra: { maxDpr: 2, maxPixels: 3840 * 2160, msaa: 4, shadow: 4096, viewShadow: 2048, filter: 2, farEvery: 1, ao: 32, aoDenoise: 8, aoFull: true, bloom: 6, smaa: 'ULTRA', shafts: 1, aniso: 16, ground: 2, air: 8, props: 1, beams: { steps: 24, shift: 1 } },
 };
 export const LEVELS = ['low', 'medium', 'high', 'ultra'];
 

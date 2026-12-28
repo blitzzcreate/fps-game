@@ -1,0 +1,59 @@
+// Head Office as a place: models of the four halls and of what moves in the hoistways, what the others look up in them, and whether what one sees is what one stands on.
+import { describe, it, expect, beforeAll } from 'vitest'; import { Vector3 } from 'three'; import { bootHeadless, errorsDuring } from './helpers.js'; import { CARS5, HD, LIFT } from '../src/world/layout.js'; import { roomGlobals } from '../src/convoy/officemat.js';
+let g, errs; const V = (x, y, z) => new Vector3(x, y, z), DOWN = V(0, -1, 0), art = (id) => g.ctx.convoyArt.arts.find((a) => a.id === id), tris = (root) => { let n = 0; root.traverse((o) => { if (o.isMesh && o.name !== 'shadowCaster') n += o.geometry.index.count / 3; }); return n; };
+/** A ray in the frame of a hall: against the models (visual) or the colliders. */
+const ray = (P, from, dir, far, visual) => g.ctx.physics.raycast(P.toWorld(from.clone()), dir, far, { visual, platforms: [P], salt: false });
+beforeAll(async () => { errs = await errorsDuring(async () => { g = await bootHeadless('convoy'); g.start(); g.ctx.convoy.setTrain(5); g.step(30); }); }, 120000);
+
+describe('Head Office', () => {
+  it('boots with a model for every hall, within budget', () => {
+    expect(errs).toEqual([]); for (const c of CARS5) {
+      const a = art(c.id), mats = new Set(); expect(a.complete, c.id).toBe(true); expect(a.platform.visualBVH, c.id).toBeTruthy(); a.root.traverse((o) => { if (!o.isMesh || o.name === 'shadowCaster') return; if (/^block_/.test(o.material.name)) expect.fail(`${c.id} still has a grey box: ${o.parent.name}`); mats.add(o.material.name); });
+      const n = tris(a.root); console.log(c.id, Math.round(n), mats.size, [...mats].join(' ')); expect(n, c.id).toBeLessThan(150000); expect(mats.size, [...mats].join()).toBeLessThanOrEqual(12); expect(a.parts.filter((p) => p.z).length).toBeGreaterThan(2);
+    }
+  });
+  it('has a node for everything that moves, and it follows its collider', () => {
+    const A = g.ctx.convoyArt; for (const c of CARS5) { const a = art(c.id); for (const k of a.platform.colliders) if (k.tags.includes('dynamic') && k.kind !== 'wreck' /* drawn on the car that it was */ && k.def) expect(A.node(c.id, `DYN_${k.name}`), `${c.id} ${k.name}`).toBeTruthy(); for (const h of c.hoists) if (h.kind === 'hoist') for (const n of [`JOINT_gov_${h.id}`, `sheave_${h.id}_car`, `sheave_${h.id}_weight`]) expect(A.node(c.id, n), n).toBeTruthy(); }
+    for (const h of 'ghj') for (const n of ['', '_spin', '_sleeve', '_arm_1', '_arm_2', '_arm_3', '_glass', '_core']) expect(A.node('boardroom', `governor_${h}${n}`), h + n).toBeTruthy(); expect(A.node('boardroom', 'JOINT_gavel')).toBeTruthy();
+    const c = g.ctx.convoy.get('records').collider('stack_a1'), n = A.node('records', 'DYN_stack_a1'), x = c.center.x; c.center.x += 1; c.refresh(); g.step(2); expect(n.position.x).toBeCloseTo(c.center.x, 4); c.center.x = x; c.refresh();
+  });
+  it('cars, cabins and weights have their own looks, within budget, and a dropped car lies as a wreck', () => {
+    const A = g.ctx.convoyArt, H = A.hoists; g.ctx.convoy.setTrain(5); H.setActive('counting', true); g.step(5); const model = (v) => v.object3D.getObjectByName('model');
+    for (const c of H.cars) { const m = model(c.vehicle); expect(m).toBeTruthy(); const on = m.children.filter((o) => o.visible && o.children.length).map((o) => o.name); expect(on).toEqual([c.hoist.kind === 'paternoster' ? 'pater' : 'car']); expect(tris(m.getObjectByName(on[0]))).toBeLessThan(4000); } for (const w of H.weights) expect(tris(model(w.vehicle))).toBeLessThan(1000);
+    const e = H.list.find((h) => h.id === 'e'), car = e.car; for (let i = 0; i < 40 && car.y < HD + 6; i++) g.step(20); const m = model(car.vehicle); expect(m.getObjectByName('plate_on').visible).toBe(true); H.lock('counting', 'e', true); g.step(2); expect(m.getObjectByName('plate_on').visible).toBe(false); H.lock('counting', 'e', false); expect(H.release(car)).toBe(true); g.step(150); expect(m.getObjectByName('wreck').visible).toBe(true); expect(m.getObjectByName('car').visible).toBe(false);
+    const ropes = g.ctx.convoy.get('counting').object3D.getObjectByName('ropes'); expect(ropes.count).toBeGreaterThan(8); H.setActive('counting', false); g.step(2); expect(ropes.count).toBe(0); expect(LIFT.wreck).toBeCloseTo(1.4);
+  });
+  it('a drawer reaches as far as its collider, from the wall', () => {
+    const A = g.ctx.convoyArt, P = g.ctx.convoy.get('boardroom'), c = P.collider('drawer_l2'), n = A.node('boardroom', 'DYN_drawer_l2'), secs = [1, 2, 3, 4, 5].map((i) => A.node('boardroom', `SEC_drawer_l2_${i}`)); g.teleport?.('boardroom', 'cp_boardroom'); g.step(2); expect(secs.every((s) => s.scale.x < 0.1)).toBe(true); A.drawers.fire('drawer_l2', { warn: 0.05 }); g.step(34);
+    expect(c.half.x).toBeGreaterThan(8); expect(n.position.x).toBeCloseTo(c.center.x + c.half.x, 3); const end = Math.min(...secs.map((s) => n.position.x + s.position.x - 3.6 * s.scale.x)); expect(end).toBeLessThan(-21.4); expect(end).toBeGreaterThan(-21.75); g.step(180); expect(secs.every((s) => s.scale.x < 0.1)).toBe(true);
+  });
+  it('is walked on where it looks solid: floors, galleries, steps', () => {
+    for (const { id, size: [W, , L] } of CARS5) {
+      const P = g.ctx.convoy.get(id), bad = [], solid = P.colliders.filter((c) => c.enabled && c.solid !== false && c.type !== 'cyl' && !c.rotated), within = (p) => solid.some((c) => Math.abs(p.x - c.center.x) < c.half.x + 0.05 && Math.abs(p.y - c.center.y) < c.half.y && Math.abs(p.z - c.center.z) < c.half.z + 0.05); const rails = solid.filter((c) => c.kind === 'balustrade' || c.kind === 'window'); let n = 0;
+      for (let z = -L / 2 + 0.93; z < L / 2 - 0.6; z += 0.83) for (let x = -W / 2 + 0.83; x < W / 2 - 0.6; x += 0.79) for (const y of [2, 6, 10, 14, 18]) {
+        const from = V(x, y, z); if (within(from) || rails.some((c) => Math.abs(x - c.center.x) < c.half.x + 0.06 && Math.abs(z - c.center.z) < c.half.z + 0.06) || y > P.colliders.find((c) => c.kind === 'ceiling').aabb.min.y) continue; const c = ray(P, from, DOWN, 3.4, false); if (!c || c.normal.y < 0.6 || /chair|drawer|table|bay|stack|balustrade|barrel|gavel|liftcar/.test(`${c.collider?.kind} ${c.collider?.name}`) || c.collider?.tags.includes('dynamic')) continue; n++;
+        const v = ray(P, from, DOWN, 3.6, true), d = v ? c.distance - v.distance : -99, slope = c.normal.y < 0.97; if (d > 1.9) continue; /* a lamp, a tube, a sheave: over everybody's head */ if (/^(governor|pit)/.test(c.collider?.kind ?? '')) continue; if (d > (slope ? 0.2 : 0.12) || d < (slope ? -0.25 : -0.07)) bad.push(`${x.toFixed(2)},${(y - c.distance).toFixed(2)},${z.toFixed(2)} ${c.collider?.name} ${d.toFixed(2)}`);
+      }
+      console.log(id, n, 'probes,', bad.length, 'off'); expect(bad.length / n, `${id}\n${bad.slice(0, 50).join('\n')}`).toBeLessThan(0.015);
+    }
+  });
+  it('stops a shot at the face of whatever is cover, and at a window', () => {
+    for (const { id } of CARS5) { const P = g.ctx.convoy.get(id), bad = []; for (const c of P.colliders) { if (!['desk', 'counter', 'cabinet', 'pillar'].includes(c.kind) || c.def?.part === 'roof' || /^gable|^back/.test(c.name)) continue; let ok = 0; for (const [ax, s] of [['x', 1], ['x', -1], ['z', 1], ['z', -1]]) { const o = c.center.clone(), dir = V(0, 0, 0); o[ax] += s * (c.half[ax] + 0.5); o.y += c.half.y * 0.35; o[ax === 'x' ? 'z' : 'x'] += 0.06; dir[ax] = -s; const h = ray(P, o, dir, 2, true); if (h && Math.abs(h.distance - 0.5) < 0.2) ok++; } if (ok < (c.kind === 'cabinet' ? 1 : 2)) bad.push(`${c.name} ${ok}/4`); } expect(bad, id).toEqual([]);
+      for (const w of P.colliders.filter((c) => /^window_[lr]/.test(c.name))) { const s = Math.sign(w.center.x), h = ray(P, V(w.center.x - s * 0.8, 3.3, w.center.z + 0.3), V(s, 0, 0), 3, true); expect(h, `${id} ${w.name}`).toBeTruthy(); } }
+  });
+  it('nobody looks out except through a window, and the ceiling is shut', () => {
+    for (const { id, size: [W, , L] } of CARS5) { const P = g.ctx.convoy.get(id), top = P.colliders.find((c) => c.kind === 'ceiling').aabb.min.y, open = []; for (const s of [-1, 1]) for (let z = -L / 2 + 0.713; z < L / 2 - 0.5; z += 0.7) for (const y of [1.6, 5.2, 9.3, top - 0.8]) if (!P.colliders.some((c) => c.kind === 'cabinet' && c.aabb.containsPoint(V(s * (W / 2 - 1.7), y, z))) && !ray(P, V(s * (W / 2 - 1.7), y, z), V(s, 0, 0), 3, true)) open.push(`${s} ${y} ${z.toFixed(1)}`); for (let z = -L / 2 + 1; z < L / 2 - 1; z += 1.7) for (let x = -W / 2 + 1; x < W / 2 - 1; x += 1.9) if (!ray(P, V(x, top - 0.25, z), V(0, 1, 0), 1, true) && !ray(P, V(x, top - 0.9, z), V(0, 1, 0), 2, true)) open.push(`top ${x} ${z}`); expect(open, id).toEqual([]); }
+  });
+  it('says what it is made of', () => {
+    const at = (id, x, y, z) => ray(g.ctx.convoy.get(id), V(x, y, z), DOWN, 5, true)?.surface; expect(at('lobby', 0.3, 2, 14)).toBe('marble'); expect(at('records', 0.3, 2, 26)).toBe('lino'); expect(at('boardroom', 0.3, 2, 30)).toBe('carpet'); const P = g.ctx.convoy.get('records'); expect(ray(P, V(-3, 2, 2), V(-1, 0, 0), 14, true)).toBeTruthy(); expect(ray(P, V(-8, 2.2, 12), V(0, 0, -1), 4, true).surface).toBe('paper'); expect(ray(P, V(-5, 2.6, 28), V(-1, 0, 0), 12, true).surface).toBe('concrete');
+  });
+  it('a hall is only drawn when it can be seen', () => {
+    const A = CARS5.map((c) => art(c.id)), look = (id, x, y, z) => { const p = g.ctx.convoy.get(id).toWorld(V(x, y, z)); return A.map((a) => a._seen(a.platform.toLocal(p, V(0, 0, 0)))); }; expect(look('lobby', 0, 2, 0)).toEqual([true, false, false, false]); const d = g.ctx.convoy.get('lobby').collider('hall_door'); d.center.y += 3.2; expect(look('lobby', 0, 2, 0)).toEqual([true, true, false, false]); expect(look('records', 0, 2, 0)).toEqual([true, true, false, false]); d.center.y -= 3.2; expect(look('lobby', 60, 20, 0)).toEqual([true, true, true, true]);
+  });
+  it('gets coarser with distance', async () => { const a = art('counting'); await a.buildLods(false); expect(a.lods).toBe(true); expect(a.casters.length).toBeGreaterThan(1); const n = (k) => a.parts.filter((p) => p.z).reduce((t, p) => t + p.levels.reduce((q, l) => q + (l[k] ?? l[0]).index.count / 3, 0), 0); console.log("levels", n(0), n(1), n(2)); expect(n(1)).toBeLessThan(n(0) * 0.9); expect(n(2)).toBeLessThan(n(1)); }, 120000);
+  it('the clocks agree, and stop with the Chairman; the blinds take the daylight away', () => {
+    const A = g.ctx.convoyArt, b = g.ctx.convoy.get('boardroom').object3D.getObjectByName('blinds'); g.respawn(); g.teleport('boardroom', 'cp_boardroom'); g.step(60 * 40); const min = A.clocks.minutes, hands = ['JOINT_clock_big_m', 'JOINT_clock_fl_m'].map((n) => A.node('boardroom', n)); const turn = (o) => 2 * Math.acos(Math.min(1, Math.abs(o.quaternion.w))); expect(turn(hands[0])).toBeCloseTo(turn(hands[1]), 4); g.ctx.events.emit('chairman:dying', {}); g.step(90); expect(A.clocks.minutes).toBeCloseTo(min, 3); expect(A.lamps.find('governor_g')[0].on).toBe(false);
+    expect(b.count).toBe(0); const day = roomGlobals.uDayLight.value.r; A.blinds.set(1, 0.5); g.ctx.camera.position.copy(g.ctx.convoy.get('boardroom').toWorld(V(0, 2, 10))); g.step(60); expect(b.count).toBeGreaterThan(300); expect(roomGlobals.uDayLight.value.r).toBeLessThan(day * 0.3); g.respawn(); g.ctx.convoy.setTrain(5); g.step(5); expect(A.clocks.stopped).toBe(false);
+  });
+  it('the red lamps burn while an aisle is about to shut', () => { const A = g.ctx.convoyArt, l = A.lamps.find('aisle_a1'); g.ctx.convoy.setTrain(5); g.step(2); expect(l.length).toBeGreaterThan(2); expect(l[0].on).toBe(false); A.stacks.setActive('records', true); let seen = 0; for (let i = 0; i < 400; i++) { g.step(1); const p = A.stacks.state('records', 'stack_a1').phase; expect(l[0].on).toBe(p !== 'open' && p !== 'part'); if (l[0].on) seen++; } expect(seen).toBeGreaterThan(30); A.stacks.setActive('records', false); });
+});

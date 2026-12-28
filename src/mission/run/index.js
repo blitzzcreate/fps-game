@@ -7,8 +7,8 @@ import { ARENAS, BIOME, Bag, hazards } from './arenas.js'; import { VALUE, breat
 const TAG = 'shift', FALL = 25, HEAL = 25, MAX_MULT = 5, STEP = 0.25, CHAIN = 5 /* s between kills that still count as quick */, HOLD = 8 /* s until the multiplier starts to run down */;
 /** Seconds without a single hit after which whatever is left is taken away, so that a shift always ends. */ const GIVE_UP = 100;
 /** Where they like to arrive: metres from the player, at least and ideally. */
-const RANGE = { drudge: [10, 17], stoker: [11, 17], bulwark: [11, 18], lancer: [14, 32], thumper: [13, 30], skitter: [5, 11], wasp: [8, 18], mender: [8, 20], pointsman: [8, 18], coupler: [12, 20], bailiff: [8, 16] };
-const POOL = { skitter: 'climb', wasp: 'air', mender: 'air', bulwark: 'heavy', lancer: 'high', thumper: 'high', pointsman: 'climb', coupler: 'heavy', bailiff: 'breach' };
+const RANGE = { drudge: [10, 17], stoker: [11, 17], bulwark: [11, 18], lancer: [14, 32], thumper: [13, 30], skitter: [5, 11], wasp: [8, 18], mender: [8, 20], pointsman: [8, 18], coupler: [12, 20], bailiff: [8, 16], usher: [8, 16], registrar: [11, 18] };
+const POOL = { skitter: 'climb', wasp: 'air', mender: 'air', bulwark: 'heavy', lancer: 'high', thumper: 'high', pointsman: 'climb', coupler: 'heavy', bailiff: 'breach', registrar: 'heavy' };
 const _p = new Vector3();
 
 export class NightShift {
@@ -69,7 +69,7 @@ export class NightShift {
     else if (run.kind === 'inspection') m.say('lark_shift_inspection', { delay: 0.5 });
     else if (this.prior?.round > 2 && round === this.prior.round + 1) m.say('lark_shift_record', { delay: 0.6 }); else if (round === 2 && this.new) m.say('pa_shift', { delay: 0.8, priority: 'banter' }); else if (round % 5 === 3) m.say(round % 10 === 3 ? 'lark_shift_next_1' : 'lark_shift_next_2', { delay: 0.6, priority: 'banter' });
   }
-  _music(state) { this.m.music({ 1: '', 2: 'char_', 3: 'yard_', 4: 'town_' }[ARENAS[this.run.car].train] + state, 1.6); }
+  _music(state) { this.m.music({ 1: '', 2: 'char_', 3: 'yard_', 4: 'town_', 5: 'office_' }[ARENAS[this.run.car].train] + state, 1.6); }
 
   // ── the fight
   /** Robots of this shift that are still to come or still standing. */
@@ -86,13 +86,16 @@ export class NightShift {
   /** Send the next robot that there is room for. Returns whether one went. */
   _release(round, first) {
     const { m, ctx } = this, alive = ctx.enemies.alive ?? [], wait = m.spawns.pending, n = (t) => alive.reduce((k, e) => k + (e.type === t), 0) + wait.reduce((k, p) => k + (p.type === t), 0); if (alive.length + wait.length >= crowd(round)) return false;
-    const line = this._line(round), i = this.queue.findIndex((t) => n(t) < together(t, round) && (t !== 'lineman' || line)); if (i < 0) return false; const [type] = this.queue.splice(i, 1), legs = type === 'drudge' || type === 'stoker', A = ARENAS[this.run.car], late = !first && legs && ctx.rng.chance(0.4), small = type === 'skitter' || type === 'pointsman'; const extra = first ? 7 : round < 5 ? 4 : 0;
+    const line = this._line(round), hoist = this._hoist(), i = this.queue.findIndex((t) => n(t) < together(t, round) && (t !== 'lineman' || line) && (t !== 'usher' || hoist)); if (i < 0) return false; const [type] = this.queue.splice(i, 1), legs = type === 'drudge' || type === 'stoker', A = ARENAS[this.run.car], late = !first && legs && ctx.rng.chance(0.4), small = type === 'skitter' || type === 'pointsman'; const extra = first ? 7 : round < 5 ? 4 : 0;
     if (type === 'lineman') { m.wave(TAG, this.run.car, [[type, null, { line, or: A.ground[0] }]]); return true; }
+    if (type === 'usher') { m.wave(TAG, this.run.car, [[type, null, { hoist, or: this._spot(type) }]]); return true; }
     // On a train anybody can climb over the edge. In the yard and the town it is the wall, at its own places, or the beams of the roof.
     const how = A.roof ? (late || small ? { intro: 'drop' } : {}) : late ? { intro: 'climb' } : {}; m.wave(TAG, this.run.car, [[type, this._spot(type, extra, late && A.train >= 3 ? 'climb' : type === 'bailiff' && !this._doors().length ? 'heavy' : null), how]]); return true;
   }
   /** The line of this section with the fewest linemen on it, or null when each has as many as get along: they can not pass each other. */
   _line(round) { const A = ARENAS[this.run.car]; if (!A.lines) return null; const on = (l) => (this.ctx.enemies.alive ?? []).reduce((k, e) => k + (e.type === 'lineman' && e.sentOn === l && (e.hanging !== false || e.mode === 'wait' || e.mode === 'intro')), 0), best = A.lines.map((l) => [l, on(l)]).sort((a, b) => a[1] - b[1])[0]; return best[1] < (round < 8 ? 1 : 2) ? best[0] : null; }
+  /** A hoist of this hall in service that has no usher yet, or null. */
+  _hoist() { const A = ARENAS[this.run.car]; return A.hoists?.find((id) => this.m.hoist(this.run.car, id)?.state === 'running' && !(this.ctx.enemies.alive ?? []).some((e) => e.type === 'usher' && e.sentOn === id) && !this.m.spawns.pending.some((p) => p.hoist === id)) ?? null; }
   /** Doors of this section that nobody has come through yet. */
   _doors() { const { car } = this.run, P = this.ctx.convoy.get(car), list = this.ctx.convoyArt.panels?.list ?? []; return (ARENAS[car].breach ?? []).filter((n) => !list.some((p) => p.platform === P && p.name === P.marker(n).panel && p.broken)); }
   /** Name of the marker where a robot of this kind should arrive: far enough away (extra: metres on top, in the early rounds and for those who are there when the car comes into view), not where the last ones came from. */
@@ -125,7 +128,7 @@ export class NightShift {
 
   /** The neighbouring cars can be reached with a jump, but nothing happens there. */
   *_leash() {
-    const { m, run, ctx } = this, p = ctx.player, here = () => m.on(run.car)() || (ARENAS[run.car].lines && !!p.body.platform?.def.bucket) /* riding a bucket over it */, lost = () => !p.tumbling && p.body.grounded && !here();
+    const { m, run, ctx } = this, p = ctx.player, here = () => m.on(run.car)() || (ARENAS[run.car].lines && !!p.body.platform?.def.bucket) /* riding a bucket over it */ || (ARENAS[run.car].hoists && !!p.body.platform?.def.lift), lost = () => !p.tumbling && p.body.grounded && !here();
     for (;;) { yield lost; const car = run.car, A = ARENAS[car], at = typeof A.start === 'string' ? A.start : [...A.start]; if (p.body.platform) { m.aim(`Get back to the ${A.name}`, [car, at], { kind: 'leap' }); yield* m.until(() => here() || run.car !== car, 7); } else yield 0.3; if (run.car === car) { if (!here() && !p.tumbling) m.put(car, A.start); if (this.fighting) m.aim(`Clear the ${A.name}`); } yield 0.2; }
   }
 

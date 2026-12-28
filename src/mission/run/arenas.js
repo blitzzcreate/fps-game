@@ -1,9 +1,9 @@
-// The eleven places a shift can be: seven cars, two sections of the yard and two of the town. As arenas for the Night Shift: where the player starts, what the sky does, which hazards run, and who may arrive where.
+// The thirteen places a shift can be: seven cars, two sections of the yard, two of the town and two halls of Head Office. As arenas for the Night Shift: where the player starts, what the sky does, which hazards run, and who may arrive where.
 // Marker names are those of src/world/layout.js. `ground` is for anything on legs, `high` for lancers and mortars, `heavy` has room for a bulwark.
 import { D, YD } from '../../world/layout.js';
 
 const names = (prefix, ...list) => list.map((n) => prefix + n);
-/** lines: the ropeway of a town section runs, and linemen may come in along these. breach: where a bailiff waits behind a panel. narrow: no way round a shield, so no bulwarks. art: what ctx.convoyArt has to do on this car (see hazards() below). roof: nothing can be lobbed or climb in; what would, drops from the beams. */
+/** lines: the ropeway of a town section runs, and linemen may come in along these. breach: where a bailiff waits behind a panel. narrow: no way round a shield, so no bulwarks. art: what ctx.convoyArt has to do on this car (see hazards() below). hoists: the hoists of a hall run, and ushers ride these, one a car. hall: closed at the top, but high enough to climb and fly in; only mortars are no use. stacks: the rolling stacks run. roof: nothing can be lobbed or climb in; what would, drops from the beams. */
 export const ARENAS = {
   tail: {
     name: 'cargo tail', train: 1, start: [0, D, 5.2], weather: ['clear', 'haze', 'sunset', 'storm'],
@@ -49,12 +49,20 @@ export const ARENAS = {
     name: 'brine works', train: 4, start: 'cp_works', weather: ['noon'], lines: ['d'], steam: true, narrow: true, breach: names('breach_', 'w1', 'w2'),
     ground: names('works_', 1, 2, 3, 4, 5, 7, 8, 'in_1', 'in_2', 'in_5'), high: names('works_', 9, 10, 11, 12), heavy: ['works_heavy_2', 'works_4', 'works_heavy'], climb: names('works_wall_', 1, 2, 3, 4), air: ['works_air_1', 'works_air_2'],
   },
+  records: { // nobody is sent to the top gallery: it has no steps down
+    name: 'record room', train: 5, start: 'cp_records', weather: ['afternoon'], hall: true, hoists: ['b', 'c'], stacks: true,
+    ground: names('records_', 1, 2, 4, 5, 6, 7, 8, 10, 'up_1', 'up_3', 'big_2', 'big_3'), high: names('records_up_', 5, 6, 7), heavy: ['records_heavy_2', 'records_heavy'], climb: names('records_hatch_', 1, 2, 3, 4, 7), air: ['records_air_1', 'records_air_2'],
+  },
+  counting: {
+    name: 'Counting House', train: 5, start: 'cp_counting', weather: ['afternoon'], hall: true, hoists: ['e', 'f'],
+    ground: names('counting_', 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 'up_1', 'up_2', 'up_4'), high: names('counting_up_', 3, 7, 8, 9), heavy: ['counting_heavy', 'counting_heavy_2'], climb: names('counting_hatch_', 1, 2, 3, 4, 5), air: names('counting_air_', 1, 2, 3),
+  },
 };
 export const CARS = Object.keys(ARENAS);
-const LADLES = ['slagcar', 'foundry'], YARDS = ['sorting', 'depot'], TOWN = ['halt', 'rows', 'works', 'square'];
-/** What the ground is called under each train. */ export const BIOME = { 1: 'salt', 2: 'char', 3: 'yard', 4: 'town' };
+const LADLES = ['slagcar', 'foundry'], YARDS = ['sorting', 'depot'], TOWN = ['halt', 'rows', 'works', 'square'], TOWER = ['lobby', 'records', 'counting', 'boardroom'];
+/** What the ground is called under each train. */ export const BIOME = { 1: 'salt', 2: 'char', 3: 'yard', 4: 'town', 5: 'office' };
 
-/** Every hazard of both trains, the yard and the town off, then the ones of this car on; its doors open. */
+/** Every hazard of both trains, the yard, the town and the tower off, then the ones of this car on; its doors open. */
 export function hazards(m, car) {
   const A = ARENAS[car], art = m.ctx.convoyArt;
   m._try(() => art.gantry?.setActive?.(!!A.gantry), 'gantry'); m._try(() => art.vents?.setActive?.('refinery', !!A.vents), 'vents');
@@ -62,6 +70,7 @@ export function hazards(m, car) {
   for (const id of YARDS) { m.wagons(id, !!A.wagons && id === car); m.live(id, !!A.live && id === car); }
   // The buckets are one pool for the whole town, so whatever still runs goes first. The boilers are only warm: nobody is writing the town off tonight.
   for (const id of TOWN) if (id !== car) m.ropeway(id, false); if (A.lines) { m.ropeway(car, true); m.pressure(0.15, 0); } m.vents('works', !!A.steam); m.vents('square', false);
+  for (const id of TOWER) if (id !== car) m.hoists(id, false); if (A.hoists) { m.hoists(car, true); m.blinds(0, 0); } m.stacks(!!A.stacks); // one pool of cars, as with the buckets
   if (A.shutter) m._try(() => art.shutter?.(car, 'shutter_1', true, 0), 'shutter'); if (A.door) m.door(car, 'blast_door', true, 0);
 }
 

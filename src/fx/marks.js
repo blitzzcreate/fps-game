@@ -55,6 +55,19 @@ uniform float uTime, uHot; uniform sampler2D tNoise; varying vec2 vP; varying fl
 float band(float x, float w, float aa) { return 1.0 - smoothstep(w - aa, w + aa, abs(x)); }
 void main() {
   float t = clamp(vC.w, 0.0, 1.0), a = 0.0, e = 0.0; // a darkens the floor, e glows
+  if (vS.z > 7.5) { // ink. 8: a pool that has run out over the floor, 9: the print of the company seal. vC: opacity, seed, how fresh (it glows while it is)
+    vec2 m = vP * vS.xy; float R = min(vS.x, vS.y), vis = uHasDepth > 0.5 ? smoothstep(-0.45, -0.25, sceneZ() - vZ) : 1.0, al, rim, fresh = vC.z; vec4 n1 = texture2D(tNoise, m * 0.17 + vC.y * 3.1), n2 = texture2D(tNoise, m * 0.62 - vC.y * 5.3); vec3 c;
+    if (vS.z < 8.5) {
+      vec2 q = abs(m) - (vS.xy - R); float r = (length(max(q, 0.0)) + min(max(q.x, q.y), 0.0)) / R, rag = r + (n1.r - 0.5) * 0.75 + (n2.g - 0.5) * 0.34; float body = 1.0 - smoothstep(0.66, 0.70, rag), drops = smoothstep(0.66, 0.70, n2.a * 0.7 + n1.b * 0.35) * (1.0 - smoothstep(0.80, 0.98, r)); al = max(body, drops); rim = smoothstep(0.36, 0.68, rag) * body + 0.5 * drops;
+    } else {
+      float r = length(vP), a = atan(vP.y, vP.x), aa = max(fwidth(r), 0.004); float o = band(r - 0.90, 0.045, aa) + band(r - 0.80, 0.012, aa) + band(r - 0.53, 0.02, aa); float ch = fract(a * 34.0 / 6.28318 + vC.y), word = step(0.12, fract(a * 4.0 / 6.28318)); o += smoothstep(0.62, 0.62 + aa, r) * smoothstep(0.74, 0.74 - aa, r) * step(0.30, ch) * word; // the name of the company runs round it
+      float sp = abs(fract(a * 8.0 / 6.28318) - 0.5) * r * 0.785; o += (1.0 - smoothstep(0.035, 0.035 + aa, abs(sp - 0.0))) * step(r, 0.42) * step(0.16, r) + band(r - 0.42, 0.028, aa) + (1.0 - smoothstep(0.12, 0.12 + aa, r)); // a wheel
+      al = clamp(o, 0.0, 1.0) * (0.45 + 0.55 * smoothstep(0.30, 0.55, n1.r * 0.6 + n2.g * 0.5)) * step(r, 0.97); rim = al * 0.8; }
+    al *= vis * vC.x; if (al < 0.004) discard; c = vec3(0.004, 0.011, 0.055) * 1.0 + vec3(0.02, 0.075, 0.62) * (rim * (vS.z < 8.5 ? 0.13 + 2.6 * fresh : 0.30 + 2.6 * fresh) + 0.9 * fresh); c = mix(c * al, vHaze.rgb * al, vHaze.a * 0.4); gl_FragColor = vec4(c, al * 0.94);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    return;
+  }
   if (vS.z > 5.5) { // 6: the shadow something in the air throws on sunlit ground (vC: strength, roundness, seed). 7: a ring running out over the paving (vC.x radius now, vC.y opacity)
     vec2 m = vP * vS.xy; float vis = uHasDepth > 0.5 ? smoothstep(-0.45, -0.25, sceneZ() - vZ) : 1.0, al; vec3 c = vec3(0.0);
     if (vS.z < 6.5) { vec4 n = texture2D(tNoise, m * 0.13 + vC.z * 7.0); float r = length(vP), e = mix(max(abs(vP.x), abs(vP.y) * 0.98), r, vC.y); al = vC.x * smoothstep(1.0, 0.45, e + (n.r - 0.5) * 0.45) * vis; }

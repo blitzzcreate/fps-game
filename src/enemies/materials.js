@@ -13,7 +13,7 @@ const SURF = {
   glass: [0x05080a, 0.06, 0.1, 0.0, 0.0], eye: [0x120201, 0.25, 0.0, 0.0, 0.0], lamp: [0x2a2620, 0.25, 0.0, 0.0, 0.0], core: [0x1a0a02, 0.4, 0.0, 0.0, 0.0], heat: [0x5a4a40, 0.42, 0.9, 0.2, 0.55], blade: [0xa8a6a0, 0.24, 1.0, 0.25, 0.12], hull: [0xc4beb0, 0.52, 0.0, 0.8, 0.45], warn: [0x7d1a12, 0.48, 0.0, 0.85, 0.35],
 };
 /** Paint schemes. Each cast member has its own colour so types can be told apart before the shape is readable. */
-export const SCHEMES = { // core: colour of the glowing core, orange unless given
+export const SCHEMES = { // core: colour of the glowing core, orange unless given; own: other surfaces in a colour of their own
   drudge: { paint: 0xc65a0e, dark: 0x23272a, accent: 0xcf9712, wear: 0.95, grime: 0.8, dust: 0.3 },
   skitter: { paint: 0xd39a10, dark: 0x1c1e20, accent: 0xc4500f, wear: 1.1, grime: 0.85, dust: 0.28 },
   bulwark: { paint: 0x74261a, dark: 0x23272a, accent: 0xcf9712, wear: 1.0, grime: 0.85, dust: 0.35 },
@@ -30,6 +30,9 @@ export const SCHEMES = { // core: colour of the glowing core, orange unless give
   // comes in black enamel with brass and cream plates and carries the company's ink blue lamp.
   lineman: { paint: 0xa3200f, dark: 0x1c1f22, accent: 0xd8a010, wear: 0.6, grime: 0.5, dust: 0.1 },
   bailiff: { paint: 0x1b2026, dark: 0x101215, accent: 0x9a7432, wear: 0.42, grime: 0.5, dust: 0.16, core: new Color(0.012, 0.05, 1.0) },
+  // Indoors, in lamplight against oiled wood and grey concrete, and kept clean. The usher in claret livery with brass buttons; the registrar in ink-navy enamel with a clerk's green eyeshade, its ledger bound in red.
+  usher: { paint: 0x780f22, dark: 0x171a22, accent: 0xc79232, wear: 0.4, grime: 0.42, dust: 0.03 },
+  registrar: { paint: 0x2c4468, dark: 0x171a1e, accent: 0x1c7a48, own: { warn: 0x560f0d }, wear: 0.5, grime: 0.5, dust: 0.05 },
 };
 const _c = new Color(), EYE = new Color(1.0, 0.045, 0.004), LAMP = new Color(1.0, 0.76, 0.48), CORE = new Color(1.0, 0.3, 0.03);
 
@@ -84,7 +87,7 @@ const NORMAL = /* glsl */`
 
 /** Live state of one robot's paint. */
 class Look {
-  constructor() { this.state = new Vector4(0, 5, 0.55, 2); this.marks = Array.from({ length: MARKS }, () => new Vector4(0, 0, 0, 0)); this.heat = new Float32Array(MARKS); this.next = 0; /** Hole through the body: point and radius, direction and heat. */ this.boreP = new Vector4(); this.boreD = new Vector4(0, 0, 1, 0); }
+  constructor() { this.state = new Vector4(0, 5, 0.55, 2); this.marks = Array.from({ length: MARKS }, () => new Vector4(0, 0, 0, 0)); this.heat = new Float32Array(MARKS); this.next = 0; /** Hole through the body: point and radius, direction and heat. */ this.boreP = new Vector4(0, 0, 0, 0); this.boreD = new Vector4(0, 0, 1, 0); }
   reset() { this.state.set(0, 5, 0.55, 2); for (const m of this.marks) m.set(0, 0, 0, 0); this.heat.fill(0); this.next = 0; this.boreP.set(0, 0, 0, 0); this.boreD.set(0, 0, 1, 0); }
   get soot() { return this.state.x; } set soot(v) { this.state.x = v; } get eye() { return this.state.y; } set eye(v) { this.state.y = v; } get lamp() { return this.state.z; } set lamp(v) { this.state.z = v; } get core() { return this.state.w; } set core(v) { this.state.w = v; }
   /** Burn a mark at a point of the undeformed model. */
@@ -97,7 +100,7 @@ class Look {
 export class RobotMaterial extends MeshStandardMaterial {
   constructor(type, scheme = SCHEMES[type]) {
     super({ color: 0xffffff, roughness: 1, metalness: 1 }); this.isWearMaterial = true; this.isRobotMaterial = true; this.robot = type; this.scheme = scheme; this.look = new Look();
-    const own = { dark: scheme.dark, paint: scheme.paint, accent: scheme.accent }, c = [], p = []; for (const s of PAL.surfaces) { const d = SURF[s]; c.push(new Color(own[s] ?? d[0])); p.push(new Vector4(d[1], d[2], d[3], d[4])); }
+    const own = { dark: scheme.dark, paint: scheme.paint, accent: scheme.accent, ...scheme.own }, c = [], p = []; for (const s of PAL.surfaces) { const d = SURF[s]; c.push(new Color(own[s] ?? d[0])); p.push(new Vector4(d[1], d[2], d[3], d[4])); }
     this.uniforms_ = { tDetail: { value: sharedTexture('wear_detail') }, tMicro: { value: sharedTexture('micro_nr') }, tRustA: { value: sharedTexture('rust_a', true) }, tRustNR: { value: sharedTexture('rust_nr') }, uPalC: { value: c.map((x) => new Vector3(x.r, x.g, x.b)) }, uPalP: { value: p }, uAge: { value: new Vector4(scheme.wear, scheme.grime, scheme.dust, 0) }, uState: { value: this.look.state }, uFade: { value: 0 }, uMark: { value: this.look.marks }, uBoreP: { value: this.look.boreP }, uBoreD: { value: this.look.boreD }, uHeat: { value: this.look.heat }, uEyeC: { value: EYE }, uLampC: { value: LAMP }, uCoreC: { value: scheme.core ?? CORE }, ...wearGlobals };
   }
   /** Own copy for one robot: no two have aged in quite the same way. */

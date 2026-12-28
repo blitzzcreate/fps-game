@@ -211,7 +211,7 @@ export class Columns {
   steam(e, H, w = 1) { const s = this._slot(this.jets), id = s.id; s.e = e; s.gen = e.gen; s.H = H; s.w = w; s.k = e.k; s.out = 0; s.a.copy(e.pos); s.d.copy(e.dir); s.sun = e.sun; s.floor = e.floor; return { stop() { if (s.id === id) { s.e = null; s.out = Math.max(s.out, 1e-3); } } }; }
 
   // ── rope
-  whip(p, dir, L, P) { const s = this._slot(this.ropes); s.whip = true; s.a.copy(p); s.v.copy(dir); s.L = L; s.wait = 0; s.life = 0.75; s.sun = 1; return s; }
+  whip(p, dir, L, P) { const s = this._slot(this.ropes); s.whip = true; s.a.copy(p); s.v.copy(dir); s.L = L; s.wait = 0; s.life = 0.75; s.sun = Math.max(0.12, this.fx.E.sun); return s; }
   rope(a, b, P, wait) { const s = this._slot(this.ropes), f = this.fx.ctx.physics; s.whip = false; s.a.copy(a); s.b.copy(b); s.wait = wait; s.life = 16; s.L = a.distanceTo(b); s.ga = floorUnder(f, a, 20).y + 0.05; s.gb = floorUnder(f, b, 20).y + 0.05; s.gm = floorUnder(f, _p.lerpVectors(a, b, 0.5), 20).y + 0.05; s.sun = inSun(f, _p.setY(s.gm + 0.3), this.fx.sunDir) ? 1 : 0.15; return s; }
 
   /** The shadow of a cloud: a soft patch that goes with it. */

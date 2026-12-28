@@ -31,22 +31,22 @@ function hitsBounds(o, d, b, max) {
   if (Math.abs(dz) < 1e-9) { if (oz < b.min.z || oz > b.max.z) return false; } else { let a = (b.min.z - oz) / dz, c = (b.max.z - oz) / dz; if (a > c) { const q = a; a = c; c = q; } if (a > t0) t0 = a; if (c < t1) t1 = c; if (t0 > t1) return false; }
   return true;
 }
-/** Allocation-free "is something big between p and the sun" test against platform colliders. */
+/** Allocation-free "is something big between p and the sun" test against platform colliders. Windows let it through, frosted partitions (part 'screen') do not. */
 export function inSun(physics, p, sunDir) {
   for (const P of physics.platforms) {
     if (!P.enabled) continue; _lo.copy(p).applyMatrix4(P.inv); _ld.copy(sunDir).transformDirection(P.inv); if (!hitsBounds(_lo, _ld, P.bounds, 60)) continue;
-    for (const c of P.colliders) { if (!c.enabled || !c.solid) continue; const h = c.half; if (h.x * h.y + h.y * h.z + h.x * h.z < 0.5) continue; if (hitsBounds(_lo, _ld, c.aabb, 60) && c.ray(_lo, _ld, 60, _n) >= 0) return false; }
+    for (const c of P.colliders) { if (!c.enabled || !c.solid || (c.kind === 'window' && (c.part ?? c.def?.part) !== 'screen')) continue; const h = c.half; if (h.x * h.y + h.y * h.z + h.x * h.z < 0.5) continue; if (hitsBounds(_lo, _ld, c.aabb, 60) && c.ray(_lo, _ld, 60, _n) >= 0) return false; }
   }
   return true;
 }
 /** Height of the walkable surface under p (allocation-free, colliders only), or the salt. Writes the platform to floorHit.platform. */
-export const floorHit = { y: 0, platform: null, edge: 99, surface: 'salt' };
+export const floorHit = { y: 0, platform: null, edge: 99, surface: 'salt', /** It is a collider that moves by itself. */ dynamic: false };
 const DOWN = new Vector3(0, -1, 0);
 export function floorUnder(physics, p, max = 40) {
-  floorHit.y = physics.groundY; floorHit.platform = null; floorHit.edge = 99; floorHit.surface = 'salt'; let best = Math.min(max, p.y - physics.groundY + 0.001);
+  floorHit.y = physics.groundY; floorHit.platform = null; floorHit.edge = 99; floorHit.surface = 'salt'; floorHit.dynamic = false; let best = Math.min(max, p.y - physics.groundY + 0.001);
   for (const P of physics.platforms) {
     if (!P.enabled) continue; _lo.copy(p).applyMatrix4(P.inv); _lo.y += 0.05; const b = P.bounds; if (_lo.x < b.min.x || _lo.x > b.max.x || _lo.z < b.min.z || _lo.z > b.max.z) continue; _ld.copy(DOWN).transformDirection(P.inv);
-    for (const c of P.colliders) { if (!c.enabled || !c.solid) continue; const a = c.aabb; if (_lo.x < a.min.x || _lo.x > a.max.x || _lo.z < a.min.z || _lo.z > a.max.z) continue; const t = c.ray(_lo, _ld, best + 0.05, _n); if (t >= 0 && t - 0.05 < best) { best = t - 0.05; floorHit.y = p.y - best; floorHit.platform = P; floorHit.surface = c.surface; floorHit.edge = c.rotated ? 99 : Math.min(a.max.x - _lo.x, _lo.x - a.min.x, a.max.z - _lo.z, _lo.z - a.min.z); } }
+    for (const c of P.colliders) { if (!c.enabled || !c.solid) continue; const a = c.aabb; if (_lo.x < a.min.x || _lo.x > a.max.x || _lo.z < a.min.z || _lo.z > a.max.z) continue; const t = c.ray(_lo, _ld, best + 0.05, _n); if (t >= 0 && t - 0.05 < best) { best = t - 0.05; floorHit.y = p.y - best; floorHit.platform = P; floorHit.surface = c.surface; floorHit.dynamic = c.tags.length > 0 && c.tags.includes('dynamic'); floorHit.edge = c.rotated ? 99 : Math.min(a.max.x - _lo.x, _lo.x - a.min.x, a.max.z - _lo.z, _lo.z - a.min.z); } }
   }
   return floorHit;
 }

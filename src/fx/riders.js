@@ -2,8 +2,8 @@
 // puts them on it. The vehicles sway all the time; this way nothing that lies still has to be touched again.
 import { Matrix4, Vector3 } from 'three';
 
-/** Vehicles the shaders know about; slot 0 is the ground, which scrolls away. */
-export const SLOTS = 34;
+/** Vehicles the shaders know about; slot 0 is the ground, which scrolls away. Head Office brings the platforms to 54. */
+export const SLOTS = 56;
 export class Riders {
   constructor(ctx) { this.ctx = ctx; this.uniform = { value: Array.from({ length: SLOTS }, () => new Matrix4()) }; this.base = 0; }
   /** Slot of a platform; 0 for the ground, -1 when it has none (then draw nothing). */

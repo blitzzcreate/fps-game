@@ -3,7 +3,7 @@
 // Night weathers ('night', 'ashfall') use the same slots: sun* is then the moon, which stands behind-right of the convoy.
 import { CONFIG } from '../core/config.js';
 /** Compass angle of a direction, as atan2(z, x). */
-const bearing = (x, z) => Math.atan2(z, x), SUN = bearing(CONFIG.sunDir.x, CONFIG.sunDir.z), MOON = bearing(0.70, 0.71), DAWN = bearing(-0.40, -0.92), MORNING = bearing(-0.50, 0.866), NOON = bearing(0.62, -0.785);
+const bearing = (x, z) => Math.atan2(z, x), SUN = bearing(CONFIG.sunDir.x, CONFIG.sunDir.z), MOON = bearing(0.70, 0.71), DAWN = bearing(-0.40, -0.92), MORNING = bearing(-0.50, 0.866), NOON = bearing(0.62, -0.785), AFTERNOON = bearing(-0.90, -0.436);
 const W = (o) => ({
   grade: 'day', storm: 0,
   sun: 5.2, sunColor: [1.0, 0.84, 0.66], sunEl: 26.1, disc: 1,
@@ -19,6 +19,8 @@ const W = (o) => ({
   high: 0, shimmer: 0, steam: 0, // 1 = the day's picture is the one for noon; heat over far ground; drifts of steam on the company square
   rim: [0, 0, 0], rimFall: 9, // light of far fires in the haze along the horizon, and how fast it fades upwards
   fire: 0.6, // glow of the Char's cracks and fissures, 1 = at night
+  // Head Office (render/interior.js), radiances: the sky seen through a window, what is left of the light after many bounces, the sun thrown back up by the floor, the emergency lamps; blinds of the boardroom 0..1; how much the old glass takes from what one sees outside; sunbeams (light scattered per metre) and motes in the air
+  roomSky: [1.15, 1.30, 1.55], roomFill: [0.245, 0.24, 0.235], roomBounce: [0.40, 0.33, 0.24], roomInk: [0.010, 0.035, 0.24], blind: 0, beams: 0, motes: 0, glass: 0,
   ash: 0, embers: 0, bolts: 0, wrecks: 0, // falling ash, sparks on the wind (0..1), strikes by themselves (1 = as often as in the storm); smoke from burning wrecks round the yard
   ...o });
 const STORM = { grade: 'storm', sunColor: [1.0, 0.58, 0.29], skyTint: [1.0, 0.66, 0.40], g: 0.62, driftCol: [0.60, 0.43, 0.27], glint: 0, veilCol: [1.0, 0.94, 0.9], airTint: [1.0, 0.96, 0.92] };
@@ -38,6 +40,9 @@ export const WEATHER = {
   // Part four. High white sun, front-right. 'steam' is the same hour under the works' own cloud: softer sun, more light from everywhere else.
   noon: W({ grade: 'noon', sun: 7.4, sunColor: [1.0, 0.945, 0.86], sunEl: 56, az: NOON, disc: 0.9, high: 1, sky: 0.46, skyTint: [0.96, 1.0, 1.02], skyE: [1.20, 1.34, 1.60], env: 1.12, haze: [0.96, 1.04, 1.14], glow: [0.62, 0.57, 0.48], density: 1 / 4200, falloff: 1 / 210, g: 0.70, dust: [0.6, 0.56, 0.5], dustDensity: 1 / 3200, dustFalloff: 1 / 9, clear: 90, shimmer: 1, fire: 0, wind: [0.8, 0, 13.9], dustBoost: 0, drift: 0, wet: 0.5, glint: 0.8, shafts: 0.5 }),
   steam: W({ grade: 'steam', sun: 5.4, sunColor: [1.0, 0.955, 0.89], sunEl: 56, az: NOON, disc: 0.35, high: 1, sky: 0.40, skyTint: [1.0, 0.99, 0.975], skyE: [1.42, 1.50, 1.62], env: 1.35, haze: [0.88, 0.91, 0.95], glow: [0.66, 0.62, 0.55], density: 1 / 900, falloff: 1 / 90, g: 0.62, dust: [0.7, 0.7, 0.7], dustDensity: 1 / 1300, dustFalloff: 1 / 9, clear: 22, hardness: 0.25, skyVeil: 0.10, veil: 0.55, tear: 0.55, veilCol: [1.08, 1.06, 1.04], shimmer: 0.4, steam: 1, fire: 0, wind: [-1.9, 0, 12.2], dustBoost: 0, drift: 0, wet: 0.6, glint: 0.4, shafts: 0.6 }),
+  // Part five. The same day, two hours on: the sun has come round to the left, a little ahead, 41 degrees up, so that it lies most of the way across a hall. 'blackout' is that light through shut blinds: outside nothing changes.
+  afternoon: W({ grade: 'office', sun: 10, sunColor: [1.0, 0.90, 0.74], sunEl: 41, az: AFTERNOON, disc: 1, high: 1, sky: 0.44, skyTint: [0.96, 1.0, 1.03], skyE: [1.05, 1.20, 1.52], env: 1, haze: [0.78, 0.86, 0.98], glow: [0.80, 0.68, 0.50], density: 1 / 4600, falloff: 1 / 230, g: 0.72, dust: [0.6, 0.56, 0.5], dustDensity: 1 / 4200, dustFalloff: 1 / 9, clear: 90, shimmer: 1, fire: 0, wind: [0.3, 0, 13.1], dustBoost: 0, drift: 0, wet: 0.7, glint: 0.8, shafts: 0, beams: 0.0075, motes: 1, glass: 0.56 }),
+  blackout: W({ grade: 'blackout', sun: 10, sunColor: [1.0, 0.90, 0.74], sunEl: 41, az: AFTERNOON, disc: 1, high: 1, sky: 0.44, skyTint: [0.96, 1.0, 1.03], skyE: [1.05, 1.20, 1.52], env: 1, haze: [0.78, 0.86, 0.98], glow: [0.80, 0.68, 0.50], density: 1 / 4600, falloff: 1 / 230, g: 0.72, dust: [0.6, 0.56, 0.5], dustDensity: 1 / 4200, dustFalloff: 1 / 9, clear: 90, shimmer: 1, fire: 0, wind: [0.3, 0, 13.1], dustBoost: 0, drift: 0, wet: 0.7, glint: 0.8, shafts: 0, roomFill: [0.086, 0.092, 0.112], roomInk: [0.014, 0.060, 0.50], blind: 1, beams: 0.012, motes: 0.8, glass: 0.56 }),
 };
 /** The share of a weather's wind that a train at full speed makes itself, m/s towards +Z. It goes when the train stops. */
 export const AIRSTREAM = 13;

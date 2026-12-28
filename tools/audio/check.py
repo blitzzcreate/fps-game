@@ -18,6 +18,6 @@ if __name__ == '__main__':
                 if abs(x.mean()) > 0.015: pr.append(f'DC {x.mean():.4f}')
                 if 'loop' in e:
                     for c in x: s, er = seam(c, N(e['loop'][0]), N(e['loop'][1])); s > (1.15 if sec == 'sfx' else 2.5) and pr.append(f'seam step {s:.2f}'); er > 0.6 and pr.append(f'loop does not repeat ({er:.2f})')
-                elif sec == 'sfx': on = np.argmax(np.abs(x).max(0) > pk * 0.05) / SR; on > 0.03 and not name.startswith(('longbow_ch', 'boss_', 'lance_ch', 'metal_g', 'thunder', 'lancer_ch', 'kestrel_tail', 'melee_swing', 'dash', 'heal', 'battery_o', 'horn', 'skitter_s', 'grenade_t', 'weapon_swap', 'auditor_hook', 'ember_', 'train_pass', 'thumper_inc', 'works_whistle')) and pr.append(f'starts {on * 1000:.0f} ms late')
+                elif sec == 'sfx': on = np.argmax(np.abs(x).max(0) > pk * 0.05) / SR; on > 0.03 and not name.startswith(('longbow_ch', 'boss_', 'lance_ch', 'metal_g', 'thunder', 'lancer_ch', 'kestrel_tail', 'melee_swing', 'dash', 'heal', 'battery_o', 'horn', 'skitter_s', 'grenade_t', 'weapon_swap', 'auditor_hook', 'ember_', 'train_pass', 'thumper_inc', 'works_whistle', 'tube_whoosh', 'blinds_')) and pr.append(f'starts {on * 1000:.0f} ms late')
                 if pr: bad += 1; print(f, '; '.join(pr))
     print(f'{count} files, {size / 1e6:.1f} MB, {bad} with remarks')

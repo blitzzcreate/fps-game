@@ -1,7 +1,7 @@
 // Shared bits for the campaign scripts.
 import { Vector3 } from 'three';
-import { D, OD, TD, YD } from '../../world/layout.js';
-export { D, OD, TD, YD };
+import { D, HD, OD, ST, TD, YD } from '../../world/layout.js';
+export { D, HD, OD, TD, YD };
 /** Facing (radians) for units that have not noticed anything yet. */
 export const DOWN = { ahead: 0, left: Math.PI / 2, right: -Math.PI / 2, back: Math.PI };
 /** Beside the right edge of a 14 m wide car with this much air between the edges. */
@@ -88,3 +88,78 @@ export const breachFor = (m, platform, names, min = 4) => {
 };
 /** In front of the steps, wherever the wreck has not come down. */
 export function atSteps(m) { const B = m.ctx.paymaster, P = m.ctx.convoy.get('square'), c = B?.center ? P.toLocal(B.center, new Vector3()) : null; let best = null, bd = -1; for (const p of [[0, TD, -28.6], [-8, TD, -28.8], [8, TD, -28.8]]) { const d = c ? Math.hypot(c.x - p[0], c.z - p[2]) : 99; if (d > 7) return p; if (d > bd) { bd = d; best = p; } } return best; }
+
+// ── Part five ──
+/** The four halls of Head Office, in the order they are climbed. */
+export const TOWER = ['lobby', 'records', 'counting', 'boardroom'];
+/** Height of a floor in the frame of its hall: 0 is the floor, 1 to 4 the galleries. */
+export const lv = (n) => HD + ST * n;
+/** Let the hoists run in one hall, or in none. The cars are shared, so all the others are switched off first. */
+export const runHoists = (m, id = null) => { for (const t of TOWER) if (t !== id) m.hoists(t, false); if (id) m.hoists(id, true); };
+/** Fresh start somewhere in the tower: early afternoon, blinds up, the hoists of this hall running, the stacks still. */
+export const inOffice = (m, id, { weather = 'afternoon', blinds = 0, stacks = false } = {}) => { m.ctx.convoy.setTrain(5); m.stage.hide('outrider_a', 'outrider_b', 'outrider_c'); m.biome('office', 0); m.weather(weather, 0); m.blinds(blinds, 0); runHoists(m, id); m.stacks(stacks); };
+/** The gallery the player is on or above (0: the floor). A jump does not count as going up. */
+export const storey = (m, hall) => Math.max(0, Math.floor((m.local(hall).y - HD + 0.7) / ST));
+/** The player stands on a car or a weight. */
+export const onLift = (m) => !!m.ctx.player.body.platform?.def.lift;
+/** Condition: the player stands on gallery n of a hall or higher, and not on a hoist. */
+export const upAt = (m, hall, n) => () => m.on(hall)() && m.ctx.player.body.grounded && storey(m, hall) >= n;
+const hoistOf = (c) => c.hoist?.id ?? c.hoist;
+/** Is the player on a car (or the weight) of this hoist? */
+export const aboard = (m, hall, id, side = 'car') => { const at = m.ctx.player.body.platform, H = m.ctx.convoyArt.hoists; return !!at?.def.lift && (H?.[side === 'weight' ? 'weights' : 'cars'] ?? []).some((c) => c.platform === hall && hoistOf(c) === id && c.vehicle === at); };
+/** Marker for the objective that sits on the brake plate of a car. */
+export const brakeOf = (car, P) => (o) => { if (car.node?.getWorldPosition) car.node.getWorldPosition(o); else o.copy(car.pos).setY(car.pos.y - 0.55); return P.toLocal(o, o); };
+/** Can this car be dropped so that it is worth it? It hangs at least a storey above its pit and is in service. */
+export const poised = (h, high = ST - 0.1) => !!h?.car && (h.state === 'running' || h.state === 'held') && (h.car.state === 'riding' || h.car.state === 'dwell') && h.car.y > h.def.y0 + high;
+/**
+ * Once the player is close to where one gets on, the car (or the weight) waits for them, for at most `seconds` each time. Belongs to the script that starts it.
+ * A weight goes on waiting while they stand on it: nobody should have to hit a plate from something that is on its way down again.
+ */
+function* wait(m, hall, { hoist, side = 'car', at }, seconds = 24) {
+  const P = m.ctx.convoy.get(hall), w = side === 'weight', mark = (n) => P.marker(`stop_${hoist}_${w ? 'w' : ''}on${n}`).pos; let left = seconds;
+  for (;;) { const h = m.hoist(hall, hoist), q = w ? h?.weight : h?.car, l = m.local(hall), on = aboard(m, hall, hoist, side), here = on || at.some((n) => mark(n).distanceTo(l) < 3.4 && q && Math.abs(q.y - lv(n)) < 0.06), still = h && (h.state === 'running' || h.state === 'held') && h.car?.state === 'dwell'; if (here && still && (w || !on) && left > 0) { left -= 0.3; m.holdHoist(hall, hoist, 0.7); } else if (!here) left = seconds; yield 0.3; }
+}
+/**
+ * Objective: up to gallery `to` by a hoist. leg: {hoist, side: 'car' | 'weight', at: [galleries where one can get on], to}. The marker sits where one gets on, on the plate of the car while the player stands on
+ * its weight, and where one gets off while they ride. `over()` ends it (default: the player stands up there). goal.ride tells the test bots which hoist it is.
+ */
+export function* ascend(m, hall, leg, { up, ride: go = 'Ride it to the top', over = upAt(m, hall, leg.to) }) {
+  const { hoist, side = 'car', at, to } = leg, w = side === 'weight', P = m.ctx.convoy.get(hall), chain = P.def.hoists.find((h) => h.id === hoist).kind === 'paternoster', name = (what, n) => `stop_${hoist}_${w ? 'w' : ''}${what}${n}`, hint = w ? 'launch' : 'hoist', on = () => aboard(m, hall, hoist, side); if (over()) return;
+  const guide = m.go(function* () {
+    if (!chain) m.go(wait(m, hall, leg), 'the hoist waits');
+    for (;;) {
+      const n = storey(m, hall), from = at.filter((k) => k <= n).at(-1) ?? at[0], ride = { hoist, side, on: name('on', from), off: name('off', to) }, y = lv(from); m.aim(up, [hall, ride.on], { ride }); m.hints.offer(hint, { seconds: 40, when: () => !on() && Math.abs(m.local(hall).y - y) < 1 && m.local(hall).distanceTo(P.marker(ride.on).pos) < 9 }); yield () => on() || storey(m, hall) !== n; if (!on()) { yield 0.25; continue; }
+      const h = m.hoist(hall, hoist); if (w && h?.car && h.weight?.state !== 'launch' && h.weight?.state !== 'top') { m.aim('Shoot the plate on its car', [hall, [0, 0, 0]], { kind: 'mark', label: 'Brake plate', track: brakeOf(h.car, P), ride }); m.hints.drop(hint); /* the one that asked them to get on */ m.hints.offer(hint, { seconds: 20 }); yield () => !on() || h.weight.state === 'launch' || h.weight.state === 'top'; }
+      if (on()) { m.aim(go, [hall, ride.off], { ride }); yield () => !on() && m.ctx.player.body.grounded; }
+    }
+  }, 'hoist guide');
+  yield over; guide.cancel(); m.hints.drop(hint);
+}
+/** A fight on gallery n. Whoever falls off it (or never got there) is shown the way back up meanwhile. */
+export function* clearUp(m, hall, leg, done, text, up) {
+  while (!done()) { m.aim(text); yield () => done() || (storey(m, hall) < leg.to && !onLift(m) && m.ctx.player.body.grounded); if (!done()) yield* ascend(m, hall, leg, { up, over: () => done() || upAt(m, hall, leg.to)() }); }
+}
+/** The hoist whose car would land within r metres of a world point if it fell now, or null. */
+export function carOver(m, hall, at, r = 1.8) { const P = m.ctx.convoy.get(hall), l = P.toLocal(at, new Vector3()); return P.def.hoists.map((d) => m.hoist(hall, d.id)).find((h) => h?.def && h.kind !== 'paternoster' && poised(h) && h.car.y > l.y + 2.2 && l.y < h.def.y0 + 2 && Math.hypot(h.def.x - l.x, h.def.z - l.z) < r) ?? null; }
+/** Objective: drop a car on somebody who walks. While one hangs over them the marker points at its plate, otherwise there is only the text. at(out) gives where they stand (world), or null. */
+export function* carGuide(m, hall, text, at, r = 1.8) {
+  const P = m.ctx.convoy.get(hall), q = new Vector3(), under = () => { const t = at(q); return t && !onLift(m) ? carOver(m, hall, q, r) : null; }; m.aim(text);
+  for (;;) { const h = under(); if (h) { m.aim(text, [hall, [0, 0, 0]], { kind: 'mark', label: 'Brake plate', track: brakeOf(h.car, P) }); m.hints.offer('brake', { seconds: 4 }); const end = m.now + 1; yield () => !poised(h) || (m.now > end && under() !== h); m.aim(text); } yield 0.1; }
+}
+/**
+ * Up through the door on the top gallery of a hall (`leg`: the way up there) into the next one. The door opens when the player stands in front of it and looks at it: at that moment the cars change over, which are
+ * one pool, the old hoists out of sight behind and the new ones behind the door. Whoever jumps back down at the last moment gets their hoists back, or they could never come up again.
+ */
+export function* goOn(m, from, door, leg, to, text, up) {
+  const z = -m.ctx.convoy.get(from).size[2] / 2 + 4.6, facing = () => m.ctx.player.forward.z < -0.25, down = () => m.on(from)() && storey(m, from) < leg.to;
+  for (;;) {
+    m.aim(text, [from, `gate_${from}`]); yield () => (upAt(m, from, leg.to)() && m.local(from).z < z) || down() || onLift(m); if (!(upAt(m, from, leg.to)() && m.local(from).z < z)) { yield* ascend(m, from, leg, { up }); continue; }
+    yield* m.until(facing, 3); if (!upAt(m, from, leg.to)()) continue; m.stacks(false); runHoists(m, to); m.door(from, door, true, 1.6); m.aim(text, [to, `cp_${to}`]); yield () => m.on(to)() || down(); if (m.on(to)()) return; m.door(from, door, false, 0.6); runHoists(m, from);
+  }
+}
+/** Shut the door behind the player once they are well inside. Whoever goes back and jumps down in the hall they came from, where nothing runs any more, is put back in front of it. */
+export const shutIn = (m, from, door, n, to) => m.go(function* () { const inside = m.past(to, m.ctx.convoy.get(to).size[2] / 2 - 3.3), lost = () => m.on(from)() && m.ctx.player.body.grounded && storey(m, from) < n; for (;;) { yield () => (m.on(to)() && inside()) || lost(); if (!lost()) break; m.put(to, `cp_${to}`); yield 0.2; } m.door(from, door, false, 1.4); }, 'door behind');
+/** Something to go on with between two waves: [kind, x, z] on gallery n. */
+export const supplies = (m, hall, n, list) => { for (const [kind, x, z] of list) m._try(() => m.ctx.weapons.pickups?.spawn?.({ kind, platform: hall, pos: m.ctx.convoy.get(hall).toWorld(new Vector3(x, lv(n) + 0.5, z)) }), 'pickup'); };
+/** How many of a wave may be left when the next one starts: on hard nobody, there the first ones hit hard enough. */
+export const few = (m) => (m.spawns.level >= 2 ? 0 : 1);

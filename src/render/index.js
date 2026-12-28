@@ -1,5 +1,5 @@
 // The renderer. One frame:
-//   shadows → opaque world (HDR, MSAA) → ambient occlusion → FX layer (reads scene depth) → light shafts, [depth of field]
+//   shadows → opaque world (HDR, MSAA) → ambient occlusion → FX layer (reads scene depth) → light shafts, [depth of field], [sunbeams indoors]
 //   → first-person layer (own small shadow map) → eye adaptation, bloom → grade and tone map → SMAA → upscale, sharpen, grain.
 // API: renderer, draw(realDt), setQuality(level), quality, setGrade(name, seconds), pulse({flash, chroma, vignette, desat, blur, time}),
 //      setDof({focus, aperture}|null), setExposure(stops), look() / setLook(look), capture() -> Promise<Blob|null>, sunVisibility, stats(), fxUniforms {tDepth, uHasDepth, uResolution, uNearFar}.
@@ -7,7 +7,7 @@ import { AdditiveBlending, Color, CustomBlending, DataTexture, DepthTexture, Dir
 import { EdgeDetectionMode, SMAAEffect, SMAAPreset } from 'postprocessing'; import { N8AOPostPass } from 'n8ao';
 import { CONFIG } from '../core/config.js'; import { LAYERS } from '../core/layers.js'; import { clamp01, damp } from '../core/math.js';
 import { fogSwitch } from './atmosphere.js'; import { SunShadow, ViewShadow, bounceAt, forceBounce, shelterAt, keepShadow, restoreShadow } from './lighting.js'; import { setMaxAnisotropy } from './materials.js';
-import { Pass, colorTarget } from './fullscreen.js'; import { Bloom } from './bloom.js'; import { Grade } from './grade.js'; import { Shafts } from './shafts.js'; import { Dof } from './dof.js'; import { Exposure } from './exposure.js'; import { Pulse } from './pulse.js'; import { Governor, GpuTimer, LEVELS, TIERS, guessTier } from './quality.js'; import { FINAL_FRAG } from './final.js';
+import { Pass, colorTarget } from './fullscreen.js'; import { Bloom } from './bloom.js'; import { Grade } from './grade.js'; import { Shafts } from './shafts.js'; import { Beams } from './beams.js'; import { hallAt, room } from './interior.js'; import { Dof } from './dof.js'; import { Exposure } from './exposure.js'; import { Pulse } from './pulse.js'; import { Governor, GpuTimer, LEVELS, TIERS, guessTier } from './quality.js'; import { FINAL_FRAG } from './final.js';
 
 const inert = () => ({ fxUniforms: null, sunVisibility: 1, quality: 'high', renderer: null, pulse() {}, setGrade() {}, setDof() {}, setExposure() {}, look: () => null, setLook() {}, capture: async () => null, setQuality() {}, draw() {}, stats: () => ({ calls: 0, triangles: 0, ms: 0, scale: 1 }) });
 
@@ -23,7 +23,7 @@ export async function create(ctx) {
   const fxUniforms = { tDepth: { value: null }, uHasDepth: { value: 1 }, uResolution: { value: new Vector2(1, 1) }, uNearFar: { value: new Vector2(camera.near, camera.far) } };
   const copy = new Pass('varying vec2 vUv; uniform sampler2D tMap; void main() { gl_FragColor = texture2D(tMap, vUv); }', { tMap: null });
   const over = new Pass('varying vec2 vUv; uniform sampler2D tMap; void main() { gl_FragColor = texture2D(tMap, vUv); }', { tMap: null }, { blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor });
-  const bloom = new Bloom(), grade = new Grade(), shafts = new Shafts(), dof = new Dof(), eye = new Exposure(), gov = new Governor(), timer = shot ? null : new GpuTimer(gl);
+  const bloom = new Bloom(), grade = new Grade(), shafts = new Shafts(), beams = new Beams(), dof = new Dof(), eye = new Exposure(), gov = new Governor(), timer = shot ? null : new GpuTimer(gl);
   const final = new Pass(FINAL_FRAG, { tMap: null, tWeights: null, uTexel: { value: new Vector2() }, uOut: { value: new Vector2() }, uGrain: 0.02, uSharp: 0.2, uUp: 0.45, uSeed: { value: new Vector2() } }, { defines: { SMAA: 1 } });
   const smaa = new SMAAEffect({ preset: SMAAPreset.HIGH, edgeDetectionMode: EdgeDetectionMode.LUMA }); smaa.initialize(r, false, UnsignedByteType);
   /** Stands in for the scene depth while the first-person layer is drawn into the target that owns the real one. */ const noDepth = new DataTexture(new Float32Array([1]), 1, 1, RedFormat, FloatType); noDepth.needsUpdate = true;
@@ -31,7 +31,7 @@ export async function create(ctx) {
 
   let level = 'high', tier = TIERS.high, auto = settings.quality === 'auto';
   const api = {
-    renderer: r, fxUniforms, grade, bloom, shafts, dof, eye, ao, governor: gov, gpu, sunVisibility: 1,
+    renderer: r, fxUniforms, grade, bloom, shafts, /** Sunbeams in the halls of Head Office; the environment sets their strength. */ beams, dof, eye, ao, governor: gov, gpu, sunVisibility: 1,
     /** 'auto' | 'low' | 'medium' | 'high' | 'ultra' */ setQuality(l) { auto = l === 'auto'; applyTier(auto ? (shot ? 'high' : guessTier(gpu, innerWidth * innerHeight * Math.min(devicePixelRatio, 1.5) ** 2)) : LEVELS.includes(l) ? l : 'high'); },
     get quality() { return level; }, get auto() { return auto; }, get tier() { return tier; },
     setGrade(name, seconds = 1) { grade.set(name, seconds); },
@@ -61,7 +61,7 @@ export async function create(ctx) {
     const cap = shot ? 1 : Math.min(1, Math.sqrt(tier.maxPixels / (outW * outH))), s = cap * (auto && !shot ? gov.scale : 1), w = Math.max(2, Math.round((outW * s) / 2) * 2), h = Math.max(2, Math.round((outH * s) / 2) * 2); if (!force && w === W && h === H) return;
     W = w; H = h; size.set(W, H); disposeTargets(); const hdr = { type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false, stencilBuffer: false }, samples = Math.min(tier.msaa, r.capabilities.maxSamples);
     rtMain = new WebGLRenderTarget(W, H, { ...hdr, depthBuffer: true, samples }); rtMain.depthTexture = new DepthTexture(W, H, UnsignedIntType); rtMain.depthTexture.minFilter = rtMain.depthTexture.magFilter = NearestFilter; rtHDR = colorTarget(W, H);
-    rtLDR = colorTarget(W, H, { type: UnsignedByteType }); bloom.setSize(W, H, tier.bloom); shafts.setSize(W, H); dof.setSize(W, H); smaa.setSize(W, H); if (tier.ao) { ao.setSize(W, H); ao.setDepthTexture(rtMain.depthTexture); }
+    rtLDR = colorTarget(W, H, { type: UnsignedByteType }); bloom.setSize(W, H, tier.bloom); shafts.setSize(W, H); beams.setSize(W, H, tier.beams); dof.setSize(W, H); smaa.setSize(W, H); if (tier.ao) { ao.setSize(W, H); ao.setDepthTexture(rtMain.depthTexture); }
     fxUniforms.tDepth.value = rtMain.depthTexture; fxUniforms.uResolution.value.set(W, H); final.u.uTexel.value.set(1 / W, 1 / H); final.u.uOut.value.set(outW, outH); final.u.uUp.value = W < outW ? 1 : 0.45; grade.pass.u.uTexel.value.set(1 / W, 1 / H);
     for (const c of [camera, viewCamera]) { c.aspect = cssW / cssH; c.updateProjectionMatrix(); } grade.pass.u.uAspect.value = cssW / cssH;
   }
@@ -72,7 +72,8 @@ export async function create(ctx) {
   let visTarget = 1, visFrame = 0, lost = false, lightScan = 0; const vis = [1, 1, 1, 1];
   function updateSunVisibility(dt) {
     const sun = sunLight(); if (!sun) return; sunDir.copy(sun.position).sub(sun.target.position).normalize(); const i = visFrame++ & 3; ray.copy(camera.position); const s = 0.16; ray.x += i & 1 ? s : -s; ray.y += i & 2 ? s * 0.6 : -s; ray.z += i & 1 ? -s : s;
-    vis[i] = ctx.physics.raycast(ray, sunDir, 140, { salt: false }) ? 0 : 1; visTarget = (vis[0] + vis[1] + vis[2] + vis[3]) / 4; api.sunVisibility = damp(api.sunVisibility, visTarget, 9, dt);
+    const hall = hallAt(camera.position); let hit = ctx.physics.raycast(ray, sunDir, 140, { salt: false }), open = 1; if (hall && hit?.collider?.kind === 'window' && hit.collider.part !== 'screen') { /* glass: on from its other side */ hit = ctx.physics.raycast(ray.copy(hit.point).addScaledVector(sunDir, 0.5 / Math.max(Math.abs(sunDir.x), 0.3)), sunDir, 140, { salt: false }); if (hall.id === 'boardroom') open = 1 - 0.7 * room.blind; }
+    vis[i] = hit ? 0 : open; visTarget = (vis[0] + vis[1] + vis[2] + vis[3]) / 4; api.sunVisibility = damp(api.sunVisibility, visTarget, 9, dt);
   }
   /** Additive materials on the first-person layer must not write alpha: that layer is composited over the world. */
   const seen = new WeakSet(); function patchView(o) { const m = o.material; if (!m) return; if (!seen.has(o)) { seen.add(o); const solid = ![].concat(m).some((x) => x.transparent || x.isShaderMaterial || x.userData?.glow); if (solid && o.castShadow !== false) o.receiveShadow = true; } for (const x of Array.isArray(m) ? m : [m]) { if (seen.has(x)) continue; seen.add(x); if (x.blending === AdditiveBlending) { x.blending = CustomBlending; x.blendEquation = AddEquation; x.blendSrc = x.premultipliedAlpha ? OneFactor : SrcAlphaFactor; x.blendDst = OneFactor; x.blendSrcAlpha = ZeroFactor; x.blendDstAlpha = OneFactor; x.needsUpdate = true; } } }
@@ -80,7 +81,7 @@ export async function create(ctx) {
   const lightLayers = (o) => { if (o.isLight) o.layers.enable(LAYERS.FX); };
 
   // Shaders compile in the background before the first picture, so the page never freezes; the menu is already up by then.
-  let warm = shot && !ctx.params.has('prewarm') ? 2 : 0; const passes = [copy, over, bloom.first, bloom.down, bloom.up, grade.pass, final, eye.shrink, eye.follow, shafts.mask, shafts.b1, shafts.b2, shafts.tint, dof.d, dof.g, dof.m];
+  let warm = shot && !ctx.params.has('prewarm') ? 2 : 0; const passes = [copy, over, bloom.first, bloom.down, bloom.up, grade.pass, final, eye.shrink, eye.follow, ...beams.passes, shafts.mask, shafts.b1, shafts.b2, shafts.tint, dof.d, dof.g, dof.m];
   function warmUp() {
     warm = 1; ctx.environment?.beforeDraw?.(); scene.traverse(lightLayers); r.setRenderTarget(rtMain); const jobs = [r.compileAsync(scene, camera), r.compileAsync(viewScene, viewCamera), ...passes.map((p) => r.compileAsync(p.mesh, camera))];
     Promise.race([Promise.all(jobs), new Promise((ok) => setTimeout(ok, 12000))]).catch((e) => console.error('[render] warm-up', e)).finally(() => { warm = 2; events.emit('render:ready', {}); });
@@ -99,7 +100,7 @@ export async function create(ctx) {
     // Particles, beams, dust. No depth buffer here: shaders compare with fxUniforms.tDepth.
     fxUniforms.uNearFar.value.set(camera.near, camera.far); camera.layers.set(LAYERS.FX); const wu = scene.matrixWorldAutoUpdate; scene.matrixWorldAutoUpdate = false; r.setRenderTarget(rtHDR); let n = I.calls; r.render(scene, camera); last.fx = I.calls - n; scene.matrixWorldAutoUpdate = wu; camera.layers.mask = mask;
     // Everything that needs the world's depth comes before the first-person layer, which then reuses the big multisampled target.
-    const sh = tier.shafts && sun ? shafts.render(r, rtMain.depthTexture, camera, sunDir, api.shaftStrength ?? 1) : 0, out = dof.active ? dof.render(r, rtHDR.texture, rtMain.depthTexture, camera) : rtHDR, hdr = out.texture;
+    const sh = tier.shafts && sun ? shafts.render(r, rtMain.depthTexture, camera, sunDir, api.shaftStrength ?? 1) : 0, out = dof.active ? dof.render(r, rtHDR.texture, rtMain.depthTexture, camera) : rtHDR, hdr = out.texture; if (sun) beams.render(r, rtMain.depthTexture, camera, sun, sunDir, ctx.time.now, out);
     // First-person weapon, lit by the same sun and sky, darkened in shade.
     last.view = 0; if (viewScene.visible && viewScene.children.length > 2) {
       q.copy(camera.quaternion).invert(); if (sun) { viewSun.position.copy(sunDir).applyQuaternion(q); viewSun.color.copy(sun.color); viewSun.intensity = sun.intensity * api.sunVisibility * (api.viewSunScale ?? 0.85); }

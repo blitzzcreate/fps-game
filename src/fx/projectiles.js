@@ -16,6 +16,7 @@ const STYLE = {
   rivet: { body: 'rivet', size: 1.3, color: GOLD, width: 0.028, tail: 5, core: 13, halo: 0.35, glow: 1.6 },
   /** One gob in the ladle's stream. */ slag: { color: MOLTEN, width: 0.07, tail: 0.5, core: 7, halo: 0.42, glow: 1.5 },
   /** A token on edge in an ink-blue streak. No halo sprite: a pay-out has a hundred of them in the air. */ coin_slug: { body: 'token', spin: 0, size: 1.15, color: INK, width: 0.1, tail: 1.1, core: 7.5, halo: 0, glow: 2.4 },
+  /** A message canister, lobbed end over end: brass, a window of ink. */ tube_canister: { body: 'canister', spin: 4, size: 1.5, color: INK, width: 0.13, tail: 1.7, core: 7.5, halo: 1.1, glow: 1.5, trail: { life: 0.55, step: 0.4, w0: 0.05, w1: 0.26, alpha: 0.5, color: [0.10, 0.16, 0.42] } },
   debris: { body: 'lump', spin: 7, size: 1, trail: { life: 1.2, step: 0.5, w0: 0.08, w1: 0.4, alpha: 0.8, hot: 0.2, color: [0.13, 0.12, 0.11] } },
 };
 const _d = new Vector3(), _a = new Vector3(), _b = new Vector3();
@@ -27,7 +28,7 @@ export class Projectiles {
   update(dt) {
     for (const p of this.ctx.combat.projectiles) { const f = p._fx ?? this._begin(p); if (f.trail) { _a.copy(p.pos); if (f.st.body === 'missile') _a.addScaledVector(_d.copy(p.vel).normalize(), -0.62 * f.st.size); this.fx.trails.move(f.trail, _a); } f.roll += dt * (f.st.spin ?? 3); }
   }
-  _dot(p, size, emit, c) { const P = this.fx.puffs; const o = P.emit(T.glow, p.x, p.y, p.z, 0, 0, 0, this.fx.E.reset(), size); if (o >= 0) { const d = P.d; d[o + O.EMIT] = emit; d[o + O.LIFE] = 1e-4; d[o + O.TINT] = c[0]; d[o + O.TINT + 1] = c[1]; d[o + O.TINT + 2] = c[2]; } }
+  _dot(p, size, emit, c) { const P = this.fx.puffs; const o = P.emit(T.glow, p.x, p.y, p.z, 0, 0, 0, this.fx.E.reset(), size); if (o >= 0) { const d = P.d; d[o + O.EMIT] = emit; d[o + O.LIFE] = 1e-4; d[o + O.TINT] = c[0]; d[o + O.TINT + 1] = c[1]; d[o + O.TINT + 2] = c[2]; P.ink(o, c); } }
   /** Streaks and glows; called between lines.begin() and lines.end(). */
   draw(dt) {
     const L = this.fx.lines, cam = this.ctx.camera.position, time = this.fx.uniforms.uTime.value;

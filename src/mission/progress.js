@@ -5,7 +5,7 @@ const read = () => { try { const o = JSON.parse(globalThis.localStorage?.getItem
  * Saves from before a part was added (`v`: the number of parts there were). Whoever had finished the game finds all of it open and can go on where
  * the new part begins. Their best time was for a shorter way, so it is not carried over. A save in the middle of a run means the same as before.
  */
-const NEXT = { 1: { from: 'crossing', last: 'boss_3' }, 2: { from: 'throat', last: 'brake' }, 3: { from: 'halt', last: 'master' } };
+const NEXT = { 1: { from: 'crossing', last: 'boss_3' }, 2: { from: 'throat', last: 'brake' }, 3: { from: 'halt', last: 'master' }, 4: { from: 'lobby', last: 'whistle' } };
 export const migrate = (o) => {
   if (!(o.finished || o.last || o.furthest)) return o; const v = o.v >= 2 ? o.v : 1, n = NEXT[v]; if (!n) return o; const last = o.last === 'ending' ? n.last : o.last; return migrate(o.finished ? { ...o, v: v + 1, last: last ?? n.from, furthest: n.from, finished: false, best: null, run: last ? o.run : null } : { ...o, v: v + 1, last });
 };
@@ -24,5 +24,5 @@ export class Progress {
   unlocked(id) { return this.finished || this.order.indexOf(id) <= this.order.indexOf(this.furthest); }
   /** Forget everything, as if the game had never been played. */
   clear() { this.shift.clear(); this.last = this.furthest = this.best = this.run = null; this.finished = false; try { globalThis.localStorage?.removeItem(KEY); } catch { /* storage blocked */ } }
-  save() { try { globalThis.localStorage?.setItem(KEY, JSON.stringify({ v: 4, last: this.last, furthest: this.furthest, finished: this.finished, best: this.best, run: this.run })); } catch { /* storage blocked */ } }
+  save() { try { globalThis.localStorage?.setItem(KEY, JSON.stringify({ v: 5, last: this.last, furthest: this.furthest, finished: this.finished, best: this.best, run: this.run })); } catch { /* storage blocked */ } }
 }

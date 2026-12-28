@@ -57,7 +57,7 @@ void main() {
   if (uVeil.a > 0.003 && d.y > 0.0) c = veil(c, d); c = atmoSky(c, vec3(d.x, max(d.y, 0.002), d.z)); c = mix(uGroundEnv, c, smoothstep(-0.03, 0.03, d.y));
   #else
   float mu = dot(d, uAtmo[2].xyz), a = acos(clamp(mu, -1.0, 1.0)); // disc a little larger than life, with a soft limb and a tight aureole
-  vec3 sun = uSunCol * uDisc * (smoothstep(0.0108, 0.0082, a) * 130.0 + 1.5 * exp(-a * 60.0) + 0.30 * exp(-a * 11.0)); if (uMoon > 0.5) sun = moon(d, mu) * uDisc; c += sun; if (uStars > 0.01 && d.y > 0.0) c += stars(d) * uStars * 0.9 * smoothstep(0.02, 0.30, d.y) * (1.0 - uMoon * smoothstep(0.10, 0.03, a)) * exp(-dot(c, vec3(4.0))); if (uVeil.a > 0.003) c = veil(c, d); c = atmoSky(c, d);
+  vec3 sun = uSunCol * uDisc * (smoothstep(0.0108, 0.0082, a) * 130.0 + 1.5 * exp(-a * 60.0) + 0.30 * exp(-a * 11.0)); if (uMoon > 0.5) sun = moon(d, mu) * uDisc; c += sun; if (uStars > 0.01 && d.y > 0.0) c += stars(d) * uStars * 0.9 * smoothstep(0.02, 0.30, d.y) * (1.0 - uMoon * smoothstep(0.10, 0.03, a)) * exp(-dot(c, vec3(4.0))); if (uVeil.a > 0.003) c = veil(c, d); c = atmoSky(c, d) * (1.0 - uAtmo[5].w);
   #endif
   gl_FragColor = vec4(min(c, vec3(400.0)), 1.0);
 }`;

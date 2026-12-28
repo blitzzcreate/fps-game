@@ -2,7 +2,6 @@
 `src/fx/` draws muzzle flashes, tracers, impacts, sparks, smoke, dust, steam, fire, explosions, beams, decals, brass, wreckage and all projectiles.
 Everything in section 8 of the contract works through `ctx.fx.spawn(name, opts)`. Most of it happens by itself from events, so **emit the events** and only call `spawn` for the rest.
 ## Requests
-- **Lead:** `dev/fx.js` is not mine: add the names of parts three and four to its button list and `?biome=yard|town` next to `?night`.
 - **Environment:** expose the sky's light as a colour (now recovered from `sky.u.uGround`; a rename there would silently fall back to fixed values).
 - **Enemies:** `coupler`: call `chain.set({sag: 0})` while it drags (taut, trembles once) and `chain.snap()` when 60 damage breaks it; a dash already snaps it from here.
 ## Calling it
@@ -17,7 +16,7 @@ Everything in section 8 of the contract works through `ctx.fx.spawn(name, opts)`
 `tracer, impact, explosion, projectile:*, weapon:fire` (flash on `viewMuzzle`, view light, barrel smoke, brass on `weapon:casing`, world light at `muzzle`), `enemy:fire, raider:fire, turret:fire, enemy:death, enemy:step` (weight > 0.35), `player:step/land/slide/dash/leap/salt, convoy:bump`.
 Explosions shake the camera and pulse the screen when close. A blocked shot shows through its `impact` with surface `shield`. Decals are skipped on targets and on `dynamic` colliders. `raider:death`, `boss:*` do nothing here: call `combat.explode` or `spawn`. Projectiles: `bolt, heavybolt, grenade, rocket, missile, shell, harpoon, lance, plasma, debris`; optional `p.scale`, `p.color`. The harpoon's cable is not drawn.
 ## How it works
-Files: `effects.js` (templates `T`, sparks `K`, recipes: tune looks here), `foundry.js` + `reactions.js` (part two), `terminus.js` + `yard.js` (part three), `town.js` + `coin.js` + `square.js` (part four), `feel.js` (store guns);
+Files: `effects.js` (templates `T`, sparks `K`, recipes: tune looks here), `foundry.js` + `reactions.js` (part two), `terminus.js` + `yard.js` (part three), `town.js` + `coin.js` + `square.js` (part four), `office.js` + `paper.js` + `tower.js` (part five), `feel.js` (store guns);
 `puffs.js` (lit sprites, glows and flashes in one sorted draw call, simulated on the CPU), `sparks.js`, `lines.js`, `trails.js`, `marks.js` (decals, telegraphs), `debris.js`, `casings.js`, `riders.js`, `lights.js`;
 `view.js` (first-person side), `projectiles.js`, `index.js` (API, events), `shaders.js`, `textures.js`.
 - Smoke, blast, dust, fire and steam are real fluid simulations (`tools/blender/fx/fluid.cpp`, driven by `tools/textures/fx_flipbooks.py`; Mantaflow is broken in this Blender wheel). Each sheet stores light arriving from six directions, opacity, heat and motion vectors, so sprites take the sun, sky and muzzle flashes correctly in every weather and blend between frames. `fx_misc.py` and `fx_decals.py` make the rest. Total about 7 MB. Nothing third-party.
@@ -79,7 +78,7 @@ Files: `town.js` (salt, steam, rope, doors, impacts; `Columns`), `coin.js` (the 
 
 - **Reacts to** `bucket:*` (also `crash`, `tippler`), `ropeway:hold / cut`, `panel:breach` (not `by: 'cutscene'`), `vent:burst`, `boilers:vent` (only if no `stack_vent` runs), `whistle:blow` (only with `at`), `paymaster:*` (`open` makes the place wink), `lineman`, `bailiff`, slugs that hit, `player:damage` by brine, steam (`fx.view.scald`) and salt (`fx.view.salted`), steps, landings and slides on `paving`, `plaster`, `wood`. `bucket:land` decides the moment of the burst; without it the clock does.
 - **`Columns`**: a falling load, a standing jet and a rope are one to eight instances of the line mesh (types 9 to 11, lit in the shader), their shadows one quad of the telegraph mesh (type 6; the ring is type 7). No draw call of their own.
-- **Riders** have 34 slots (0 is the ground, then every platform). `decals.forget(P)` clears a platform: done when a bucket comes round again.
+- **Riders** have 56 slots (0 is the ground, then every platform). `decals.forget(P)` clears a platform: done when a bucket comes round again.
 
 | costs (quality high) | sprites | lines | draws |
 |---|---|---|---|
@@ -93,6 +92,28 @@ Worst case (three dumps a second, four grates, ring, pay-out, drift): about 800 
 - **Requests.** Whistle: `whistle:blow` should carry `at`, the mouth of the works whistle (its `pos` is the cord), or spawn `whistle_steam` there. Layout or art: nothing. Paymaster: `coin_spill` is drawn together with your 420 tokens; together they read as one heap (yours have no hole and are larger); if the triangles are needed, drop yours outside 3 m.
 - **Known gaps.** Marks on a tub do not turn with it while it tips. The fallen rope is a drawing: it goes through stalls. The shadow quads lie flat at the height of the landing and do not climb walls.
 - Tests: `tests/fx.town.test.js`. Look at it: `play.html?shot&real=render,environment,convoy,player,fx&at=square:0,0.5,30`, `setTrain(4)`, biome `town`, weather `noon`, then `convoyArt.ropeway.setActive('square', true)` and `release(bucket, 'player')`.
+## Part five: Head Office
+Files: `office.js` (recipes, `InkMarks`), `paper.js` (`Paper`: loose sheets), `tower.js` (what plays by itself). `dust_shaft*` is not here: the environment owns sunbeams and motes. The floor marks of bays, drawers, stacks and falls belong to `src/convoy/office`, the Chairman's to his module; nothing here lays one.
+
+| name | options (besides pos, dir, normal, node, platform, scale) |
+|---|---|
+| `lift_crash` | `height`: metres of hoistway above the pit. `lift_fall`, `weight_launch`: spawn on the platform of the car or weight, they end by themselves when it stops. `weight_top`, `brake_ping`, `brake_sparks {size}` |
+| `cable_whip` | `dir` the end flies, `length`. `hoist_dust` `length, radius` |
+| `paper_burst` | `count` 18, `speed` 5, `spread`. `paper_drift` `radius` or `extent`. Direct: `fx.paper.burst / stir(pos, r, v) / lay / spawn` |
+| `stack_shut` | `dir` along the aisle, `length, height` |
+| `ledger_plant {width}`, `ledger_break`, `tube_cough {can, count}` | |
+| `canister_burst`, `ink_splash`, `ink_pool {radius, life, length}`, `seal_stamp {radius}` | pools of a canister and of its owner in one place become one |
+| `pen_sweep` | `from, to, time`, or `node` |
+| `drawer_slam` | `stage: 'start'` at the slot, without it at the front when it stops, `length` out. `bay_dust` `width, length, up, end` |
+| `seal_open` | `dir` out; `rate` below 0.6 is ajar. Plain: `governor_burst, housing_burst, glass_crack, impact_marble / lino / carpet / paper` |
+
+- **Paper**: 560 sheets, one instanced mesh (one draw, plus shadow). A sheet costs time only in the air; one that lies is not written again. Crashes, blasts, landings, running boots, bays and drawers stir what lies near. A hall gets 16 or 44 lying sheets when the camera first enters it, and a few drift down near the camera all the time.
+- **Reacts to** `lift:* weight:* hoist:* stack:warn/shut bay:move drawer:fire gavel:blow blinds:set`, `chairman:*`, `enemy:ledger` (`plant, break, take`), fire and death of `usher` and `registrar`, projectile `tube_canister` (its splash draws no fireball), steps and landings on `lino, marble` (nothing) and `carpet`. During `chairman:dying` lamps are put out here only if his module does not do it.
+- Ink pools, the seal's print and the ring are telegraph types 7 to 9: no draw call. Riders have 56 slots. `inSun()` lets light through `window`, not through `part: 'screen'`. Biome `office`: indoor dust colour, no wind; weather `blackout` turns the light on smoke and dust blue.
+- **Costs** (Node, quality high): the test's worst case in the boardroom is 440 sprites, 6 lines, 48 marks, 480 sheets, 240 bodies; the real Chairman's third phase reached about 1200 sprites of 1600. On this machine about 0.05 ms a tick idle, about 2 ms with 360 sheets in the air.
+- **Known gaps.** Sheets go through walls and cabinets (they only stay inside the hall and land on colliders). Never seen on a GPU. The part-five looks were tuned mostly over grey boxes, before the halls had their art; check dust brightness once more against the finished ones.
+- **Requests.** None. Not measured: draw calls of a full frame with everything on. New draws while in use: sheets and canister bodies, one each, plus shadow.
+- Tests: `tests/fx.office.test.js`. Look at it: `/dev/fx.html?shot&train=5&biome=office&weather=afternoon&real=fx,render,environment,convoy&place=lobby:0,0.4,-8&fx=lift_crash` (`biome` and `weather` are new; all names of parts three to five are on the buttons).
 ## Feel pass
 Tests: `tests/fx.feel.test.js`, `tests/enemies.parts.test.js`, `feel` in `tests/player.test.js`. No number that decides a fight is read or written here.
 - **Store guns:** `slag_stream {from, dir, speed 22, gravity 9, life, width}` (`set({from, dir})` every tick, ends 0.3 s after the last call), `slag_pool {radius, seconds}`, `arc_beam {from, to, power, link}` (link 0 main arc, 1.. jumps), `rivet {pos, dir, node}` (until `stop()`, at most 64), `muzzle_riveter / ladle / notice / splicer` (from `weapon:fire`; `stream: true` means no flash), `casing_notice {count}`, `impact_brick`, `slag_splat`, `splice`, `part_off {robot}`, `punch`. Every `casing_*` takes `view`.

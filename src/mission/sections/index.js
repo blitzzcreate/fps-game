@@ -21,7 +21,12 @@ import { breakfast, halt, haltMid } from './halt.js';
 import { rows, rowsMid, rowsBig } from './rows.js';
 import { works, worksMid } from './works.js';
 import { square, paymaster, paymaster2, paymaster3, whistle, ending } from './paymaster.js';
+// Part five: Head Office.
+import { meeting, lobby, lobbyMid } from './lobby.js';
+import { records, recordsMid, recordsBig } from './records.js';
+import { counting, countingMid, countingBig } from './counting.js';
+import { boardroom, chairman, chairman2, chairman3, gavel } from './chairman.js';
 
-export const BEATS = [tail, tailMid, refinery, refineryMid, refineryBig, sever, outriders, crane, craneMid, craneBig, gundeck, battery, boss, boss2, boss3, brakes, crossing, slagcar, slagcarMid, foundry, foundryMid, foundryRush, foundryBig, casthouse, auditor, auditor2, auditor3, brake, call, throat, throatMid, sorting, sortingMid, sortingBig, depot, depotMid, tower, dispatch, dispatch2, dispatch3, master, breakfast, halt, haltMid, rows, rowsMid, rowsBig, works, worksMid, square, paymaster, paymaster2, paymaster3, whistle, ending];
+export const BEATS = [tail, tailMid, refinery, refineryMid, refineryBig, sever, outriders, crane, craneMid, craneBig, gundeck, battery, boss, boss2, boss3, brakes, crossing, slagcar, slagcarMid, foundry, foundryMid, foundryRush, foundryBig, casthouse, auditor, auditor2, auditor3, brake, call, throat, throatMid, sorting, sortingMid, sortingBig, depot, depotMid, tower, dispatch, dispatch2, dispatch3, master, breakfast, halt, haltMid, rows, rowsMid, rowsBig, works, worksMid, square, paymaster, paymaster2, paymaster3, whistle, meeting, lobby, lobbyMid, records, recordsMid, recordsBig, counting, countingMid, countingBig, boardroom, chairman, chairman2, chairman3, gavel, ending];
 /** Everything a player can start from. `chapter` groups them for the menu: the first of a chapter is its entry point. */
 export const CHECKPOINTS = BEATS.filter((b) => b.save !== false).map(({ id, chapter, name, line }) => ({ id, chapter, name, line }));

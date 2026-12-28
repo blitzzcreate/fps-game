@@ -2,7 +2,7 @@
 // A camera in the 'ground' frame is therefore carried past the train by the desert.
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Object3D, Vector3 } from 'three';
 import { clamp01, ease, lerp, noise1, smoothstep } from '../core/math.js';
-import { partTwoScenes } from './cinematics2.js'; import { partThreeScenes } from './cinematics3.js'; import { partFourScenes } from './cinematics4.js';
+import { partTwoScenes } from './cinematics2.js'; import { partThreeScenes } from './cinematics3.js'; import { partFourScenes } from './cinematics4.js'; import { partFiveScenes } from './cinematics5.js';
 
 const _v = new Vector3(), CRUISE = -1.2;
 /** Where the skiff holds still over the stern: sideways, so that its port door looks up the train. Clear of the mast and the winch. */
@@ -114,6 +114,6 @@ export class Cinematics {
     ];
     try { for (let i = 0; ; i = (i + 1) % shots.length) { ctx.ui?.veil?.(1, 0); const h = dir.cut({ hand: 0.25, ...shots[i] }); yield 0.05; ctx.ui?.veil?.(0, 1.6); yield Math.max(0.1, shots[i].dur - 1.7); ctx.ui?.veil?.(1, 1.4); yield () => h.done; } } finally { ctx.ui?.veil?.(0, 0.4); }
   }
-  reset() { this.still = false; if (this.skiff) this.skiff.visible = false; }
+  reset() { this.still = false; this._outside(false); if (this.skiff) this.skiff.visible = false; }
 }
-Object.assign(Cinematics.prototype, partTwoScenes, partThreeScenes, partFourScenes);
+Object.assign(Cinematics.prototype, partTwoScenes, partThreeScenes, partFourScenes, partFiveScenes);

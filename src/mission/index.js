@@ -15,6 +15,7 @@ import { NightShift } from './run/index.js';
 
 const newStats = () => ({ kills: 0, shots: 0, hits: 0, headshots: 0, time: 0, deaths: 0 });
 const _v = new Vector3(), GUNS = new Set(['kestrel', 'anvil', 'longbow']), FLOOR = new Set(['slag', 'pour', 'fire_patch', 'press', 'live', 'brine']);
+/** Robots of part five that get a word from Lark the first time one turns up. */ const NEW_FACES = { usher: 'lark_hq_ushers', registrar: 'lark_hq_registrars' };
 /** What Lark says the next time after the yard itself has killed the player. */ const LESSON = { wagon: 'lark_respawn_4' };
 /** What Lark shouts when the town hurts the player (part four), by weapon. */ const TOWN_HURT = { brine: 'lark_hurt_brine', steam: 'lark_hurt_steam', salt: 'lark_hurt_salt', bucket: 'lark_hurt_salt' };
 
@@ -77,9 +78,13 @@ export class Mission {
     // The ropeway: the first load that finds somebody, and the first one tipped from under the player's own feet.
     e.on('enemy:death', ({ info }) => { if (info?.weapon === 'salt' && this._playing4) this.say('lark_drop_hit', { priority: 'urgent', once: true, delay: 0.5 }); });
     e.on('bucket:release', ({ bucket, by }) => { if (by === 'player' && this._playing4 && bucket?.vehicle && this.ctx.player.body.platform === bucket.vehicle) this.say('lark_drop_self', { priority: 'urgent', once: true, delay: 0.9 }); });
+    // Head Office: whoever turns up for the first time.
+    e.on('enemy:spawn', ({ enemy }) => { const line = NEW_FACES[enemy?.type]; if (line && this._playing5) this.say(line, { once: true, delay: 0.8, wait: 24 }); });
     e.on('player:salt', () => { if (this.ctx.player.alive) this.say('lark_fall', { priority: 'story', delay: 0.5 }); });
   }
 
+  /** The campaign is in Head Office (and not a Night Shift). */
+  get _playing5() { return this.ctx.convoy.train === 5 && !this.run.active && this.ctx.game.state === 'playing' && !this.ctx.game.cinematic; }
   /** The campaign is in the town (and not a Night Shift). */
   get _playing4() { return this.ctx.convoy.train === 4 && !this.run.active && this.ctx.game.state === 'playing' && !this.ctx.game.cinematic; }
 
@@ -117,7 +122,7 @@ export class Mission {
   sound(name, o) { return this._try(() => this.ctx.audio.play?.(name, o), `sound ${name}`); }
   weather(name, seconds) { this._try(() => this.ctx.environment.setWeather?.(name, seconds), 'weather'); }
   grade(name, seconds) { this._try(() => this.ctx.render.setGrade?.(name, seconds), 'grade'); }
-  /** The ground the trains run on: 'salt' (part one), 'char' (part two), 'yard' (part three) or 'town' (part four). */
+  /** The ground the trains run on: 'salt' (part one), 'char' (part two), 'yard' (part three), 'town' (part four) or 'office' (part five). */
   biome(name, seconds = 0) { const E = this.ctx.environment; if ((E.biome ?? 'salt') !== name || seconds > 0) this._try(() => E.setBiome?.(name, seconds), 'biome'); }
   ladles(platform, on) { this._try(() => this.ctx.convoyArt.ladles?.setActive?.(platform, on), 'ladles'); }
   /** One ladle over one `pour` marker, now. */
@@ -146,6 +151,17 @@ export class Mission {
   vents(platform, on) { this._try(() => this.ctx.convoyArt.vents?.setActive?.(platform, on), 'vents'); }
   /** Boiler pressure, 0..1. It is drama and nothing else: no clock ever kills the player. */
   pressure(p, seconds = 6) { this._try(() => this.ctx.convoyArt.boilers?.set?.(p, seconds), 'boilers'); }
+  // Head Office (part five). The same again: without hoists the scripts still go on by themselves.
+  /** Run the hoists of a hall. The pool of cars is shared: use runHoists() in sections/common.js to change over. */
+  hoists(platform, on) { this._try(() => this.ctx.convoyArt.hoists?.setActive?.(platform, on), 'hoists'); }
+  /** The entry of one hoist: {id, state, car, weight, def}, or null. `def` is that of the layout. */
+  hoist(platform, id) { const h = this.ctx.convoyArt.hoists?.list?.find((x) => x.platform === platform && x.id === id); if (!h) return null; if (!h.def) h.def = this.ctx.convoy.get(platform).def.hoists.find((d) => d.id === id); return h; }
+  /** Make a hoist stand still for some seconds. */
+  holdHoist(platform, id, seconds) { this._try(() => this.ctx.convoyArt.hoists?.hold?.(platform, id, seconds), 'hold a hoist'); }
+  /** The rolling stacks of Records. */
+  stacks(on) { this._try(() => this.ctx.convoyArt.stacks?.setActive?.('records', on), 'stacks'); }
+  /** The blinds of the boardroom: 0 up, 1 down. */
+  blinds(p, seconds = 0) { this._try(() => this.ctx.convoyArt.blinds?.set?.(p, seconds), 'blinds'); }
   /** Do something that moves a vehicle in one go (a hidden switch) and take the player along if they are standing on it. */
   carry(platform, fn) { const P = this.ctx.convoy.get(platform), p = this.ctx.player, l = this.on(platform)() ? P.toLocal(p.body.pos, new Vector3()) : null; fn(); if (l) { const yaw = p.yaw, pitch = p.pitch; p.teleport(P.toWorld(l, new Vector3()), yaw, pitch); } }
   door(platform, name, open, seconds = 2) { this._try(() => this.ctx.convoyArt.door?.(platform, name, open, seconds), 'door'); }

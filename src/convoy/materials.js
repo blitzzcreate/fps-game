@@ -79,3 +79,5 @@ let signs = null; defineMaterial('M_decal_y', () => (signs ??= new MeshStandardM
 defineMaterial('M_y_pane', () => new MeshStandardMaterial({ color: 0xb9c4bd, transparent: true, opacity: 0.2, roughness: 0.25, metalness: 0, depthWrite: false, side: DoubleSide })); defineMaterial('M_glow_violet', hot(0xa58cff, 2.2));
 // ── Basin Nine.
 import './townmat.js';
+// ── Head Office.
+import './officemat.js';

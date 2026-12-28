@@ -106,19 +106,19 @@ export const partFourScenes = {
     } finally { ctx.weapons.setHidden?.(true); dir.finish(); }
   },
 
-  // ── Ending ── As it was, a few kilometres further on.
+  // ── Ending ── As it was, a few kilometres further on. The tower gives way to the town at its first cut.
   *ending() {
-    const { m, ctx, dir } = this, lines = {}; dir.begin(); ctx.weapons.setHidden?.(true); this.getSkiff().visible = false;
+    const { m, ctx, dir } = this, lines = {}, town = () => { if (ctx.convoy.train === 4) return; onTown(m, null, { pressure: 0 }); m._try(() => ctx.paymaster?.wreck?.(), 'wreck'); m.put('square', atSteps(m)); }; dir.begin(); ctx.weapons.setHidden?.(true); this.getSkiff().visible = false;
     try {
       yield* dir.play([
         // Back the way we came: over the wall of the town to the yard, and to a train on the horizon that ought not to be there.
-        { dur: 8.4, cam: [[-9, 17, 62], [-8, 21, 70]], look: [[4, 12, 240], [6, 13, 500]], fov: [46, 34], hand: 0.25, start: () => m.weather('noon', 4), wait: () => !lines.end?.done, cues: [[0.8, () => { lines.end = m.say('lark_end'); }]] },
+        { dur: 8.4, cam: [[-9, 17, 62], [-8, 21, 70]], look: [[4, 12, 240], [6, 13, 500]], fov: [46, 34], hand: 0.25, start: () => { town(); m.weather('noon', 4); }, wait: () => !lines.end?.done, cues: [[0.8, () => { lines.end = m.say('lark_end'); }]] },
         // The table, still laid.
         { dur: 4.6, frame: 'halt', cam: [[-5.7, 1.95, 26.4], [-5.5, 1.88, 26.2]], look: [[-4.9, 1.2, 23.4], [-4.9, 1.3, 22.4]], fov: [46, 42], hand: 0.3, dof: { focus: [1.7, 2], aperture: 0.6 } },
         // The whole town, and an announcement that nobody has switched off.
         { dur: 9.5, cam: [[-16, 22, 118], [-20, 34, 150]], look: [[3, 5, 0], [3, 7, -60]], fov: [50, 42], hand: 0.2, wait: () => !lines.all?.done, cues: [[1.4, () => { lines.all = m.say('pa_terminus'); }]] },
       ]);
-      if (dir.skipped) { m.dialogue.clear(); m._try(() => ctx.environment.setWeather?.('noon', 0), 'weather'); }
+      town(); if (dir.skipped) { m.dialogue.clear(); m._try(() => ctx.environment.setWeather?.('noon', 0), 'weather'); }
     } finally { ctx.ui.letterbox?.(false); ctx.ui.skippable?.(false); }
   },
 };

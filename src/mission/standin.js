@@ -26,3 +26,14 @@ export function* standInPaymaster(m, phase = 1) {
   }
   e.emit('paymaster:dying', { pos }); yield 5; e.emit('paymaster:dead', {});
 }
+/** And for the Chairman. */
+export function* standInChairman(m, phase = 1) {
+  const e = m.ctx.events, P = m.ctx.convoy.get('boardroom'), pos = P.toWorld(new Vector3(0, 7, -30.4), new Vector3()); console.warn('[mission] chairman not available, using a timed stand-in'); e.emit('chairman:start', {});
+  for (let p = phase; p <= 3; p++) {
+    e.emit('chairman:phase', { phase: p });
+    for (const name of { 1: ['governor_g', 'governor_h', 'governor_j'], 2: ['wrist_l', 'elbow_l', 'wrist_r', 'elbow_r'], 3: ['core_1', 'core_2', 'core_3'] }[p]) {
+      yield p === 1 ? (name === 'governor_j' ? 15 : 9) : p === 2 ? 6 : 4; if (p === 1) m._try(() => { const H = m.ctx.convoyArt.hoists, h = m.hoist('boardroom', name.at(-1)); if (h?.car) H.release(h.car, 'script'); }, 'drop'); if (p === 3) e.emit('chairman:stagger', { on: true }); yield p === 3 ? 5 : 2; e.emit('chairman:part', { name, pos }); if (p === 3) e.emit('chairman:stagger', { on: false });
+    } yield 1.5;
+  }
+  e.emit('chairman:dying', { pos }); yield 8; e.emit('chairman:dead', {});
+}

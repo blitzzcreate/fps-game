@@ -12,7 +12,7 @@ export class Climb {
    * the way, and is not right next to the player or another climber. Markers in the middle of the deck are fine.
    */
   site(r) {
-    if (r.nav.shapes.some((s) => s.kind === 'front')) return this._roofs(r);
+    if (r.nav.tower) return this._hall(r); if (r.nav.shapes.some((s) => s.kind === 'front')) return this._roofs(r);
     const nav = r.nav, p = r.pos, W = nav.W / 2, deck = nav.P.size[1], key = r.cls, exact = Math.abs(p.x) > W - 0.3, near = nav.nearest(key, clamp(p.x, 1 - W, W - 1), deck, p.z, 3.5), comp = near >= 0 ? nav.comp[key][near] : 0, f = r.T.feet, yard = nav.shapes.some((s) => s.kind === 'yardwall'); let best = null, bs = 1e9;
     for (const side of [1, -1]) {
       if (exact && Math.sign(p.x) !== side) continue; for (let k = 0; k <= 18; k++) {
@@ -37,6 +37,21 @@ export class Climb {
     }
     if (!best) { const n = nav.nearest(key, p.x, p.y, p.z, 4), s = faces[0], l = n >= 0 ? nav.nodePos(n, new Vector3()) : p.clone(); best = { ox: s?.ox ?? -1, oz: s?.oz ?? 0, ex: s ? (s.ox ? s.at + s.ox * 0.4 : s.t) : l.x, ez: s ? (s.ox ? s.t : s.at + s.oz * 0.4) : l.z, rail: s?.s.y1 ?? l.y + 4.5, land: l }; }
     return { ...best, deck: best.land.y, wall: true, base: best.rail - 4.4 };
+  }
+  /**
+   * In a hall of the tower: on the floor out of a hatch at the marker, facing the middle of the hall; on a gallery over its balustrade, where it is nearest and the player does not see them hang underneath.
+   * The hatch is 1.2 m square with the marker in its middle; whoever comes out ends up a good metre from there.
+   */
+  _hall(r) {
+    const nav = r.nav, p = r.pos, key = r.cls, C = CLASSES[key], n0 = nav.nearest(key, p.x, p.y, p.z, 2), comp = n0 >= 0 ? nav.comp[key][n0] : 0, y = n0 >= 0 ? nav.y[n0] : p.y, f = r.T.feet; let best = null, bs = 1e9;
+    const land = (x, z, far) => { const n = nav.nearest(key, x, y, z, far, comp); return n >= 0 && Math.abs(nav.y[n] - y) < 0.1 && nav.cost[n] < 3 ? n : -1; }, busy = (x, z) => { for (const o of this.sys.alive) if (o !== r && o.site && o.mode === 'intro' && Math.hypot(o.site.ex - x, o.site.ez - z) < 1.5) return 5; return 0; };
+    if (y > nav.P.size[1] + 1) for (const s of nav.shapes) {
+      if (s.kind !== 'balustrade' || !s.on || Math.abs(s.y0 - y) > 0.1) continue; const along = s.x1 - s.x0 > s.z1 - s.z0, a = along ? s.x0 : s.z0, b = along ? s.x1 : s.z1; if (b - a < 1.6 || s.dist(p.x, p.z) > 9) continue; const m = along ? s.cz : s.cx;
+      for (const side of [1, -1]) { const ox = along ? 0 : side, oz = along ? side : 0; if (nav.floor(s.cx - ox * 0.6, s.cz - oz * 0.6, y, 0.1, 0.1) !== y) continue; /* the other way round it faces into the well */
+        for (let k = 0; k < 7; k++) { const t = clamp((along ? p.x : p.z) + (k & 1 ? 1 : -1) * Math.ceil(k / 2) * 1.1, a + 0.8, b - 0.8), ex = along ? t : m + ox * 0.07, ez = along ? m + oz * 0.07 : t, n = land(ex - ox * (0.45 + C.R), ez - oz * (0.45 + C.R), 0.7); if (n < 0 || !nav.sees(ex + ox * 0.55, y - 2.6, ez + oz * 0.55, ex + ox * 0.55, y + 1.6, ez + oz * 0.55)) continue;
+          let v = Math.hypot(ex - p.x, ez - p.z) + busy(ex, ez) + (Math.hypot(f.x - ex, f.z - ez) < 3.5 && Math.abs(f.y - y) < 3 ? 7 : 0) + (nav.sees(this.sys.view(nav.P).eye.x, this.sys.view(nav.P).eye.y, this.sys.view(nav.P).eye.z, ex + ox * 0.55, y - 1.6, ez + oz * 0.55) ? 3 : 0); if (v < bs) { bs = v; best = { ox, oz, ex, ez, rail: y + 1, land: nav.nodePos(n, new Vector3()) }; } } } }
+    if (!best) { const m = r.marker?.pos ?? p; for (let i = 0; i < 8; i++) { const a = Math.atan2(-m.x, -m.z) + (i & 1 ? 1 : -1) * Math.ceil(i / 2) * 0.785, dx = Math.sin(a), dz = Math.cos(a), n = land(m.x + dx * (0.95 + C.R * 0.5), m.z + dz * (0.95 + C.R * 0.5), 0.6); if (n < 0) continue; const v = i * 0.4 + busy(m.x, m.z); if (v < bs) { bs = v; best = { ox: -dx, oz: -dz, ex: m.x + dx * 0.52, ez: m.z + dz * 0.52, rail: y, land: nav.nodePos(n, new Vector3()) }; } } }
+    if (!best) { const l = n0 >= 0 ? nav.nodePos(n0, new Vector3()) : p.clone(); best = { ox: 0, oz: 1, ex: l.x, ez: l.z + 0.9, rail: y, land: l }; } return { ...best, deck: y, wall: false, base: y - 3 };
   }
   /**
    * Track for something that crawls over the edge: up the hull, over the rail, down to the deck. Returns {len, at(t, pos, dir, up)}:

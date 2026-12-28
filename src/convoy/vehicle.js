@@ -7,7 +7,7 @@ import { palettize } from './palette.js'; import { bare, plain, shadowCaster, si
 
 const ANIM = /^(WHEEL|FAN|SWING|SHAKE|BEACON|DRAWBAR|JOINT)/, X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), _q = new Quaternion(), _q2 = new Quaternion(), _v = new Vector3(), TAU = Math.PI * 2;
 /** Colliders whose looks are not ours: rolling wagons, levers and live rail belong to yard/, the legs of the signal tower to dispatch. */
-const HAZARD = new Set(['wagon', 'lever', 'live', 'towerleg']);
+const HAZARD = new Set(['wagon', 'lever', 'live', 'towerleg', /* drawn on the car it was: hoistart.js */ 'wreck']);
 /** Of a small moving thing only the big metal parts throw a shadow: each caster is drawn once more per shadow tile. */
 const heavyOnly = (root) => root.traverse((m) => { if (m.isMesh && !/pal_(metal|armor)/.test(m.material.name)) m.castShadow = false; });
 const extentZ = (meshes) => { let a = Infinity, b = -Infinity; for (const m of meshes) { m.geometry.computeBoundingBox(); a = Math.min(a, m.geometry.boundingBox.min.z); b = Math.max(b, m.geometry.boundingBox.max.z); } return [a, b]; };
@@ -19,7 +19,7 @@ const isNode = (o) => !o.isMesh && !/__mesh/.test(o.name) && !/__mesh/.test(o.pa
 const animAncestor = (o, root) => { for (let p = o.parent; p && p !== root; p = p.parent) if (isNode(p) && (ANIM.test(p.name) || p.name.startsWith('DYN_') || p.userData.own)) return p; return null; };
 const inDyn = (o) => { for (let p = o.parent; p; p = p.parent) if (p.name?.startsWith('DYN_')) return p; return null; };
 
-const EXTRA = [['slag', (m) => m.userData.slag], ['gravel', (m) => /ballast|stone/.test(m.name)], ['concrete', (m) => /concrete|y_wood/.test(m.name)], ['plaster', (m) => /t_wall/.test(m.name)], ['paving', (m) => /t_paving/.test(m.name)], ['wood', (m) => /t_wood|t_canvas/.test(m.name)]];
+const EXTRA = [['slag', (m) => m.userData.slag], ['gravel', (m) => /ballast|stone/.test(m.name)], ['concrete', (m) => /concrete|y_wood/.test(m.name)], ['plaster', (m) => /t_wall/.test(m.name)], ['paving', (m) => /t_paving/.test(m.name)], ['wood', (m) => /t_wood|t_canvas|o_wood/.test(m.name)], ['marble', (m) => /o_marble/.test(m.name)], ['lino', (m) => /o_lino/.test(m.name)], ['carpet', (m) => /o_carpet/.test(m.name)], ['paper', (m) => /o_files/.test(m.name)]];
 /** Bullet mesh that also knows molten slag, ballast and concrete: each goes last, so its triangles are one range. */
 function bulletMesh(solid, root) {
   const rest = [], own = EXTRA.map(() => []); for (const m of solid) { const i = EXTRA.findIndex(([, is]) => is(m.material)); (i < 0 ? rest : own[i]).push(m); }
@@ -30,7 +30,7 @@ function bulletMesh(solid, root) {
 export class VehicleArt {
   constructor(ctx, vehicle, lamps) {
     this.ctx = ctx; this.vehicle = vehicle; this.platform = vehicle.platform; this.id = vehicle.id; this.lamps = lamps; this.seed = vehicle.idx * 17 + 3;
-    /** A section of the yard: one model, no chassis, nothing below the floor, and it never moves. */ this.yard = isYard(this.platform); this.models = this.yard ? [`convoy/${vehicle.def.train === 4 ? 'town' : 'yard'}_${this.id}`] : vehicle.isCar ? [`convoy/chassis_${this.id}`, `convoy/${this.id}`] : [`convoy/${this.id}`]; for (const m of this.models) ctx.assets.loadModel(m); ctx.assets.loadModel('props/clutter'); addClutterColliders(this.platform);
+    /** A hall of Head Office: a yard section with walls and a ceiling, unseen from any other hall unless the door between is open. */ this.hall = vehicle.def.train === 5; /** A section of the yard: one model, no chassis, nothing below the floor, and it never moves. */ this.yard = isYard(this.platform); this.models = this.yard ? [`convoy/${{ 4: 'town', 5: 'office' }[vehicle.def.train] ?? 'yard'}_${this.id}`] : vehicle.isCar ? [`convoy/chassis_${this.id}`, `convoy/${this.id}`] : [`convoy/${this.id}`]; for (const m of this.models) ctx.assets.loadModel(m); ctx.assets.loadModel('props/clutter'); addClutterColliders(this.platform);
     this.dyn = []; this.spins = []; this.swings = []; this.shakes = []; this.emitters = []; this.locators = new Map(); this.tracks = null; this.cables = null; this.dist = 0; this.t = this.seed; this.sx = new Spring(26, 1.6); this.sz = new Spring(26, 1.6); this.lastRoll = this.lastPitch = this.lastHeave = 0; this.detail = null; /** Speed of wheels that belong to a moving part (gantry) instead of the ground. */ this.localSpeed = 0; this.parts = []; this.statics = []; this.cloths = []; this.emitting = false; this.moving = null; this.lods = false;
   }
   build() {
@@ -52,8 +52,10 @@ export class VehicleArt {
     const inv = new Matrix4(); for (let i = 0; i < cloths.length; i++) { const [o, x] = cloths[i]; cloths[i] = buildCloth(o, x, inv); o.removeFromParent(); } this.cloths = cloths;
     // Moving parts: everything that spins or swings becomes one skinned mesh per material.
     if (animTop.length) { const g = new Group(); g.name = 'moving'; root.add(g); g.updateMatrixWorld(true); for (const o of animTop) g.attach(o); const { skinned } = toSkinned(g), L = P.size[2]; for (const m of skinned) { m.boundingSphere = new Sphere(new Vector3(0, 6, 0), L * 0.5 + 10); m.computeBoundingSphere = () => {}; m.frustumCulled = true; } this.moving = skinned; if (this.yard) for (const m of skinned) m.castShadow = false; part(skinned, this.vehicle.isCar && !this.yard); }
+    /* Everything heavy that moves in a hall is one skinned mesh a material. */ const works = this.hall ? new Group() : null; if (works) { works.name = 'works'; root.add(works); }
     // Doors, gantries, carriages: one group each, positioned at their collider.
-    for (const [name, o] of dynNodes) { const c = P.collider(name); let moving = false; o.traverse((k) => { if (k !== o && isNode(k) && ANIM.test(k.name)) moving = true; }); root.attach(o); if (moving) for (const m of toSkinned(o, { radius: 9 }).skinned) m.boundingSphere.center.set(0, 0, 0); else mergeStatic(o); if (this.yard) heavyOnly(o); if (c) this.dyn.push({ c, o }); }
+    for (const [name, o] of dynNodes) { const c = P.collider(name); if (works && c && c.kind !== 'door') { works.attach(o); this.dyn.push({ c, o, joint: true }); continue; } let moving = false; o.traverse((k) => { if (k !== o && isNode(k) && ANIM.test(k.name)) moving = true; }); root.attach(o); if (moving) for (const m of toSkinned(o, { radius: 9 }).skinned) m.boundingSphere.center.set(0, 0, 0); else mergeStatic(o); if (this.yard) heavyOnly(o); if (c) this.dyn.push({ c, o }); }
+    if (works?.children.length) for (const m of toSkinned(works, { radius: 60 }).skinned) { m.boundingSphere.center.set(0, 0, 0); m.castShadow = !/glow|decal/.test(m.material.name); }
     for (const o of owned) { root.attach(o); for (const m of toSkinned(o, { radius: 4 }).skinned) m.boundingSphere.center.set(0, 1.5, 0); heavyOnly(o); const c = P.collider(o.name); if (c?.kind === 'panel') { dynNodes.set(o.name, o); this.dyn.push({ c, o }); } /* gone when a bailiff has come through */ }
     // Everything else, per model file. NS_ nodes are small detail: no shadows, hidden from afar.
     const small = nodes.filter((o) => o.name.startsWith('NS_') && o.parent); this.details = []; if (this.yard) for (const o of small) { const { meshes } = mergeStatic(o); for (const m of meshes) m.castShadow = false; if (meshes.length) this.details.push({ o, z: extentZ(meshes) }); } else if (small.length) { this.detail = new Group(); this.detail.name = 'detail'; for (const o of small) this.detail.attach(o); mergeStatic(this.detail); for (const m of this.detail.children) if (m.isMesh) m.castShadow = false; }
@@ -65,11 +67,11 @@ export class VehicleArt {
     // Fallbacks.
     const using = ctx.game?.using ?? {}, blocks = []; if (!top) { const b = blockout(P, (c) => !(chassis && c.kind === 'hull') && c.kind !== 'barrel' && c.kind !== 'clutter' && !HAZARD.has(c.kind)); root.add(b); blocks.push(...b.children); } if (!chassis && this.vehicle.isCar && top) { const b = blockout(P, (c) => c.kind === 'hull'); root.add(b); blocks.push(...b.children); }
     for (const c of P.colliders) if (c.tags.includes('dynamic') && !HAZARD.has(c.kind) && !dynNodes.has(c.name) && !(c.kind === 'carriage' && (top || using.turrets === 'real'))) { const o = new Object3D(); o.name = `DYN_${c.name}`; const m = blockoutMesh(c, true); m.quaternion.identity(); o.add(m); root.add(o); this.dyn.push({ c, o }); }
-    P.object3D.add(root); P.object3D.updateMatrixWorld(true); const solid = [...statics, ...blocks].filter((m) => !m.material.transparent); if (solid.length && (top || chassis)) P.setVisualMesh(bulletMesh(solid, P.object3D));
+    P.object3D.add(root); P.object3D.updateMatrixWorld(true); const solid = [...statics, ...blocks].filter((m) => !m.material.transparent || /glass/.test(m.material.name)); if (solid.length && (top || chassis)) P.setVisualMesh(bulletMesh(solid, P.object3D));
   }
   /** Coarser index buffers for distance, and a single shadow caster. Runs in the background; until it is done the full meshes are used. */
   async buildLods(background = true) {
-    if (this.yard) { for (const p of this.parts) if (p.z) { p.box = new Box3(); for (const m of p.meshes) p.box.union(m.geometry.boundingBox); p.meshes.forEach((m) => this._cull(m, p.box)); } for (const p of this.parts) await this._buildLods([p], background, { shadowError: 0.05, farError: 0.16, floor: deckOf(this.platform) + 0.085 }); this.lods = true; return; } await this._buildLods(this.parts, background); this.lods = true;
+    if (this.yard) { for (const p of this.parts) if (p.z) { p.box = new Box3(); for (const m of p.meshes) p.box.union(m.geometry.boundingBox); p.meshes.forEach((m) => this._cull(m, p.box)); } for (const p of this.parts) await this._buildLods([p], background, { shadowError: 0.05, farError: 0.16, floor: deckOf(this.platform) + 0.085, ...(this.hall ? { light: 0.22, farError: 0.14 } : {}) }); this.lods = true; return; } await this._buildLods(this.parts, background); this.lods = true;
   }
   async _buildLods(parts, background, opts = {}) {
     const slots = parts.flatMap((p) => p.meshes.map((m, i) => ({ p, i, m, cast: this.statics.includes(m) && m.castShadow && !m.material.transparent }))); if (!slots.length) return;
@@ -86,10 +88,16 @@ export class VehicleArt {
   }
   /** The yard is long and you stand in it: every piece of a section has its own distance. Behind a shut gate only what rises over the 4.5 m walls can be seen from the ground. */
   _lodYard(l, dx, low) {
-    const far = (z) => Math.hypot(dx, Math.max(z[0] - l.z, l.z - z[1], 0)), past = (d, lim, was) => d > lim * (was ? 0.9 : 1), shut = this._shut(l);
+    if (this.hall && (this.root.visible = this._seen(l)) === false) return;
+    const far = (z) => Math.hypot(dx, Math.max(z[0] - l.z, l.z - z[1], 0)), past = (d, lim, was) => d > lim * (was ? 0.9 : 1), shut = this.hall ? 0 : this._shut(l);
     if (shut !== this.shut) { this.shut = shut; for (const m of this.statics) m.visible = !shut || !LOW.test(m.material.name); for (const c of this.casters ?? []) c.visible = shut !== 1; }
     for (const p of this.parts) { const d = p.z ? far(p.z) : Math.hypot(dx, Math.max(Math.abs(l.z) - this.platform.size[2] / 2, 0)), k = shut || past(d, low ? 24 : 40, p.level > 1) ? 2 : past(d, low ? 2 : 6, p.level > 0) ? 1 : 0; if (k === p.level || !p.levels[0]?.[k]) continue; p.level = k; p.meshes.forEach((m, i) => { m.geometry = p.levels[i][k]; if (p.box) this._cull(m, p.box); }); }
     for (const e of this.details) e.o.visible = !shut && !past(far(e.z), low ? 4 : 14, !e.o.visible);
+  }
+  /** Is anything of this hall to be seen? From inside it, through an open door from the next one, or from outside the tower. */
+  _seen(l) {
+    const { ctx } = this, halls = (this._cars ??= ctx.convoy.trainCars(5)), me = halls.indexOf(this.platform), z = this.platform.position.z + l.z, y = this.platform.position.y + l.y, at = halls.findIndex((P) => Math.abs(z - P.position.z) <= P.size[2] / 2 && Math.abs(l.x) < P.size[0] / 2 && y > P.position.y - 1 && y < P.position.y + 22);
+    if (at < 0 || at === me) return true; if (Math.abs(at - me) > 1) return false; const door = halls[Math.min(at, me)].colliders.find((c) => c.kind === 'door' && c.tags.includes('dynamic')); return !door || !door.enabled || door.center.y > door.def.c[1] + 0.02;
   }
   /** 0: in the open. 1: this section lies ahead (-Z) of a shut gate between it and the camera, 2: behind one. Its shadows fall towards -Z, so in case 2 they still count. */
   _shut(l) {
@@ -108,7 +116,7 @@ export class VehicleArt {
   node(name) { return this.locators.get(name) ?? null; }
   get speed() { return this.vehicle.severed || !this.vehicle.isCar ? this.ctx.convoy.groundSpeedOf(this.id) : this.ctx.convoy.speed; }
   update(dt) {
-    this._lod(this.ctx.camera.position); for (const { c, o } of this.dyn) { o.position.copy(c.center); if (c.rotated) o.quaternion.copy(c.quat); o.visible = c.enabled; }
+    this._lod(this.ctx.camera.position); for (const { c, o, joint } of this.dyn) { o.position.copy(c.center); if (c.rotated) o.quaternion.copy(c.quat); if (joint) o.scale.setScalar(c.enabled ? 1 : 1e-4); else o.visible = c.enabled && !(this.hall && c.center.y > c.def.c[1] + c.half.y * 2); /* a hall's door goes up through the ceiling */ }
     if (dt <= 0 || !this.platform.object3D.visible) return; const v = this.vehicle, gs = Math.max(0, this.speed), t = (this.t += dt); this.dist += gs * dt;
     // At 26 m/s a link moves almost one pitch per frame, which reads as creeping backwards. Show at most a third of a pitch per frame; slow motion shows the true speed.
     const step = Math.min(gs * dt, this.tracks ? this.tracks.pitch * 0.32 : 0.085); this.tracks?.advance(step);

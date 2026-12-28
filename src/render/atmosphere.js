@@ -11,7 +11,7 @@
 //
 // One flat Float32Array holds all values. three.js copies typed arrays by reference when it clones uniforms, so writing to it
 // here updates every program.
-import { Color, FogExp2, ShaderChunk, ShaderLib, UniformsLib, Vector3 } from 'three';
+import { Color, FogExp2, ShaderChunk, ShaderLib, UniformsLib, Vector3 } from 'three'; import { HALLS } from './interior.js';
 
 /** vec4 slots. */
 const N = 8;
@@ -24,8 +24,10 @@ export const ATMO_GLSL = /* glsl */`
 // 0: haze colour away from the sun, density at y=0 (1/m)   1: extra haze colour towards the sun, height falloff (1/m)
 // 2: direction to the sun, glow tightness (HG g)           3: ground dust colour, density at y=0
 // 4: ground dust falloff, clear radius (m), hardness 0..1 (storm: near things stay readable), sky veil
-// 5: direction to the last lightning strike, -   6: far fires along the horizon: colour, falloff with height   7: lightning flash colour, storm amount
+// 5: direction to the last lightning strike, how much old window glass takes from what is seen outside a hall of Head Office   6: far fires along the horizon: colour, falloff with height   7: lightning flash colour, storm amount
 uniform vec4 uAtmo[${N}];
+/** Seen from inside through a window: 1, or less for whatever stands outside the tower. The eye indoors is open two stops wider than outdoors. */
+float atmoGlass(vec3 ray) { if (uAtmo[5].w <= 0.0) return 1.0; vec3 p = cameraPosition + ray; return abs(p.x) > (p.z > ${HALLS[2].z1.toFixed(1)} ? ${HALLS[1].half.toFixed(1)} : p.z > ${HALLS[3].z1.toFixed(1)} ? ${HALLS[2].half.toFixed(1)} : ${HALLS[3].half.toFixed(1)}) + 0.02 || p.y < 0.2 ? 1.0 - uAtmo[5].w : 1.0; }
 float atmoLayer(float density, float falloff, float camY, float dy, float len) {
   float k = clamp(falloff * dy, -40.0, 40.0); float f = abs(k) > 1e-3 ? (1.0 - exp(-k)) / k : 1.0 - 0.5 * k;
   return density * exp(-falloff * max(camY, 0.0)) * len * f;
@@ -49,7 +51,7 @@ vec3 atmoFlash(vec3 dir, float t) { float c = 0.5 + 0.5 * dot(dir, uAtmo[5].xyz)
 vec4 atmoHaze(vec3 ray) { vec3 dir = ray / max(length(ray), 1e-4); float t = atmoTransmittance(ray); return vec4(atmoInscatter(dir) + atmoFlash(dir, t) / max(1.0 - t, 1e-3), 1.0 - t); }
 vec3 atmoApply(vec3 col, vec3 ray) {
   float t = atmoTransmittance(ray); vec3 dir = ray / max(length(ray), 1e-4);
-  return col * t + atmoInscatter(dir) * (1.0 - t) + atmoFlash(dir, t);
+  return (col * t + atmoInscatter(dir) * (1.0 - t) + atmoFlash(dir, t)) * atmoGlass(ray);
 }
 /** Haze in front of the sky dome along dir. */
 vec3 atmoSky(vec3 col, vec3 dir) {
@@ -67,10 +69,10 @@ vec4 fxHaze(vec3 world, vec3 eye) { return atmoHaze(world - eye); }
 /** Editable copy; call commit() after changing it. Colours are linear radiance. */
 export const atmosphere = {
   haze: new Color(0.42, 0.47, 0.53), glow: new Color(1.5, 1.12, 0.75), density: 1 / 3800, falloff: 1 / 320, g: 0.74, sunDir: new Vector3(-0.62, 0.44, -0.65).normalize(),
-  dust: new Color(0.6, 0.55, 0.48), dustDensity: 1 / 5200, dustFalloff: 1 / 7, clear: 0, hardness: 0, skyVeil: 0, rim: new Color(0, 0, 0), rimFall: 9, flash: new Color(0, 0, 0), flashDir: new Vector3(0, 1, 0), storm: 0,
+  dust: new Color(0.6, 0.55, 0.48), dustDensity: 1 / 5200, dustFalloff: 1 / 7, clear: 0, hardness: 0, skyVeil: 0, rim: new Color(0, 0, 0), rimFall: 9, /** 0..1, see atmoGlass(). */ glass: 0, flash: new Color(0, 0, 0), flashDir: new Vector3(0, 1, 0), storm: 0,
   commit() {
     A.set([this.haze.r, this.haze.g, this.haze.b, this.density, this.glow.r, this.glow.g, this.glow.b, this.falloff, this.sunDir.x, this.sunDir.y, this.sunDir.z, this.g, this.dust.r, this.dust.g, this.dust.b, this.dustDensity, this.dustFalloff, this.clear, this.hardness, this.skyVeil], 0);
-    A[20] = this.flashDir.x; A[21] = this.flashDir.y; A[22] = this.flashDir.z; A[24] = this.rim.r; A[25] = this.rim.g; A[26] = this.rim.b; A[27] = this.rimFall; A[28] = this.flash.r; A[29] = this.flash.g; A[30] = this.flash.b; A[31] = this.storm;
+    A[20] = this.flashDir.x; A[21] = this.flashDir.y; A[22] = this.flashDir.z; A[23] = this.glass; A[24] = this.rim.r; A[25] = this.rim.g; A[26] = this.rim.b; A[27] = this.rimFall; A[28] = this.flash.r; A[29] = this.flash.g; A[30] = this.flash.b; A[31] = this.storm;
   },
   /** The same maths on the CPU, for tests and for sizing effects: fraction of light that survives between two heights over a distance. */
   transmittance(camY, y, dist) {

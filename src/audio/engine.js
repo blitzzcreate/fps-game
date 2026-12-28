@@ -147,6 +147,6 @@ export class Engine {
   _blocked(v) { _a.subVectors(this.earPos, v.pos); const d = _a.length(); if (d < 1) return false; _b.copy(v.pos).addScaledVector(_a, 0.35 / d); _b.y += 0.25; return !this.ctx.physics.clearLine(_b, this.earPos); }
   /** One-shots are judged once, at birth, if it matters (called by play for loud or lasting sounds). */
   judge(v) { if (v.spatial && v.def.occ > 0 && v.dist > 2.5) v.occ = v.occT = this._blocked(v) ? 1 : 0; }
-  surround(open, steel, trench, street = 0, house = 0) { const t = this.now; for (const [k, w] of [['open', open], ['steel', steel], ['trench', trench], ['street', street], ['house', house]]) { const r = this.rooms[k]; if (r && Math.abs(r.w - w) > 0.03) { r.w = w; r.inp.gain.setTargetAtTime(w, t, 0.25); } } }
+  surround(open, steel, trench, street = 0, house = 0, hall = 0, board = 0) { const t = this.now; for (const [k, w] of [['open', open], ['steel', steel], ['trench', trench], ['street', street], ['house', house], ['hall', hall], ['board', board]]) { const r = this.rooms[k]; if (r && Math.abs(r.w - w) > 0.03) { r.w = w; r.inp.gain.setTargetAtTime(w, t, 0.25); } } }
   stats() { return { voices: this.voices.filter((v) => v.ch).length, tracked: this.voices.length, started: this.started, dropped: this.dropped, stolen: this.stolen, decodedMB: Math.round(this.bank.bytes / 1e5) / 10, queue: this.bank.queue.length, reduction: this.comp ? [Math.round(this.comp.reduction * 10) / 10, Math.round(this.lim.reduction * 10) / 10] : null, state: this.ac?.state }; }
 }

@@ -9,12 +9,16 @@
   PA       recorded announcement through a horn speaker, after a chime
   OFFICE   Head Office. The same woman as the PA, because the PA was never a recording: no chime in front, nearer, the wide middle of the horn instead of
            its nose, and the other poles of the town a street behind her. From office_boss_1 on she sits in the Paymaster's vault: a steel room round the
-           words and coin running through a counter under them, which steps back while she speaks and hurries when she pauses
-Usage: python voice.py [id ...]   Raw takes are cached in $HP_AUDIO_TMP/raw. Writes public/assets/audio/voice/*.mp3 and durations.json."""
+           words and coin running through a counter under them, which steps back while she speaks and hurries when she pauses.
+           Part five: `office_meeting` is the town's horns once more; in the tower she is on the hall's own speakers, near and clear; from office_hq_board on
+           she is a woman sitting in a carpeted room with a typewriter in front of her, and nothing at all between her and you
+  CHAIR    THE CHAIRMAN. An old man, slow and courteous, dictating to a machine that is long since talking to itself: a wax cylinder with its hiss, its wow and
+           a tick once a turn. He is made sentence by sentence, each with its own seed, so a sentence he says twice is the same groove twice
+Usage: python voice.py <id> ...   (no ids: everything, and the older lines come out as other takes. Do not.)   Raw takes are cached in $HP_AUDIO_TMP/raw. Writes public/assets/audio/voice/*.mp3 and durations.json."""
 import hashlib, json, sys
 import numpy as np
 from dsp import *
-from parts import thump
+from parts import clack, thump
 
 MODELS = Path(os.environ.get('HP_VOICE_MODELS', '/home/user/.toolchain/voice-models')); RAW = TMP / 'raw'; RAW.mkdir(exist_ok=True)
 SCRIPT = json.loads((ROOT / 'src/mission/script.json').read_text())['lines']
@@ -48,7 +52,12 @@ LARK = dict(
     lark_drop_self=D(1.02, 0, (0.24, 0.4)), lark_linemen=D(1.13, 0.55, (0.14, 0.28)), lark_bailiffs=D(1.1, 0.45, (0.16, 0.32)), lark_rows_clear=D(1.06, 0, (0.24, 0.42)), lark_works=D(1.11, 0.3, (0.18, 0.34)), lark_works_clear=D(1.1, 0.2, (0.2, 0.36)),
     lark_square=D(1.04, 0.3, (0.28, 0.56)), lark_paymaster=D(1.13, 0.6, (0.14, 0.28)), lark_paymaster_2=D(1.14, 0.75, (0.12, 0.26)), lark_paymaster_3=D(1.13, 0.7, (0.12, 0.28)), lark_boilers=D(1.17, 0.95, (0.1, 0.2)),
     lark_win4_1=D(1.1, 0.6, (0.16, 0.36)), lark_whistle=D(1.0, 0.1, (0.36, 0.6)), lark_win4_2=D(0.98, 0, (0.34, 0.62)), lark_hurt_brine=D(1.15, 0.65, (0.14, 0.24)), lark_hurt_steam=D(1.18, 0.9, (0.1, 0.18)), lark_hurt_salt=D(1.05, 0, (0.26, 0.44)),
-    lark_respawn_5=D(1.05, 0, (0.26, 0.46)))
+    lark_respawn_5=D(1.05, 0, (0.26, 0.46)),
+    # Part five. After lunch, from outside, looking up. She counts floors; the teaching lines are the slowest she has, the Chairman's are the fastest; the last line is nobody's business
+    lark_hq_1=D(1.05, 0.15, (0.24, 0.46)), lark_hq_2=D(1.05, 0.05, (0.24, 0.42)), lark_hq_ride=D(1.05, 0, (0.24, 0.42)), lark_hq_drop=D(1.06, 0.15, (0.22, 0.4)), lark_hq_ushers=D(1.11, 0.45, (0.16, 0.32)), lark_hq_lobby_clear=D(1.07, 0, (0.22, 0.4)),
+    lark_hq_stacks=D(1.08, 0.25, (0.2, 0.4)), lark_hq_weight=D(1.05, 0.1, (0.26, 0.44)), lark_hq_records_clear=D(1.05, 0, (0.28, 0.48)), lark_hq_paternoster=D(1.06, 0.1, (0.22, 0.42)), lark_hq_registrars=D(1.12, 0.6, (0.14, 0.3)), lark_hq_counting_clear=D(1.04, 0.05, (0.28, 0.5)),
+    lark_chairman=D(1.12, 0.6, (0.14, 0.3)), lark_chairman_hit=D(1.06, 0.4, (0.24, 0.34)), lark_chairman_again=D(1.03, 0.1, (0.3, 0.46)), lark_chairman_2=D(1.13, 0.75, (0.12, 0.26)), lark_chairman_3=D(1.13, 0.7, (0.12, 0.28)),
+    lark_win5_1=D(1.0, 0.05, (0.34, 0.6)), lark_gavel=D(1.0, 0, (0.34, 0.56)), lark_win5_2=D(0.98, 0, (0.34, 0.62)))
 FORE = dict(foreman_hello=D(0.96, 0, (0.34, 0.5)), foreman_refinery=D(0.97, 0, (0.34, 0.5)), foreman_sever=D(0.96, 0, (0.4, 0.6)), foreman_trucks=D(0.94), foreman_crane=D(0.96, 0, (0.4, 0.62)), foreman_gundeck=D(0.97),
     foreman_boss_1=D(0.95), foreman_boss_2=D(0.8), foreman_p1_a=D(0.97), foreman_p1_b=D(0.97, 0, (0.32, 0.5)), foreman_arm=D(0.95), foreman_p3=D(0.95), foreman_die=D(0.86, 0, (0.5, 0.7)))
 # She never hurries and never rises: even speed, even pauses, as if reading down a column.
@@ -59,8 +68,14 @@ DISP = dict(dispatch_call=D(1.04, 0, (0.40, 0.46)), dispatch_throat=D(1.04, 0, (
     dispatch_boss_1=D(1.0, 0, (0.46, 0.52)), dispatch_p1=D(1.02, 0, (0.40, 0.44)), dispatch_p2=D(0.98, 0, (0.55, 0.62)), dispatch_p3=D(0.96, 0, (0.50, 0.58)), dispatch_die=D(0.86, 0, (0.75, 0.9)))
 # A counter clerk with the ledger open. She never hurries; the pauses are where she turns the page. Dead level, and a shade slower once she can be seen
 OFF = dict(office_notice=D(0.98, 0, (0.40, 0.56)), office_halt=D(1.0, 0, (0.42, 0.52)), office_rows=D(0.97, 0, (0.42, 0.58)), office_works=D(0.98, 0, (0.44, 0.54)),
-    office_boss_1=D(0.97, 0, (0.46, 0.6)), office_p1=D(0.96, 0, (0.5, 0.58)), office_p2=D(0.94), office_p3=D(0.95, 0, (0.46, 0.56)), office_die=D(0.88, 0, (0.7, 0.95)), office_closed=D(0.96, 0, (0.5, 0.6)))
-VAULT = [l['id'] for l in SCRIPT if l['speaker'] == 'OFFICE']; VAULT = set(VAULT[VAULT.index('office_boss_1'):]) if 'office_boss_1' in VAULT else set()
+    office_boss_1=D(0.97, 0, (0.46, 0.6)), office_p1=D(0.96, 0, (0.5, 0.58)), office_p2=D(0.94), office_p3=D(0.95, 0, (0.46, 0.56)), office_die=D(0.88, 0, (0.7, 0.95)), office_closed=D(0.96, 0, (0.5, 0.6)),
+    office_meeting=D(0.98, 0, (0.40, 0.56)), office_hq_lobby=D(0.98, 0, (0.40, 0.52)), office_hq_records=D(0.96, 0, (0.40, 0.54)), office_hq_counting=D(0.97, 0, (0.42, 0.54)),
+    office_hq_board=D(0.95, 0, (0.46, 0.62)), office_hq_minutes_1=D(0.96), office_hq_minutes_2=D(0.96), office_hq_minutes_3=D(0.95, 0, (0.5, 0.64)), office_hq_adjourned=D(0.93, 0, (0.56, 0.8)))
+# He has all afternoon. gap: how long the cylinder turns between two sentences; `say` splits a sentence where one half of it has to be a groove he comes back to
+OLD = dict(chair_boss_1=D(0.84, 0, (0.55, 0.75)), chair_governor_1=D(0.86, 0, (0.5, 0.5)), chair_governor_2=D(0.86, 0, (0.5, 0.5)), chair_item_1=D(0.86, 0, (0.45, 0.6)), chair_boss_2=D(0.85, 0, (0.5, 0.65)), chair_housing_1=D(0.88), chair_housing_2=D(0.88), chair_item_2=D(0.86, 0, (0.45, 0.6)),
+    chair_boss_3=D(0.86, 0, (0.45, 0.45), 'Item three. Any other business. There being none. The timetable will resume. New paragraph. There being none. There being none.'), chair_order=D(0.88, 0, (0.4, 0.4)), chair_die=D(0.86, 0, (0.55, 0.7)))
+VAULT = [l['id'] for l in SCRIPT if l['speaker'] == 'OFFICE']; VAULT = set(VAULT[VAULT.index('office_boss_1'):VAULT.index('office_closed') + 1]) if 'office_boss_1' in VAULT else set()  # part four only
+TABLE = [l['id'] for l in SCRIPT if l['speaker'] == 'OFFICE']; TABLE = set(TABLE[TABLE.index('office_hq_board'):]) if 'office_hq_board' in TABLE else set()
 TOWER = [l['id'] for l in SCRIPT if l['speaker'] == 'DISPATCH']; TOWER = set(TOWER[TOWER.index('dispatch_boss_1'):]) if 'dispatch_boss_1' in TOWER else set()
 CRANE = [l['id'] for l in SCRIPT if l['speaker'] == 'AUDITOR']; CRANE = set(CRANE[CRANE.index('auditor_boss_1'):]) if 'auditor_boss_1' in CRANE else set()
 BOSS = [l['id'] for l in SCRIPT if l['speaker'] == 'FOREMAN']; BOSS = set(BOSS[BOSS.index('foreman_boss_1'):]) if 'foreman_boss_1' in BOSS else set()
@@ -211,13 +226,66 @@ def office_boss(x, d, r, mode=''):
     cn = unit(cn) * lv * (0.15 + 0.12 * gap) if mode != 'empty' else norm(cn, 0) * lv * 0.7; motor = sum(np.sin(phase(np.full(len(y), 49.0 * j))) * a for j, a in ((1, .7), (2, 1), (3, .5), (6, .2))) * lv * (0.0 if mode == 'empty' else 0.05) * curve(L, (0, 0), (0.1, 1), (L - 1.2, 1 if mode != 'die' else 0.1), (L - 0.3, 0), (L, 0))
     return limit(hp(tail(highshelf(y + w * gap * 0.62 + cn + motor, 7000, -2), -46, 0.4), 55, 2), -1.0)
 
+def tower_pa(x, d, r):
+    """Head Office's own loudspeakers: a walnut cabinet over every door, properly maintained. Nearly the whole voice; the next gallery repeats it once."""
+    x = comp(hp(x, 100), -26, 4, 0.004, 0.1); x = x / np.percentile(np.abs(x), 99.7); m = sat(np.concatenate([np.zeros(N(0.18)), x, np.zeros(N(1.1))]), 1.15, 0.06); m = speaker(m, 150, 7400, ((260, 2, 1.0), (1500, 1.5, 1.2), (3000, 3.5, 1.1))); L = len(m) / SR; pk = np.abs(m).max(); y = m.copy()
+    for t, g, f in ((0.036, 0.10, 4800), (0.082, 0.085, 3600), (0.155, 0.06, 2800), (0.27, 0.04, 2200)): add(y, hp(lp(m, f), 260), t, g)
+    ir = decay_ir(2.0, [(250, 1.4, .6), (800, 1.8, 1), (2500, 1.4, .8), (6500, .7, .4)], r, 1, 0.03, 0.03); y = y + 0.10 * unit(conv(hp(m, 260), ir)[:len(m)]) * rms(m); add(y, lp(counter(r, 1700), 5200), 0.0, 0.16 * pk); add(y, lp(counter(r, 1500), 4200), L - 1.0, 0.11 * pk)
+    hum = (sine(100, L) + 0.4 * sine(200, L)) * 0.0008 * curve(L, (0, 0), (0.02, 1), (L - 1.0, 1), (L - 0.95, 0), (L, 0)); return limit(hp(tail(y + hum, -50, 0.3), 70, 2), -1.0)
+def at_table(x, d, r, i):
+    """No loudspeaker. She has been in this room the whole time. Carpet, leather, a little breath; and when she stops, she types what she has just said."""
+    from sfx_office import key, carriage
+    from sfx_chairman import chamber
+    x = comp(hp(x, 80), -24, 2.5, 0.006, 0.12); x = peak(peak(x, 240, 1.5, 0.9), 3400, 2, 0.9); x = x / np.percentile(np.abs(x), 99.7) * 0.7; keys = 'minutes' in i or i.endswith('adjourned'); y = np.concatenate([np.zeros(N(0.05)), x, np.zeros(N(1.55 if keys else 0.7))]); pk = np.abs(y).max(); wet = conv(hp(y, 110), chamber(.9, 70))[:len(y)]; y = y + 0.17 * unit(wet) * rms(y)
+    if keys:
+        t = 0.05 + len(x) / SR + 0.16; k = np.zeros(len(y)); n = 7 if 'minutes' in i else 1
+        for j in range(n): add(k, key(r, 1 if j % 4 else .8), t, r.uniform(.6, 1)); t += r.uniform(.085, .15)
+        if n > 1: add(k, carriage(r), t + .02, .55)
+        k = lp(hp(k, 160), 5200); w = conv(k, chamber(.9, 71))[:len(k)]; y = y + (k + 0.35 * w * np.abs(k).max() / np.abs(w).max()) * 0.13 * pk
+    return limit(hp(tail(y, -52, 0.25), 60, 2), -1.0)
+
+# ── The Chairman ─────────────────────────────────────────────────────────────
+TURN = 60 / 160  # a cylinder goes round 160 times a minute
+def wax(dur, r):
+    """The groove with nobody in it: a soft roar, a scratch that comes round, dust that does not."""
+    n = N(dur); t = np.arange(n) / SR; h = bp(pink(dur, r), 380, 5200) * (0.85 + 0.15 * np.sin(2 * np.pi * t / TURN)); x = unit(h) * 0.019; at = r.uniform(0, TURN)
+    while at < dur - 0.02: add(x, bp(hitpulse(N(0.012), 0.001, 0.0005, 1), 700, 4200) * 0.8, at, r.uniform(.7, 1.1)); at += TURN
+    x[scatter(dur, 7, r).astype(int) % n] += r.normal(0, 0.08); return lp(x, 5600)
+def groove(text, d):
+    """One sentence, cut into wax: always the same for the same words, whatever stands round it."""
+    r = rng('cylinder', text, d['speed']); x = pauses(speak(text, {'bm_lewis': 0.55, 'bm_fable': 0.45}, d['speed'], 'en-gb'), 0.16, 0.24); x = aged(x, r); x = comp(hp(x, 110), -28, 5, 0.003, 0.10); x = x / np.percentile(np.abs(x), 99.7); n = len(x); t = np.arange(n) / SR
+    sp = 1 + 0.0075 * np.sin(2 * np.pi * t / TURN / 2 + r.uniform(0, 6)) + 0.0035 * np.sin(2 * np.pi * t / TURN + r.uniform(0, 6)) + 0.0016 * np.sin(2 * np.pi * 9.1 * t); x = warp(x, np.minimum(np.cumsum(sp), n - 2)); m = sat(x * 0.9, 1.5, 0.12); m = speaker(m, 260, 4100, ((430, 2.5, 1.2), (1150, 3, 1.4), (2300, 5, 1.2), (3400, 4, 1.4)))
+    m = 0.74 * unit(m) + 0.42 * unit(peak(bp(x, 900, 6000), 2700, 5, 0.8)); return fades(m * 0.17, 0.004, 0.03)
+def aged(x, r):
+    """Forty more years: the pitch a little higher and never quite steady, more air round it, less melody."""
+    import warnings; warnings.simplefilter('ignore'); import pyworld as pw
+    x = A(x); f, t = pw.harvest(x, SR, f0_floor=60, f0_ceil=320); f = pw.stonemask(x, f, t, SR); sp, ap = pw.cheaptrick(x, f, t, SR), pw.d4c(x, f, t, SR); v = f > 0
+    if v.sum() > 5: m = np.median(np.log(f[v])); k = np.arange(len(f)) * 0.005; w = 0.022 * np.sin(2 * np.pi * 5.1 * k + r.uniform(0, 6)) * (0.6 + 0.4 * np.sin(2 * np.pi * 0.7 * k)) + r.normal(0, 0.006, len(f)); f[v] = np.exp(m + (np.log(f[v]) - m) * 0.72 + w[v]) * 2 ** (1.1 / 12)
+    return fit(pw.synthesize(f, sp, np.clip(ap ** 0.86, 0, 1), SR), len(x))
+def chairman(text, d, r, dying=False):
+    """The machine starts, says it, stops. Between sentences the cylinder turns; before one that he has already said, the needle has jumped a groove."""
+    import re
+    S = [t.strip() for t in re.findall(r'[^.!?]+[.!?]', text)]; said = set(); out = [wax(0.34, r)]
+    for j, t in enumerate(S):
+        if t in said and S[j - 1] != 'Order.': g = wax(0.16, rng('jump')); add(g, bp(hitpulse(N(0.05), 0, 0.0008, 1), 300, 3200) * 2.4 + thump(0.05, 150, 90, 0.008, 0.012) * 0.12, 0.05); out.append(g)
+        x = groove(t, d); out += [x + wax(len(x) / SR, rng('wax', t))[:len(x)]]; said.add(t); out += [wax(r.uniform(*d['gap']), r)] if j < len(S) - 1 else [wax(0.42, r)]
+    y = np.concatenate(out); L = len(y) / SR; spin = np.interp(np.arange(len(y)) / SR, (0, 0.16), (0.45, 1))
+    if dying:  # the spring is nearly out: from the second word on every turn takes longer, and it stops in the middle of one
+        u = np.arange(int(len(y) * 2.2)) / len(y); sp = np.interp(u, (0, 0.05, 0.22, 0.60, 1.0, 1.5), (0.5, 1, 1, 0.80, 0.52, 0.22)); p = np.cumsum(sp); p = p[p < len(y) - 2]; y = warp(y, p); L = len(y) / SR; y = y * curve(L, (0, 0), (0.02, 1), (L - 0.35, 1), (L, 0))
+    else: y = warp(y, np.minimum(np.cumsum(spin), len(y) - 2)) * curve(L, (0, 0), (0.05, 1), (L - 0.12, 1), (L, 0))
+    y = np.concatenate([np.zeros(N(0.06)), y, np.zeros(N(1.0))]); add(y, clack(r, 1400, .05, .0005, 230, 1, .15, .16, 3), 0.0, 0.11); add(y, clack(r, 900, .07, .0008, 170, 1.2, .1, .2, 3), 0.06 + L, 0.13)
+    w = np.zeros(len(y)); [add(w, lp(y, f), t, g) for t, g, f in ((0.041, 0.11, 2600), (0.083, 0.08, 1900), (0.15, 0.05, 1300))]; return limit(norm(hp(tail(y + w, -48, 0.3), 90, 2), -1.2), -1.0)
+
 def render(l):
     i, who = l['id'], l['speaker']; r = rng('voice', i); d = (LARK if who == 'LARK' else FORE).get(i) or D(1.1 if who == 'LARK' else 0.96); text = d['say'] or l['text']
     if who == 'LARK': raw = speak(text, {'af_heart': 1.0}, d['speed'], 'en-us'); return raw, lark(pauses(raw, *d['gap']), d, r)
     if who == 'PA': raw = speak(text, {'bf_emma': 1.0}, 1.0, 'en-gb'); return raw, pa(pauses(raw, 0.3, 0.45), d, r)
     if who == 'OFFICE':
         d = OFF.get(i) or D(0.97, 0, (0.42, 0.54)); die = i == 'office_die'; v = {'bf_emma': 1.0}; raw = sentences(text, v, d['speed'], d['gap'], r) if die else speak(text, v, d['speed'], 'en-gb'); x = raw if die else pauses(raw, *d['gap'])
+        if i in TABLE: return raw, at_table(x, d, r, i)
+        if i.startswith('office_hq_'): return raw, tower_pa(x, d, r)
         return raw, office_boss(x, d, r, {'office_die': 'die', 'office_closed': 'empty'}.get(i, '')) if i in VAULT else office(x, d, r)
+    if who == 'CHAIR': d = OLD.get(i) or D(0.86, 0, (0.5, 0.6)); y = chairman(d['say'] or l['text'], d, r, i == 'chair_die'); return y, y
     if who == 'DISPATCH':
         d = DISP.get(i) or D(1.0, 0, (0.45, 0.52)); raw = sentences(text, {'bm_fable': 0.6, 'bm_daniel': 0.4}, d['speed'], d['gap'], r); x = exact(raw, 0.62, 3.6); return raw, dispatch_boss(x, d, r, i == 'dispatch_die') if i in TOWER else dispatch(x, d, r)
     if who == 'AUDITOR':

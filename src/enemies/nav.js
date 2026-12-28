@@ -1,14 +1,14 @@
 // Where robots can stand, walk and see. One Nav per vehicle, everything in platform-local space.
 //
 // Shapes are plain numbers copied from the platform's colliders (boxes, upright cylinders, ramps): exact push-out, floor heights
-// and line of sight without allocating. The grid has 0.5 m columns with up to four floors each (deck, crate tops, stairs, the
-// catwalk), linked to neighbours no more than a step higher or lower. A* runs on the grid; string pulling straightens the result.
+// and line of sight without allocating. The grid has 0.5 m columns with several floors each (deck, crate tops, stairs, the
+// catwalk, the galleries of a hall), linked to neighbours no more than a step higher or lower. A* runs on the grid; string pulling straightens the result.
 // Fences are invisible walls along every unguarded edge, so nothing that moves through move() can leave the deck.
 import { Vector3 } from 'three';
 import { clamp } from '../core/math.js';
 
 export const CELL = 0.5;
-const LV = 4, STEP = 0.46, HEAD = 0.66, NEAR = 1.3;
+const STEP = 0.46, /** The edge of a gallery at the head of its steps: they are steep, so somebody broad touches it well before they are level with it. */ LIP = 0.8, HEAD = 0.66, NEAR = 1.3;
 /**
  * Body sizes the grid is prepared for. r: free radius beside low things (legs), R: beside things taller than 1.35 m (shoulders),
  * h: free height. hop: how high it can vault up or drop down, reach: how far it can leap.
@@ -19,42 +19,48 @@ const CK = Object.keys(CLASSES);
 Object.defineProperty(CLASSES, 'ram', { value: { r: 0.42, R: 0.5, h: 2.3, hop: 0, reach: 0 }, enumerable: false });
 /** What a cell inside an unbroken panel costs a bailiff on top, metres of walking. */
 const DOOR = 3;
-const NO_FLOOR = new Set(['rail', 'gantry', 'load', 'pillar', 'stack', 'door', 'carriage', 'tank', 'girder', 'barrel', 'kiln', 'press', 'yardwall', 'roof', 'mast', 'towerleg', 'buffer', 'lever', 'relay', 'wagon', 'front', 'barricade', 'pylon', 'boiler', 'cord', 'panel']);
+const NO_FLOOR = new Set(['rail', 'gantry', 'load', 'pillar', 'stack', 'door', 'carriage', 'tank', 'girder', 'barrel', 'kiln', 'press', 'yardwall', 'roof', 'mast', 'towerleg', 'buffer', 'lever', 'relay', 'wagon', 'front', 'barricade', 'pylon', 'boiler', 'cord', 'panel', 'hallwall', 'window', 'ceiling', 'balustrade', 'cabinet', 'hoistframe', 'chair', 'drawer', 'wreck', 'ledger']);
+/** Moving parts that nobody has to walk round when the grid is made: they travel, robots watch the clock (hazards.js). */
+const CLOCKED = new Set(['press', 'stack']);
 const DX = [1, -1, 0, 0, 1, 1, -1, -1], DZ = [0, 0, 1, -1, 1, -1, 1, -1], DC = [1, 1, 1, 1, 1.4142, 1.4142, 1.4142, 1.4142];
 const _o = new Vector3(), _d = new Vector3(), _n = new Vector3();
 
 class Shape {
-  constructor(c) { this.c = c; this.kind = c.kind; this.name = c.name; this.dyn = c.tags.includes('dynamic') || c.kind === 'barrel'; this.fence = false; this.cyl = c.type === 'cyl'; this.run = c.def.run ?? null; this.r = this.cyl ? c.half.x : 0; this.on = true; /** A trough of molten slag or a pan of hot brine: nothing to bump into, but nobody walks through it. */ this.burn = c.kind === 'slag' || c.kind === 'pan'; /** A rolling wagon: it turns with its road, so its outline is an oriented box. */ this.wagon = c.kind === 'wagon'; this.ux = 0; this.uz = 1; this.hx = c.half.x; this.hz = c.half.z; this.sync(); }
+  constructor(c) { this.c = c; this.kind = c.kind; this.name = c.name; /** A piece of the boardroom floor: it moves, but it is ground like any other. */ this.bay = c.kind === 'bay'; this.dyn = (c.tags.includes('dynamic') && !this.bay) || c.kind === 'barrel'; this.fence = false; this.cyl = c.type === 'cyl'; this.run = c.def.run ?? null; this.r = this.cyl ? c.half.x : 0; this.on = true; /** A trough of molten slag or a pan of hot brine: nothing to bump into, but nobody walks through it. */ this.burn = c.kind === 'slag' || c.kind === 'pan'; /** A rolling wagon: it turns with its road, so its outline is an oriented box. */ this.wagon = c.kind === 'wagon'; /** A registrar's ledger stands at any angle too. */ this.turned = this.wagon || c.kind === 'ledger'; this.ux = 0; this.uz = 1; this.hx = c.half.x; this.hz = c.half.z; this.sync(); }
   /** Does this trough burn a body whose feet are at y? */
   burns(y) { return this.burn && this.c.enabled && y > this.y0 - 0.35 && y < this.y1 + 0.15; }
-  sync() { const c = this.c, a = c.aabb; this.on = c.enabled && (c.solid || this.kind === 'load'); this.solid = c.solid; this.x0 = a.min.x; this.x1 = a.max.x; this.y0 = a.min.y; this.y1 = a.max.y; this.z0 = a.min.z; this.z1 = a.max.z; this.cx = c.center.x; this.cz = c.center.z; if (this.wagon && this.on) this._turn(); if (this.run) { this.x0 = c.center.x - c.half.x; this.x1 = c.center.x + c.half.x; this.z0 = Math.min(this.run[0], this.run[2]); this.z1 = Math.max(this.run[0], this.run[2]); } }
+  sync() { const c = this.c, a = c.aabb; this.on = c.enabled && (c.solid || this.kind === 'load'); this.solid = c.solid; this.x0 = a.min.x; this.x1 = a.max.x; this.y0 = a.min.y; this.y1 = a.max.y; this.z0 = a.min.z; this.z1 = a.max.z; this.cx = c.center.x; this.cz = c.center.z; if (this.turned && this.on) this._turn(); if (this.run) { this.x0 = c.center.x - c.half.x; this.x1 = c.center.x + c.half.x; this.z0 = Math.min(this.run[0], this.run[2]); this.z1 = Math.max(this.run[0], this.run[2]); } }
   /** Direction a wagon points in (its long side), from its collider. */
   _turn() { const q = this.c.quat; this.ux = 2 * (q.x * q.z + q.w * q.y); this.uz = 1 - 2 * (q.x * q.x + q.y * q.y); const l = Math.hypot(this.ux, this.uz) || 1; this.ux /= l; this.uz /= l; }
   /** Is the point inside the outline seen from above? */
-  over(x, z) { if (this.wagon) { const dx = x - this.cx, dz = z - this.cz; return Math.abs(dx * this.ux + dz * this.uz) <= this.hz && Math.abs(dx * this.uz - dz * this.ux) <= this.hx; } if (this.cyl) { const dx = x - this.cx, dz = z - this.cz; return dx * dx + dz * dz <= this.r * this.r; } return x >= this.x0 && x <= this.x1 && z >= this.z0 && z <= this.z1; }
+  over(x, z) { if (this.turned) { const dx = x - this.cx, dz = z - this.cz; return Math.abs(dx * this.ux + dz * this.uz) <= this.hz && Math.abs(dx * this.uz - dz * this.ux) <= this.hx; } if (this.cyl) { const dx = x - this.cx, dz = z - this.cz; return dx * dx + dz * dz <= this.r * this.r; } return x >= this.x0 && x <= this.x1 && z >= this.z0 && z <= this.z1; }
   top(z) { const r = this.run; return r ? r[1] + (r[3] - r[1]) * clamp((z - r[0]) / (r[2] - r[0]), 0, 1) : this.y1; }
   bottom(z) { return this.run ? this.top(z) - 0.22 : this.y0; }
   /** Horizontal distance from a point to the outline; 0 inside. */
-  dist(x, z) { if (this.cyl) return Math.max(0, Math.hypot(x - this.cx, z - this.cz) - this.r); if (this.wagon) { const ax = x - this.cx, az = z - this.cz; return Math.hypot(Math.max(0, Math.abs(ax * this.ux + az * this.uz) - this.hz), Math.max(0, Math.abs(ax * this.uz - az * this.ux) - this.hx)); } const dx = Math.max(this.x0 - x, 0, x - this.x1), dz = Math.max(this.z0 - z, 0, z - this.z1); return Math.hypot(dx, dz); }
+  dist(x, z) { if (this.cyl) return Math.max(0, Math.hypot(x - this.cx, z - this.cz) - this.r); if (this.turned) { const ax = x - this.cx, az = z - this.cz; return Math.hypot(Math.max(0, Math.abs(ax * this.ux + az * this.uz) - this.hz), Math.max(0, Math.abs(ax * this.uz - az * this.ux) - this.hx)); } const dx = Math.max(this.x0 - x, 0, x - this.x1), dz = Math.max(this.z0 - z, 0, z - this.z1); return Math.hypot(dx, dz); }
   /** Is this wagon about to run over a body at this point? Then it does not push it aside: it hits it. */
   runsOver(x, z) { const v = (this.vx ?? 0) * this.ux + (this.vz ?? 0) * this.uz; if (Math.abs(v) < 1) return false; const dx = x - this.cx, dz = z - this.cz; return (dx * this.ux + dz * this.uz) * Math.sign(v) > this.hz - 0.9 && Math.abs(dx * this.uz - dz * this.ux) < this.hx + 0.1; }
   /** Does it block a body whose feet are at y and which is h tall? Anything up to a step high is walked over. */
-  blocks(y, h, z) { if (this.run) { const zz = clamp(z, this.z0, this.z1); return this.top(zz) > y + STEP && this.bottom(zz) < y + h; } return this.y1 > y + STEP && this.y0 < y + h; }
+  blocks(y, h, z) { if (this.kind === 'gallery') return this.y1 > y + LIP && this.y0 < y + h; if (this.run) { const zz = clamp(z, this.z0, this.z1); return this.top(zz) > y + STEP && this.bottom(zz) < y + h; } return this.y1 > y + STEP && this.y0 < y + h; }
 }
 class Fence { constructor(x0, x1, z0, z1, y) { this.kind = 'fence'; this.fence = true; this.on = true; this.solid = true; this.cyl = false; this.run = null; this.x0 = x0; this.x1 = x1; this.z0 = z0; this.z1 = z1; this.y = y; this.y0 = y - 0.2; this.y1 = y + 1.2; this.burn = false; } burns() { return false; } blocks(y) { return Math.abs(y - this.y) < 0.5; } }
 /** Free radius a body needs beside a shape. */
 const room = (s, c, y) => (s.fence ? c.r * 0.8 : s.y1 > y + 1.35 ? c.R : c.r);
 Fence.prototype.dist = Shape.prototype.dist; Fence.prototype.over = () => false;
 
+const NONE = [], inBox = (b, x, z, m) => x > b.x0 - m && x < b.x1 + m && z > b.z0 - m && z < b.z1 + m;
+/** A rolling stack: the box it stands in at rest (r*), which nobody can walk through, and the aisle beside it. */
+function stackOf(s) { const d = s.c.def, [x, , z] = d.c, hx = d.s[0] / 2, hz = d.s[2] / 2, a = x + d.dir * hx, b = a + d.dir * d.stroke; return { s, name: s.name, y0: s.y0, y1: s.y1, rx0: x - hx, rx1: x + hx, rz0: z - hz, rz1: z + hz, x0: Math.min(a, b), x1: Math.max(a, b), z0: z - hz, z1: z + hz }; }
+
 /** Reusable polyline. hop[i] is 1 if point i is reached by a leap from point i-1. */
 export class Path { constructor(cap = 96) { this.p = new Float32Array(cap * 3); this.hop = new Uint8Array(cap); this.n = 0; this.i = 0; this.cap = cap; } clear() { this.n = this.i = 0; } push(x, y, z, hop = 0) { if (this.n < this.cap) { this.hop[this.n] = hop; const k = this.n++ * 3; this.p[k] = x; this.p[k + 1] = y; this.p[k + 2] = z; } } get done() { return this.i >= this.n; } length() { let s = 0; for (let k = 3; k < this.n * 3; k += 3) s += Math.hypot(this.p[k] - this.p[k - 3], this.p[k + 2] - this.p[k - 1]); return s; } }
 
 export class Nav {
   constructor(P) {
-    this.P = P; /** Body sizes this grid is made for. */ this.keys = P.colliders.some((c) => c.kind === 'panel') || P.def?.train === 4 ? [...CK, 'ram'] : CK; const [W, , L] = P.size; this.W = W; this.L = L; this.nx = Math.ceil(W / CELL - 1e-6); this.nz = Math.ceil(L / CELL - 1e-6); this.x0 = (-this.nx * CELL) / 2; this.z0 = (-this.nz * CELL) / 2;
-    this.version = 0; /** Changes only when solid scenery does, not for doors or barrels. */ this.built = 0; this.shapes = []; this.dyn = []; this.grid = false; /** A grid in the making: the copy and its unfinished work. */ this.next = null; this.job = null; this._shapes();
+    this.P = P; /** Body sizes this grid is made for. */ this.keys = P.colliders.some((c) => c.kind === 'panel') || P.def?.train >= 4 || P.vehicle?.def.train >= 4 ? [...CK, 'ram'] : CK; /** Part five: a hall with galleries. */ this.tower = !!P.def?.hoists; /** Floors kept per column: every gallery, the floor, and one for the steps or whatever stands under them. */ this.lv = this.tower ? 2 + Math.max(...P.colliders.map((c) => c.def.level ?? 0)) : 4; const [W, , L] = P.size; this.W = W; this.L = L; this.nx = Math.ceil(W / CELL - 1e-6); this.nz = Math.ceil(L / CELL - 1e-6); this.x0 = (-this.nx * CELL) / 2; this.z0 = (-this.nz * CELL) / 2;
+    this.version = 0; /** Changes only when solid scenery does, not for doors or barrels. */ this.built = 0; this.shapes = []; this.dyn = []; this.grid = false; /** A grid in the making: the copy and its unfinished work. */ this.next = null; this.job = null; /** Bays that the grid has yet to follow: see settle(). */ this.moved = []; this.at_ = -1; this.join = -1; this._shapes();
   }
-  _shapes() { this.shapes = this.P.colliders.map((c) => new Shape(c)); this.dyn = this.shapes.filter((s) => s.dyn); this.stat = this.shapes.filter((s) => !s.dyn); /** Drop hammers and slag troughs of this vehicle. */ this.presses = this.dyn.filter((s) => s.kind === 'press'); this.slag = this.stat.filter((s) => s.burn); /** Strips of live rail, and the wagons of the yard. */ this.rails = this.stat.filter((s) => s.kind === 'live'); this.wagons = this.dyn.filter((s) => s.wagon); /** Doors and shopfronts a bailiff goes through. */ this.panels = this.dyn.filter((s) => s.kind === 'panel'); this.count = this.P.colliders.length; }
+  _shapes() { this.shapes = this.P.colliders.map((c) => new Shape(c)); this.dyn = this.shapes.filter((s) => s.dyn); this.stat = this.shapes.filter((s) => !s.dyn); /** Drop hammers and slag troughs of this vehicle. */ this.presses = this.dyn.filter((s) => s.kind === 'press'); this.slag = this.stat.filter((s) => s.burn); /** Strips of live rail, and the wagons of the yard. */ this.rails = this.stat.filter((s) => s.kind === 'live'); this.wagons = this.dyn.filter((s) => s.wagon); /** Doors and shopfronts a bailiff goes through. */ this.panels = this.dyn.filter((s) => s.kind === 'panel'); /** The floor of the boardroom, piece by piece. */ this.bays = this.stat.filter((s) => s.bay); /** Rolling stacks: where they stand at rest, and the aisle that each one shuts. */ this.stacks = this.dyn.filter((s) => s.kind === 'stack').map((s) => stackOf(s)); /** Landings under the hoists. */ this.pits = this.P.def?.hoists ? this.P.colliders.filter((c) => c.kind === 'pit').map((c) => ({ x0: c.aabb.min.x, x1: c.aabb.max.x, z0: c.aabb.min.z, z1: c.aabb.max.z, y: c.aabb.min.y, endless: this.P.def.hoists.find((h) => h.id === c.def.hoist)?.kind === 'paternoster' })) : NONE; this.count = this.P.colliders.length; }
 
   // ── building
   build() { for (const _ of this._steps()); return this; }
@@ -69,7 +75,7 @@ export class Nav {
   }
   /** The whole grid in about two hundred portions, each a small part of a millisecond. A full one is far too long for one frame. */
   *_steps() {
-    const { nx, nz } = this, N = nx * nz * LV; this.N = N; this.y = new Float32Array(N).fill(NaN); this.head = new Float32Array(N); this.link = new Int32Array(N * 8).fill(-1); this.cost = new Float32Array(N).fill(1); this.pass = {}; this.tight = {}; this.comp = {}; /** Cells in each connected area, by class and area. */ this.area = {};
+    const { nx, nz, lv: LV } = this, N = nx * nz * LV; /** Floors that did not fit in: must stay 0. */ this.lost = 0; this.N = N; this.y = new Float32Array(N).fill(NaN); this.head = new Float32Array(N); this.link = new Int32Array(N * 8).fill(-1); this.cost = new Float32Array(N).fill(1); this.pass = {}; this.tight = {}; this.comp = {}; /** Cells in each connected area, by class and area. */ this.area = {};
     for (const k of this.keys) { this.pass[k] = new Uint8Array(N); this.tight[k] = new Uint8Array(N); this.comp[k] = new Int16Array(N); }
     this._g = new Float32Array(N); this._f = new Float32Array(N); this._from = new Int32Array(N); this._seen = new Int32Array(N); this._shut = new Int32Array(N); this._run = 0; this._heap = new Int32Array(N); this._hn = 0; this._crowd = new Float32Array(N); this._crowdAt = new Int32Array(N); this._crowdRun = 1; this._q = new Int32Array(N); yield;
     this.near = Array.from({ length: nx * nz }, () => []); for (const s of this.stat) this._raster(s); yield;
@@ -81,32 +87,33 @@ export class Nav {
   }
   _raster(s) { const a = Math.max(0, Math.floor((s.x0 - NEAR - this.x0) / CELL)), b = Math.min(this.nx - 1, Math.floor((s.x1 + NEAR - this.x0) / CELL)), c = Math.max(0, Math.floor((s.z0 - NEAR - this.z0) / CELL)), d = Math.min(this.nz - 1, Math.floor((s.z1 + NEAR - this.z0) / CELL)); for (let iz = c; iz <= d; iz++) for (let ix = a; ix <= b; ix++) this.near[ix + iz * this.nx].push(s); }
   cx(ix) { return this.x0 + (ix + 0.5) * CELL; } cz(iz) { return this.z0 + (iz + 0.5) * CELL; }
-  _floors(z0, z1) {
-    const tops = []; for (let iz = z0; iz < z1; iz++) for (let ix = 0; ix < this.nx; ix++) {
+  _floors(z0, z1, x0 = 0, x1 = this.nx) {
+    const LV = this.lv, tops = []; for (let iz = z0; iz < z1; iz++) for (let ix = x0; ix < x1; ix++) {
       const x = this.cx(ix), z = this.cz(iz), cell = ix + iz * this.nx, list = this.near[cell]; tops.length = 0;
       for (const s of list) if (s.on && s.solid && !NO_FLOOR.has(s.kind) && s.over(x, z)) tops.push(s.top(z)); tops.sort((a, b) => a - b); let k = 0, last = -99;
-      for (const t of tops) { if (t - last < 0.06) continue; let buried = false, head = 50; for (const s of list) { if (!s.on || !s.solid || !s.over(x, z)) continue; const b = s.bottom(z), u = s.top(z); if (b < t + 0.05 && u > t + 0.02) { buried = true; break; } if (b >= t + 0.05) head = Math.min(head, b - t); } if (buried || head < HEAD || k >= LV) continue; const n = cell * LV + k++; this.y[n] = t; this.head[n] = head; last = t; }
+      for (const t of tops) { if (t - last < 0.06) continue; let buried = false, head = 50; for (const s of list) { if (!s.on || !s.solid || !s.over(x, z)) continue; const b = s.bottom(z), u = s.top(z); if (b < t + 0.05 && u > t + 0.02) { buried = true; break; } if (b >= t + 0.05) head = Math.min(head, b - t); } if (buried || head < HEAD) continue; if (k >= LV) { this.lost++; continue; } const n = cell * LV + k++; this.y[n] = t; this.head[n] = head; last = t; }
     }
   }
   /** Floor of a column within a step of height y, or -1. */
-  _floorNear(ix, iz, y, lim) { if (ix < 0 || iz < 0 || ix >= this.nx || iz >= this.nz) return -1; const b = (ix + iz * this.nx) * LV; let best = -1, bd = lim; for (let k = 0; k < LV; k++) { const f = this.y[b + k]; if (f !== f) break; const d = Math.abs(f - y); if (d <= bd) { bd = d; best = b + k; } } return best; }
+  _floorNear(ix, iz, y, lim) { if (ix < 0 || iz < 0 || ix >= this.nx || iz >= this.nz) return -1; const LV = this.lv, b = (ix + iz * this.nx) * LV; let best = -1, bd = lim; for (let k = 0; k < LV; k++) { const f = this.y[b + k]; if (f !== f) break; const d = Math.abs(f - y); if (d <= bd) { bd = d; best = b + k; } } return best; }
   *_fences() {
     // A drop: the neighbouring column has nothing at this height or above. Neighbouring pieces are merged into long ones.
-    const drop = (ix, iz, y) => { if (ix < 0 || iz < 0 || ix >= this.nx || iz >= this.nz) return true; const b = (ix + iz * this.nx) * LV; for (let k = 0; k < LV; k++) { const f = this.y[b + k]; if (f !== f) break; if (f >= y - STEP - 0.04) return false; } return true; }; const out = [];
+    const LV = this.lv, drop = (ix, iz, y) => { if (ix < 0 || iz < 0 || ix >= this.nx || iz >= this.nz) return true; const b = (ix + iz * this.nx) * LV; for (let k = 0; k < LV; k++) { const f = this.y[b + k]; if (f !== f) break; if (f >= y - STEP - 0.04) return false; } return true; }; const out = [];
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const along = dx ? this.nz : this.nx, across = dx ? this.nx : this.nz; for (let j = 0; j < across; j++) { const open = []; for (let i = 0; i <= along; i++) { const here = []; if (i < along) { const ix = dx ? j : i, iz = dx ? i : j, b = (ix + iz * this.nx) * LV; for (let k = 0; k < LV; k++) { const f = this.y[b + k]; if (f !== f) break; if (drop(ix + dx, iz + dz, f)) here.push(f); } } for (const y of here) { const o = open.find((o) => o.live && Math.abs(o.y - y) < 0.12 && o.i1 === i - 1); if (o) o.i1 = i; else open.push({ y, i0: i, i1: i, live: true }); } for (const o of open) if (o.live && o.i1 < i) { o.live = false; const at = (dx || dz) > 0 ? j + 1 : j; if (dx) { const x = this.x0 + at * CELL; out.push(new Fence(x - 0.01, x + 0.01, this.z0 + o.i0 * CELL, this.z0 + (o.i1 + 1) * CELL, o.y)); } else { const z = this.z0 + at * CELL; out.push(new Fence(this.x0 + o.i0 * CELL, this.x0 + (o.i1 + 1) * CELL, z - 0.01, z + 0.01, o.y)); } } } if (j % 16 === 15) yield; } }
     this.fences = out; for (const f of out) this._raster(f); yield;
   }
-  _links(z0, z1) { for (let iz = z0; iz < z1; iz++) for (let ix = 0; ix < this.nx; ix++) for (let k = 0; k < LV; k++) { const n = (ix + iz * this.nx) * LV + k, y = this.y[n]; if (y !== y) break; for (let d = 0; d < 8; d++) this.link[n * 8 + d] = this._floorNear(ix + DX[d], iz + DZ[d], y, STEP); } }
-  _costs(n0, n1) { const P = this.P; for (let n = n0; n < n1; n++) { if (this.y[n] !== this.y[n]) continue; const c = (n / LV) | 0, x = this.cx(c % this.nx), z = this.cz((c / this.nx) | 0); let k = 1; for (const s of this.sweeps) if (x > s.x0 - 0.5 && x < s.x1 + 0.5 && z > s.z0 && z < s.z1) k += s.kind === 'carriage' ? 5 : s.kind === 'load' ? 1.2 : 0; for (const m of P.markers.values()) if (m.type === 'vent' && Math.abs(m.pos.y - this.y[n]) < 1 && Math.hypot(m.pos.x - x, m.pos.z - z) < 1.3) k += 2.5; /* walk through under a hammer if that is the way, but do not stop there; keep off the crane rails */ for (const s of this.presses) if (this.y[n] < s.y0 && s.dist(x, z) < 0.6) k += 6; for (const s of this.rails) if (Math.abs(this.y[n] - s.y0) < 0.4 && s.dist(x, z) < 0.3) k += 2.6; /* live rail: cross it, do not wait on it */ for (const s of this.near[c]) if ((s.kind === 'track' || s.kind === 'parapet') && s.over(x, z)) k += 3; for (const s of this.panels) if (s.on && s.blocks(this.y[n], 2, z) && s.dist(x, z) < 0.5) k += DOOR; this.cost[n] = k; } }
+  _links(z0, z1, x0 = 0, x1 = this.nx) { const LV = this.lv; for (let iz = z0; iz < z1; iz++) for (let ix = x0; ix < x1; ix++) for (let k = 0; k < LV; k++) { const n = (ix + iz * this.nx) * LV + k, y = this.y[n]; if (y !== y) break; for (let d = 0; d < 8; d++) this.link[n * 8 + d] = this._floorNear(ix + DX[d], iz + DZ[d], y, STEP); } }
+  _costs(n0, n1) { const P = this.P, LV = this.lv; for (let n = n0; n < n1; n++) { if (this.y[n] !== this.y[n]) continue; const c = (n / LV) | 0, x = this.cx(c % this.nx), z = this.cz((c / this.nx) | 0); let k = 1; for (const s of this.sweeps) if (x > s.x0 - 0.5 && x < s.x1 + 0.5 && z > s.z0 && z < s.z1) k += s.kind === 'carriage' ? 5 : s.kind === 'load' ? 1.2 : 0; for (const m of P.markers.values()) if (m.type === 'vent' && Math.abs(m.pos.y - this.y[n]) < 1 && Math.hypot(m.pos.x - x, m.pos.z - z) < 1.3) k += 2.5; /* walk through under a hammer if that is the way, but do not stop there; keep off the crane rails */ for (const s of this.presses) if (this.y[n] < s.y0 && s.dist(x, z) < 0.6) k += 6; for (const s of this.rails) if (Math.abs(this.y[n] - s.y0) < 0.4 && s.dist(x, z) < 0.3) k += 2.6; /* live rail: cross it, do not wait on it */ for (const s of this.near[c]) if ((s.kind === 'track' || s.kind === 'parapet') && s.over(x, z)) k += 3; for (const s of this.panels) if (s.on && s.blocks(this.y[n], 2, z) && s.dist(x, z) < 0.5) k += DOOR; for (const s of this.stacks) if (inBox(s, x, z, 0.3)) k += 4; /* an aisle that shuts: through it, never stop in it */ for (const q of this.pits) if (Math.abs(this.y[n] - q.y) < 0.5 && inBox(q, x, z, 0.2)) k += 1.4; this.cost[n] = k; } }
   /** Which nodes a body class fits on. */
   _classify(key, ax, bx, az, bz) {
-    const cl = CLASSES[key], { h } = cl, pass = this.pass[key], tight = this.tight[key]; for (let iz = az; iz <= bz; iz++) for (let ix = ax; ix <= bx; ix++) { const cell = ix + iz * this.nx, x = this.cx(ix), z = this.cz(iz), list = this.near[cell]; for (let k = 0; k < LV; k++) {
-      const n = cell * LV + k, y = this.y[n]; if (y !== y) { pass[n] = 0; continue; } let d = this.head[n] < h ? -1 : 9; if (d > 0) { for (const s of list) { if (s.burn) { if (s.burns(y)) { d = Math.min(d, s.dist(x, z) - cl.r); if (d < 0) break; } continue; } if (!s.on || !s.solid || !s.blocks(y, h, z)) continue; const q = s.dist(x, z) - room(s, cl, y); if (q < d) { d = q; if (d < 0) break; } } if (d >= 0) for (const s of this.dyn) { if (!s.on || !s.solid || s.kind === 'press' || s.wagon || (key === 'ram' && s.kind === 'panel')) continue; const w = this.sweeps.find((w) => w.shape === s); if (w) { if (w.kind === 'gantry' && s.y0 < y + h && s.y1 > y + STEP) { const q = Math.hypot(Math.max(w.x0 - x, 0, x - w.x1), Math.max(w.z0 - z, 0, z - w.z1)) - cl.r; if (q < d) d = q; } } else if (s.blocks(y, h, z)) { const q = s.dist(x, z) - room(s, cl, y); if (q < d) d = q; } } }
+    const LV = this.lv, cl = CLASSES[key], { h } = cl, pass = this.pass[key], tight = this.tight[key]; for (let iz = az; iz <= bz; iz++) for (let ix = ax; ix <= bx; ix++) { const cell = ix + iz * this.nx, x = this.cx(ix), z = this.cz(iz), list = this.near[cell]; for (let k = 0; k < LV; k++) {
+      const n = cell * LV + k, y = this.y[n]; if (y !== y) { pass[n] = 0; continue; } let d = this.head[n] < h ? -1 : 9; if (d > 0) { for (const s of list) { if (s.burn) { if (s.burns(y)) { d = Math.min(d, s.dist(x, z) - cl.r); if (d < 0) break; } continue; } if (!s.on || !s.solid || !s.blocks(y, h, z)) continue; const q = s.dist(x, z) - room(s, cl, y); if (q < d) { d = q; if (d < 0) break; } } if (d >= 0) for (const s of this.dyn) { if (!s.on || !s.solid || CLOCKED.has(s.kind) || s.wagon || (key === 'ram' && s.kind === 'panel')) continue; const w = this.sweeps.find((w) => w.shape === s); if (w) { if (w.kind === 'gantry' && s.y0 < y + h && s.y1 > y + STEP) { const q = Math.hypot(Math.max(w.x0 - x, 0, x - w.x1), Math.max(w.z0 - z, 0, z - w.z1)) - cl.r; if (q < d) d = q; } } else if (s.blocks(y, h, z)) { const q = s.dist(x, z) - room(s, cl, y); if (q < d) d = q; } } if (d >= 0) for (const s of this.stacks) if (y < s.y1 - STEP && y > s.y0 - h) { const q = Math.hypot(Math.max(s.rx0 - x, 0, x - s.rx1), Math.max(s.rz0 - z, 0, z - s.rz1)) - cl.R; if (q < d) d = q; } }
+      if (d >= 0) for (const q of this.pits) if (q.endless && Math.abs(y - q.y) < 0.5 && inBox(q, x, z, cl.r)) d = -1; /* its cars never stop */
       pass[n] = d >= 0 ? 1 : 0; tight[n] = d < 0.25 ? 1 : 0; } }
   }
   /** Leaps over covers, onto crates, across gaps, in and out of the trench. hops[key]: node -> flat list of [target, apex height, ...]. */
   _hops(key, n0, n1) {
-    const { hop, reach, h } = CLASSES[key], pass = this.pass[key], out = this.hops[key], K = Math.floor(reach / CELL);
+    const LV = this.lv, { hop, reach, h } = CLASSES[key], pass = this.pass[key], out = this.hops[key], K = Math.floor(reach / CELL);
     for (let a = n0; a < n1; a++) { if (!pass[a]) continue; const c = (a / LV) | 0, ix = c % this.nx, iz = (c / this.nx) | 0, ya = this.y[a], x = this.cx(ix), z = this.cz(iz); let list = null; for (let d = 0; d < 4; d++) {
       const m = this.link[a * 8 + d]; if (m >= 0 && pass[m]) continue; let top = ya; for (let k = 1; k <= K; k++) {
         const jx = ix + DX[d] * k, jz = iz + DZ[d] * k; if (jx < 0 || jz < 0 || jx >= this.nx || jz >= this.nz) break; const b = (jx + jz * this.nx) * LV; let hit = -1; for (let q = 0; q < LV; q++) { const f = this.y[b + q]; if (f !== f) break; if (Math.abs(f - ya) <= hop && pass[b + q]) hit = b + q; } if (hit >= 0 && k > 1) { const yb = this.y[hit], apex = Math.max(top, ya, yb), far = k * CELL; if (apex - ya <= hop && (far <= 2.3 || top <= ya + 0.1) && this._airfree(x, ya, z, this.cx(jx), yb, this.cz(jz), apex, h)) (list ??= []).push(hit, apex); break; }
@@ -117,7 +124,7 @@ export class Nav {
   _component(key) { const pass = this.pass[key], comp = this.comp[key], q = this._q, hops = this.hops[key]; const size = (this.area[key] = [0]); comp.fill(0); let id = 0; for (let s = 0; s < this.N; s++) { if (!pass[s] || comp[s]) continue; id++; let a = 0, b = 0; q[b++] = s; comp[s] = id; while (a < b) { const n = q[a++]; for (let d = 0; d < 4; d++) { const m = this.link[n * 8 + d]; if (m >= 0 && pass[m] && !comp[m]) { comp[m] = id; q[b++] = m; } } const hl = hops.get(n); if (hl) for (let i = 0; i < hl.length; i += 2) { const m = hl[i]; if (pass[m] && !comp[m]) { comp[m] = id; q[b++] = m; } } } size[id] = b; } }
   _sig() { for (const s of this.shapes) { s.sOn = s.on; s.sx = s.x0; s.sy = s.y0; s.sz = s.z0; } }
   /** Copy moving colliders; cheap, call every tick. */
-  refresh(dt = 0) { for (const s of this.dyn) { const x = s.cx, z = s.cz; s.sync(); if (dt > 1e-5) { s.vx = (s.cx - x) / dt; s.vz = (s.cz - z) / dt; } } }
+  refresh(dt = 0) { for (const s of this.bays) s.sync(); for (const s of this.dyn) { const x = s.cx, z = s.cz; s.sync(); if (dt > 1e-5) { s.vx = (s.cx - x) / dt; s.vz = (s.cz - z) / dt; } } }
   /** Has solid scenery come, gone or been switched since the shapes were read? */
   _stale() { if (this.P.colliders.length !== this.count) return true; for (const s of this.stat) if (s.on !== (s.c.enabled && s.c.solid)) return true; return false; }
   /**
@@ -130,19 +137,36 @@ export class Nav {
       const C = this.P.colliders; let solid = C.length < this.count; if (solid) this._shapes(); else for (const s of this.stat) { const was = s.on; s.sync(); if (s.on !== was) solid = true; }
       for (let i = this.count; i < C.length; i++) { const s = new Shape(C[i]); this.shapes.push(s); if (s.dyn) { this.dyn.push(s); s.sOn = !s.on; s.sx = s.x0; s.sy = s.y0; s.sz = s.z0; } else { this.stat.push(s); this._raster(s); solid = true; } } this.count = C.length; if (solid) this.redo();
     }
-    let hit = false; for (const s of this.dyn) { if (this.sweeps.some((w) => w.shape === s) || s.kind === 'press' || s.wagon || (!s.on && !s.sOn)) continue; if (s.on === s.sOn && Math.abs(s.x0 - s.sx) + Math.abs(s.y0 - s.sy) + Math.abs(s.z0 - s.sz) < 0.3) continue; hit = true; if (s.sOn) this._again(s.sx, s.sx + s.x1 - s.x0, s.sz, s.sz + s.z1 - s.z0, s); if (s.on) this._again(s.x0, s.x1, s.z0, s.z1, s); s.sOn = s.on; s.sx = s.x0; s.sy = s.y0; s.sz = s.z0; } if (hit) { for (const k of this.keys) this._component(k); this.version++; } return hit;
+    let hit = false; for (const s of this.dyn) { if (this.sweeps.some((w) => w.shape === s) || CLOCKED.has(s.kind) || s.wagon || (!s.on && !s.sOn)) continue; if (s.on === s.sOn && Math.abs(s.x0 - s.sx) + Math.abs(s.y0 - s.sy) + Math.abs(s.z0 - s.sz) < 0.3) continue; hit = true; if (s.sOn) this._again(s.sx, s.sx + s.x1 - s.x0, s.sz, s.sz + s.z1 - s.z0, s); if (s.on) this._again(s.x0, s.x1, s.z0, s.z1, s); s.sOn = s.on; s.sx = s.x0; s.sy = s.y0; s.sz = s.z0; } for (const s of this.bays) { const moving = s.y0 !== s.was; s.was = s.y0; const d = Math.abs(s.y0 - s.sy); if (d < 0.03 || (moving && d < 0.5)) continue; s.sy = s.y0; if (this.moved.indexOf(s) < 1) this.moved.push(s); /* the first one may be half done */ } if (hit) { for (const k of this.keys) this._component(k); this.version++; } return hit;
   }
+  /**
+   * Bays of the floor that have risen or sunk: their nodes go with them, and what can be reached from round about is worked out again. One small portion a tick (floors, then each body size, and at the end
+   * the connected areas), since the boss moves several at once. Bodies do not wait for it: floor() always asks the bay itself.
+   */
+  settle() {
+    const Q = this.moved, K = this.keys; if (Q.length) { const s = Q[0]; if (this.at_ < 0) this._level(s); else this._around(s, K[this.at_]); if (++this.at_ < K.length) return; Q.shift(); this.at_ = -1; if (!Q.length) this.join = 0; } else if (this.join >= 0) { this._component(K[this.join]); if (++this.join >= K.length) { this.join = -1; this.version++; } }
+  }
+  _box(s) { const at = (v, o, n) => clamp(Math.floor((v - o) / CELL), 0, n - 1); return [at(s.x0 + 0.01, this.x0, this.nx), at(s.x1 - 0.01, this.x0, this.nx), at(s.z0 + 0.01, this.z0, this.nz), at(s.z1 - 0.01, this.z0, this.nz)]; }
+  _level(s) {
+    const { nx, lv } = this, [a, b, c, d] = this._box(s); for (let z = c; z <= d; z++) this.y.fill(NaN, (a + z * nx) * lv, (b + 1 + z * nx) * lv); this._floors(c, d + 1, a, b + 1); this._links(Math.max(0, c - 1), Math.min(this.nz, d + 2), Math.max(0, a - 1), Math.min(nx, b + 2));
+  }
+  _around(s, k) {
+    const { nx, lv } = this, [a, b, c, d] = this._box(s), m = 3; this._classify(k, Math.max(0, a - m), Math.min(nx - 1, b + m), Math.max(0, c - m), Math.min(this.nz - 1, d + m)); if (!CLASSES[k].reach) return;
+    const w = Math.ceil(CLASSES[k].reach / CELL) + 1, e = Math.max(0, a - w), f = Math.min(nx - 1, b + w); for (let z = Math.max(0, c - w), h = Math.min(this.nz - 1, d + w); z <= h; z++) { const n0 = (e + z * nx) * lv, n1 = (f + 1 + z * nx) * lv; for (let n = n0; n < n1; n++) this.hops[k].delete(n); this._hops(k, n0, n1); }
+  }
+  /** The bay of the floor under a point, or null. */
+  bayAt(x, z) { for (const s of this.bays) if (s.over(x, z)) return s; return null; }
   /** Something that moves was or is here: which cells can be stood on now? */
   _again(x0, x1, z0, z1, s) {
     const m = 1.3, nx = this.nx, ax = clamp(Math.floor((x0 - m - this.x0) / CELL), 0, nx - 1), bx = clamp(Math.floor((x1 + m - this.x0) / CELL), 0, nx - 1), az = clamp(Math.floor((z0 - m - this.z0) / CELL), 0, this.nz - 1), bz = clamp(Math.floor((z1 + m - this.z0) / CELL), 0, this.nz - 1);
-    for (const k of this.keys) this._classify(k, ax, bx, az, bz); if (s.kind === 'panel') for (let z = az; z <= bz; z++) this._costs((ax + z * nx) * LV, (bx + 1 + z * nx) * LV);
+    for (const k of this.keys) this._classify(k, ax, bx, az, bz); if (s.kind === 'panel') for (let z = az; z <= bz; z++) this._costs((ax + z * nx) * this.lv, (bx + 1 + z * nx) * this.lv);
   }
 
   // ── queries
   /** The trough of slag a point is in, or null. */
   slagAt(x, y, z) { for (const s of this.slag) if (s.burns(y) && s.over(x, z)) return s; return null; }
   node(x, y, z, lim = 0.7) { return this._floorNear(Math.floor((x - this.x0) / CELL), Math.floor((z - this.z0) / CELL), y, lim); }
-  nodePos(n, out) { const c = (n / LV) | 0; return out.set(this.cx(c % this.nx), this.y[n], this.cz((c / this.nx) | 0)); }
+  nodePos(n, out) { const c = (n / this.lv) | 0; return out.set(this.cx(c % this.nx), this.y[n], this.cz((c / this.nx) | 0)); }
   _near(x, z) { const ix = Math.floor((x - this.x0) / CELL), iz = Math.floor((z - this.z0) / CELL); return ix < 0 || iz < 0 || ix >= this.nx || iz >= this.nz ? null : this.near[ix + iz * this.nx]; }
   /** Exact floor height under a point, looking at surfaces between y-down and y+up. NaN if there is none. */
   floor(x, z, y, up = STEP + 0.04, down = 0.6) { const l = this._near(x, z); let best = NaN; if (l) for (const s of l) { if (s.fence || !s.on || !s.solid || NO_FLOOR.has(s.kind) || !s.over(x, z)) continue; const t = s.top(z); if (t <= y + up && t >= y - down && !(best >= t)) best = t; } return best; }
@@ -150,22 +174,22 @@ export class Nav {
   surface(x, z, y) { const l = this._near(x, z); let best = -99, sf = 'metal'; if (l) for (const s of l) if (!s.fence && s.on && s.solid && s.over(x, z)) { const t = s.top(z); if (t <= y + 0.25 && t > best) { best = t; sf = s.c.surface; } } return sf; }
   /** Nearest node a class can stand on. comp: only in this connected area. */
   nearest(key, x, y, z, maxR = 2.5, comp = 0) {
-    const pass = this.pass[key], cp = this.comp[key], ix = Math.floor((x - this.x0) / CELL), iz = Math.floor((z - this.z0) / CELL), R = Math.ceil(maxR / CELL); let best = -1, bd = maxR + 1;
+    const LV = this.lv, pass = this.pass[key], cp = this.comp[key], ix = Math.floor((x - this.x0) / CELL), iz = Math.floor((z - this.z0) / CELL), R = Math.ceil(maxR / CELL); let best = -1, bd = maxR + 1;
     for (let r = 0; r <= R; r++) { if (best >= 0 && (r - 1) * CELL > bd) break; for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue; const a = ix + dx, c = iz + dz; if (a < 0 || c < 0 || a >= this.nx || c >= this.nz) continue; const b = (a + c * this.nx) * LV; for (let k = 0; k < LV; k++) { const f = this.y[b + k]; if (f !== f) break; if (!pass[b + k] || (comp && cp[b + k] !== comp)) continue; const d = Math.hypot(this.cx(a) - x, this.cz(c) - z) + Math.abs(f - y) * 1.6; if (d < bd) { bd = d; best = b + k; } } } } return best;
   }
   /** Are there roofs to walk on here? Then this is the height of the lowest of them, else null. */
   get roofs() { return this.P.vehicle?.def.train === 4 ? this.P.size[1] + 3.2 : null; }
   /** Like random(), but no lower than y. */
-  randomAbove(key, rng, comp, y) { const pass = this.pass[key], cp = this.comp[key]; for (let i = 0; i < 60; i++) { const b = ((rng.next() * this.nx * this.nz) | 0) * LV; for (let k = LV - 1; k >= 0; k--) if (this.y[b + k] >= y && pass[b + k] && cp[b + k] === comp) return b + k; } return -1; }
+  randomAbove(key, rng, comp, y) { const LV = this.lv, pass = this.pass[key], cp = this.comp[key]; for (let i = 0; i < 60; i++) { const b = ((rng.next() * this.nx * this.nz) | 0) * LV; for (let k = LV - 1; k >= 0; k--) if (this.y[b + k] >= y && pass[b + k] && cp[b + k] === comp) return b + k; } return -1; }
   /** A random standable node (rng.next() based), or -1. comp: only in this connected area. */
-  random(key, rng, comp = 0) { const pass = this.pass[key], cp = this.comp[key]; for (let i = 0; i < 40; i++) { const n = ((rng.next() * this.nx * this.nz) | 0) * LV + (rng.next() < 0.75 ? 0 : 1); if (pass[n] && (!comp || cp[n] === comp)) return n; } return -1; }
+  random(key, rng, comp = 0) { const LV = this.lv, pass = this.pass[key], cp = this.comp[key]; if (this.tower) { for (let i = 0; i < 90; i++) { const n = (rng.next() * this.N) | 0; if (pass[n] && (!comp || cp[n] === comp)) return n; } return -1; } /* any gallery */ for (let i = 0; i < 40; i++) { const n = ((rng.next() * this.nx * this.nz) | 0) * LV + (rng.next() < 0.75 ? 0 : 1); if (pass[n] && (!comp || cp[n] === comp)) return n; } return -1; }
   /** Exact test: does a body fit here? */
   fits(key, x, y, z) { const l = this._near(x, z), c = CLASSES[key], f = this.floor(x, z, y, 0.1, 0.1); if (!l || f !== f) return false; for (const s of this.slag) if (s.burns(y) && s.dist(x, z) < c.r - 0.01) return false; for (const s of l) if (s.on && s.solid && s.blocks(y, c.h, z) && s.dist(x, z) < room(s, c, y) - 0.01) return false; for (const s of this.dyn) if (s.on && s.solid && s.blocks(y, c.h, z) && s.dist(x, z) < room(s, c, y)) return false; return true; }
   /** Deepest contact of a small sphere with the vehicle. Writes the normal to n, returns the depth (0: none). fromY: where it came from, so fast falls land on top. */
   contact(x, y, z, r, fromY, n) {
     const l = this._near(x, z); if (!l) return 0; let best = 0; for (let i = 0, c = l.length + this.dyn.length; i < c; i++) {
       const s = i < l.length ? l[i] : this.dyn[i - l.length]; if (s.fence || !s.on || !s.solid) continue; const top = s.top(z), bot = s.bottom(z); if (y - r > top || y + r < bot) continue; let d, nx = 0, ny = 0, nz = 0;
-      if (s.wagon) { const ax = x - s.cx, az = z - s.cz, a = ax * s.ux + az * s.uz, b = ax * s.uz - az * s.ux, da = s.hz + r - Math.abs(a), db = s.hx + r - Math.abs(b); if (da <= 0 || db <= 0) continue; if (da < db) { d = da; const q = Math.sign(a) || 1; nx = s.ux * q; nz = s.uz * q; } else { d = db; const q = Math.sign(b) || 1; nx = s.uz * q; nz = -s.ux * q; } }
+      if (s.turned) { const ax = x - s.cx, az = z - s.cz, a = ax * s.ux + az * s.uz, b = ax * s.uz - az * s.ux, da = s.hz + r - Math.abs(a), db = s.hx + r - Math.abs(b); if (da <= 0 || db <= 0) continue; if (da < db) { d = da; const q = Math.sign(a) || 1; nx = s.ux * q; nz = s.uz * q; } else { d = db; const q = Math.sign(b) || 1; nx = s.uz * q; nz = -s.ux * q; } }
       else if (s.cyl) { const dx = x - s.cx, dz = z - s.cz, q = Math.hypot(dx, dz) || 1e-4; d = s.r + r - q; if (d <= 0) continue; nx = dx / q; nz = dz / q; }
       else { const a = x + r - s.x0, b = s.x1 - x + r, e = z + r - s.z0, f = s.z1 - z + r; if (a <= 0 || b <= 0 || e <= 0 || f <= 0) continue; d = Math.min(a, b, e, f); if (d === a) nx = -1; else if (d === b) nx = 1; else if (d === e) nz = -1; else nz = 1; }
       const up = top - y + r; if (up < d || fromY > top - 0.05) { d = up; nx = nz = 0; ny = 1; } if (d > best) { best = d; n.set(nx, ny, nz); }
@@ -175,7 +199,7 @@ export class Nav {
   resolve(key, p) {
     const c = CLASSES[key], { h } = c; let kind = null; for (let it = 0; it < 3; it++) { const l = this._near(p.x, p.z); if (!l) return kind; let any = false; for (let i = 0, n = l.length + this.dyn.length; i < n; i++) {
       const s = i < l.length ? l[i] : this.dyn[i - l.length]; if (s.burn ? this.wade || !s.burns(p.y) : !s.on || !s.solid || !s.blocks(p.y, h, p.z)) continue; const rr = s.burn ? c.r * 0.8 : room(s, c, p.y); let nx, nz, d;
-      if (s.wagon) { if (s.runsOver(p.x, p.z)) continue; const ax = p.x - s.cx, az = p.z - s.cz, a = ax * s.ux + az * s.uz, b = ax * s.uz - az * s.ux, ca = clamp(a, -s.hz, s.hz), cb = clamp(b, -s.hx, s.hx), ea = a - ca, eb = b - cb; d = Math.hypot(ea, eb); let na, nb; if (d > 1e-5) { na = ea / d; nb = eb / d; } else { const qa = s.hz - Math.abs(a), qb = s.hx - Math.abs(b); d = -Math.min(qa, qb); na = qa < qb ? Math.sign(a) || 1 : 0; nb = na ? 0 : Math.sign(b) || 1; } nx = na * s.ux + nb * s.uz; nz = na * s.uz - nb * s.ux; }
+      if (s.turned) { if (s.wagon && s.runsOver(p.x, p.z)) continue; const ax = p.x - s.cx, az = p.z - s.cz, a = ax * s.ux + az * s.uz, b = ax * s.uz - az * s.ux, ca = clamp(a, -s.hz, s.hz), cb = clamp(b, -s.hx, s.hx), ea = a - ca, eb = b - cb; d = Math.hypot(ea, eb); let na, nb; if (d > 1e-5) { na = ea / d; nb = eb / d; } else { const qa = s.hz - Math.abs(a), qb = s.hx - Math.abs(b); d = -Math.min(qa, qb); na = qa < qb ? Math.sign(a) || 1 : 0; nb = na ? 0 : Math.sign(b) || 1; } nx = na * s.ux + nb * s.uz; nz = na * s.uz - nb * s.ux; }
       else if (s.cyl) { nx = p.x - s.cx; nz = p.z - s.cz; const q = Math.hypot(nx, nz) || 1e-4; d = q - s.r; nx /= q; nz /= q; } else { const qx = clamp(p.x, s.x0, s.x1), qz = clamp(p.z, s.z0, s.z1); nx = p.x - qx; nz = p.z - qz; d = Math.hypot(nx, nz); if (d > 1e-5) { nx /= d; nz /= d; } else { const a = p.x - s.x0, b = s.x1 - p.x, f = p.z - s.z0, e = s.z1 - p.z, m = Math.min(a, b, f, e); nx = m === a ? -1 : m === b ? 1 : 0; nz = nx ? 0 : m === f ? -1 : 1; d = -m; } }
       if (d >= rr) continue; p.x += nx * (rr - d); p.z += nz * (rr - d); any = true; kind = s.burn ? 'fence' : s.kind; } if (!any) break; } return kind;
   }
@@ -195,7 +219,7 @@ export class Nav {
    * reachable point within `slack` metres of it, else the result is false. leap: what a leap costs, in metres of walking.
    */
   path(key, ax, ay, az, bx, by, bz, out, { slack = 3, crowd = true, bias = null, leap: leapCost = 7 } = {}) {
-    out.clear(); const pass = this.pass[key], tight = this.tight[key], comp = this.comp[key]; const s = this.nearest(key, ax, ay, az, 2); if (s < 0) return false; const g = this.nearest(key, bx, by, bz, slack, comp[s]); if (g < 0) return false;
+    const LV = this.lv; out.clear(); const pass = this.pass[key], tight = this.tight[key], comp = this.comp[key]; const s = this.nearest(key, ax, ay, az, 2); if (s < 0) return false; const g = this.nearest(key, bx, by, bz, slack, comp[s]); if (g < 0) return false;
     if (this.straight(key, ax, ay, az, bx, by, bz) && !crowd) { out.push(bx, this.y[g], bz); return true; }
     const hops = this.hops[key], { link, y, cost, nx } = this, G = this._g, F = this._f, from = this._from, seen = this._seen, shut = this._shut, run = ++this._run, cr = this._crowd, crAt = this._crowdAt, crRun = crowd ? this._crowdRun : -1; const gc = (g / LV) | 0, gx = gc % nx, gz = (gc / nx) | 0, gy = y[g];
     const H = (n) => { const c = (n / LV) | 0, dx = Math.abs((c % nx) - gx), dz = Math.abs(((c / nx) | 0) - gz); return (Math.max(dx, dz) + 0.4142 * Math.min(dx, dz)) * 1.02 + Math.abs(y[n] - gy); };
@@ -217,7 +241,7 @@ export class Nav {
   /** Line of sight against this vehicle only, local coordinates. rails: count railings and low curbs as solid. */
   sees(ax, ay, az, bx, by, bz, rails = false) {
     const dx = bx - ax, dy = by - ay, dz = bz - az; for (const s of this.shapes) {
-      if (!s.on || !s.solid || (!rails && s.kind === 'rail')) continue; if (s.run || s.wagon) { const L = Math.hypot(dx, dy, dz); if (L > 1e-4 && s.c.ray(_o.set(ax, ay, az), _d.set(dx / L, dy / L, dz / L), L - 0.02, _n) >= 0) return false; continue; }
+      if (!s.on || !s.solid || (!rails && s.kind === 'rail')) continue; if (s.run || s.turned) { const L = Math.hypot(dx, dy, dz); if (L > 1e-4 && s.c.ray(_o.set(ax, ay, az), _d.set(dx / L, dy / L, dz / L), L - 0.02, _n) >= 0) return false; continue; }
       if (s.cyl) { const ox = ax - s.cx, oz = az - s.cz, A = dx * dx + dz * dz, B = ox * dx + oz * dz, C = ox * ox + oz * oz - s.r * s.r; let t0 = 0, t1 = 1; if (A < 1e-9) { if (C > 0) continue; } else { const D = B * B - A * C; if (D <= 0) continue; const q = Math.sqrt(D); t0 = Math.max(0, (-B - q) / A); t1 = Math.min(1, (-B + q) / A); if (t0 >= t1) continue; } const ya = ay + dy * t0, yb = ay + dy * t1; if (Math.max(ya, yb) < s.y0 || Math.min(ya, yb) > s.y1) continue; return false; }
       let t0 = 0, t1 = 1; if (Math.abs(dx) < 1e-9) { if (ax < s.x0 || ax > s.x1) continue; } else { const i = 1 / dx; let a = (s.x0 - ax) * i, b = (s.x1 - ax) * i; if (a > b) { const t = a; a = b; b = t; } if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 >= t1) continue; }
       if (Math.abs(dy) < 1e-9) { if (ay < s.y0 || ay > s.y1) continue; } else { const i = 1 / dy; let a = (s.y0 - ay) * i, b = (s.y1 - ay) * i; if (a > b) { const t = a; a = b; b = t; } if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 >= t1) continue; }
@@ -226,7 +250,7 @@ export class Nav {
   }
 }
 
-/** Line of sight between two world points across every vehicle, and past the buckets of the ropeway (they have no grid of their own). */
+/** Line of sight between two world points across every vehicle, and past the buckets of the ropeway and the cars of the hoists (they have no grid of their own). */
 export class Sight {
   constructor(navs, buckets = []) { this.navs = navs; this.buckets = buckets; }
   /** Does a tub hang between the two points? Buckets never turn, so this is a plain box. */

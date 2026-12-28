@@ -1,4 +1,4 @@
-// What plays when. The stems are rendered by tools/audio/music.py (part one, in E), music_char.py (part two, in D) music_yard.py (part three, in G) and music_town.py (part four, in C, until the whistle): 96 BPM, 4/4, all on the same grid.
+// What plays when. The stems are rendered by tools/audio/music.py (part one, in E), music_char.py (part two, in D) music_yard.py (part three, in G), music_town.py (part four, in C, until the whistle) and music_office.py (part five, on B, until the gavel): 96 BPM, 4/4, all on the same grid.
 // level: loudness in dB LUFS at the music bus. In a state, a number is an offset to that level; {db, heat: [from, to]} fades the layer in
 // as the fight heats up (0 calm .. 1 mayhem). cue: a one-shot instead of loops. hit: a one-shot on top at the change.
 // on: where the change lands ('bar' default, 'beat', 'now'). next: states worth decoding in advance; it is no rule, any state may follow any other.
@@ -22,6 +22,10 @@ export const STEMS = {
   curfew: { level: -23 }, town_air: { level: -29 }, town_reed: { level: -23.5 }, town_knock: { level: -26 }, town_stinger: { level: -18.5 },
   town_drums: { level: -21.5 }, town_bass: { level: -24 }, town_brass: { level: -24 }, town_hi: { level: -26 },
   pay1_drums: { level: -21.5 }, pay1_low: { level: -24.5 }, pay1_top: { level: -23 }, pay2_drums: { level: -21.5 }, pay2_low: { level: -24.5 }, pay2_top: { level: -23 }, pay3_drums: { level: -21.5 }, pay3_bass: { level: -24.5 }, pay3_top: { level: -22 }, whistle: { level: -19.5 },
+  // Part five: Head Office, the Chairman, the gavel
+  meeting: { level: -23 }, office_air: { level: -29 }, office_minutes: { level: -24 }, office_clock: { level: -27.5 }, office_type: { level: -27 }, office_stinger: { level: -18 },
+  office_drums: { level: -21.5 }, office_bass: { level: -24 }, office_brass: { level: -24 }, office_hi: { level: -26 },
+  chair1_drums: { level: -21.5 }, chair1_low: { level: -24.5 }, chair1_top: { level: -23 }, chair2_drums: { level: -21.5 }, chair2_low: { level: -24.5 }, chair2_top: { level: -23 }, chair3_drums: { level: -21.5 }, chair3_bass: { level: -24.5 }, chair3_top: { level: -22 }, adjourned: { level: -20.5 },
   aud_clock: { level: -24.5 }, aud1_drums: { level: -22 }, aud1_low: { level: -24 }, aud2_drums: { level: -21.5 }, aud2_low: { level: -25 }, aud2_top: { level: -23 }, aud3_drums: { level: -21.5 }, aud3_bass: { level: -24.5 }, aud3_top: { level: -22 },
 };
 /** Between two shifts of a Night Shift the next car may be on either train: these are kept ready then (the _high states use the same stems). */
@@ -62,7 +66,16 @@ export const STATES = {
   paymaster_1: { layers: { pay1_drums: 0, pay1_low: 0, pay1_top: 0, town_hi: { db: -2, heat: [0.5, 0.9] } }, hit: 'town_stinger', next: ['paymaster_2'] },
   paymaster_2: { layers: { pay2_drums: 0, pay2_low: 0, pay2_top: 0 }, next: ['paymaster_3'] },
   paymaster_3: { layers: { pay3_drums: 0, pay3_bass: 0, pay3_top: 0 }, next: ['whistle', 'death'] },
-  whistle: { layers: { whistle: 0 }, on: 'beat', next: ['victory'] },
+  whistle: { layers: { whistle: 0 }, on: 'beat', next: ['victory', 'meeting'] },
+  // Head Office. The clocks keep the beat, because they all agree; the typist starts when somebody is seen, and is the hi-hat of every fight. The Chairman's bell is one note, and nothing closes until the gavel.
+  meeting: { layers: { meeting: 0, office_air: -3 }, next: ['office_explore', 'office_combat'] },
+  office_explore: { layers: { office_air: 0, office_minutes: 0, office_clock: -1, office_type: { db: -2, heat: [0.06, 0.4] } }, next: ['office_combat', 'office_combat_high'] },
+  office_combat: { layers: { office_clock: -4, office_drums: 0, office_bass: 0, office_type: 0, office_brass: { db: -0.5, heat: [0.25, 0.7] }, office_hi: { db: -1, heat: [0.45, 0.9] } }, hit: 'office_stinger', on: 'beat', next: ['office_combat_high', 'office_explore'] },
+  office_combat_high: { layers: { office_drums: 1, office_hi: 0, office_bass: 0.5, office_brass: 0.5, office_type: -1 }, next: ['office_combat', 'office_explore'] },
+  chairman_1: { layers: { chair1_drums: 0, chair1_low: 0, chair1_top: 0, office_hi: { db: -2, heat: [0.5, 0.9] } }, hit: 'office_stinger', next: ['chairman_2'] },
+  chairman_2: { layers: { chair2_drums: 0, chair2_low: 0, chair2_top: 0 }, next: ['chairman_3'] },
+  chairman_3: { layers: { chair3_drums: 0, chair3_bass: 0, chair3_top: 0 }, next: ['adjourned', 'death'] },
+  adjourned: { layers: { adjourned: 0 }, on: 'beat', next: ['victory'] },
   victory: { layers: {}, cue: 'victory', on: 'beat', cut: 0.6 },
   death: { layers: {}, cue: 'death', on: 'now', cut: 0.5 },
 };

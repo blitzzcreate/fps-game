@@ -1,6 +1,6 @@
 # Enemies: handoff
 
-Twelve robots with models, procedural animation, behaviour, deaths and tests. `src/enemies/**`, `tools/blender/robots/**`, `public/assets/models/robots/*.glb`, `tests/enemies*.test.js`.
+Fourteen robots with models, procedural animation, behaviour, deaths and tests. `src/enemies/**`, `tools/blender/robots/**`, `public/assets/models/robots/*.glb`, `tests/enemies*.test.js`.
 **Requests (part three), lead:** `convoySim.jolt()` should do nothing while `convoy.still` (robots already skip it, see `system.jolt`; other callers would shake the ground).
 
 ## Who is who
@@ -32,7 +32,7 @@ Numbers live in `types.js`. Difficulty scales health, spread, reaction, pauses a
 
 ## How it works
 
-- `nav.js`: colliders become plain shapes; a 0.5 m grid with up to 4 floors per column, three body sizes, fences on unguarded edges, vault links (covers, crates, trench, the broken deck for skitters). Moved doors and barrels change it on the spot. Grids are made in 40 to 300 small portions, 8 per tick (about 0.6 ms), starting on the title screen (under 7 s for all three chapters, train 3 last; the player's own vehicle always first). `addCollider` or switching solid scenery later redoes that grid the same way in under a second; bodies collide with it at once. Portions are counted, not timed, so runs stay repeatable.
+- `nav.js`: colliders become plain shapes; a 0.5 m grid with up to 4 floors per column (6 in the tower), three body sizes, fences on unguarded edges, vault links (covers, crates, trench, the broken deck for skitters). Moved doors and barrels change it on the spot. Grids are made in 40 to 300 small portions, 8 per tick (about 0.6 ms), starting on the title screen (under 7 s for all three chapters, train 3 last; the player's own vehicle always first). `addCollider` or switching solid scenery later redoes that grid the same way in under a second; bodies collide with it at once. Portions are counted, not timed, so runs stay repeatable.
 - `cover.js`, `director.js`: shared list of hiding spots re-tested against the player's eye; attack budget 3.5 on normal (rifle 1, air 0.8, melee 0.9, heavy 1.5, snipe 1.2), longer waits off screen, a pause after heavy damage to the player.
 - `biped.js`, `crawler.js`: feet are planted in platform space, legs solved with IK, torso on springs. `rig.js`: one skinned mesh per robot and one for its decals; each robot gets its own unit numbers and slightly different paint.
 - `wreck.js`: position-based rigid bodies drive the same bones after death or when an arm comes off. Wrecks fade after 26 s, sooner when more than 7 lie around; light parts blow off towards +Z.
@@ -85,6 +85,24 @@ Triangles: lineman 9,988, bailiff 11,445; 2 draws each. Tests: `npx vitest run t
 
 **Gaps.** Robots do not drop off roofs or change section. `drop` can land a robot through the path of a bucket. Linemen cannot pass each other. Balance was not played by hand; try first: lineman `rest`, bailiff `gun.rest`, `DOOR` in `nav.js`. Five slugs at close range are 35 damage.
 **Requests.** fx: `breach_dust` gets `time`; `trolley_spark` gets `pos`, `scale`. mission: one or two linemen per line. tests: in `enemies.parts.test.js`, set `g.ctx.rng.s` before the shotgun throw; it depends on the seed (6 of 40 seeds land under its 1.2 m) and the two new entries in `PLATES` shifted it.
+
+## Part five: Head Office
+
+**Requests.** art (convoy): a flush hatch of 1.2 m with its middle on every `climb` marker of the lowest floor (they come up out of the bare floor now), and one in the ceiling over every `drop` marker. ground: `lobby` `desk_9` 0.3 m to the left: a bulwark cannot pass it from the head of `ladder_2` (everybody else can). mission: hoists need `setActive` before `spawn('usher', {hoist})`, else it starts on foot. ui: `enemy:shield` of a registrar carries `ledger` (0..1), if you want to show it.
+
+- **Grids** for `trainCars(5)` with one layer per storey and one more (`nav.lost` counts floors that did not fit: 0). Joined by the steps, cut off where only a hoist goes. The pit of the paternoster is not on them. All grids are ready after about 400 ticks on the title screen (12 portions a tick). `ram` (bailiff, registrar) exists here too.
+- **Bays** are floor at any level. `nav.settle()` follows one that has moved a portion a tick; bodies (feet too, `carry()`) follow at once. Those who vault leave a raised or sunk bay, the heavy ones ride it out.
+- **`hazards.tower()`**: falling cars and weights (`hoists.lanes`; they look up after 1.15 to 2.3 times their `reflex`, so from G3 some get away and from G1 hardly anybody), low cars, aisles (straight through or wait, never stop inside), marked bays and lanes of drawers.
+- **Player out of reach** (another storey without steps, a car, a weight): `system.cutOff(r)`; they go to where they can see, on any storey they can walk to.
+- **Entrances**: `climb` on the lowest floor is a hatch at the marker, higher up the balustrade nearest to it; `drop` starts above the ceiling. A `stand` in view takes the nearest hatch marker of the same storey within 11 m. Wasps and menders come out of a ceiling hatch.
+- **Passengers** (`passenger.js`): `spawn(type, {platform, hoist})` puts anybody but an usher on the car; it steps off at the first stop (from hoist `j` it jumps down). `hoists.send` uses this.
+
+**Usher** (`usher.js`, extends the drudge): 70, head x2.2. `{hoist}` rides car or paternoster 7 to 14 s, on foot 6 to 11 s, and on again; `enemy.riding`, `.car`, `.hoist`. Without it: a light drudge. The guard is three hitboxes (zone `guard`, blocked) in front of the plate, on the open side that the player was on when it got on; it stays there for that ride, so there is a way round. Shots from behind, or from more than about 30 degrees below, reach the plate. Telegraph `aim`, `melee`; weapon `usher`; player damage `bolt` 10, `claw` 12.
+**Registrar** (`registrar.js`): 280, head x2, body x0.8. Ledger `held`, `planted`, `gone`: 150 in all (times difficulty), carried or standing, and it blocks everything. Planted square to the hall at most 8 s; the registrar comes at you and turns back at the last moment to fetch it, else it falls over. Bare: x1.5. Telegraph `fire`, `plant` (`pos`), `melee`; weapon `registrar`; player damage `heavybolt` 22, `punch` 24. Colliders `ledger_1..3` per hall, kind `ledger`.
+**Events** new: `enemy:ride {enemy, car, hoist, on}`, `enemy:ledger {enemy, stage: 'plant' | 'take' | 'break', pos, dir, platform, why: 'shot' | 'crushed' | 'time'}`.
+**Differs from section 17**: a dropped car kills the registrar outright (260 would leave it 20), it is not staggered. A wall of a dead registrar falls with it. No ledger on a bay or in the paternoster's pit.
+Triangles: usher 7,961, registrar 14,745; 2 draws each. Tests: `npx vitest run tests/enemies.office.test.js` (41, two minutes, with the real convoy module).
+**Gaps.** Balance not played by hand; try first: `punch.rest`, `ledger.rest`, `ride.rest`. A robot thrown at an edge never falls down the well. An usher that is spawned on a car appears there, in view or not.
 
 ## Testing
 
