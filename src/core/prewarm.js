@@ -29,12 +29,6 @@ export function plan(things, budget = Infinity, limit = PORTION) {
   }
   return out;
 }
-/** Resolves when the card has done all it was given, or after a few seconds. */
-async function finished(gl) {
-  const s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); await frame(); if (!s) return; gl.flush();
-  await until(() => gl.isContextLost() || gl.getSyncParameter(s, gl.SYNC_STATUS) === gl.SIGNALED, 4000); gl.deleteSync(s);
-}
-
 /** Milliseconds spent on things that are not on stage yet, by quality. Their shaders are finished by trickle() while the menu is up. */
 export const AHEAD = { low: 0, medium: 10000, high: 25000, ultra: 25000 };
 const drawable = (o) => o.isMesh || o.isPoints || o.isLine || o.isSprite;
@@ -43,7 +37,7 @@ const drawable = (o) => o.isMesh || o.isPoints || o.isLine || o.isSprite;
 export async function prewarm(game, onProgress = () => {}, note = () => {}) {
   const { ctx } = game, R = ctx.render; if (game.using?.render !== 'real' || !R.renderer) return null; const t0 = performance.now(), gl = R.renderer.getContext(), programs = () => R.renderer.info.programs?.length ?? 0, dead = () => gl.isContextLost();
   let ready = false; const offs = [ctx.events.on('render:ready', () => (ready = true)), ctx.events.on('render:compiling', ({ what, i, n, name }) => { note(`shader ${i + 1} of ${n}, ${what} ${name}`); if (what === 'world') onProgress((0.6 * i) / n); })];
-  game.tick(1 / 60); game.draw(); await until(() => ready || dead(), 180000); for (const off of offs) off(); onProgress(0.6);
+  game.tick(1 / 60); game.draw(); await until(() => ready || dead(), 300000); for (const off of offs) off(); onProgress(0.6);
   const saved = [], shown = [], hidden = [], first = programs(), view = new Set(); let count = 0, bytes = 0;
   try {
     const walk = (o, seen, hands) => {
@@ -56,12 +50,12 @@ export async function prewarm(game, onProgress = () => {}, note = () => {}) {
         const { things } = portions[i], going = () => performance.now() < until; note(`${what} ${i + 1} of ${portions.length}`);
         if (!(await R.compileThings(things.filter((o) => !view.has(o)), ctx.scene, { going })) || !(await R.compileThings(things.filter((o) => view.has(o)), ctx.viewScene, { going }))) break;
         for (const o of things) o.layers.mask = masks.get(o); game.draw(); for (const o of things) o.layers.mask = 0;
-        count++; bytes += portions[i].bytes; await finished(gl); onProgress(base + (share * (i + 1)) / portions.length);
+        count++; bytes += portions[i].bytes; await R.finished(); await frame(); onProgress(base + (share * (i + 1)) / portions.length);
       }
     };
     await send(plan(shown), 'on stage', 0.6, 0.2); if (ahead) await send(plan(hidden, BUDGET[R.quality]), 'ahead', 0.8, 0.18, performance.now() + ahead);
   } finally { for (const [o, visible, mask, culled] of saved) { o.visible = visible; o.layers.mask = mask; o.frustumCulled = culled; } }
-  if (!dead()) { note('first picture'); game.tick(1 / 60); game.draw(); await finished(gl); } onProgress(1);
+  if (!dead()) { note('first picture'); game.tick(1 / 60); game.draw(); await R.finished(); await frame(); } onProgress(1);
   return { ms: Math.round(performance.now() - t0), programs: [first, programs()], portions: count, mb: Math.round(bytes / MB), lost: dead() };
 }
 
