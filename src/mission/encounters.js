@@ -4,7 +4,7 @@ import { Vector3 } from 'three';
 
 export const MAX_ALIVE = 12;
 const LEVEL = { story: 0, normal: 1, hard: 2 };
-/** Who comes instead when the robots module does not know a type yet. */ const INSTEAD = { lineman: 'drudge', bailiff: 'bulwark', usher: 'drudge', registrar: 'bulwark', shotfirer: 'drudge', hewer: 'bulwark' }, HEAVY = new Set(['bulwark', 'bailiff', 'registrar', 'hewer']);
+/** Who comes instead when the robots module does not know a type yet. */ const INSTEAD = { lineman: 'drudge', bailiff: 'bulwark', usher: 'drudge', registrar: 'bulwark', shotfirer: 'drudge', hewer: 'bulwark', rigger: 'drudge', adjuster: 'bulwark' }, HEAVY = new Set(['bulwark', 'bailiff', 'registrar', 'hewer', 'adjuster']);
 const MIN_DIST = { stand: 6.5, drop: 5, climb: 3.5, fly: 8 };
 const _w = new Vector3(), _d = new Vector3();
 
@@ -20,17 +20,18 @@ export class Encounters {
    * line: a lineman comes in along this line of the ropeway; it needs no marker (null). or: the marker for its replacement if there are no linemen or bailiffs.
    * hoist: an usher rides this hoist of the hall. or: also where it stands when no car is free for it.
    * belt: rides in on this belt of the pit; needs no marker (null). The script has the belt run inwards first (pit.js). Once the player has turned it round nobody gets on any more: whoever has `or` comes on foot from there after a while, the others do not come at all.
+   * anchor: where the line of a rigger is made fast (a marker). Without it the robots module takes the nearest one.
    * unseen: waits up to this many seconds for a moment when the player can not see the spot, so that somebody can simply be there.
    * min: lowest difficulty that gets this enemy (0 story, 1 normal, 2 hard).
    */
-  wave(tag, platform, list) { for (const [type, marker, o = {}] of list) { if ((o.min ?? 0) > this.level) continue; this.pending.push({ tag, type, platform, marker, intro: o.intro ?? DEFAULT_INTRO[type] ?? 'stand', ry: o.ry, doze: o.doze ?? false, line: o.line ?? null, hoist: o.hoist ?? null, belt: o.belt ?? null, or: o.or ?? null, unseen: o.unseen ?? 0, at: this.t + (o.delay ?? 0), waited: 0 }); } this._flush(0); }
+  wave(tag, platform, list) { for (const [type, marker, o = {}] of list) { if ((o.min ?? 0) > this.level) continue; this.pending.push({ tag, type, platform, marker, intro: o.intro ?? DEFAULT_INTRO[type] ?? 'stand', ry: o.ry, doze: o.doze ?? false, line: o.line ?? null, hoist: o.hoist ?? null, belt: o.belt ?? null, or: o.or ?? null, anchor: o.anchor ?? null, unseen: o.unseen ?? 0, at: this.t + (o.delay ?? 0), waited: 0 }); } this._flush(0); }
   /** Enemies of a wave that are alive or still to come. */
   left(tag) { let n = 0; for (const p of this.pending) if (p.tag === tag) n++; try { n += this.ctx.enemies.count(tag) || 0; } catch { /* module missing */ } return n; }
   cleared(tag, left = 0) { return () => this.left(tag) <= left; }
   /** Remove a wave without a fuss (the player has moved on). */
   dismiss(tag) { this.pending = this.pending.filter((p) => p.tag !== tag); this.ctx.enemies.killAll?.(tag); }
 
-  update(dt) { if (dt <= 0) return; this.t += dt; this._flush(dt); this._rouse(); if (this.deep.length) this.deep = this.deep.filter((n) => !n.tick()); this._unstick(dt); }
+  update(dt) { if (dt <= 0 || this.ctx.player.overboard /* over the side: nobody new comes until they are back */) return; this.t += dt; this._flush(dt); this._rouse(); if (this.deep.length) this.deep = this.deep.filter((n) => !n.tick()); this._unstick(dt); }
   /** In the yard and in the town a robot that has not seen the player stays idle for good, and there is a lot to be hidden by. */
   _rouse() { for (let i = this.fresh.length - 1; i >= 0; i--) { const { e, at } = this.fresh[i]; if (at > this.t) continue; this.fresh.splice(i, 1); if (e?.alive && e.aware === false && e.root) this.ctx.enemies.alert?.(this._at(e, _d), 1.2); } }
   _flush(dt) {
@@ -59,7 +60,7 @@ export class Encounters {
   }
   _send(P, p, marker = null, car = false) {
     p.done = true; const E = this.ctx.enemies, base = { platform: p.platform, ry: p.ry, tag: p.tag, intro: p.intro };
-    try { let e = E.spawn(p.type, p.line ? { ...base, line: p.line, intro: undefined } : p.belt ? { ...base, belt: p.belt, intro: 'belt' } : car ? { ...base, hoist: p.hoist, intro: undefined } : { ...base, marker }); if (!e && INSTEAD[p.type] && (p.or ?? marker)) e = E.spawn(INSTEAD[p.type], { ...base, marker: p.or ?? marker }); if (e && p.belt) e.sentOn = p.belt; else if (e && (p.line || car)) /** The line a lineman was sent along, or the hoist of an usher (the Night Shift counts them). */ e.sentOn = p.line ?? p.hoist; if (p.doze === 'deep') this._deep(e); else if (p.doze) this._doze(e); else if (P.def.train >= 3) this.fresh.push({ e, at: this.t + 1.6 }); } catch (e) { console.error(`[mission] could not spawn ${p.type}`, e); }
+    try { let e = E.spawn(p.type, p.line ? { ...base, line: p.line, intro: undefined } : p.belt ? { ...base, belt: p.belt, intro: 'belt' } : car ? { ...base, hoist: p.hoist, intro: undefined } : { ...base, marker, ...(p.anchor ? { anchor: p.anchor } : {}) }); if (!e && INSTEAD[p.type] && (p.or ?? marker)) e = E.spawn(INSTEAD[p.type], { ...base, marker: p.or ?? marker }); if (e && p.belt) e.sentOn = p.belt; else if (e && (p.line || car)) /** The line a lineman was sent along, or the hoist of an usher (the Night Shift counts them). */ e.sentOn = p.line ?? p.hoist; if (p.doze === 'deep') this._deep(e); else if (p.doze) this._doze(e); else if (P.def.train >= 3) this.fresh.push({ e, at: this.t + 1.6 }); } catch (e) { console.error(`[mission] could not spawn ${p.type}`, e); }
   }
   /** Can the player see somebody standing at a marker? */
   _seen(P, marker) { const mk = P.markers.get(marker), p = this.ctx.player; if (!mk) return false; P.toWorld(_w.copy(mk.pos), _w).y += 1.1; _d.subVectors(_w, p.eyePos); const l = _d.length(); return _d.dot(p.forward) > l * 0.3 && this.ctx.physics.clearLine(p.eyePos, _w); }
@@ -87,7 +88,7 @@ export class Encounters {
    * One that nobody has seen for a very long time (fallen behind a tank, stuck in a corner) is removed so that it can not block the mission.
    */
   _unstick(dt) {
-    const alive = this.ctx.enemies.alive ?? [], calm = !alive.length || alive.length > 2 || this.pending.length > 0 || this.ctx.game.cinematic; if (calm) { this.quiet = 0; this.woken = false; this.quarry = null; this.lost.clear(); return; }
+    const alive = this.ctx.enemies.alive ?? [], calm = !alive.length || alive.length > 2 || this.pending.length > 0 || this.ctx.game.cinematic || (this.ctx.convoy.train === 7 && this.ctx.convoy.skiff.aboard && this.ctx.convoy.skiff.state !== 'docked'); /* whoever follows the skiff is not lost, only behind */ if (calm) { this.quiet = 0; this.woken = false; this.quarry = null; this.lost.clear(); return; }
     this.quiet = (this.quiet ?? 0) + dt; if (this.quiet > 12 && !this.woken) { this.woken = true; this.ctx.enemies.alert?.(); } if ((this.lookT -= dt) > 0) return; this.lookT = 0.5; const eye = this.ctx.player.eyePos; let near = null, nd = 1e9;
     for (const e of [...alive]) { const at = this._at(e, _d), d = at.distanceTo(eye), seen = d < 70 && this.ctx.physics.clearLine(eye, at); const t = seen ? 0 : (this.lost.get(e) ?? 0) + 0.5; this.lost.set(e, t); if (this.ctx.convoy.train >= 4 ? t > 28 && this.quiet > 20 /* the town has roofs without a way down, and the tower galleries */ : t > 55 && this.quiet > 30) { this.ctx.enemies.kill?.(e, { type: 'script' }); continue; } if (d < nd) { nd = d; near = e; } } this.quarry = this.quiet > 8 ? near : null;
   }

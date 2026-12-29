@@ -4,7 +4,7 @@
 import { AdditiveBlending, BufferAttribute, BufferGeometry, DynamicDrawUsage, Points, ShaderMaterial, Vector2, Vector3 } from 'three';
 import { LAYERS } from '../core/layers.js';
 
-const MAX = 48, EYE = [1, 0.035, 0.006], GREEN = [0.06, 1, 0.05], FIRE = [1, 0.3, 0.03], _p = new Vector3(), _d = new Vector3();
+const MAX = 48, EYE = [1, 0.035, 0.006], GREEN = [0.06, 1, 0.05], FIRE = [1, 0.3, 0.03], /** Sealing wax. */ WAX = [0.9, 0.01, 0.14], _p = new Vector3(), _d = new Vector3();
 const VERT = /* glsl */`
 attribute vec4 glow; uniform vec2 uResolution; varying vec3 vC; varying float vZ;
 void main() { vec4 v = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * v; vZ = -v.z; vC = glow.rgb; float px = glow.a * projectionMatrix[1][1] * uResolution.y / max(vZ, 0.1), low = uResolution.y * 0.014; gl_PointSize = clamp(px, low, uResolution.y * 0.12); }`;
@@ -30,7 +30,7 @@ export class Halos {
   update(robots, warm = false, charges = null) {
     const dark = this.ctx.environment?.dark ?? 0; this.n = 0; if (dark > 0.02) for (const r of robots) {
       const L = r.rig.look; if (!L || !r.root.parent) continue; this._put(r.rig.node('eye'), EYE, dark * Math.min(2, L.eye * 0.12) * (r.type === 'mender' ? 0.6 : 1), (r.def.mass > 500 ? 0.15 : 0.12), true);
-      if (r.type === 'mender') this._put(r.rig.node('core'), GREEN, dark * Math.min(2.4, r.glowK * 0.32), 0.34, false); else if (r.type === 'stoker' && !r.lost.r) this._put(r.rig.node('muzzle'), FIRE, dark * Math.min(2.4, r.pilot * 0.12), 0.24, false);
+      if (r.type === 'mender') this._put(r.rig.node('core'), GREEN, dark * Math.min(2.4, r.glowK * 0.32), 0.34, false); else if (r.type === 'stoker' && !r.lost.r) this._put(r.rig.node('muzzle'), FIRE, dark * Math.min(2.4, r.pilot * 0.12), 0.24, false); else if (r.type === 'rigger' && r.line === 'on') this._put(r.rig.node('clip'), WAX, dark * 1.1, 0.2, false);
     }
     if (dark > 0.02 && charges) for (const { p, P } of charges.list) if (this.n < MAX && !charges.blink(p)) { P.toWorld(_p.set(p.pos.x, p.pos.y + 0.17, p.pos.z), _p); const k = dark * (1.5 + 0.4 * Math.sin(charges.t * 3.2)); this.pos.setXYZ(this.n, _p.x, _p.y, _p.z); this.glow.setXYZW(this.n++, GREEN[0] * k, GREEN[1] * k, GREEN[2] * k, 0.42); }
     this.mesh.visible = this.n > 0 || warm; this.geo.setDrawRange(0, this.n); if (!this.n) return; this.pos.needsUpdate = this.glow.needsUpdate = true;

@@ -113,5 +113,18 @@
     "wheel_lf": [-0.66, 0.3, -0.95, "track_l"], "wheel_lb": [-0.66, 0.3, 0.95, "track_l"], "lug_l": [-0.66, 0.03, 0, "track_l"], "lug_lt": [-0.66, 0.57, 0, "track_l"], "fender_l": [-0.66, 0.66, 0, "track_l"],
     "track_r": [0.66, 0.3, 0, "body"], "wheel_rf": [0.66, 0.3, -0.95, "track_r"], "wheel_rb": [0.66, 0.3, 0.95, "track_r"], "lug_r": [0.66, 0.03, 0, "track_r"], "lug_rt": [0.66, 0.57, 0, "track_r"],
     "fender_r": [0.66, 0.66, 0, "track_r"]
+  },
+  "rigger": {
+    "pelvis": [0, 0.92, 0.02, null], "spine": [0, 1.0, 0.03, "pelvis"], "chest": [0, 1.12, 0.02, "spine"], "neck": [0, 1.46, -0.03, "chest"], "head": [0, 1.53, -0.06, "neck"], "eye": [0, 1.6, -0.215, "head"],
+    "reel": [0, 1.28, 0.25, "chest"], "pauldron_l": [-0.22, 1.39, 0, "chest"], "upperarm_l": [-0.22, 1.39, 0, "chest"], "forearm_l": [-0.285, 1.06, 0.06, "upperarm_l"], "hand_l": [-0.28, 0.73, -0.05, "forearm_l"], "claw_a": [-0.245, 0.67, -0.06, "hand_l"],
+    "claw_b": [-0.315, 0.67, -0.06, "hand_l"], "pauldron_r": [0.22, 1.39, 0, "chest"], "upperarm_r": [0.22, 1.39, 0, "chest"], "forearm_r": [0.285, 1.08, 0.06, "upperarm_r"], "hand_r": [0.28, 0.78, -0.05, "forearm_r"], "rifle": [0.28, 0.78, -0.05, "hand_r"],
+    "muzzle": [0.28, 0.83, -0.53, "rifle"], "hand_ik": [0.28, 0.755, -0.33, "rifle"], "thigh_l": [-0.115, 0.89, 0.01, "pelvis"], "shin_l": [-0.13, 0.59, -0.15, "thigh_l"], "foot_l": [-0.13, 0.31, 0.15, "shin_l"], "toe_l": [-0.13, 0.05, -0.02, "foot_l"],
+    "thigh_r": [0.115, 0.89, 0.01, "pelvis"], "shin_r": [0.13, 0.59, -0.15, "thigh_r"], "foot_r": [0.13, 0.31, 0.15, "shin_r"], "toe_r": [0.13, 0.05, -0.02, "foot_r"], "cord": [0, 2.0, 0.25, null], "clip": [0, 3.2, 0.25, null]
+  },
+  "adjuster": {
+    "pelvis": [0, 0.98, 0.05, null], "spine": [0, 1.1, 0.06, "pelvis"], "chest": [0, 1.24, 0.04, "spine"], "neck": [0, 1.78, -0.12, "chest"], "head": [0, 1.86, -0.18, "neck"], "eye": [0, 1.94, -0.37, "head"],
+    "pauldron_l": [-0.5, 1.64, 0.02, "chest"], "upperarm_l": [-0.5, 1.64, 0.02, "chest"], "forearm_l": [-0.6, 1.24, 0.1, "upperarm_l"], "hand_l": [-0.55, 0.96, -0.2, "forearm_l"], "pauldron_r": [0.5, 1.64, 0.02, "chest"], "upperarm_r": [0.5, 1.64, 0.02, "chest"],
+    "forearm_r": [0.6, 1.24, 0.1, "upperarm_r"], "hand_r": [0.55, 0.96, -0.2, "forearm_r"], "thigh_l": [-0.22, 0.92, 0.03, "pelvis"], "shin_l": [-0.26, 0.53, -0.08, "thigh_l"], "foot_l": [-0.26, 0.14, 0.06, "shin_l"], "thigh_r": [0.22, 0.92, 0.03, "pelvis"],
+    "shin_r": [0.26, 0.53, -0.08, "thigh_r"], "foot_r": [0.26, 0.14, 0.06, "shin_r"], "block": [0, 1.12, -0.86, null]
   }
 }

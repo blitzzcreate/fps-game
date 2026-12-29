@@ -5,11 +5,12 @@
 // Bounce: the environment map has bright salt below the horizon. On the deck that light is blocked by the car, and on the
 // side away from the sun the salt lies in the convoy's own shadow; hpBounce() estimates how much really arrives.
 // Number One Pit has no sun and no sky: pit.js says what light there is; the cap lamp borrows the first tile of the map (SunShadow.lamp).
+// Inside the Underwriter the sky and the sun are the hull's business: ship.js (its uniforms are slots 9 to 11 of uHpLight).
 // Head Office is an interior: interior.js says what light there is in its halls, and the shadow map is fitted to them (updateMatrices).
 import { DoubleSide, Frustum, LightShadow, Matrix4, Object3D, OrthographicCamera, PerspectiveCamera, ShaderChunk, ShaderLib, Vector3, Vector4 } from 'three';
-import { ROOM_GLSL, enterRoom, fitHall, hallAt, leaveRoom, room, roomLight, roomUniforms } from './interior.js'; import { CONE, NEAR, PIT_DIRECT, PIT_GLSL, PIT_LOOK, pitUniforms, pitView, pitWorld } from './pit.js';
+import { ROOM_GLSL, enterRoom, fitHall, hallAt, leaveRoom, room, roomLight, roomUniforms } from './interior.js'; import { PROBE, SHIP_GLSL, setShip, ship, shipIn, shipLight } from './ship.js'; import { CONE, NEAR, PIT_DIRECT, PIT_GLSL, PIT_LOOK, pitUniforms, pitView, pitWorld } from './pit.js';
 
-const N = 9;
+const N = 12;
 const L = new Float32Array(N * 4);
 export const lightUniforms = { uHpLight: { value: L }, ...roomUniforms, ...pitUniforms };
 
@@ -20,6 +21,7 @@ export const SHADOW_GLSL = /* glsl */`
 // 2: light right (world), filter quality   3: light up (world), 1/range 0   4: salt radiance in the environment, forced bounce (<0: compute)
 // 5: deck height, half width, z front, z rear   6: shaded-side factor, deck factor, sun side sign, below-deck factor
 // 7: a roofed hall: centre x, half width, z front, z rear   8: height of the roof (0: none), sky left in the middle, sky left at the openings, -
+// 9-11: inside the airship, see ship.js; 9.w is also 1 wherever the ground lies far below the shadow map
 uniform vec4 uHpLight[${N}];
 #endif
 `;
@@ -27,6 +29,7 @@ uniform vec4 uHpLight[${N}];
 export const PCF = /* glsl */`
 ${SHADOW_GLSL}
 ${ROOM_GLSL}
+${SHIP_GLSL}
 /** Tent-filtered lookups (after Castano, "Shadow Mapping Summary"): smooth, stable, no noise. p in tile uv, tile 0 or 1. */
 float hpTap(sampler2DShadow m, vec2 b, vec2 o, float z, float tile, vec2 inv) { vec2 uv = clamp((b + o) * inv, inv * 1.5, 1.0 - inv * 1.5); return texture(m, vec3((uv.x + tile) * 0.5, uv.y, z)); }
 float hpPcf3(sampler2DShadow m, vec3 p, float tile, vec2 size) {
@@ -44,6 +47,7 @@ float hpPcf5(sampler2DShadow m, vec3 p, float tile, vec2 size) {
 }
 /** x: sunlight 0..1, y: how much the map knows about this point (0 outside both tiles). c0 is the first tile's coordinate, n the world normal. */
 vec2 hpSunShadow2(sampler2DShadow m, vec2 size, vec3 c0, vec3 n) {
+  if (uHpLight[9].w > 0.0 && c0.z > 0.999) return vec2(1.0, 0.0); // four hundred metres under the ship nobody stands in her shadow
   size = max(size, vec2(1.0)); vec2 e = abs(c0.xy - 0.5); float k0 = smoothstep(0.455, 0.49, max(e.x, e.y)), s = 1.0, know = 1.0; vec2 nl = vec2(dot(n, uHpLight[2].xyz), dot(n, uHpLight[3].xyz));
   if (k0 < 1.0) { vec3 p = c0; p.xy += nl * uHpLight[1].z; p.z -= uHpLight[3].w; s = uHpLight[2].w > 1.5 ? hpPcf5(m, p, 0.0, size) : hpPcf3(m, p, 0.0, size); }
   if (k0 > 0.0) {
@@ -57,6 +61,7 @@ vec2 hpSunShadow2(sampler2DShadow m, vec2 size, vec3 c0, vec3 n) {
 export const BOUNCE_GLSL = /* glsl */`
 ${SHADOW_GLSL}
 ${ROOM_GLSL}
+${SHIP_GLSL}
 ${PIT_GLSL}
 /** Share of the sky that reaches a world point: 1 outdoors, less under the roof of a hall, least in the middle of it. */
 float hpShelter(vec3 p) {
@@ -91,7 +96,7 @@ ${PCF}
 `;
   must('lights_fragment_begin', 'directionalLightShadow = directionalLightShadows[ i ];', /* glsl */`directionalLightShadow = directionalLightShadows[ i ];
 		#ifdef HP_SUN_SHADOW
-		if ( directLight.visible && receiveShadow && ! hpPitOn() ) { vec3 hpN = normalize( ( vec4( hpGeoNormal, 0.0 ) * viewMatrix ).xyz ); directLight.color *= hpSunIn( hpSunShadow2( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, vDirectionalShadowCoord[ i ].xyz, hpN ), cameraPosition + ( vec4( geometryPosition, 0.0 ) * viewMatrix ).xyz ); }
+		if ( directLight.visible && receiveShadow && ! hpPitOn() ) { vec3 hpN = normalize( ( vec4( hpGeoNormal, 0.0 ) * viewMatrix ).xyz ); vec3 hpQ = cameraPosition + ( vec4( geometryPosition, 0.0 ) * viewMatrix ).xyz; vec2 hpK = hpSunShadow2( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, vDirectionalShadowCoord[ i ].xyz, hpN ); directLight.color *= hpShipSun( hpK, hpQ, hpN, hpSunIn( hpK, hpQ ) ); }
 		#else`);
   must('lights_fragment_begin', 'directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;', 'directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;\n\t\t#endif');
   // Geometry normal for the shadow offset (the shading normal is too noisy).
@@ -118,16 +123,19 @@ vec3 hpGeoNormal = normalize( vNormal ) * ( gl_FrontFacing ? 1.0 : - 1.0 );
 				return PI * hpDim; }
 			vec3 hpAt = hpWorldPos(); hpBounceHere = hpBounce( hpAt ); hpShelterHere = hpShelter( hpAt );
 			envMapColor.rgb = max( envMapColor.rgb - uHpLight[4].rgb * ( 0.5 - 0.5 * hpDir.y ) * ( 1.0 - hpBounceHere ), vec3( 0.0 ) ) * mix( sqrt( hpShelterHere ), hpShelterHere, 0.5 + 0.5 * hpDir.y );
-			{ int hpK = hpHall( hpAt ); if ( hpK >= 0 ) return PI * hpRoomLight( hpK, hpAt, worldNormal ) * envMapIntensity; }`); // the floor sends more up than the roof lets down
+			{ int hpK = hpHall( hpAt ); if ( hpK >= 0 ) return PI * hpRoomLight( hpK, hpAt, worldNormal ) * envMapIntensity; }
+			{ float hpS = hpShipIn( hpAt + worldNormal * ${PROBE.toFixed(2)} ); if ( hpS > 0.0 ) return PI * mix( envMapColor.rgb * envMapIntensity, hpShipLight( hpAt, worldNormal ), hpS ); }`); // the floor sends more up than the roof lets down
   must('envmap_physical_pars_fragment', 'vec4 envMapColor = textureLod( envMap, envMapRotation * reflectVec, roughnessToMip( roughness ) );', /* glsl */`vec3 hpDir = envMapRotation * reflectVec; vec4 envMapColor = textureLod( envMap, hpDir, roughnessToMip( roughness ) );
 			if ( hpPitOn() ) { vec3 hpDim = hpPitDim( reflectVec );
 				if ( hpLampsBaked < 0.5 ) hpDim += hpPitGlow( hpWorldPos(), reflectVec );
 				return hpDim * 0.7; }
-			{ float hpW = 0.03 + 0.9 * roughness * roughness, hpLow = 1.0 - smoothstep( - hpW, hpW, hpDir.y ); envMapColor.rgb = max( envMapColor.rgb - uHpLight[4].rgb * hpLow * ( 1.0 - hpBounceHere ), vec3( 0.0 ) ) * hpShelterHere; vec3 hpAt = hpWorldPos(); int hpK = hpHall( hpAt ); if ( hpK >= 0 ) return hpRoomMirror( hpK, hpAt, reflectVec, roughness, envMapColor.rgb ) * envMapIntensity; }`);
+			{ float hpW = 0.03 + 0.9 * roughness * roughness, hpLow = 1.0 - smoothstep( - hpW, hpW, hpDir.y ); envMapColor.rgb = max( envMapColor.rgb - uHpLight[4].rgb * hpLow * ( 1.0 - hpBounceHere ), vec3( 0.0 ) ) * hpShelterHere; vec3 hpAt = hpWorldPos(); int hpK = hpHall( hpAt ); if ( hpK >= 0 ) return hpRoomMirror( hpK, hpAt, reflectVec, roughness, envMapColor.rgb ) * envMapIntensity;
+				float hpS = hpShipIn( hpAt + inverseTransformDirection( normal, viewMatrix ) * ${PROBE.toFixed(2)} ); if ( hpS > 0.0 ) return mix( envMapColor.rgb * envMapIntensity, hpShipLight( hpAt, reflectVec ) * 0.8, hpS ); }`);
   for (const k in ShaderLib) if (ShaderLib[k].uniforms?.directionalLights || ShaderLib[k].uniforms?.envMap) Object.assign(ShaderLib[k].uniforms, lightUniforms);
 }
 patch();
 
+/** Above this the camera is on the airship and not on a crane over the train. */ const ALOFT = 200;
 const _r = new Vector3(), _u = new Vector3(), _c = new Vector3(), _f = new Vector3(), _t = new Vector3(), _up = new Vector3(0, 1, 0);
 
 /** Frustum that also drops things too small to matter at the tile's resolution. */
@@ -156,7 +164,7 @@ export class SunShadow extends LightShadow {
     const count = this._viewportCount; if (this.map) { this.map.scissorTest = count === 1; this.map.scissor.set(0, 0, px, px); } // clearing one tile must not touch the other
     for (let i = 0; i < count; i++) {
       const S = sizes[i], cam = this.cams[i], texel = S / px; _c.copy(view.position); _c.x += (fx / looking) * ahead[i] * Math.min(1, fl * 1.4); _c.z += (fz / looking) * ahead[i] * Math.min(1, fl * 1.4); if (this.focus) _c.lerp(this.focus, i ? this.focusWeight ?? 0 : 0);
-      if (hall) { if (i) _c.copy(_mid); } else _c.y = Math.min(_c.y, 9 + (view.position.y - 9) * 0.25); // stay near the deck when the camera flies high
+      if (hall) { if (i) _c.copy(_mid); } else if (view.position.y < ALOFT) _c.y = Math.min(_c.y, 9 + (view.position.y - 9) * 0.25); // stay near the deck when the camera flies high; on the airship the decks are up there with it
       const a = Math.round(_c.dot(_r) / texel) * texel, b = Math.round(_c.dot(_u) / texel) * texel, c = Math.round(_c.dot(d) / 4) * 4; // snap to whole texels: edges stay still while the camera moves
       cam.left = cam.bottom = -S / 2; cam.right = cam.top = S / 2; cam.near = 0; cam.far = this.range; cam.position.set(0, 0, 0).addScaledVector(_r, a).addScaledVector(_u, b).addScaledVector(d, c + this.back); cam.up.copy(_up); cam.quaternion.setFromRotationMatrix(_basis(cam.matrix, _r, _u, d)); cam._reversedDepth = this.camera._reversedDepth; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
       this._updateMatrix(cam, i ? _scratch : this.matrix, this.frustums[i]); this[i ? 'c1' : 'c0'] = { a, b, c, S };
@@ -191,9 +199,13 @@ export function setBounce({ salt, deckY = 7, halfWidth = 7, zFront = -178, zRear
 }
 /** A roofed hall that keeps most of the sky out: {x, half, z0, z1, top}, or null. deep and mouth: what is left of the sky's light in the middle and at the ends. */
 export function setShelter(h, { deep = 0.46, mouth = 0.80 } = {}) { if (!h) { L[32] = 0; return; } L[28] = h.x; L[29] = h.half; L[30] = h.z0; L[31] = h.z1; L[32] = h.top; L[33] = deep; L[34] = mouth; }
+const _l = [0, 0, 0];
+/** The airship and the light in her hull (ship.js): {on 0..1, fill, cover, sun, open}, or null. */
+export const setHull = (o) => setShip(L, o);
 /** CPU version of hpShelter(); inside Head Office, how the light there compares with the open sky's. */
 export function shelterAt(p) {
   const q = roomLight(p); if (q) return Math.min(1, (q[0] + q[1] + q[2]) / Math.max(room.open ?? 1, 0.05));
+  const h = shipIn(p); if (h > 0) { const l = shipLight(_l); return 1 + h * (Math.min(1, (l[0] + l[1] + l[2]) / Math.max(ship.open, 0.02)) - 1); }
   if (!(L[32] > 0)) return 1; const s = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, dx = L[29] - Math.abs(p.x - L[28]), dz = Math.min(p.z - L[30], L[31] - p.z);
   const k = s(0, 0.35, dx) * s(-3, 1.5, dz) * (1 - s(-0.1, 0.1, p.y - L[32])); return 1 + (L[34] + (L[33] - L[34]) * s(0, 14, dz) * s(-2, 5, dx) - 1) * k;
 }

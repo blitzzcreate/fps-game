@@ -122,6 +122,36 @@
 
 - **`HP_FULL=1` on the whole file** takes 2 h 10 min now. The bot's limit is 4800 simulated seconds (2400 was too short for six parts with cutscenes). Four tests of part five are written for the stand-ins and fail with the real modules, as they did before part six was joined: "the hoists run", "the weight waits", "jumping back down", "ushers ride".
 
+## Part seven
+- **Beats** (`sections/skiff.js, stern.js, keel.js, back.js, bow.js`, shared bits in `ship.js`): `shadow, skiff, skiff_mid, stern, stern_mid, keel, keel_mid, keel_big, back, back_mid, back_big, bow, underwriter, underwriter_2, underwriter_3, settlement, ending`. `shadow` saves as `skiff`. `stern` belongs to chapter 27, so chapter 28 "The Keel" begins in the keel. `bell` goes on to `shadow`; the ending moved from `cinematics4.js` to `cinematics7.js` and is filmed in `lamplight` with `supper`.
+- **`ship.js`**: `inShip` (fresh start: gates shut, wind off, altitude 400, town lights by section; call `serve()` after the player has been put down), `restock`, `onward`, `blister` (45 s), `ply`, `board` (from one landing to the other, with the marker), `laneGuide`/`fight` (marker on a panel while a robot stands in that lane and the player does not; robots with `held` do not count), `gift` (a dozing crew in a lane), `pass` (through a cell or up a netting, again and again if it fills), `rise` (riser), `keep` (whoever is on the wrong side of a cell or a gap is led back), `goThrough`, `shutUp`.
+- **Vocabulary** (`index.js`): `cell, gusts, altitude, townLights, mast`. `past()` and `near()` are false while the player is over the side, so no beat can end because of a fall.
+- **Goals** can carry `cell` (the panel shown) and `ride: {skiff, on, off} | {net, on, to} | {riser, on, to}`; both bots need them.
+- **Falls**: no new robot comes while the player is over the side. After a fall one may be put back on the wrong side of a full cell; every beat after a cell copes with that (`away`), and a test does it.
+- **Skiff**: under way nobody who follows her counts as lost. Whoever stays on her at the wrong landing is taken across after 1.6 s. She changes from `back_in` to `gap_a` while the cell `b1` hides both landings.
+- **Waves**: `anchor` (rigger), otherwise the module picks one. No bulwark but one on hard, in the last chamber of the keel, nearly alone: on normal it cost the pilot 14 deaths there. First rigger in `keel`, first adjuster in `back_mid`.
+- **The Underwriter**: `sig.open` keeps everything that is open by name. Phase 2 is flown by the module; the mission shows the rail, the open door or the nearest panel. The stand-in flies `orbit` too.
+- **Stats**: `vents, overboard, caught`. **Saves**: `v: 7`; whoever had finished part six finds chapters 1 to 26 and the skiff open and "Continue" at the skiff.
+- **Cutscenes** (`cinematics7.js`), with the recorded voices: `shadow` 7 shots, 64 s; `settlement` 4 shots, 46 s; `ending` 4 shots, 30 s; `writerArrives` 13 s, `writerFalls` 11 s. `ship_far` is fetched at `bell` and `bow` (`wantFar`). In `shadow` she is drawn lower and nearer than she flies, or she would be a toy. On the flats the real sections are hidden.
+- **Night Shift**: `keel` and `back` (seventeen places), arena fields `ship`, `closed` (nothing lobbed), `gusts`, `narrow: 'adjuster'` on the spine, chambers by the cells. Problems `harness` (from 2), `heavers` (from 4), inspection `survey`. The skiff stays out of sight there.
+- **Pilot, real mission, ui, player, weapons, enemies, convoy and Underwriter; cutscenes skipped; one run each.** Seconds, deaths in brackets:
+
+| beat | story | normal | hard |
+|---|---|---|---|
+| `skiff` / `skiff_mid` | 48 / 63 | 48 / 66 | 48 / 69 |
+| `stern` / `stern_mid` | 14 / 12 | 21 / 48 | 112 (5) / 96 (2) |
+| `keel` / `keel_mid` / `keel_big` | 20 / 43 / 53 | 44 / 44 / 59 | 39 / 97 (2) / 244 (7) |
+| `back` / `back_mid` / `back_big` | 37 / 28 / 31 | 64 / 41 / 66 | 74 / 47 / 137 (4) |
+| `underwriter` / `_2` / `_3` | 28 / 97 / 49 | 37 / 66 / 48 | 53 (1) / 105 / 102 (1) |
+| all of it | 9.0 min, 0 | 11.3 min, 0 | 21.5 min, 22 |
+
+  An earlier run on normal, before the last changes, took 12.6 min with 5 deaths. The pilot knows the way and shoots panels at once. Small fixes to the markers came after these runs; the real-player test has passed since.
+- **Night Shift by the pilot** (normal, health kept up, 2 tries, seconds to clear): `keel` round 1 10 and 15, round 5 128 and 141, round 10 130 to 284; `back` 9 and 11, 57 and 73, 63 and 65. In the keel it went over the rail up to 60 times after snipers on the right gallery, which it cannot reach.
+- **Tests**: `npx vitest run tests/mission.test.js -t "part seven"` (3 min; without "real player" 25 s), `tests/mission.cinematics.test.js -t "part seven"`, `tests/mission.run.test.js -t "airship"`.
+- **Differs from the contract**: `shadow` is seen from the pithead in `evening` and turns to `dusk` in the street. The light changes, but no shadow moves over the ground.
+- **Gaps**: never played by a person. A robot of a crew that walks past a slack cell is shut off behind it; it is taken away after 28 s out of sight. Pilot runs had fx, audio, render and environment as stand-ins.
+- **Requests.** *Enemies*: a rigger spawned at `keel_up_5` swung through the shut `side_door` onto the landing outside (16.4, 4.4, -31.2). The campaign sends no rigger there any more. Please keep swings on this side of a shut door.
+
 ## Night Shift (`src/mission/run/`)
 - `index.js` the loop, score and end of a run; `waves.js` budget, problems, inspections (pure functions, easy to tune); `arenas.js` start, weather, hazards and entrances per car, the shuffled bag. It uses the campaign's runner, encounters and dialogue. Nothing in it reacts while `run.active` is false.
 - `mission.startRun()`, `mission.run` (always the same object): `{active, round, car, kind, score, kills, time, multiplier, picking, scrip, best}`. After a death the numbers stay for the report; `reset()` clears them. `best` during a run is the record from before it.

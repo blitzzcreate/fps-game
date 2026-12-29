@@ -19,6 +19,8 @@ export const PLATES = {
   registrar: [p('pauldron_l', ['pauldron_l'], [-0.58, 1.66, 0.02], [0.32, 0.32, 0.42], 22, 55, 0.5, 'upperarm_l'), p('pauldron_r', ['pauldron_r'], [0.58, 1.66, 0.02], [0.32, 0.32, 0.42], 22, 55, 0.5, 'upperarm_r')],
   shotfirer: [p('horn', ['horn'], [0.13, 1.40, -0.02], [0.14, 0.16, 0.2], 1.6, 13, 0.34, 'head')],
   hewer: [p('fender_l', ['fender_l'], [-0.66, 0.68, -0.1], [0.44, 0.06, 1.9], 38, 60, 0.7, 'track_l'), p('fender_r', ['fender_r'], [0.66, 0.68, -0.1], [0.44, 0.06, 1.9], 38, 60, 0.7, 'track_r')],
+  rigger: [p('pauldron_r', ['pauldron_r'], [0.26, 1.41, 0], [0.1, 0.16, 0.16], 2, 15, 0.34, 'upperarm_r'), p('pauldron_l', ['pauldron_l'], [-0.26, 1.41, 0], [0.1, 0.16, 0.16], 2, 15, 0.34, 'upperarm_l')],
+  adjuster: [p('pauldron_l', ['pauldron_l'], [-0.57, 1.7, 0.02], [0.32, 0.3, 0.44], 20, 55, 0.5, 'upperarm_l'), p('pauldron_r', ['pauldron_r'], [0.57, 1.7, 0.02], [0.32, 0.3, 0.44], 20, 55, 0.5, 'upperarm_r')],
   mender: ['l', 'r', 'c'].map((i, k) => p(`arm_${i}`, [`upperarm_${i}`, `forearm_${i}`, `claw_${i}`], [[-0.2, -0.36, -0.01], [0.2, -0.36, -0.01], [0, -0.38, 0.15]][k], [0.08, 0.5, 0.12], 2.5, 13, 0.5, 'body')),
 };
 const _p = new Vector3(), _d = new Vector3();

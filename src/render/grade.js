@@ -33,6 +33,11 @@ export const GRADES = {
   pit: G({ exposure: 1.35, key: -4.9, wb: [1.0, 1.0, 1.01], slope: [1.09, 1.08, 1.08], offset: [-0.006, -0.006, -0.005], power: [1.34, 1.34, 1.32], sat: 1.10, shadow: [0.0008, 0.0008, 0.0010], high: [1.02, 1.0, 0.96], bloom: 0.75, vig: 0.24, chroma: 0.14, grain: 0.6 }),
   // Twenty-four hours after the drop: the same red sun as over the Meridian, but still air and pale walls to catch it.
   evening: G({ exposure: 0.62, key: -2.7, wb: [1.0, 1.0, 1.01], slope: [1.08, 1.06, 1.05], offset: [-0.004, -0.004, -0.003], power: [1.42, 1.42, 1.42], sat: 1.14, shadow: [0.0004, 0.0010, 0.0045], high: [1.02, 1.0, 0.95], bloom: 1.05, vig: 0.2, chroma: 0.14, grain: 0.4 }),
+  // Part seven, on the airship. Dusk: copper on silver against slate; the shade side stays open, because half of the chapter is played on it. Nightfall: as open as the night over the Char, a little bluer, and crimson has to stay
+  // apart from the red-orange of the eyes, so the reds are not pushed (tests/render.air.test.js). Lamplight: blue air, and windows that keep their colour instead of burning out.
+  dusk: G({ exposure: 0.86, key: -3.0, wb: [1.0, 1.0, 1.01], slope: [1.08, 1.06, 1.055], offset: [-0.004, -0.004, -0.003], power: [1.38, 1.38, 1.36], sat: 1.14, shadow: [0.0006, 0.0014, 0.0052], high: [1.02, 1.0, 0.95], bloom: 0.95, vig: 0.18, chroma: 0.13, grain: 0.45 }),
+  nightfall: G({ exposure: 1.48, key: -4.0, wb: [0.98, 1.0, 1.04], slope: [1.08, 1.08, 1.08], power: [1.31, 1.30, 1.27], sat: 1.10, shadow: [0.0018, 0.0034, 0.0066], high: [1.02, 1.0, 0.97], bloom: 0.6, vig: 0.17, chroma: 0.13, grain: 0.5 }),
+  lamplight: G({ exposure: 1.42, key: -3.9, wb: [1.0, 1.0, 1.02], slope: [1.08, 1.075, 1.07], power: [1.33, 1.33, 1.30], sat: 1.14, shadow: [0.0012, 0.0026, 0.0066], high: [1.02, 1.0, 0.96], bloom: 0.75, vig: 0.2, chroma: 0.13, grain: 0.5 }),
 };
 const KEYS = Object.keys(GRADES.day), flat = (g) => KEYS.flatMap((k) => g[k]), OFF = {}; { let o = 0; for (const k of KEYS) { OFF[k] = o; o += Array.isArray(GRADES.day[k]) ? 3 : 1; } }
 

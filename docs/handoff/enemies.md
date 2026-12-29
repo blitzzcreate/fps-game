@@ -1,6 +1,6 @@
 # Enemies: handoff
 
-Sixteen robots with models, procedural animation, behaviour, deaths and tests. `src/enemies/**`, `tools/blender/robots/**`, `public/assets/models/robots/*.glb`, `tests/enemies*.test.js`.
+Eighteen robots with models, procedural animation, behaviour, deaths and tests. `src/enemies/**`, `tools/blender/robots/**`, `public/assets/models/robots/*.glb`, `tests/enemies*.test.js`.
 **Requests (part three), lead:** `convoySim.jolt()` should do nothing while `convoy.still` (robots already skip it, see `system.jolt`; other callers would shake the ground).
 
 ## Who is who
@@ -118,6 +118,27 @@ Triangles: usher 7,961, registrar 14,745; 2 draws each. Tests: `npx vitest run t
 - **Gaps.** Balance not played by hand; try first: `charge.rest`, `stick.rest`, `gun.rest`, `DARK.fire`. Tall ones (bulwark, bailiff, stoker) that find no place before an air door would ride through its lintel. Wrecks on a belt lie still. Wasps may fly through an air door. Seen in still pictures only (one with the real art of `rooms`), never in motion.
 
 - **Integration fixes**: a rider taller than 2.1 m gets off its belt in front of an air door, or holds on there until there is room (`low()` in `rider.js`); whoever arrives where a road or room fall is lying comes out beside it (`late` in `hazards.js`), before it was pushed into the wall.
+## Part seven: the Underwriter
+
+`ship.js` (`system.ship`) holds everything that belongs to the airship only: the air, lanes, cells that come back, anchors, the skiff. `rigger.js`, `adjuster.js` are the two new ones; `robot.js` asks the ship once per tick.
+
+- **Grids** for `trainCars(7)`: all ready after about 490 ticks on the title screen (15 portions a tick now instead of 12, for every grid). `NO_FLOOR` as asked, plus `gate`; `net` is not in it: its steps are in the grid from the start and count while it is enabled. A cell changes the grid three times per vent (slack, starting to fill, full), not all the way; the connected areas follow within half a second, one body size a tick. Nobody leaps through the place of a cell, full or slack.
+- **Carried off** (`Ship.toss`, `r.toss`): 0.24 s with the heels in, then off its feet, over rails, tumbling. Past the last floor: `enemy:overboard`, and 0.75 s later (or below `def.fall`) `enemy:death` with `info.weapon 'overboard'`. Against something solid 120 (`info.weapon 'jet'`), down from more than 3.5 m the same (`'fall'`), `info.team 'player'` when it was the player's panel. The hull's cover stops nobody who has already left the deck. If the air stops first they get up after 0.9 s. Wrecks lie in the wind too, and one that has gone over is taken off after 3 to 4 s. `AIR` in `ship.js` has the numbers.
+- **`enemy.held`** is true for a rigger on its line and an adjuster with its block, false for everybody else (the old internal flag of that name is `stays` now). `enemy.floats`: would the air take it?
+- **Looking up**: after 1.15 to 2.3 times their `reflex` when the player has shot the panel, 0.6 of that for gusts and everybody else's vents. Heavy ones crouch in a gust and stay where they are. A cell with less than 1.5 s left is left at once; it waits for whoever is still there (hazards).
+- **Rigger**: `spawn('rigger', {platform, anchor})` comes in on the line (down from the frames, or up over the edge); with `marker` or `pos` as well it stands there and clips on; without `anchor` it takes the nearest within 14 m, or fights on foot. `line` `'none' | 'on' | 'cut'`, `hanging`, `hook`, `perch`. Places per anchor: `system.ship.perches(P, hook)`. After 9 s without a view it takes another anchor, or lets go. Telegraphs `swing` (`pos`), `aim`; `enemy:fire.weapon` `rigger`; projectile `rivet_enemy` (so the player's `info.weapon` is `rivet_enemy`, and `rigger` for the swing). Hits on the cord and the reel are zones `line`, `reel` and cost it no health.
+- **Adjuster**: `block` `'held' | 'gone'`, `blockHp`. Telegraphs `heave` (`pos`), `melee`; `enemy:fire.weapon` `adjuster`; `enemy:shield` carries `block` (0..1). Player damage `heave`, `block` or `arm` (close in). Half of a throw's 34 is left at the edge of the circle. It throws onto the skiff as well.
+- **Skiff**: a wasp that comes in, or is about, while the player is on her follows her for good (`free`), outside the hull. If the player then goes inside and it sees nothing for 14 s, it is removed (`info.type 'script'`), so that nobody waits for it. Her plates and cabin count for sight. The player over the side is no target until 1 s after `player:aboard`.
+- **Entrances**: a `drop` marker on the ship means `drop` without being told; it starts at the marker's `from`, or under whatever is above. `climb` is always up through the walk at the marker. A `stand` in view takes the nearest of either.
+- Triangles: rigger 9,972, adjuster 10,211; 2 draws each.
+
+**Differs from section 19**: no `climb` over the edge from below, except for riggers at a rail. Whoever hits the shell of the keel after leaving the walk is lost, not hurt. A swinging rigger is not stopped by a cell that fills. `drop` has no line to be seen.
+**Test**: `npx vitest run tests/enemies.air.test.js` (40, two to three minutes on a busy machine, with the real convoy and player modules). Look: `dev/play.html?shot&real=render,environment,enemies,fx,convoy&q=low&at=stern:cp_stern_mid`, then `convoy.setTrain(7)`, `environment.setBiome('air')`, `setWeather('dusk')`.
+**Not verified**: anything in motion, sound, balance by hand. Wax against the eyes was looked at in one still in `nightfall`, the lamp at 7 m beside eyes at 7 and 15 m: clearly apart. Not at 25 m, and in `dusk` the lamp was hidden by the frames. The Underwriter module was the stand-in throughout. Try first: `rigger.line.stay`, `adjuster.heave.rest`, `AIR.pre`, the 0.6 for gusts.
+**Cost**: 14 robots about 0.9 ms a tick (median) on a machine shared by ten; the slow ticks there were not told apart from the load.
+**Gaps.** Thumpers find no open sky in the keel and only walk about there. A wasp blown out over nothing is lost even though it can fly. Robots do not cross to another section.
+**Requests.** ui: the tick for a robot in the lane should skip `enemy.held`. fx: `rivet_enemy`, `saltblock` as projectiles; `line_cut` gets `pos`, `platform`. audio: `adjuster_swing` is played here, everything else follows from events. mission: riggers with `anchor`, not `marker`, where they are meant to hang; not more than two per anchor.
+
 ## Testing
 
 `npx vitest run tests/enemies.yard.test.js` (24, part three), `tests/enemies.test.js` (39: every marker, a minute of 14 robots on every car and yard section, tokens, intros, damage, grids, cost about 0.6 ms a tick), `enemies.vesper`, `enemies.charge`, `enemies.parts`.

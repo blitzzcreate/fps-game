@@ -125,6 +125,9 @@ void main() {
     vec3 q = abs(dir.y) < 0.9 ? normalize(cross(dir, vec3(0.0, 1.0, 0.0))) : vec3(1.0, 0.0, 0.0), r = cross(dir, q); float ph = s * L * 1.5 - uTime * 6.0 + iC.w, e = min(1.0, sin(s * 3.14159) * 2.2);
     p += (q * cos(ph) + r * sin(ph)) * iD.z * e + r * vn(s * L * 0.8 - uTime * 3.0 + iC.w) * 0.06 * e;
   } else if (iD.x > 5.5 && iD.x < 6.5) { vec3 q = abs(dir.y) < 0.95 ? normalize(cross(dir, vec3(0.0, 1.0, 0.0))) : vec3(1.0, 0.0, 0.0); p += (q * vn(s * L * 0.55 - uTime * 4.0 + iC.w) + cross(dir, q) * vn(s * L * 0.5 - uTime * 4.0 + iC.w + 40.0)) * 0.10 * iB.w * s * 2.0; } // molten: sways a little as it falls
+  if (iD.x > 13.5) { // cloth: beats more and more towards its loose end
+    vec3 q = abs(dir.y) < 0.9 ? normalize(cross(dir, vec3(0.0, 1.0, 0.0))) : vec3(1.0, 0.0, 0.0), r = cross(dir, q); float ph = s * 5.5 - uTime * iD.y + iC.w; p += (q * sin(ph) + r * sin(ph * 0.7 + 1.3) * 0.7) * iD.z * s - vec3(0.0, 0.10 * L * s * s, 0.0);
+  }
   vec3 toCam = cameraPosition - p; float dist = length(toCam); vec3 side = cross(dir, toCam); float sl = length(side); side = sl > 1e-4 ? side / sl : vec3(0.0, 1.0, 0.0);
   vLit = vec3(0.0); if (iD.x > 8.5) { vec3 front = cross(side, dir); front *= sign(dot(front, toCam)); vLit = vec3(dot(uSunDir, side), dot(uSunDir, front), dot(uSunDir, dir)); }
   float w = mix(iA.w, iB.w, s), mn = dist * uPx * 0.7, ww = max(w, mn); p += side * position.y * ww; vec4 mv = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; vZ = -mv.z; vUv = vec2(s, position.y); vCol = iC.rgb * uHot * min(1.0, 0.25 + 0.75 * w / mn); vD = iD; vLen = L; vSeed = iC.w; vHaze = fxHaze(p, cameraPosition);
@@ -159,6 +162,20 @@ void main() {
     #include <colorspace_fragment>
     return;
   }
+  if (t > 12.5) { // 13: gas, 14: cloth. vCol = brightness, share of sun, opacity
+    float y = vUv.y, u = vUv.x, l = u * vLen; vec3 k = vCol / max(uHot, 1e-3);
+    if (t > 13.5) { float n = texture2D(tNoise, vec2(l * 0.7 + vSeed, y * 0.3)).r, fold = 0.60 + 0.40 * cos(u * 5.5 - uTime * vD.y + vSeed); a = smoothstep(1.0, 0.86, abs(y)) * smoothstep(0.0, 0.05, vLen - l - n * 0.30 * min(1.0, vLen)) * k.b * softFade(vZ, vD.w); if (a < 0.01) discard; c = k.r * fold * (0.85 + 0.3 * n) * (uSunCol * k.g * (0.25 + 0.75 * max(0.0, vLit.y)) + uAmbM * 0.9); }
+    else { // thin on purpose: long fast threads with holes between them, so that whoever is in it can be seen. Torn at the edge, wider and thinner the further it gets
+      float q = l - uTime * 36.0; vec4 n1 = texture2D(tNoise, vec2(y * 0.20 + vSeed, q * 0.026)), n2 = texture2D(tNoise, vec2(y * 0.62 - vSeed, q * 0.062 + 0.3)), n3 = texture2D(tNoise, vec2(y * 1.7 + vSeed * 2.0, q * 0.021 + 0.6)); float r = n1.r - 0.5, f = n2.g - 0.5;
+      float e = 0.80 - abs(y) + (r * 1.1 + f * 0.7) * (0.30 + 0.70 * u), body = smoothstep(0.0, 0.16 + 0.50 * u, e), thread = smoothstep(0.38, 0.72, n3.r * 0.55 + n2.g * 0.45), root = exp(-l * 0.45);
+      float head = smoothstep(0.0, 1.4, (vD.y - u) * vLen + r * 3.0), tail = vD.z <= 0.0 ? smoothstep(0.0, 0.015, u) : smoothstep(0.0, 3.0, (u - vD.z) * vLen + f * 4.0), far = 1.0 - smoothstep(0.55, 1.0, u + r * 0.4);
+      a = body * head * tail * far * k.b * (0.30 + 0.70 * thread + 0.8 * root) * softFade(vZ, vD.w) * smoothstep(0.4, 3.2, vZ); a = clamp(a, 0.0, 0.92); if (a < 0.004) discard; float ny = clamp(y + (r + f) * 0.9, -0.98, 0.98), sun = max(0.0, (vLit.x * ny + vLit.y * sqrt(1.0 - ny * ny) + 0.6) / 1.6) + 1.1 * max(0.0, -vLit.y); /* against the light it shines */
+      c = k.r * vec3(0.94, 0.98, 1.05) * (0.72 + 0.28 * thread) * (uSunCol * k.g * (0.2 + 0.8 * sun) + uAmbM); }
+    c = mix(c, vHaze.rgb, vHaze.a) * a; gl_FragColor = vec4(c, a);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    return;
+  }
   if (t > 11.5) { // 12: a lamp's beam in the dust, from the lamp (a) to where it ends (b). amp: how far away the light has halved
     float u = vUv.x, l = u * vLen, y = vUv.y; vec4 n1 = texture2D(tNoise, vec2(l * 0.045 - uTime * 0.012, y * 0.16 + vSeed)), n2 = texture2D(tNoise, vec2(l * 0.13 + uTime * 0.02, y * 0.42 * (0.4 + u) - vSeed + uTime * 0.015));
     float prof = clamp(1.0 - y * y, 0.0, 1.0); prof *= prof; prof = prof * 0.6 + 0.4 * prof * prof * prof; float dust = 0.55 + 0.9 * (n1.r * 0.6 + n2.g * 0.4); float r = l / max(vD.z, 0.1);
@@ -168,6 +185,7 @@ void main() {
     return;
   }
   float ink = smoothstep(0.34, 0.22, max(vCol.r, vCol.g) / max(vCol.b, 1e-4)); // Head Office's blue covers what is behind it: added to white plaster it would be white
+  float wax = step(vCol.g, vCol.r * 0.05) * step(vCol.r * 0.08, vCol.b) * (1.0 - ink); // the Underwriter's crimson has a pink heart, not an orange one
   if (t > 7.5) { // slag thrown through the air: lumpy, white-orange inside, skinning over as it flies
     float y = vUv.y, l = vD.y + (1.0 - vUv.x) * vLen; vec4 n1 = texture2D(tNoise, vec2(y * 0.12 + vSeed, l * 0.16)), n2 = texture2D(tNoise, vec2(y * 0.3 - vSeed, l * 0.55 + uTime * 0.4)); float e = 0.86 - abs(y) + (n1.r - 0.5) * 0.7 + (n2.g - 0.5) * 0.45 - vD.z * 0.35;
     a = smoothstep(0.0, 0.14, e) * softFade(vZ, vD.w) * smoothstep(0.15, 0.6, vZ); if (a < 0.01) discard; float heat = 0.93 - 0.34 * vD.z - 0.30 * abs(y) - 0.45 * smoothstep(0.55, 0.9, n2.a) * (0.3 + vD.z); c = slagRamp(max(heat, 0.42)) * vCol; c = mix(c, vHaze.rgb, vHaze.a * 0.6) * a; gl_FragColor = vec4(c, a);
@@ -175,7 +193,7 @@ void main() {
     #include <colorspace_fragment>
     return;
   }
-  if (t < 0.5) { a = (pow(g, 2.2) * 0.55 + pow(g, 9.0)) * smoothstep(0.0, 0.8, vUv.x) * smoothstep(1.0, 0.985, vUv.x); c = mix(c, vec3(1.0, 0.78, 0.6) * max(c.r, max(c.g, c.b)), 0.75 * (1.0 - ink) * pow(g, 12.0)); }               // tracer: hot head, fading tail
+  if (t < 0.5) { a = (pow(g, 2.2) * 0.55 + pow(g, 9.0)) * smoothstep(0.0, 0.8, vUv.x) * smoothstep(1.0, 0.985, vUv.x); c = mix(c, vec3(1.0, 0.78, 0.6) * max(c.r, max(c.g, c.b)), 0.75 * (1.0 - ink) * (1.0 - wax) * pow(g, 12.0)); c = mix(c, vec3(1.0, 0.22, 0.42) * max(c.r, c.b), 0.6 * wax * pow(g, 12.0)); }               // tracer: hot head, fading tail
   else if (t < 1.5) { // sustained beam in three layers: white-hot core, burning sheath, wide glow
     float n = texture2D(tNoise, vec2(vUv.x * vLen * 0.10 - uTime * 3.2, vUv.y * 0.25 + vSeed)).r, n2 = texture2D(tNoise, vec2(vUv.x * vLen * 0.31 - uTime * 7.5, vUv.y * 0.55 - vSeed)).g, m = max(c.r, max(c.g, c.b));
     if (vD.z < 0.5) { float q = clamp(1.0 - abs(vUv.y) / (0.66 + 0.34 * n2), 0.0, 1.0); a = smoothstep(0.0, 0.4, q) * (0.8 + 0.4 * n); c = mix(c, vec3(m) * (c.b > c.r ? vec3(0.94, 0.9, 1.0) : vec3(1.0, 0.9, 0.76)), (c.b > c.r ? 0.35 : 0.7) * (1.0 - 0.7 * ink) * smoothstep(0.15, 0.8, q)); }

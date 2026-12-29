@@ -12,7 +12,7 @@ const FAR = 26, NEAR = 3, G = [15, 10, 7];
 export class Shotfirer extends Robot {
   build() {
     this.body = new Biped(this.rig, GAIT, (l, k) => this.sys.step(this, l.pos, 0.08 + 0.16 * k)); this.b = { x: 0, y: 0, z: 0, yaw: 0, yawRate: 0, vx: 0, vz: 0, crouch: 0, air: false, tuck: 0, aimYaw: 0, aimPitch: 0, aimW: 0, look: { yaw: 0, pitch: 0, w: 1 }, nav: this.nav }; this.body.reset(this.pos.x, this.pos.y, this.pos.z, this.yaw);
-    this.tokenKind = 'lob'; /** The bay it is after, the prop, and where to stand: {bay, prop, x, y, z, px, pz}. */ this.job = null; this.jobT = 0; this.rest = this.rng.range(0.1, 0.5); this.cool = this.rng.range(0.8, 1.8); this.repath = 0; this.side = this.rng.sign(); this.crouch = 0; this.wantCrouch = 0; this.fall = null; this.gazeYaw = 0; this.gazePitch = 0; this.rec = new SpringV(170, 10); this.swing = new SpringV(70, 5); this.held = false; this.final = null; this.tilt = this.rng.range(-0.08, 0.08); this.shot = { at: new Vector3(), T: 1, g: G[0] }; this.beat = 0; this.has = 1;
+    this.tokenKind = 'lob'; /** The bay it is after, the prop, and where to stand: {bay, prop, x, y, z, px, pz}. */ this.job = null; this.jobT = 0; this.rest = this.rng.range(0.1, 0.5); this.cool = this.rng.range(0.8, 1.8); this.repath = 0; this.side = this.rng.sign(); this.crouch = 0; this.wantCrouch = 0; this.fall = null; this.gazeYaw = 0; this.gazePitch = 0; this.rec = new SpringV(170, 10); this.swing = new SpringV(70, 5); this.inHand = false; this.final = null; this.tilt = this.rng.range(-0.08, 0.08); this.shot = { at: new Vector3(), T: 1, g: G[0] }; this.beat = 0; this.has = 1;
   }
   hitboxes() {
     const n = (x) => this.rig.node(x), limb = (name, c, r, h) => ({ node: n(name), type: 'capsule', c, r, h, zone: 'limb', mult: 0.8 });

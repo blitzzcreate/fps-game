@@ -40,15 +40,17 @@ export function inSun(physics, p, sunDir) {
   return true;
 }
 /** Height of the walkable surface under p (allocation-free, colliders only), or the salt. Writes the platform to floorHit.platform. */
-export const floorHit = { y: 0, platform: null, edge: 99, surface: 'salt', /** It is a collider that moves by itself. */ dynamic: false };
+export const floorHit = { y: 0, platform: null, edge: 99, surface: 'salt', /** It is a collider that moves by itself. */ dynamic: false, /** 400 m of air: there is nothing under it (y is then -1e4). */ open: false };
+/** Higher than this over the ground nothing counts as lying on it: the airship is 400 m up, and whatever goes over her side is gone. */
+export const ALOFT = 250;
 const DOWN = new Vector3(0, -1, 0);
 /** A heap of fallen roof stands in the game as a cylinder and is drawn as a mound: how much lower its surface is at a point (local). */
 export function heapDip(c, p) { if (c.kind !== 'fall' || c.type !== 'cyl') return 0; const q = ((p.x - c.center.x) ** 2 + (p.z - c.center.z) ** 2) / (c.half.x * c.half.x); return c.half.y * 2 * Math.min(0.75, 0.03 + 0.65 * q * q); }
 export function floorUnder(physics, p, max = 40) {
-  floorHit.y = physics.groundY; floorHit.platform = null; floorHit.edge = 99; floorHit.surface = 'salt'; floorHit.dynamic = false; let best = Math.min(max, p.y - physics.groundY + 0.001);
+  floorHit.y = physics.groundY; floorHit.platform = null; floorHit.edge = 99; floorHit.surface = 'salt'; floorHit.dynamic = floorHit.open = false; if (p.y - physics.groundY > ALOFT) { floorHit.y = -1e4; floorHit.surface = ''; floorHit.open = true; } let best = Math.min(max, p.y - physics.groundY + 0.001);
   for (const P of physics.platforms) {
     if (!P.enabled) continue; _lo.copy(p).applyMatrix4(P.inv); _lo.y += 0.05; const b = P.bounds; if (_lo.x < b.min.x || _lo.x > b.max.x || _lo.z < b.min.z || _lo.z > b.max.z) continue; _ld.copy(DOWN).transformDirection(P.inv);
-    for (const c of P.colliders) { if (!c.enabled || !c.solid) continue; const a = c.aabb; if (_lo.x < a.min.x || _lo.x > a.max.x || _lo.z < a.min.z || _lo.z > a.max.z) continue; const t = c.ray(_lo, _ld, best + 0.05, _n); if (t >= 0 && t - 0.05 < best) { best = t - 0.05; floorHit.y = p.y - best - heapDip(c, _lo); floorHit.platform = P; floorHit.surface = c.surface; floorHit.dynamic = c.tags.length > 0 && c.tags.includes('dynamic'); floorHit.edge = c.rotated ? 99 : Math.min(a.max.x - _lo.x, _lo.x - a.min.x, a.max.z - _lo.z, _lo.z - a.min.z); } }
+    for (const c of P.colliders) { if (!c.enabled || !c.solid) continue; const a = c.aabb; if (_lo.x < a.min.x || _lo.x > a.max.x || _lo.z < a.min.z || _lo.z > a.max.z) continue; const t = c.ray(_lo, _ld, best + 0.05, _n); if (t >= 0 && t - 0.05 < best) { best = t - 0.05; floorHit.y = p.y - best - heapDip(c, _lo); floorHit.platform = P; floorHit.open = false; floorHit.surface = c.surface; floorHit.dynamic = c.tags.length > 0 && c.tags.includes('dynamic'); floorHit.edge = c.rotated ? 99 : Math.min(a.max.x - _lo.x, _lo.x - a.min.x, a.max.z - _lo.z, _lo.z - a.min.z); } }
   }
   return floorHit;
 }

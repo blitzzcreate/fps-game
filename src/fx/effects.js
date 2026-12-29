@@ -118,7 +118,7 @@ function hitMetal(fx, s, { t = K.metal, n = 12, fine = 5, hot = 2, decal = DECAL
 function glance(fx, s, len) { reflect(s.d, s.n, _r); _w.copy(s.pos).addScaledVector(cone(_r, 0.03, _v), len * rr(0.7, 1.2)); fx.lines.tracer(s.pos, _w, GLANCE); }
 const GLANCE = { speed: 90, tail: 2.6, width: 0.012, color: [22, 13, 5] }, _sa = new Vector3();
 const PLATE = { size: 0.09, life: 7 }; /** Colour of each robot's plating, for what is knocked off it. */
-export const PAINTS = { drudge: [0.56, 0.1, 0.006], skitter: [0.65, 0.32, 0.01], bulwark: [0.17, 0.02, 0.01], wasp: [0.6, 0.55, 0.47], lancer: [0.5, 0.47, 0.4], stoker: [0.2, 0.05, 0.02], thumper: [0.16, 0.24, 0.35], mender: [0.62, 0.59, 0.5], lineman: [0.5, 0.05, 0.015], bailiff: [0.05, 0.06, 0.075], usher: [0.34, 0.035, 0.025], registrar: [0.07, 0.11, 0.085], shotfirer: [0.42, 0.13, 0.05], hewer: [0.34, 0.3, 0.24] };
+export const PAINTS = { drudge: [0.56, 0.1, 0.006], skitter: [0.65, 0.32, 0.01], bulwark: [0.17, 0.02, 0.01], wasp: [0.6, 0.55, 0.47], lancer: [0.5, 0.47, 0.4], stoker: [0.2, 0.05, 0.02], thumper: [0.16, 0.24, 0.35], mender: [0.62, 0.59, 0.5], lineman: [0.5, 0.05, 0.015], bailiff: [0.05, 0.06, 0.075], usher: [0.34, 0.035, 0.025], registrar: [0.07, 0.11, 0.085], shotfirer: [0.42, 0.13, 0.05], hewer: [0.34, 0.3, 0.24], rigger: [0.46, 0.47, 0.48], adjuster: [0.2, 0.21, 0.23] };
 /** A flake of plating in the robot's own colour. */
 function flake(fx, s, k = 1) { cone(s.n, 0.8, _v); _d.copy(_v).multiplyScalar(rr(2, 5.5)); _d.y += 1.2; const it = fx.debris.spawn(rnd() < 0.5 ? 'plate' : 'plate2', s.pos, _d, { platform: s.platform, size: PLATE.size * k * rr(0.7, 1.5), spin: 22, color: PAINTS[s.o?.robot] ?? ROBOT[ri(0, 3)], life: PLATE.life }); return it; }
 

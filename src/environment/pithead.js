@@ -17,12 +17,15 @@ function plain() {
 }
 const BALL = new Sphere(new Vector3(PITHEAD.x, PITHEAD.height * 0.56, PITHEAD.z + 15), 29);
 export class Pithead {
-  constructor(group) { this.root = new Group(); this.root.name = 'env_pithead'; this.root.position.set(PITHEAD.x, 0, PITHEAD.z); this.root.visible = false; group.add(this.root); this.share = 0; /** Turns a second the wheels are asked for, and what they do. */ this.want = 0.35; this.rate = 0.35; this.wheels = []; this.use(plain()); }
+  constructor(group) { this.root = new Group(); this.root.name = 'env_pithead'; this.root.position.set(PITHEAD.x, 0, PITHEAD.z); this.root.visible = false; group.add(this.root); this.share = 0; /** Turns a second the wheels are asked for, and what they do. */ this.want = 0.35; this.rate = 0.35; this.wheels = []; /** The plain one, for whoever sees it from the airship. */ this.small = plain(); this.small.visible = false; this.isFar = false; this.use(plain()); }
   /** Put this model up. Its wheels turn about whichever of their axes they are thinnest along. */
   use(scene) {
-    if (!scene) return; this.root.clear(); this.root.add(scene); this.wheels = []; const B = new Box3(), s = new Vector3(); scene.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } if (/^WHEEL_/.test(o.name) && !/^WHEEL_/.test(o.parent?.name ?? '')) /* its meshes are called after it */ this.wheels.push({ o, base: o.quaternion.clone(), axis: 'x', a: 0 }); });
+    if (!scene) return; this.root.clear(); this.root.add(scene, this.small); this.full = scene; this.far(this.isFar); this.wheels = []; const B = new Box3(), s = new Vector3(); scene.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } if (/^WHEEL_/.test(o.name) && !/^WHEEL_/.test(o.parent?.name ?? '')) /* its meshes are called after it */ this.wheels.push({ o, base: o.quaternion.clone(), axis: 'x', a: 0 }); });
     for (const w of this.wheels) { B.makeEmpty(); const inv = w.o.matrixWorld; w.o.updateWorldMatrix(true, true); const M = inv.clone().invert(); w.o.traverse((q) => { if (!q.isMesh) return; q.geometry.computeBoundingBox(); B.union(q.geometry.boundingBox.clone().applyMatrix4(M.clone().multiply(q.matrixWorld))); }); B.getSize(s); w.axis = s.x <= s.y && s.x <= s.z ? 'x' : s.y <= s.z ? 'y' : 'z'; }
   }
+  /** Seen from four hundred metres and more. */
+  far(on) { this.isFar = on; this.small.visible = on; this.full.visible = !on; }
+  dim(k) { if (this.shade === k) return; this.shade = k; this.small.traverse((o) => o.material?.color.setScalar(k)); }
   /** Is it in this frustum? */
   seen(f) { return this.root.visible && f.intersectsSphere(BALL); }
   show(share) { if (share === this.share) return; this.share = share; this.root.visible = share > 0.001; this.root.scale.y = Math.max(smoothstep(0, 1, share), 1e-4); }

@@ -2,7 +2,7 @@
 import { Vector3 } from 'three';
 import { LINE } from './lines.js'; import { O } from './puffs.js'; import { T, K, sparks, tongue } from './effects.js';
 import { MORTAR_TRAIL } from './foundry.js';
-import { rnd, rr } from './util.js'; import { INK } from './coin.js';
+import { rnd, rr } from './util.js'; import { INK } from './coin.js'; import { WAX, WAX_TRAIL } from './wax.js';
 
 const RED = [1, 0.2, 0.045], ORANGE = [1, 0.42, 0.1], GOLD = [1, 0.62, 0.26], CYAN = [0.3, 0.8, 1], MOLTEN = [1, 0.4, 0.07];
 const STYLE = {
@@ -20,6 +20,9 @@ const STYLE = {
   /** A blasting stick, thrown end over end: its red lamp is what one sees of it. */ stick: { body: 'stick', spin: 6, size: 1.35, blink: [1, 0.13, 0.03], color: [1, 0.2, 0.04], width: 0.045, tail: 1.2, core: 6, halo: 0.5, glow: 1.4, trail: { life: 0.5, step: 0.3, w0: 0.02, w1: 0.12, alpha: 0.35, color: [0.6, 0.57, 0.54] } },
   /** Cut salt off the shearer. The picks leave it hot along the cut, so it can be followed in the dark. */ block: { body: 'block', spin: 1.3, size: 1, ember: 26, trail: { life: 0.9, step: 0.5, w0: 0.16, w1: 0.45, alpha: 0.34, hot: 0.1, glow: 0.3, color: [0.76, 0.73, 0.69] } },
   /** What a hewer throws off its head. */ chip: { body: 'stone', spin: 7, size: 4.5, color: [1, 0.72, 0.42], width: 0.03, tail: 1.1, core: 4.5, halo: 0, glow: 0.9 },
+  /** A gob of sealing wax, drawn out as it flies. It leaves a thread of red smoke, no sparks. */ wax: { color: WAX, width: 0.085, tail: 1.25, core: 9, halo: 0.8, glow: 2.1, trail: WAX_TRAIL },
+  /** A block of ballast out of an adjuster's arms. */ saltblock: { body: 'block', spin: 0.9, size: 0.85, trail: { life: 0.8, step: 0.5, w0: 0.14, w1: 0.42, alpha: 0.4, color: [0.8, 0.78, 0.75] } },
+  /** A rigger's rivet: short, thin, hot, and the red-orange of every robot. */ rivet_enemy: { body: 'rivet', size: 1.1, color: RED, width: 0.036, tail: 1.6, core: 11, halo: 0.3, glow: 2 },
   debris: { body: 'lump', spin: 7, size: 1, trail: { life: 1.2, step: 0.5, w0: 0.08, w1: 0.4, alpha: 0.8, hot: 0.2, color: [0.13, 0.12, 0.11] } },
 };
 const _d = new Vector3(), _a = new Vector3(), _b = new Vector3();

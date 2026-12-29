@@ -124,3 +124,28 @@ Part one (sky, storm, salt, ruts, far haulers) is described in `render.md`.
 **Integration fix**: `pithead.js` imports `convoy/materials.js`: the headframe was loaded before the yard's materials existed and came out all grey.
 
 **Testing**: `tests/environment.pit.test.js`. The outside stays under 100k triangles with the headframe (28k): while that is in the picture the small things of the town, the goods on the right and the pylons are not drawn (`fromBelow()`).
+
+
+## Part seven: from the airship
+**API**
+- `setBiome('air', seconds)`: Basin Nine from the Underwriter, 400 m up, at true size and place: town, works, yard and trains (+Z), Head Office with the headframe at world x 269, z -230 (ahead on the right), pans, salt, the Char from z 3900. `setBiome('flats', seconds)`: at the origin on open salt; the town is `FLATS` = 1400 m behind (+Z), its last house 1030 m off, Head Office a little left of the middle for whoever looks at it (+X is on the left then). Lay the settled ship round the origin. Use cuts.
+- `setAltitude(metres, seconds)`, `altitude`: the ground is drawn at world y `400 - altitude`, haze and thin cloud with it. Only `air` listens. The belly of the round hull is at y 398, so `altitude` 2 puts it on the ground.
+- `townLights(0..1, seconds)`, `lit`: windows of the far houses, street lamps and their pools, from the square outwards. `mast(on, seconds)`: lamp on Head Office's mast, one beat in six seconds; it is in the biomes `town`, `office` and `pithead` too, on the tower one sees there. All off by default and after a reset.
+- `setWeather('dusk' | 'nightfall' | 'lamplight')`. `evening` to `dusk` has the sun jump: cut. `dusk` to `nightfall` may fade: the sun sets, then the moon rises.
+- `wind` is `ALOFT` = 6 m/s stronger on train 7 in `air`.
+- `LAMP_WARM`, `WINDOW_GLOW`, `LAMP_GLOW`, `LIT` in `townlights.js`: use them for `supper`.
+- The town creeps along z under the ship and back, 95 m each way, 0.3 m/s at most.
+
+**Where things are**: `townlights.js` (lamps, mast, `Tween`), `wisps.js` (thin cloud at 235 to 362 m), `index.js` `Aloft` (state for the real and the headless module) and `settle()` (puts `field`, everything on the ground, and `seat`, which holds Head Office in its own metres). `town.js` `put(place, slim)`, `uLit`, `dim()`. New numbers in every weather: `under`, `below`, `hullFill`, `cover`, `wisps`, `west`, `land`; older weathers have the neutral value.
+- `land` takes light off the town and the salt seen from the ship: the moon is made for the deck, and under all of it the town lay in snow.
+- The ground shader takes no shadow map in `air`, and its disc then reaches 40 km.
+
+**Differs from section 19**: `below` is an even light from under everything instead of a true bounce off the deck. The Char is a dark plain on the horizon behind; its fire is hardly seen. End walls of the houses get lit windows after dark which they have not got by day.
+
+**Testing**: `tests/environment.air.test.js` (older weathers by checksum, order of calls, reset, wind, under 120k triangles from decks, skiff and flats). In the page: `const e = __game.ctx.environment; e.setBiome('air', 0); e.setWeather('nightfall', 0); e.townLights(1, 0)`, then step two seconds.
+
+**Known gaps**: the middle of the town is plain blocks with lamps when train 4 is hidden. The ship throws no shadow on the ground. Ten-tonne blocks that land leave no mark in the town.
+
+**Requests**
+- Mission: cut into `air` and `flats`; bring `townLights` up slowly (60 s and more) during `back`.
+- Skiff art: light `supper` with `LAMP_WARM` and `WINDOW_GLOW`.

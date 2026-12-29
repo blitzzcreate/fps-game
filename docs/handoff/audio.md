@@ -259,3 +259,41 @@ Added: 64 effects (`sfx_pit.py`, `sfx_numberone.py`), 20 stems (`music_pit.py`),
 **Requests.** Lead: `tools/pack-audio.mjs` does not know the pit yet, so a build puts its effects in `sfx.bin` and its lines in `voice.bin` and `voice-town.bin`: everything works, but the first download is larger. Copy `PIT` there, add `PIT_VOICE = /^(pit_|office_pit|lark_(pit_|numberone|win6_|bell|hurt_roof|hurt_breaker|respawn_6))/` asked before the others, and the packs `sfx-pit.bin` (after `sfx-office.bin`) and `voice-pit.bin` (last). `tests/audio.test.js` accepts both states.
 
 **Known gaps.** Nobody has listened to it, and it was not captured in Chrome. Start with `pit_bell` and `pit_boss_1`, `roof_warn` into `roof_fall`, `pit_hymn`, `belt_loop` for a minute, `hewer_cut_loop`. `adjourned`, `whistle` and `terminus` tell a story from bar one as well, but start wherever the grid happens to be; `top: true` would mend that, and is left to the lead because it changes parts that are done.
+
+## Part seven: the Underwriter
+Added: 79 effects (`sfx_air.py`, `sfx_writer.py`), 21 stems (`music_air.py`), 52 lines and 15 of Lark's a second time without the radio, 1 reverb (`ir.py hull`). 18.6 MB; total 114.9, budget in the test now 116. No older file was rendered again (checksums; only `voice/durations.json` grew).
+
+**What sounds when** (`src/audio/air.js`, called from `reactions.js`; `beds.js`, `index.js`):
+| event or state | sound |
+|---|---|
+| train 7 | outside `air_amb_loop` and `wires_loop`, louder and higher with `gusts.gauge()`, thinner at an edge; in the keel `keel_amb_loop` and reverb `hull`; now and then `hull_creak`. On the skiff `skiff_deck_loop` by her speed; from a landing her `skiff_loop`. Weather `lamplight`: `supper_amb_loop` instead of the town's bed |
+| `skiff:dock, leave, go` | `skiff_dock` and `skiff_gate`; `skiff_gate` and `skiff_leave`; a soft `skiff_leave` |
+| `player:overboard, caught, aboard` | `overboard`, `fall_air_loop` until caught (never `fall_wind`); `skiff_catch`; nothing |
+| `cell:ping, warn, jet, slack, fill, full` | `panel_ping`; `gas_whistle` at the valve, stretched to the warning, and `panel_tear` by the player; `gas_jet_loop` or `riser_loop` along the lane, `cell_sag`, and at `on: false` it stops within 12 ms on `gas_jet_end`; `net_down` for a net; `cell_fill_loop`; `cell_full` |
+| `gust:warn`, `blow` | `gust_warn` from the side it comes from, `streamer_flap_loop` at the nearest streamer; `gust_loop` |
+| `ballast:warn, fall, hit, land` | `ballast_doors`; `ballast_drop`, `ballast_whistle` on the block; `ballast_hit`; `ballast_land_far` after the 1.17 s it takes to come up |
+| `blister:*`, `settle:pull` | open, fire, shut, burst; `settle_valve`, then `settle_gas_loop` until `ship_settle` is played |
+| `rigger`, `adjuster` | `enemy:line` clip, swing, cut; `enemy:block` lift, throw, break; steps, fire, death. Over the edge: `robot_overboard` once, and no death sound |
+| `underwriter:attack` by name | block (as it lands); sweep and beam; stamp (with `ring` four of them); doors; fan (repeated over `time`); `vents` and `open` say so themselves; anything else: `writer_servo` |
+| `underwriter:tip, lock, open, part, hurt, phase` | `writer_tip`, and the score leans to that side; `writer_lock`; `writer_open` for the seal, a drawn bolt for links and doors; `writer_link_break`, `writer_door_break`; `writer_seal_hit` or `writer_hurt`; the bell |
+| `underwriter:dying` | `writer_die`, cut to `src/underwriter/finale.js` (swings 0.9, 2.3, 3.9, 5.5; lamps 0.8 to 7.8; last drop 8.5): tell audio if those change |
+
+Played by `src/underwriter`: `writer_loop, _servo, _wax_hiss, _pan_slam, _pan_fall, _lantern_down, _horn, _level, _beam_loop`; audio only fills in what is missing. It also asks for `writer_block` as a block leaves the pan: through `audio.play` that becomes `ballast_drop`, so the same bang is not heard twice. Doors: `door_move` and `gate_move` become `ship_door` in the keel and `ship_gate` elsewhere.
+
+**The two warnings.** The whistle is one hard climbing note (strongest octave 2 kHz, nothing below 500 Hz) at one point; the gust is noise and flapping (strongest at 125 Hz, 11 dB down at 2 kHz) from a whole side.
+
+**Music.** F sharp minor, 96 BPM, and no bass plays the F sharp: every chord hangs. The boss has a waltz, one bar of it to one bar of the grid, whose eighth bar is missing until `settlement` (F sharp, B, E: the way to `victory`). New in `score.js`: a layer with `when: 'skiff'` or `'open'` is only heard on Lark's deck, or outside (`music.gate`); a state with `tip: true` leans left and right (`music.tip`, through a StereoPanner). The keel has the wires and little else. `python music_air.py [stem] [--jobs 2]`.
+
+**Voices.** `WRITER`: `am_michael` and `am_echo`, half a tone down, melody a little flatter; `loudhailer` before `writer_boss_1`, `lantern` from there on, `writer_die` sentence by sentence with pauses of 1, 1.6 and 2.1 s. `LARK`: the files `<id>_deck` have no radio; `dialogue.js` takes one when she is on the same deck as the player and puts her at the marker `pilot`. Lines that have one are listed in `DECK` in `voice.py`; the others stay on the set wherever one stands. The mission need not know: both takes are one length. `OFFICE` is on a trunk line (`trunk`), not in the room, except `office_sign` (a pen) and `office_settled`.
+
+**Loading.** `AIR` in `defs.js` and `tools/pack-audio.mjs` (`sfx-air.bin`, `voice-air.bin`), fetched at the `shadow` music, the air biome or train 7; the pit's, the tower's and the town's sounds go on train 7, their robots stay. `TOWN` now says `panel_(breach|thud)`, since `panel_ping` and `panel_tear` are the ship's. `air_combat` is in `RUN_NEXT`.
+
+**Tests.** `tests/audio.test.js` (names, group, packs, lines, both takes of Lark). `tests/audio.runtime.test.js`: every event with the stand-ins; a skiff ride, a vented cell, a gust, a block and a fall with a catch, counted; the real cells, adjuster and Underwriter. The runtime file takes about 6 minutes on a busy machine, so two timeouts are longer.
+
+**Measured.** Music, all layers: explore -21.7 LUFS, fights -16.7 and -15.9 on the skiff with the brass in, the Underwriter -17.7 to -17.8, `shadow` -22.5, `settlement` -20.5 (part six: -22.6, -17.7 and -16.9, -17.7 to -18.0). Intelligibility without the mix (own STOI script): the loudhailer 0.78 to 0.81, the lantern 0.91 to 0.92, the trunk line 0.88. The script gives 0.65 to 0.84 for Lark without the radio, which says little: her pitch is raised, and the measure takes that for damage. `check.py`: 1983 files, no remarks (nine slow swells are now excused from its rule about late starts).
+
+**Differs from the contract.** The second takes of Lark are files, not a runtime effect: a radio cannot be taken off again. The size is 3 MB more than part six.
+
+**Known gaps.** Nobody has listened to it and it was not captured in Chrome, so the mix of jet, wind and speech is judged by numbers only. Start with `gas_whistle` against `gust_warn`, `gas_jet_loop`, `ballast_land_far` over the wind, `writer_notice`, `writer_boss_1`, `lark_skiff_1` on the deck, `writer1_top` for a minute, `supper_amb_loop` (its murmurs are synthetic). The mission's cutscenes were not run with sound.
+
+**Requests.** Mission: nothing to do for sound; if a line that is not in `DECK` is moved on to the skiff, tell audio. Skiff art: `supper` could carry `on`, then the street would not have to be guessed from the weather. Lead: the counts at the head of this note are those of part six.

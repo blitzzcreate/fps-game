@@ -1,6 +1,8 @@
-// Radio, Foreman, the Auditor, Dispatch, Head Office, the Chairman, deck announcements and the shaft bell: one line at a time, everything else steps back while someone talks.
+// Radio, Foreman, the Auditor, Dispatch, Head Office, the Chairman, the Underwriter, deck announcements and the shaft bell: one line at a time, everything else steps back while someone talks.
+import { Vector3 } from 'three';
 import durations from './voice-durations.json';
-const ORDER = Object.keys(durations);
+const ORDER = Object.keys(durations), _m = new Vector3(), _f = new Vector3();
+/** Lines that can fall while the player stands on the skiff ship twice: the radio, and `<id>_deck`, the same words with only the wind in between (tools/audio/voice.py). */ const LIVE = '_deck';
 export class Speech {
   constructor(eng, bank) { this.eng = eng; this.bank = bank; this.cur = null; }
   duration(id) { return durations[id] ?? 0; }
@@ -18,15 +20,22 @@ export class Speech {
   prefetchOffice() { for (const id of ORDER) if (/^(chair_|office_hq_minutes|lark_hq_(ride|drop|ushers|stacks|weight|paternoster|registrars)$|lark_chairman)/.test(id)) { const f = this.file(id); if (f) this.bank.load(f, 42); } }
   /** The pit: what Lark says when a roof does something, and every signal of the bell, since nobody knows when a pump goes. */
   prefetchPit() { for (const id of ORDER) if (/^(pit_|lark_numberone|lark_(hurt_roof|hurt_breaker|respawn_6)$|lark_pit_(roof|road|fall|reverse|shotfirers|hewers|dark))/.test(id)) { const f = this.file(id); if (f) this.bank.load(f, 42); } }
+  /** The Underwriter: what Lark says when something happens, both ways she can say it, and everything that has been said about the claim. */
+  prefetchAir() { for (const id of ORDER) if (/^(writer_|lark_(skiff_|over_|hurt_ballast|hurt_wind|respawn_7|stern_|keel_(net|riser|riggers)|back|writer_)|office_writer)/.test(id)) for (const k of [id, id + LIVE]) { const f = this.file(k); if (f) this.bank.load(f, 42); } }
+  /** Is Lark three metres away rather than on the set? A jump on her deck does not put her back on the radio. */
+  aboard() { const K = this.eng.ctx.convoy?.skiff; if (!K || this.eng.ctx.convoy.train !== 7) return false; const t = this.eng.now; if (K.aboard) this.seen = t; return K.state !== 'hidden' && K.state !== 'catching' && t - (this.seen ?? -9) < 1.2; }
+  /** Her mouth: at the controls, in front; for a camera that is somewhere else, just ahead of it. */
+  _pilot(out) { const K = this.eng.ctx.convoy?.skiff, m = K?.platform?.markers?.get?.('pilot'); if (m) K.platform.toWorld(m.pos, out); if (!m || out.distanceTo(this.eng.earPos) > 9) out.copy(this.eng.earPos).add(_f.copy(this.eng.earFwd).multiplyScalar(3)); return out; }
+  _face(p) { const q = this._pilot(_m); if (p.positionX) { p.positionX.value = q.x; p.positionY.value = q.y; p.positionZ.value = q.z; } else p.setPosition(q.x, q.y, q.z); }
   /** Start a line; returns its length in seconds even when there is no sound yet. wait: seconds before the first word (a chime), counted in. */
   say(id, wait = 0) {
-    if (this.eng.live) { this.eng.line = id; this.eng.lineAt = this.eng.now; } const d = this.duration(id) + wait, f = this.file(id); if (!this.eng.live || !f) return d; this.stop(0.05); const c = (this.cur = { id, left: d + 0.05, src: null, g: null, at: 0 });
-    const at = this.eng.now; this.bank.load(f, 99).then((e) => { if (this.cur !== c || !e.buffer) return; const ac = this.eng.ac; c.g = ac.createGain(); const m = this.bank.voices[id]; c.g.gain.value = 10 ** ((LEVEL[id.split('_')[0]] ?? -15.5) / 20 - (m.loud?.[0] ?? -8) / 20); c.g.connect(this.eng.bus.voice); c.src = ac.createBufferSource(); c.src.buffer = e.buffer; c.src.connect(c.g); if (LEVEL_VERB[id.split('_')[0]]) { c.s = ac.createGain(); c.s.gain.value = LEVEL_VERB[id.split('_')[0]]; c.src.connect(c.s); c.s.connect(this.eng.send); } c.src.start(wait ? Math.max(0, at + wait) : 0, this.bank.lead(e.buffer, m.dur[0])); c.src.onended = () => { c.g.disconnect(); c.s?.disconnect(); }; });
+    if (this.eng.live) { this.eng.line = id; this.eng.lineAt = this.eng.now; } const d = this.duration(id) + wait; if (!this.eng.live) return d; const live = !!this.file(id + LIVE) && this.aboard(), key = live ? id + LIVE : id, f = this.file(key); if (!f) return d; this.stop(0.05); const c = (this.cur = { id, left: d + 0.05, src: null, g: null, at: 0 });
+    const at = this.eng.now; this.bank.load(f, 99).then((e) => { if (this.cur !== c || !e.buffer) return; const ac = this.eng.ac; c.g = ac.createGain(); const m = this.bank.voices[key]; c.g.gain.value = 10 ** ((LEVEL[id.split('_')[0]] ?? -15.5) / 20 - (m.loud?.[0] ?? -8) / 20); if (live) { const p = (c.p = ac.createPanner()); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = 4; p.rolloffFactor = 0.4; this._face(p); c.g.connect(p); p.connect(this.eng.bus.voice); } else c.g.connect(this.eng.bus.voice); c.src = ac.createBufferSource(); c.src.buffer = e.buffer; c.src.connect(c.g); if (LEVEL_VERB[id.split('_')[0]]) { c.s = ac.createGain(); c.s.gain.value = LEVEL_VERB[id.split('_')[0]]; c.src.connect(c.s); c.s.connect(this.eng.send); } c.src.start(wait ? Math.max(0, at + wait) : 0, this.bank.lead(e.buffer, m.dur[0])); c.src.onended = () => { c.g.disconnect(); c.p?.disconnect(); c.s?.disconnect(); }; });
     this.prefetch(ORDER.indexOf(id) + 1); return d;
   }
   stop(fade = 0.08) { const c = this.cur; this.cur = null; if (!c?.src) return; const t = this.eng.now; c.g.gain.setTargetAtTime(0, t, fade / 3); c.s?.gain.setTargetAtTime(0, t, fade / 3); try { c.src.stop(t + fade * 1.5); } catch { /* ended */ } }
   /** A paused game holds the line where it is. */
   pause(on) { const c = this.cur; if (c?.src) c.src.playbackRate.setValueAtTime(on ? 0 : 1, this.eng.now); if (c?.g) { if (on) c.lvl = c.g.gain.value; c.g.gain.setTargetAtTime(on ? 0 : c.lvl, this.eng.now, 0.015); } this.held = on; }
-  update(dt, realDt) { const c = this.cur; if (c && !this.held) { c.left -= realDt; if (c.left <= 0) this.cur = null; } this.eng.speaking = !!this.cur; }
+  update(dt, realDt) { const c = this.cur; if (this.eng.live) this.aboard(); if (c?.p) this._face(c.p); if (c && !this.held) { c.left -= realDt; if (c.left <= 0) this.cur = null; } this.eng.speaking = !!this.cur; }
 }
-const LEVEL = { lark: -12.5, foreman: -12, auditor: -12.5, dispatch: -12.5, pa: -14, office: -12.5, chair: -12.5, /* not a voice but a bell: it may be louder than one, and rings in the room */ pit: -11.5 }, LEVEL_VERB = { office: 0.06, foreman: 0.05, auditor: 0.06, dispatch: 0.05, pa: 0.10, chair: 0.05, pit: 0.12 };
+const LEVEL = { lark: -12.5, foreman: -12, auditor: -12.5, dispatch: -12.5, pa: -14, office: -12.5, chair: -12.5, /* always near */ writer: -12, /* not a voice but a bell: it may be louder than one, and rings in the room */ pit: -11.5 }, LEVEL_VERB = { office: 0.06, foreman: 0.05, auditor: 0.06, dispatch: 0.05, pa: 0.10, chair: 0.05, pit: 0.12, writer: 0.03 };

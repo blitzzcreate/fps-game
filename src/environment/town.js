@@ -4,7 +4,7 @@
 import { BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Quaternion, SRGBColorSpace, ShaderChunk, ShaderMaterial, TextureLoader, TorusGeometry, Vector3, Vector4 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ATMO_GLSL, atmoUniforms } from '../render/atmosphere.js'; import { LAYERS } from '../core/layers.js'; import { RNG, TAU, clamp, clamp01, damp, lerp, smoothstep } from '../core/math.js'; import { CARS4 } from '../world/layout.js';
-import { at, box, cyl, haulerSilhouette, mound } from './shapes.js'; import { shadowMat } from './scatter.js'; import { TOWN, loadTower, towerMesh } from './office.js';
+import { at, box, cyl, haulerSilhouette, mound } from './shapes.js'; import { shadowMat } from './scatter.js'; import { TOWN, loadTower, towerMesh } from './office.js'; import { LAMP_GLSL, LIT, Mast, TownLights, WINDOW_GLOW } from './townlights.js';
 
 /** Cells of town.webp: columns run on from row to row. */
 export const CELL = { WALL: 0, ROOF: 16, ROOF2: 17, WORKS: 18, PLASTER: 19, OXIDE: 20, GALV: 21, TIMBER: 22, CORR: 23, THORN: 24, BRICK: 25, STRIPE: 26, BOARDS: 27, GREY: 28, IRON: 29, PAINT: 30, BRICK2: 31 };
@@ -155,7 +155,7 @@ const houseMat = (u) => { const m = new MeshStandardMaterial({ roughness: 0.93 }
 	float hIn = abs(position.x) > 0.75 ? 1.0 : 0.0; vec2 hSide = vec2(sign(position.x), sign(position.z)); vec2 hHalf = iHouse.xy * 0.5 - hIn * 0.24;
 	vec3 transformed = vec3(hSide.x * hHalf.x, position.y < 0.5 ? 0.0 : position.y < 1.5 ? iHouse.z + 0.45 : iHouse.z, hSide.y * hHalf.y); vLoc = transformed; vDim = iHouse; vFace = normal;`);
   s.fragmentShader = inject(s.fragmentShader, '#include <common>', /* glsl */`#include <common>
-varying vec3 vLoc; flat varying vec4 vDim; flat varying vec3 vFace; ${TEX} ${ATMO_GLSL} float hSun = 1.0;
+varying vec3 vLoc; flat varying vec4 vDim; flat varying vec3 vFace; ${TEX} ${ATMO_GLSL} float hSun = 1.0; uniform float uLit; vec3 hGlow = vec3(0.0);
 float h1(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }`);
   s.fragmentShader = inject(s.fragmentShader, '#include <map_fragment>', /* glsl */`{
 	vec3 F = vFace; float sd = vDim.w * 91.7, y = vLoc.y, roofY = vDim.z; vec3 c;
@@ -173,11 +173,19 @@ float h1(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fra
 			else if (b.y > 0.5) cell = h < 0.13 ? 0.0 : h < 0.19 ? 1.0 : h < 0.44 ? 2.0 : h < 0.66 ? 3.0 : h < 0.74 ? 4.0 : h < 0.88 ? 5.0 : h < 0.94 ? 6.0 : 7.0;
 			else cell = h < 0.10 ? 8.0 : h < 0.32 ? 9.0 : h < 0.50 ? 10.0 : h < 0.70 ? 11.0 : h < 0.75 ? 12.0 : h < 0.84 ? 13.0 : h < 0.94 ? 14.0 : 15.0;
 			c = townTex(uv, cell); float g = dot(c, vec3(0.3, 0.6, 0.1)), red = clamp((c.r - c.g * 1.7) * 9.0, 0.0, 1.0); c = mix(c, mix(vec3(g) * vec3(1.35, 1.02, 0.86), c, 0.25 + 0.9 * h1(vec3(sd, 1.0, 5.0))), red); // some shutters have had more sun than others
+			if (uLit > 0.0) { // after dark: the shutters are up and there is lamplight behind them, house by house (townlights.js). A window is a rectangle here and not the picture's, so that it keeps its light when it is smaller than a pixel
+				vec3 win = cell == 2.0 || cell == 3.0 || cell == 7.0 ? vec3(0.5, 0.53, 1.0) : cell == 5.0 ? vec3(0.5, 0.52, 1.2) : cell == 10.0 ? vec3(0.73, 0.49, 0.8) : cell == 11.0 || cell == 14.0 ? vec3(0.5, 0.50, 1.0) : vec3(0.0); // where in the cell, and how wide
+				if (!side) win = h1(vec3(sd * 7.0, b.x, b.y + 3.0)) < 0.36 ? vec3(0.5, 0.52, 0.9) : vec3(0.0); // at supper the end walls have windows too: by day nobody sees that they are painted shut
+
+				if (win.z > 0.0) { vec2 w = max(fwidth(uv), vec2(1e-4)), h2 = vec2(0.175 * win.z, 0.21), d2 = h2 - abs(fract(uv) - win.xy), k2 = clamp(d2 / w + 0.5, 0.0, 1.0) * sqrt(min(vec2(1.0), 2.0 * h2 / w)); // the root: a point of light far off looks brighter than it is
+					 float ho = h1(vec3(sd, 5.0, 1.0)), bh = h1(vec3(b.x + sd * 3.0, b.y * 5.0, F.x)), on = smoothstep(0.0, 0.06, uLit * 1.06 - ho * 0.8 - bh * 0.2) * step(h1(vec3(bh * 91.0, sd, 2.0)), LIT_SHARE);
+					vec2 bar = smoothstep(0.004, 0.014, abs(fract(uv) - win.xy - vec2(0.0, 0.05))); hGlow += LAMP_COL * WINDOW_L * k2.x * k2.y * on * mix(0.55, 1.25, bh) * mix(1.0, bar.x * bar.y, smoothstep(0.02, 0.006, w.x)) * mix(vec3(1.0), vec3(1.0, 0.86, 0.66), h); }
+				hGlow += LAMP_COL * c * 0.10 * uLit * exp(-y / 2.4); }
 			c *= 1.0 - 0.22 * exp(-max(roofY - y, 0.0) / 0.5) * h1(vec3(floor(s * 2.3) + sd, 2.0, 9.0)); }
 		c *= mix(0.72, 1.0, smoothstep(0.0, 5.0, y)); // narrow streets see little sky
 	}
 	c *= mix(vec3(1.02, 1.01, 1.0), vec3(0.90, 0.865, 0.80), h1(vec3(sd, 4.0, 4.0)) * h1(vec3(sd, 6.0, 1.0)) * 1.2); diffuseColor.rgb *= c; }`);
-  s.fragmentShader = inject(s.fragmentShader, '#include <lights_fragment_begin>', ShaderChunk.lights_fragment_begin.replace('directLight.color *= hpSunShadow2(', 'directLight.color *= hSun * hpSunShadow2(')); }; return m; };
+  s.fragmentShader = inject(s.fragmentShader.replaceAll('LAMP_COL', LAMP_GLSL).replace('LIT_SHARE', LIT.toFixed(2)).replace('WINDOW_L', WINDOW_GLOW.toFixed(2)), '#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += hGlow;'); s.fragmentShader = inject(s.fragmentShader, '#include <lights_fragment_begin>', ShaderChunk.lights_fragment_begin.replace('directLight.color *= hpSunShadow2(', 'directLight.color *= hSun * hpSunShadow2(')); }; return m; };
 /** Box with a parapet. position: x, z = +-0.5 (+-1 for the inner side of the parapet), y = 0 ground, 1 top of the parapet, 2 roof. */
 function houseGeo() {
   const p = [], n = [], q = (a, b, c, d, N) => { for (const v of [a, b, c, a, c, d]) p.push(...v); for (let i = 0; i < 6; i++) n.push(...N); }, o = 0.5, i = 1;
@@ -188,10 +196,10 @@ function houseGeo() {
 const roofShadowMat = (u) => { const m = shadowMat(u); m.vertexShader = m.vertexShader.replace('w.xz -= L.xz / max(L.y, 0.06) * w.y; w.y = 0.02 +', 'float b = instanceMatrix[3].y; w.xz -= L.xz / max(L.y, 0.06) * (w.y - b); w.y = b + 0.02 +'); return m; };
 
 // ── Steam: puffs that are born at a mouth, rise, swell and thin out. One draw for all of them.
-const PUFF_VERT = /* glsl */`${ATMO_GLSL} attribute vec4 iPos, iLife, iSize; uniform float uT, uShow, uP; uniform vec2 uVent, uWind; varying vec2 vUv; varying vec3 vRay; varying vec4 vK;
+const PUFF_VERT = /* glsl */`${ATMO_GLSL} attribute vec4 iPos, iLife, iSize; uniform float uT, uShow, uP, uFrames; uniform vec2 uVent, uWind; varying vec2 vUv; varying vec3 vRay; varying vec4 vK;
 void main() { // iPos: mouth, kind (0 stove, 1 stack, 2 safety valve, 3 off the frames)   iLife: phase, seconds, rise, order of lifting   iSize: width at the mouth, at the end, seed, -
   float kind = iPos.w, age = fract(uT / iLife.y + iLife.x), born = uT - age * iLife.y, rel = kind > 0.5 && kind < 2.5 ? smoothstep(0.0, 1.0, born - uVent.x - iLife.w * 0.9) * (1.0 - smoothstep(uVent.y * 0.55, uVent.y, born - uVent.x)) : 0.0; // a puff keeps the strength it was let go with
-  float on = 0.42, H = 1.0, W = 1.0; if (kind > 0.5 && kind < 1.5) { on = 0.20 + 0.75 * smoothstep(0.0, 0.7, uP); H = 0.55 + 0.75 * uP; W = 0.55 + 0.85 * uP; } else if (kind > 1.5 && kind < 2.5) { on = smoothstep(0.30 + 0.62 * iLife.w, 0.42 + 0.62 * iLife.w, uP); H = 0.7 + 0.5 * uP; W = 0.8 + 0.4 * uP; } else if (kind > 2.5) { on = 0.20 + 0.22 * uP; }
+  float on = 0.42, H = 1.0, W = 1.0; if (kind > 0.5 && kind < 1.5) { on = 0.20 + 0.75 * smoothstep(0.0, 0.7, uP); H = 0.55 + 0.75 * uP; W = 0.55 + 0.85 * uP; } else if (kind > 1.5 && kind < 2.5) { on = smoothstep(0.30 + 0.62 * iLife.w, 0.42 + 0.62 * iLife.w, uP); H = 0.7 + 0.5 * uP; W = 0.8 + 0.4 * uP; } else if (kind > 2.5) { on = (0.20 + 0.22 * uP) * uFrames; }
   on = mix(on, 1.0, rel); H *= 1.0 + 1.1 * rel; W *= 1.0 + 1.25 * rel;
   float up = 1.0 - pow(1.0 - age, 1.7), w = mix(iSize.x * mix(1.0, W, 0.4), iSize.y * W, pow(age, 0.75)), a1 = iSize.z * 6.283; vec3 c = (modelMatrix * vec4(iPos.xyz, 1.0)).xyz + vec3(uWind.x, 0.0, uWind.y) * age * iLife.y * (0.25 + 0.75 * age) * (kind > 0.5 ? 1.0 : 0.5); c.y += iLife.z * H * up;
   c.xz += vec2(sin(a1 + age * 5.0), cos(a1 * 3.0 + age * 4.0)) * w * 0.28 * age; vec3 r = c - cameraPosition, s = normalize(vec3(-r.z, 0.0, r.x)), t = normalize(cross(s, r)); if (t.y < 0.0) t = -t; float ro = a1 + age * (iSize.z - 0.5) * 2.0, cs = cos(ro), sn = sin(ro);
@@ -207,7 +215,7 @@ class Steam {
     const L = []; const src = (x, y, z, kind, n, life, rise, w0, w1, order = 0) => { for (let i = 0; i < n; i++) L.push([[x, y, z, kind], [(i + r.next() * 0.5) / n, life * r.range(0.92, 1.08), rise * r.range(0.85, 1.12), order], [w0, w1 * r.range(0.8, 1.2), r.next(), 0]]); };
     for (const [x, z, y] of stoves) src(x, y, z, 0, 12, 9, r.range(9, 15), 0.5, 3.0); STACKS.forEach(([x, y, z, w], i) => src(x, y, z, 1, 52, 15, 46, w * 2.3, 17, i / 4)); VALVES.forEach(([x, y, z], i) => src(x, y, z, 2, 26, 4.2, 17, 0.8, 7, i / VALVES.length)); for (const [x0, z0, x1, z1, h] of FRAMES) for (let i = 0; i < 12; i++) { const k = r.next(); src(lerp(x0, x1, k), h * r.range(0.5, 1), lerp(z0, z1, k), 3, 1, 16, 5, 5, 11); }
     const g = cards(new InstancedBufferGeometry(), L.length); ['iPos', 'iLife', 'iSize'].forEach((k, j) => g.setAttribute(k, new InstancedBufferAttribute(new Float32Array(L.flatMap((o) => o[j])), 4))); this.count = L.length;
-    this.u = { ...atmoUniforms, ...light, tDust: { value: dust }, uT: { value: 0 }, uShow: { value: 0 }, uP: { value: 0.2 }, uVent: { value: new Vector4(-1e4, 1, 0, 0) }, uWind: { value: new Vector4() } }; const m = new ShaderMaterial({ uniforms: this.u, vertexShader: PUFF_VERT.replace('uniform vec2 uVent, uWind', 'uniform vec4 uVent, uWind'), fragmentShader: PUFF_FRAG, transparent: true, depthWrite: false, side: DoubleSide, fog: false }); this.mesh = new Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 966; this.mesh.name = 'env_town_steam'; group.add(this.mesh);
+    this.u = { ...atmoUniforms, ...light, tDust: { value: dust }, uT: { value: 0 }, uShow: { value: 0 }, uP: { value: 0.2 }, /** 0: none off the graduation frames, whose single puffs show as discs from straight above. */ uFrames: { value: 1 }, uVent: { value: new Vector4(-1e4, 1, 0, 0) }, uWind: { value: new Vector4() } }; const m = new ShaderMaterial({ uniforms: this.u, vertexShader: PUFF_VERT.replace('uniform vec2 uVent, uWind', 'uniform vec4 uVent, uWind'), fragmentShader: PUFF_FRAG, transparent: true, depthWrite: false, side: DoubleSide, fog: false }); this.mesh = new Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 966; this.mesh.name = 'env_town_steam'; group.add(this.mesh);
   }
 }
 /** Drifts of steam that cross the square in the boss fight: big soft cards on the FX layer, thin at the height of the eye and gone close to it. */
@@ -231,6 +239,8 @@ export const HOME = { turn: 0, from: [0, 0], to: [0, 0] };
 /** cos, sin, x, z: local (x, z) lies at (c x + s z + x0, c z - s x + z0). */
 export const placement = ({ turn, from, to }) => { const c = Math.cos(turn), s = Math.sin(turn); return turn === 0 && !from[0] && !from[1] && !to[0] && !to[1] ? [1, 0, 0, 0] : [c, s, to[0] - c * from[0] - s * from[1], to[1] - c * from[1] + s * from[0]]; };
 /** The clock on the pay hall (tools/blender/convoy/town.py), minutes after midnight. */ const NOON = 11 * 60 + 52;
+/** Top of the mast on Head Office, in the metres of its halls. */
+export const MAST_TOP = [0, 110.7, -84];
 /** Small things on the roofs, which nobody makes out from a hundred metres up and away. */
 const SMALL = new Set(['tank', 'trestle', 'bucket', 'sections']);
 const FINE = new Set(['junk', 'wash', 'stove', 'cistern', 'hut', 'horns', 'roof_shadow', 'trestle_shadow']);
@@ -244,8 +254,8 @@ function sections() {
 export class TownScene {
   /** shade: shared uniform with the colour of shadows on the ground; fxU: the renderer's uniforms for the FX layer (no drifts without it). */
   constructor(group, { light = { uSunCol: { value: new Color() }, uSkyE: { value: new Color() } }, dust = null, shade = { uShade: { value: new Color() } }, fxU = null } = {}) {
-    const outer = group; group = new Group(); group.name = 'env_town'; outer.add(group); this.outer = outer; /** Everything in it stands in the town's own metres; put() says where that is. */ this.group = group; this.away = false; this.kinds = []; this.share = -1; /** The camera is in the street, behind the housefronts. */ this.walled = false; this.t = 0; /** Seconds the ropeway has run, and how fast it does, 0..1 (rope() asks for another). */ this.roped = 0; this.ropeRate = this.ropeWant = 1; /** Pressure shown, 0..1; it follows convoyArt.boilers.pressure. */ this.pressure = 0.2; const r = new RNG(909);
-    this.u = { tTown: { value: null }, uT: { value: 0 }, /** cos, sin of the turn. */ uTurn: { value: new Vector4(1, 0, 0, 0) } }; /** Shadows on white roofs. */ this.roofShade = { uShade: { value: new Color() } }; this.paint = paintMat(this.u); this.house = houseMat(this.u); this.sm = shadowMat(shade); this.rm = roofShadowMat(this.roofShade);
+    const outer = group; group = new Group(); group.name = 'env_town'; outer.add(group); this.outer = outer; /** Everything in it stands in the town's own metres; put() says where that is. */ this.group = group; this.away = false; /** Simple shapes, seen from far off: from Head Office, from the airship, from the flats. */ this.slim = false; this.kinds = []; this.share = -1; /** The camera is in the street, behind the housefronts. */ this.walled = false; this.t = 0; /** Seconds the ropeway has run, and how fast it does, 0..1 (rope() asks for another). */ this.roped = 0; this.ropeRate = this.ropeWant = 1; /** Pressure shown, 0..1; it follows convoyArt.boilers.pressure. */ this.pressure = 0.2; const r = new RNG(909);
+    this.u = { tTown: { value: null }, uT: { value: 0 }, /** Lamplight in the windows, 0..1. */ uLit: { value: 0 }, /** cos, sin of the turn. */ uTurn: { value: new Vector4(1, 0, 0, 0) } }; /** Shadows on white roofs. */ this.roofShade = { uShade: { value: new Color() } }; this.paint = paintMat(this.u); this.house = houseMat(this.u); this.sm = shadowMat(shade); this.rm = roofShadowMat(this.roofShade);
     const front = (l, high) => l.sort((a, b) => peeks(b.x, b.z, high(b)) - peeks(a.x, a.z, high(a))), H = (this.houses = front(streets(r), (h) => h.y + 0.45)), g = houseGeo(); g.setAttribute('iHouse', new InstancedBufferAttribute(new Float32Array(H.flatMap((h) => [h.w, h.d, h.y, h.seed])), 4)); this.add('house', g, this.house, H.map((h) => ({ x: h.x, z: h.z, top: h.y + 0.45 })), { low: true });
     this.add('house_shadow', box(1, 1, 1, 0, 0.5, 0), this.sm, H.filter((h) => Math.abs(h.x) < 130 && h.z < 210 && h.z > -290).map((h) => ({ x: h.x, z: h.z, s: [h.w, h.y + 0.45, h.d] })), { low: true, order: 5 });
     // Roofs. The nearer to the sections, the more there is on them; nothing under a cable, and nothing so near the edge that its shadow would hang in the air.
@@ -262,7 +272,7 @@ export class TownScene {
     // Ropeway.
     const ps = []; for (const q of ROUTES) q.pts.forEach(([x, y, z], i) => { if (y !== PYLON_H) return; const a = q.pts[Math.max(0, i - 1)], b = q.pts[Math.min(q.pts.length - 1, i + 1)]; ps.push({ x, z, ry: Math.atan2(b[0] - a[0], b[2] - a[2]) }); }); this.add('trestle', trestle(), this.paint, ps); this.add('trestle_shadow', parts([[box(3.8, 0.4, 0.8, 1.4, PYLON_H + 0.4, 0), 0], [tube(0.7, 1.9, PYLON_H, 4, MAST, PYLON_H / 2, 0), 0]]), this.sm, ps.filter((o) => o.z < 300), { order: 5 }); this._cables();
     this.beads = []; for (const q of ROUTES) for (let s = 0; s < Math.min(q.total, 620); s += SPACING) this.beads.push([q, q.total - s]); this.add('bucket', bucket(), this.paint, this.beads.map(() => ({ x: 0, z: 0 }))); this.buckets = this.kinds.at(-1); for (const [n, g] of [['tank', tankAway()], ['trestle', trestleAway()], ['bucket', bucketAway()], ['house_shadow', lidded()]]) { const k = this.kinds.find((q) => q.name === n); k.home = k.mesh.geometry; k.slim = g; } this.buckets.mesh.instanceMatrix.setUsage(DynamicDrawUsage);
-    if (dust !== null || fxU) { this.steam = new Steam(group, smoke, light, dust, r); if (fxU) this.drift = new Drift(group, light, dust, fxU, r); } this.smokes = smoke; this.show(0);
+    if (dust !== null || fxU) { this.steam = new Steam(group, smoke, light, dust, r); if (fxU) this.drift = new Drift(group, light, dust, fxU, r); } this.smokes = smoke; this.lamps = new TownLights(group, { first: FIRST + LANE / 2, pitch: PITCH, free }); this.mast = new Mast(group); this.show(0);
   }
   /** The bays of the works' walls carry their own uv, in cells. */
   _bayed(P) { const plain = P.filter((p) => !p[4]), own = P.filter((p) => p[4]), a = parts(plain), b = own.map(([g, c, t, , uv]) => { const x = parts([[g, c, t]]); uv.forEach(([u, v], i) => x.attributes.tile.setXY(i, u, v)); return x; }), g = mergeGeometries([a, ...b]); g.computeBoundingSphere(); return g; }
@@ -277,18 +287,20 @@ export class TownScene {
   }
   async load() { const t = await new TextureLoader().loadAsync('assets/textures/env/town.webp'); t.flipY = false; t.colorSpace = SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; this.u.tTown.value = t; if (await loadTower()) this.raise(towerMesh('far')); }
   /** Head Office on the horizon, where the town will be seen from it (office.js, TOWN): the same two places the other way round. Its clocks show what the one on the pay hall shows. */
-  raise(tower) { if (!tower) return; const [c, s, x, z] = placement(TOWN); tower.position.set(-(c * x - s * z), 0, -(s * x + c * z)); tower.rotation.y = -TOWN.turn; tower.set(NOON); this.tower = tower; this.group.add(tower); const n = this.share; this.share = -1; this.show(n); }
-  /** Put the whole town down somewhere: HOME, or as Head Office sees it (`away`), without what is too small to see from there. */
-  put(place = HOME) { const away = place !== HOME; if (away === this.away) return; this.away = away; const [c, s, x, z] = placement(place); this.group.position.set(x, 0, z); this.group.rotation.y = place.turn; this.group.updateMatrixWorld(true); this.u.uTurn.value.set(c, s, 0, 0); this.walled = false; for (const k of this.kinds) if (k.slim) k.mesh.geometry = away ? k.slim : k.home; this._hide(); }
+  raise(tower) { if (!tower) return; const [c, s, x, z] = placement(TOWN); tower.position.set(-(c * x - s * z), 0, -(s * x + c * z)); tower.rotation.y = -TOWN.turn; tower.set(NOON); this.tower = tower; this.mast.mesh.position.set(...MAST_TOP).applyEuler(tower.rotation).add(tower.position); this.group.add(tower); const n = this.share; this.share = -1; this.show(n); }
+  /** Put the whole town down somewhere: HOME, or as Head Office sees it (`away`), without what is too small to see from there. slim: looked at from far off, though it stands at HOME. */
+  put(place = HOME, slim = false) { const away = place !== HOME; slim ||= away; if (away === this.away && slim === this.slim) return; this.away = away; this.slim = slim; const [c, s, x, z] = placement(place); this.group.position.set(x, 0, z); this.group.rotation.y = place.turn; this.group.updateMatrixWorld(true); this.u.uTurn.value.set(c, s, 0, 0); this.walled = false; for (const k of this.kinds) if (k.slim) k.mesh.geometry = slim ? k.slim : k.home; this._hide(); }
   /** Share of the town, 0..1: things rise one after another. Costs nothing while it does not change. */
   show(share) {
     if (share === this.share) return; this.share = share; if (share > 0.001) for (const k of this.kinds) { if (k === this.buckets) continue; k.items.forEach((o, i) => { const up = smoothstep(0, 0.35, share * 1.35 - o.h), s = o.s ?? [1, 1, 1], y = o.y ?? 0; k.mesh.setMatrixAt(i, _m.compose(_p.set(o.x, share >= 1 ? y : y - (1 - up) * (y + 4), o.z), o.q, _s.set(s[0], Math.max(s[1] * up, 1e-4), s[2]))); }); k.mesh.instanceMatrix.needsUpdate = true; } if (this.tower) this.tower.scale.y = Math.max(smoothstep(0, 1, share), 1e-4); this._hide();
   }
   /** Looked at across the ground from the foot of the tower, not down from its windows: shadows lying in the streets cannot be seen. 2: the headframe is in the picture too, and what is small over there makes room for it. */
   fromBelow(k) { if ((this.distant ?? 0) === k) return; this.distant = k; this._hide(); }
-  _hide() { const on = this.share > 0.001, all = this.share > 0.98; for (const k of this.kinds) { k.mesh.count = k.low && this.walled ? k.tall : k.items.length; k.mesh.visible = on && k.mesh.count > 0 && (k !== this.buckets || all) && (k === this.stand ? this.away : !(this.away && (FINE.has(k.name) || this.distant && /_shadow$/.test(k.name) || this.distant > 1 && SMALL.has(k.name)))); } this.cable.visible = all && !(this.away && this.distant > 1); this.cast.visible = all && !this.away; if (this.tower) this.tower.visible = on && !this.away; }
+  _hide() { const on = this.share > 0.001, all = this.share > 0.98; for (const k of this.kinds) { k.mesh.count = k.low && this.walled ? k.tall : k.items.length; k.mesh.visible = on && k.mesh.count > 0 && (k !== this.buckets || all) && (k === this.stand ? this.slim : !(this.slim && (FINE.has(k.name) || this.distant && /_shadow$/.test(k.name) || this.distant > 1 && SMALL.has(k.name)))); } this.cable.visible = all && !(this.away && this.distant > 1); this.cast.visible = all && !this.slim; if (this.tower) this.tower.visible = on && !this.away; }
   /** Before drawing: what cannot be seen from the street is left out. eye: the camera. */
-  view(eye) { if (this.share <= 0.001) return; const w = !this.away && eye.y < STREET && inside(eye); if (w !== this.walled) { this.walled = w; this._hide(); } }
+  view(eye) { if (this.share <= 0.001) return; const w = !this.slim && eye.y < STREET && inside(eye); if (w !== this.walled) { this.walled = w; this._hide(); } }
+  /** Less light on all of it than on whoever looks down on it. */
+  dim(k) { this.house.color.setScalar(k); this.paint.color.setScalar(k); if (this.tower) this.tower.material.uniforms_.uDim.value = k; }
   /** Every stack and safety valve lets go. */
   vent(seconds = 16) { this.release = { at: this.t, seconds }; }
   /** Forget pressure and release (a new run). */
@@ -296,10 +308,10 @@ export class TownScene {
   /** Let the ropeway run (1) or bring it to rest (0); it coasts for a few seconds, or changes at once. */
   rope(run = 1, now = false) { this.ropeWant = clamp01(run); if (now) this.ropeRate = this.ropeWant; }
   /** pressure: 0..1, wind: the wind in the air, steam: 0..1 drifts on the square, px: height of the screen over its angle, for the cables. */
-  update(dt, { pressure = 0.2, wind, steam = 0, px = 0.001 } = {}) {
-    if (this.share <= 0.001) { if (this.steam) this.steam.mesh.visible = false; if (this.drift) this.drift.mesh.visible = false; return; }
+  update(dt, { pressure = 0.2, wind, steam = 0, px = 0.001, lit = 0, mast = 0, now = 0 } = {}) {
+    { const there = this.share > 0.001; this.u.uLit.value = there ? lit * this.share : 0; this.lamps.update(this.u.uLit.value, px, this.slim); this.mast.update(mast, now, px, there && !!this.tower); } if (this.share <= 0.001) { if (this.steam) this.steam.mesh.visible = false; if (this.drift) this.drift.mesh.visible = false; return; }
     this.t = (this.t + dt) % 7200; this.ropeRate = Math.abs(this.ropeWant - this.ropeRate) < 0.003 ? this.ropeWant : damp(this.ropeRate, this.ropeWant, 1.1, dt); this.roped = (this.roped + dt * this.ropeRate) % 7200; if (this.release && this.t < this.release.at) this.release = null; this.pressure = damp(this.pressure, clamp01(pressure), 0.8, dt); this.u.uT.value = this.t; this.wireU.uPx.value = px;
-    if (this.steam) { const u = this.steam.u; this.steam.mesh.visible = true; u.uT.value = this.t; u.uShow.value = this.share; u.uP.value = this.pressure; u.uWind.value.set(wind?.x ?? 0, wind?.z ?? 0, 0, 0); u.uVent.value.set(this.release?.at ?? -1e4, this.release?.seconds ?? 1, 0, 0); }
+    if (this.steam) { const u = this.steam.u; this.steam.mesh.visible = true; u.uT.value = this.t; u.uShow.value = this.share; u.uFrames.value = this.slim && !this.away ? 0 : 1; u.uP.value = this.pressure; u.uWind.value.set(wind?.x ?? 0, wind?.z ?? 0, 0, 0); u.uVent.value.set(this.release?.at ?? -1e4, this.release?.seconds ?? 1, 0, 0); }
     if (this.drift) { const u = this.drift.u, a = steam * this.share; this.drift.mesh.visible = a > 0.01; u.uT.value = this.t; u.uAmount.value = a; }
     if (this.buckets.mesh.visible) { const m = this.buckets.mesh; this.beads.forEach(([q, s0], i) => { const s = (((s0 + this.roped * SPEED) % q.total) + q.total) % q.total; let k = 1; while (k < q.len.length - 1 && q.len[k] < s) k++; const a = q.pts[k - 1], b = q.pts[k], l = q.len[k] - q.len[k - 1], t = (s - q.len[k - 1]) / l, sag = 0.0016 * l * l * t * (1 - t) * 0.6; _p.set(lerp(a[0], b[0], t), lerp(a[1], b[1], t) - sag, lerp(a[2], b[2], t)); _q.setFromAxisAngle(UP, Math.atan2(b[0] - a[0], b[2] - a[2])); m.setMatrixAt(i, _m.compose(_p, _q, _s.set(1, 1, 1))); }); m.instanceMatrix.needsUpdate = true; }
   }

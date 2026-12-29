@@ -16,7 +16,7 @@ Everything in section 8 of the contract works through `ctx.fx.spawn(name, opts)`
 `tracer, impact, explosion, projectile:*, weapon:fire` (flash on `viewMuzzle`, view light, barrel smoke, brass on `weapon:casing`, world light at `muzzle`), `enemy:fire, raider:fire, turret:fire, enemy:death, enemy:step` (weight > 0.35), `player:step/land/slide/dash/leap/salt, convoy:bump`.
 Explosions shake the camera and pulse the screen when close. A blocked shot shows through its `impact` with surface `shield`. Decals are skipped on targets and on `dynamic` colliders. `raider:death`, `boss:*` do nothing here: call `combat.explode` or `spawn`. Projectiles: `bolt, heavybolt, grenade, rocket, missile, shell, harpoon, lance, plasma, debris`; optional `p.scale`, `p.color`. The harpoon's cable is not drawn.
 ## How it works
-Files: `effects.js` (templates `T`, sparks `K`, recipes: tune looks here), `foundry.js` + `reactions.js` (part two), `terminus.js` + `yard.js` (part three), `town.js` + `coin.js` + `square.js` (part four), `office.js` + `paper.js` + `tower.js` (part five), `pit.js` + `deep.js` + `spots.js` (part six), `feel.js` (store guns);
+Files: `effects.js` (templates `T`, sparks `K`, recipes: tune looks here), `foundry.js` + `reactions.js` (part two), `terminus.js` + `yard.js` (part three), `town.js` + `coin.js` + `square.js` (part four), `office.js` + `paper.js` + `tower.js` (part five), `pit.js` + `deep.js` + `spots.js` (part six), `air.js` + `wax.js` + `loft.js` (part seven), `feel.js` (store guns);
 `puffs.js` (lit sprites, glows and flashes in one sorted draw call, simulated on the CPU), `sparks.js`, `lines.js`, `trails.js`, `marks.js` (decals, telegraphs), `debris.js`, `casings.js`, `riders.js`, `lights.js`;
 `view.js` (first-person side), `projectiles.js`, `index.js` (API, events), `shaders.js`, `textures.js`.
 - Smoke, blast, dust, fire and steam are real fluid simulations (`tools/blender/fx/fluid.cpp`, driven by `tools/textures/fx_flipbooks.py`; Mantaflow is broken in this Blender wheel). Each sheet stores light arriving from six directions, opacity, heat and motion vectors, so sprites take the sun, sky and muzzle flashes correctly in every weather and blend between frames. `fx_misc.py` and `fx_decals.py` make the rest. Total about 7 MB. Nothing third-party.
@@ -140,6 +140,35 @@ Files: `pit.js` (recipes, `drawBeams`), `deep.js` (what plays by itself), `spots
 - **Requests.** enemies: spit chips as kind `chip` (then they also burst as salt). dev: the gallery's buttons in `dev/fx.js` lack the names of this part.
 - **Known gaps.** See Known gaps below: never on a GPU. Dust is not shaded by pillars from the cap lamp. Dust goes through thin things.
 - **Integration fixes** (seen in the finished game): in the pit every light of the pool is 0.55 of `uHot` (a muzzle beside a salt wall made a white screen at each shot); `puffs.drop` leaves out up to nine tenths of the big soft sprites when `nearK` is not enough (a stoker or a fall in one's face came to 15 to 22 screens, now about 6 to 9 for a few frames); `floorUnder()` knows that a heap is a mound, so slabs do not hang in the air beside it; `ropeway:cut` with `quiet` shows nothing.
+## Part seven: the Underwriter
+Files: `air.js` (recipes, `breeze()`, `Gas`, `drawAir`), `wax.js` (wax recipes, `WaxMarks`), `loft.js` (what plays by itself). **Up here dust does not hang**: `breeze(p)` is the share of `environment.wind` at a point, 1 outside, 0.03 in the keel, between them in the freight mouth and on the trim deck. Every burst gets it as `E.air`; sparks, ribbons and wreckage take it at the camera (`fx.here`).
+
+| name | options (besides pos, dir, normal, node, platform, scale) |
+|---|---|
+| `gas_jet` | `to`, or `dir` and `length` 14; `width` 3.4, `seconds` 1.8. Ends at anything solid in its way. `riser_jet`: up, 4 s, `length` 12, `width` 3. `gas_whistle`: 0.35 s |
+| `settle_gas` | until stopped; `length` 26, `width` 3.6 |
+| `cell_sag`, `cell_fill` (2.5 s) | `pos` the middle of the cell, `width, height, length` its size. `gas_haze {to}` |
+| `gust_streak` | `pos` the middle of the lane on its floor, `dir`, `length` along it, `width` across, `height` 3.2, `seconds` 1.8; `rate` below 0.6 is the warning |
+| `ballast_land` | `pos` in the street. No shake, no fire; the lamps under it stay dark for 45 s |
+| `wax_stamp` | `radius` 2.4, `time` 3: as long as it burns it glows. `wax_pool {radius, time, life}`: where a stamp has just landed it only sets how long that one stays hot |
+| `lantern_open` | `dir`, `radius`; ends after 5 s unless given `life` |
+| `beam_wake` (1.2 s) | `node` or `pos`, `length`, `along`. `rigger_swing`: `node`, or `pos` and `to` |
+| `ship_settle` (9 s) | `pos` under her middle, `dir` along the keel, `length` 380, `width` 26 |
+| until stopped | `overboard_wind`, `cloud_wisp {radius}`, `wax_simmer`. `skiff_wash`: 2 s |
+| plain | `panel_ping, panel_tear, streamer_dust, ballast_drop, ballast_hit, block_burst, hull_spark, canvas_tear, wax_slug, wax_splat, wax_drip, muzzle_blister, blister_burst, door_burst, pan_slam (radius), link_burst, lamp_wax_die, line_cut, impact_canvas / rope / saltblock` |
+
+- Projectiles `wax`, `saltblock` (its explosion becomes `block_burst`), `rivet_enemy`.
+- **Slots**: `riders.slot(P)` is given out on the first question to whatever is on stage (a platform of the train being played, or any that is enabled), -1 for the rest. 40 slots, the fullest stage (Head Office) uses 22. `convoy:train` takes back the slots of those that left, with their marks and brass; the others keep theirs. This replaces what the older sections say about 56 and 60.
+- **Nothing under the ship**: `floorUnder()` more than 250 m over the ground finds no salt: `floorHit.open`, `y` -1e4. Brass and wreckage fall past and are dropped.
+- **Wax** (`WAX`, #d4145a): the line, telegraph and mark shaders know the ratio (green under 5 %, blue over 8 % of red) and keep its heart pink. Pass such a colour to a `telegraph_*` and it stays crimson. Keep emission low: above about 1 it burns out to pink.
+- **Gas and cloth** are line types 13 and 14, wax is telegraph types 10 and 11: no draw call of their own. Gas is lit, thin and shines against the light.
+- **Reacts to** all events of section 19 (`cell gust ballast blister settle skiff`, `player:overboard / caught / aboard / blown`, `enemy:line / block / overboard`, `underwriter:*`), only on train 7. Owners may spawn the same thing at the same place: it is drawn once. An attack `stamp` with `ring` or `gap` draws nothing (its `pos` is the safe place); lamps, drop and sighs of the end are left to the boss if he puts out the first lamp himself. No reaction lays a telegraph.
+- **Differs**: new names `wax_splat, wax_simmer`; `enemy:death` with weapon `overboard` draws no explosion; steps on the ship raise no dust, except on rock salt.
+- **Light**: the environment's at the camera. In the keel `LAMPS` in `loft.js` is added for the baked lamps, a value set by eye.
+- **Costs** (Node, high): the test's worst case (two jets, stamps, slugs, wasps) is printed by the test. The real boss, a minute a phase with nobody dodging: 180, 120 and 490 sprites at most, 38 lines, 55 marks. Overdraw estimate peaks at 16 screens for some 25 frames of a minute, when a block bursts in one's face.
+- Test: `tests/fx.air.test.js`. Look: `/dev/fx.html?shot&real=fx,convoy,environment,render&train=7&biome=air&weather=nightfall&place=bow:0,0.4,11`, then `fxg.c.convoyArt.cells.vent('bow', 'c1', 'player')`.
+- **Known gaps.** Never on a GPU, never played by hand. Gusts are white on a white deck by moonlight: the strip and the streamers carry them, the streaks only show over the dark. The dark spot in the town is a disc over the roofs, not switched-off windows. Cold wax shimmers at a grazing angle in small pictures. Riggers, adjusters, the skiff's wash, `link_burst`, `door_burst`, `line_cut`, `beam_wake` were tested, not looked at.
+- **Requests.** dev (lead): names of parts six and seven for the buttons of `dev/fx.js`. Ship art: the crimson seal painted on the trim deck looks like a stamp that has cooled halfway; duller paint would keep them apart. Boss: `beam_wake` with the `node` of a beam end while it swings (the events give only places).
 ## Feel pass
 Tests: `tests/fx.feel.test.js`, `tests/enemies.parts.test.js`, `feel` in `tests/player.test.js`. No number that decides a fight is read or written here.
 - **Store guns:** `slag_stream {from, dir, speed 22, gravity 9, life, width}` (`set({from, dir})` every tick, ends 0.3 s after the last call), `slag_pool {radius, seconds}`, `arc_beam {from, to, power, link}` (link 0 main arc, 1.. jumps), `rivet {pos, dir, node}` (until `stop()`, at most 64), `muzzle_riveter / ladle / notice / splicer` (from `weapon:fire`; `stream: true` means no flash), `casing_notice {count}`, `impact_brick`, `slag_splat`, `splice`, `part_off {robot}`, `punch`. Every `casing_*` takes `view`.

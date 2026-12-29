@@ -1,10 +1,10 @@
-// The fifteen places a shift can be: seven cars, two sections of the yard, two of the town, two halls of Head Office and two districts of the pit. As arenas for the Night Shift: where the player starts, what the sky does, which hazards run, and who may arrive where.
+// The seventeen places a shift can be: seven cars, two sections of the yard, two of the town, two halls of Head Office, two districts of the pit and two sections of the airship. As arenas for the Night Shift: where the player starts, what the sky does, which hazards run, and who may arrive where.
 // Marker names are those of src/world/layout.js. `ground` is for anything on legs, `high` for lancers and mortars, `heavy` has room for a bulwark.
-import { D, YD } from '../../world/layout.js';
+import { AD, D, YD } from '../../world/layout.js';
 
 const names = (prefix, ...list) => list.map((n) => prefix + n);
 /** lines: the ropeway of a town section runs, and linemen may come in along these. breach: where a bailiff waits behind a panel. narrow: no way round a shield, so no bulwarks; this comes instead. art: what ctx.convoyArt has to do on this car (see hazards() below). hoists: the hoists of a hall run, and ushers ride these, one a car. hall: closed at the top, but high enough to climb and fly in; only mortars are no use. stacks: the rolling stacks run. roof: nothing can be lobbed or climb in; what would, drops from the beams.
- * pit: the lamp is on the player's head, nothing can be lobbed, and shotfirers and hewers come. main: is the lighting main on? belts: which run, and into which chamber each brings robots. chambers: local z of the walls that nobody passes on foot, from the back to the front; whoever is left behind one comes round (index.js). drop: holes in the roof. yaw: where the player looks at first, degrees. */
+ * pit: the lamp is on the player's head, nothing can be lobbed, and shotfirers and hewers come. main: is the lighting main on? belts: which run, and into which chamber each brings robots. chambers: local z of the walls that nobody passes on foot, from the back to the front; whoever is left behind one comes round (index.js). drop: holes in the roof. ship: riggers and adjusters come, and whoever falls is brought back by Lark. closed: nothing can be lobbed. gusts: the wind blows. yaw: where the player looks at first, degrees. */
 export const ARENAS = {
   tail: {
     name: 'cargo tail', train: 1, start: [0, D, 5.2], weather: ['clear', 'haze', 'sunset', 'storm'],
@@ -66,15 +66,23 @@ export const ARENAS = {
     name: 'old rooms', train: 6, start: 'cp_rooms_mid', weather: ['underground'], pit: true, main: false, belts: { c: 0 },
     ground: names('rooms_', 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 'big_1', 'big_2', 'big_3', 'big_4', 'big_5', 'big_6', 'big_7', 'big_10', 'big_11', 'big_12'), high: names('rooms_up_', 1, 2, 3, 4, 6, 7, 8), heavy: names('rooms_', 'heavy', 'heavy_2', 6, 7), climb: names('rooms_hatch_', 1, 2, 3, 4, 5, 7), drop: names('rooms_drop_', 1, 2, 3, 4, 5, 6), air: ['rooms_air_1', 'rooms_air_2'],
   },
+  keel: { // the last floor, below the gallery one starts on. The two other chambers are used if somebody goes back through the cell; they come by the netting then
+    name: 'keel', train: 7, start: 'cp_keel_big', weather: ['dusk', 'nightfall'], ship: true, closed: true, chambers: [7, -14],
+    ground: names('keel_', 1, 4, 5, 6, 7, 8, 'big_1', 'big_2', 'big_3', 'big_4', 'big_5', 'big_6', 'big_7'), high: names('keel_', 'up_5', 'up_6', 6, 7, 4), heavy: names('keel_', 'heavy', 'heavy_2', 'heavy_3', 'big_6', 4), climb: names('keel_hatch_', 1, 2, 3, 4, 5, 6), drop: names('keel_drop_', 1, 2, 3, 4, 5), air: names('keel_air_', 1, 2, 3),
+  },
+  back: { // the spine and, over the cell, the wings. Nobody is sent across the gap, and the skiff only comes for whoever falls
+    name: 'back of the ship', train: 7, start: [0.6, AD, 30.4], weather: ['nightfall', 'dusk'], ship: true, gusts: true, narrow: 'adjuster', chambers: [4.5],
+    ground: names('back_', 2, 3, 4, 5, 6, 7, 8, 9, 'gust_1', 'gust_3', 'lane_1', 'lane_3', 'lane_4'), high: ['back_lane_2', 'back_5', 'back_6'], heavy: names('back_', 3, 4, 'lane_3', 7, 'heavy_3'), climb: names('back_hatch_', 1, 2, 3), drop: ['back_drop_1', 'back_drop_2'], air: names('back_air_', 1, 2, 3),
+  },
 };
 export const CARS = Object.keys(ARENAS);
-const LADLES = ['slagcar', 'foundry'], YARDS = ['sorting', 'depot'], TOWN = ['halt', 'rows', 'works', 'square'], TOWER = ['lobby', 'records', 'counting', 'boardroom'], PIT = ['landing', 'beltroad', 'rooms', 'face'];
-/** What the ground is called under each train. */ export const BIOME = { 1: 'salt', 2: 'char', 3: 'yard', 4: 'town', 5: 'office', 6: 'pit' };
+const LADLES = ['slagcar', 'foundry'], YARDS = ['sorting', 'depot'], TOWN = ['halt', 'rows', 'works', 'square'], TOWER = ['lobby', 'records', 'counting', 'boardroom'], PIT = ['landing', 'beltroad', 'rooms', 'face'], SHIP = ['stern', 'keel', 'back', 'bow'];
+/** What the ground is called under each train. */ export const BIOME = { 1: 'salt', 2: 'char', 3: 'yard', 4: 'town', 5: 'office', 6: 'pit', 7: 'air' };
 
 /** Which chamber of a place a local z is in, counted from the back; 0 where there is only one. */
 export const chamber = (A, z) => (A.chambers ?? []).filter((w) => z < w).length;
 
-/** Every hazard of both trains, the yard, the town, the tower and the pit off, then the ones of this car on; its doors open. */
+/** Every hazard of both trains, the yard, the town, the tower, the pit and the ship off, then the ones of this car on; its doors open. */
 export function hazards(m, car) {
   const A = ARENAS[car], art = m.ctx.convoyArt;
   m._try(() => art.gantry?.setActive?.(!!A.gantry), 'gantry'); m._try(() => art.vents?.setActive?.('refinery', !!A.vents), 'vents');
@@ -85,6 +93,8 @@ export function hazards(m, car) {
   for (const id of TOWER) if (id !== car) m.hoists(id, false); if (A.hoists) { m.hoists(car, true); m.blinds(0, 0); } m.stacks(!!A.stacks); // one pool of cars, as with the buckets
   // The roofs are up again since convoyArt.reset(). A belt lies still until its district is on; index.js turns them.
   for (const id of PIT) m.belts(id, !!A.belts && id === car); if (A.pit) m.main(car, A.main, 0); m.lamp(!!A.pit);
+  // The cells are full again since convoyArt.reset(). Lark keeps out of sight.
+  for (const id of SHIP) m.gusts(id, !!A.gusts && id === car); if (A.ship) { m.ctx.convoy.skiff?.hide(); m.altitude(400, 0); m.townLights(1, 0); m.mast(true, 0); }
   if (A.shutter) m._try(() => art.shutter?.(car, 'shutter_1', true, 0), 'shutter'); if (A.door) m.door(car, 'blast_door', true, 0);
 }
 

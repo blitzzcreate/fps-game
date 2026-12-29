@@ -7,7 +7,7 @@ import { asPlatform, floorUnder, rr } from './util.js';
 
 const UP = new Vector3(0, 1, 0), DOWN = new Vector3(0, -1, 0), _p = new Vector3(), _q = new Vector3(), _l = new Vector3();
 /** Body size of what can burn: radius, height. */
-const BODY = { drudge: [0.4, 1.7], skitter: [0.45, 0.7], bulwark: [0.75, 2.3], wasp: [0.4, 0.5], lancer: [0.4, 1.9], stoker: [0.65, 2.1], thumper: [0.6, 1.3], mender: [0.35, 0.4], lineman: [0.4, 1.7], bailiff: [0.7, 2.1], usher: [0.38, 1.7], registrar: [0.7, 2.1] };
+const BODY = { drudge: [0.4, 1.7], skitter: [0.45, 0.7], bulwark: [0.75, 2.3], wasp: [0.4, 0.5], lancer: [0.4, 1.9], stoker: [0.65, 2.1], thumper: [0.6, 1.3], mender: [0.35, 0.4], lineman: [0.4, 1.7], bailiff: [0.7, 2.1], usher: [0.38, 1.7], registrar: [0.7, 2.1], rigger: [0.38, 1.7], adjuster: [0.7, 2.1] };
 const HOT_WEAPON = /^(slag|pour|flame|fire|crucible|curtain|auditor_flame|auditor_pour)$/;
 
 export function reactions(ctx, fx, on) {

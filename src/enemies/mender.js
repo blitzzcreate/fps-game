@@ -39,7 +39,7 @@ export class Mender extends Wasp {
     else { const a = Math.atan2(this.pos.x - T.feet.x, this.pos.z - T.feet.z) + this.off * 0.3; this.goal.set(T.feet.x + Math.sin(a) * 13, Math.max(this.platform.size[1], T.feet.y - 1) + this.high + 1, T.feet.z + Math.cos(a) * 13); }
     const W = this.nav.W / 2 + 2.5, L = this.nav.L / 2 + 1; this.goal.x = clamp(this.goal.x, -W, W); this.goal.z = clamp(this.goal.z, -L, L);
     if (Math.hypot(this.goal.x - T.feet.x, this.goal.z - T.feet.z) < 4) { const a = this.bearing + Math.PI; this.goal.x = T.feet.x - Math.sin(a) * 7; this.goal.z = T.feet.z - Math.cos(a) * 7; } // pushed into a corner: over the player's head rather than into their hands
-    if (this.nav.indoor) this._indoors();
+    if (this.nav.roofed) this._indoors();
     // Someone holding their aim on it for a while makes it slip sideways.
     const p = this.sys.player; this.platform.toWorld(this.pos, _w); _d.subVectors(_w, p.eye); const D = _d.length(), miss = _d.addScaledVector(p.fwd, -_d.dot(p.fwd)).length(); this.aimedT = miss < 0.6 + D * 0.02 && this.onScreen ? this.aimedT + dt : Math.max(0, this.aimedT - dt * 2); if (this.aimedT > 0.7 / tempo && this.dodgeCd <= 0) { this.dodge(); this.dodgeCd = r.range(2.6, 4) / tempo; this.v3.multiplyScalar(0.8); this.fright = 0.5; }
     // The beam.
@@ -61,7 +61,7 @@ export class Mender extends Wasp {
   /** Brought down by the player: its lamp is worth having. It comes loose where the drone hits the deck, or in the air if it is about to miss the deck. */
   /** During the Auditor fight she sends menders without end, so there only one in a pair pays out (one charge every 12 s at most): the fight cannot be lived off. */
   spill() {
-    if (this.spilt || this.alive || !earned(this.info) || !this.platform.enabled) return; this.spilt = true; const sys = this.sys, now = sys.ctx.time.now;
+    if (this.spilt || this.alive || !earned(this.info) || this.info.weapon === 'overboard' || !this.platform.enabled) return; this.spilt = true; const sys = this.sys, now = sys.ctx.time.now;
     if (sys.ctx.auditor?.active) { if (sys.bossCharge !== undefined && now >= sys.bossCharge && now - sys.bossCharge < 12) return; sys.bossCharge = now; }
     sys.charges.drop(this);
   }

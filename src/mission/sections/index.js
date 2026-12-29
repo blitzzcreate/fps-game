@@ -31,7 +31,13 @@ import { subsidence, landing, landingMid } from './landing.js';
 import { beltroad, beltroadMid, beltroadBig } from './beltroad.js';
 import { rooms, roomsMid, roomsBig } from './rooms.js';
 import { face, numberone, numberone2, numberone3, bell } from './face.js';
+// Part seven: the Underwriter.
+import { shadow, skiff, skiffMid } from './skiff.js';
+import { stern, sternMid } from './stern.js';
+import { keel, keelMid, keelBig } from './keel.js';
+import { back, backMid, backBig } from './back.js';
+import { bow, underwriter, underwriter2, underwriter3, settlement } from './bow.js';
 
-export const BEATS = [tail, tailMid, refinery, refineryMid, refineryBig, sever, outriders, crane, craneMid, craneBig, gundeck, battery, boss, boss2, boss3, brakes, crossing, slagcar, slagcarMid, foundry, foundryMid, foundryRush, foundryBig, casthouse, auditor, auditor2, auditor3, brake, call, throat, throatMid, sorting, sortingMid, sortingBig, depot, depotMid, tower, dispatch, dispatch2, dispatch3, master, breakfast, halt, haltMid, rows, rowsMid, rowsBig, works, worksMid, square, paymaster, paymaster2, paymaster3, whistle, meeting, lobby, lobbyMid, records, recordsMid, recordsBig, counting, countingMid, countingBig, boardroom, chairman, chairman2, chairman3, gavel, subsidence, landing, landingMid, beltroad, beltroadMid, beltroadBig, rooms, roomsMid, roomsBig, face, numberone, numberone2, numberone3, bell, ending];
+export const BEATS = [tail, tailMid, refinery, refineryMid, refineryBig, sever, outriders, crane, craneMid, craneBig, gundeck, battery, boss, boss2, boss3, brakes, crossing, slagcar, slagcarMid, foundry, foundryMid, foundryRush, foundryBig, casthouse, auditor, auditor2, auditor3, brake, call, throat, throatMid, sorting, sortingMid, sortingBig, depot, depotMid, tower, dispatch, dispatch2, dispatch3, master, breakfast, halt, haltMid, rows, rowsMid, rowsBig, works, worksMid, square, paymaster, paymaster2, paymaster3, whistle, meeting, lobby, lobbyMid, records, recordsMid, recordsBig, counting, countingMid, countingBig, boardroom, chairman, chairman2, chairman3, gavel, subsidence, landing, landingMid, beltroad, beltroadMid, beltroadBig, rooms, roomsMid, roomsBig, face, numberone, numberone2, numberone3, bell, shadow, skiff, skiffMid, stern, sternMid, keel, keelMid, keelBig, back, backMid, backBig, bow, underwriter, underwriter2, underwriter3, settlement, ending];
 /** Everything a player can start from. `chapter` groups them for the menu: the first of a chapter is its entry point. */
 export const CHECKPOINTS = BEATS.filter((b) => b.save !== false).map(({ id, chapter, name, line }) => ({ id, chapter, name, line }));

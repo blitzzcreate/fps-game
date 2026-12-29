@@ -53,14 +53,14 @@ export class Hazards {
     const h = this._track(P, s), t = this.sys.ctx.time.now - h.since; if (h.phase === 'down') return 0; if (h.phase === 'rise') return t < CLEAR ? 0 : Math.max(0, PRESS.rise - t) + PRESS.up + PRESS.warn + PRESS.drop;
     if (h.phase === 'up' && t > PRESS.up + 0.6) return Infinity; let left = -t; for (let i = ORDER.indexOf(h.phase); i < 3; i++) left += PRESS[ORDER[i]]; return Math.max(0.01, left);
   }
-  /** Change the velocity a robot wants (platform space) so that it does not end up under a hammer or a pour. Sets r.held while it has to wait. */
+  /** Change the velocity a robot wants (platform space) so that it does not end up under a hammer or a pour. Sets r.stays while it has to wait. */
   steer(r, w) {
     const p = r.pos; for (const s of r.nav.presses) {
       if (!s.c.enabled || p.y > s.c.def.c[1] - s.c.half.y || p.x < s.x0 - MARGIN || p.x > s.x1 + MARGIN || r.airborne) continue; const z0 = s.z0 - MARGIN, z1 = s.z1 + MARGIN, inside = p.z > z0 && p.z < z1; if (!inside && !(w.z * (s.cz - p.z) > 0 && Math.min(Math.abs(p.z - z0), Math.abs(p.z - z1)) < Math.max(0.25, Math.abs(w.z) * 0.3))) continue;
       const left = this.pressIn(r.platform, s), fast = Math.max(r.def.run, 3.4);
       if (inside) { // get out the way it was going if there is time, else by the shorter way
         const near = p.z - z0 < z1 - p.z ? -1 : 1, way = Math.abs(w.z) > 0.3 ? Math.sign(w.z) : near, far = way > 0 ? z1 - p.z : p.z - z0; if (far / fast < left - 0.1) { const v = Math.max(Math.abs(w.z), Math.min(fast, left < 9 ? far / Math.max(0.15, left - 0.3) : 0), r.def.walk); w.z = way * Math.min(v, fast); } else { w.set(0, 0, near * fast); r.eyeBoost = Math.max(r.eyeBoost, 0.3); }
-      } else { const v = Math.min(fast, Math.max(Math.abs(w.z), 2.3)); if (left - 0.2 < (z1 - z0) / v) { w.set(0, 0, 0); r.held = true; } else w.z = Math.sign(w.z) * v; }
+      } else { const v = Math.min(fast, Math.max(Math.abs(w.z), 2.3)); if (left - 0.2 < (z1 - z0) / v) { w.set(0, 0, 0); r.stays = true; } else w.z = Math.sign(w.z) * v; }
     }
     const F = this.falling(r.platform); for (const q of F.length ? [...F, ...this.pours] : this.pours) {
       if (q.P !== r.platform || Math.abs(q.y - p.y) > 1.2) continue; if (q.born !== undefined && this.sys.ctx.time.now - q.born < (r.def.reflex ?? 0.6) / Math.sqrt(this.sys.ctx.difficulty.tempo)) continue; /* has not looked up yet */ let dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz); if (d < 0.1) { dx = Math.sign(-q.x || 1) * 0.1; dz = 0; d = 0.1; } const R = q.r + 0.75; if (d < R) { const v = Math.max(r.def.run, 2.6); w.set((dx / d) * v, 0, (dz / d) * v); continue; }
@@ -93,12 +93,12 @@ export class Hazards {
     if (S.length && p.y < r.platform.size[1] + 1.9) {
       const H = TRACK_HALF + 0.3 + r.def.gap * 0.55, reflex = (r.def.reflex ?? 0.6) / Math.sqrt(this.sys.ctx.difficulty.tempo), d = this._road(S, p.x, p.z, now, reflex, _n);
       if (d < H) { if (!r.lane || now > r.lane.until || Math.hypot(r.lane.x - p.x, r.lane.z - p.z) < 0.25) { r.flushed?.(); r.lane = this._exit(r, H, (x, z) => this._road(S, x, z, now, reflex, null) >= H); r.lane.until = now + 0.3; } const ax = r.lane.x - p.x, az = r.lane.z - p.z, l = Math.hypot(ax, az) || 1; w.set((ax / l) * fast, 0, (az / l) * fast); r.eyeBoost = Math.max(r.eyeBoost, 0.4); return; }
-      r.lane = null; const inn = -(w.x * _n.x + w.z * _n.z); if (inn > 0.05 && d < H + Math.max(0.2, inn * 0.22)) { w.x += _n.x * inn; w.z += _n.z * inn; if (Math.hypot(w.x, w.z) < 0.6) { w.set(0, 0, 0); r.held = true; } }
+      r.lane = null; const inn = -(w.x * _n.x + w.z * _n.z); if (inn > 0.05 && d < H + Math.max(0.2, inn * 0.22)) { w.x += _n.x * inn; w.z += _n.z * inn; if (Math.hypot(w.x, w.z) < 0.6) { w.set(0, 0, 0); r.stays = true; } }
     }
     for (const s of N.rails) {
       if (!s.c.enabled || Math.abs(p.y - s.y0) > 0.45) continue; const m = 0.12 + r.def.gap * 0.5, x0 = s.x0 - m, x1 = s.x1 + m, z0 = s.z0 - m, z1 = s.z1 + m, inside = p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1; if (!inside) { const nx = p.x + w.x * 0.25, nz = p.z + w.z * 0.25; if (!(nx > x0 && nx < x1 && nz > z0 && nz < z1)) continue; } const left = this.liveIn(r.platform, s); if (left === Infinity) continue; const wide = Math.min(x1 - x0, z1 - z0), v = Math.max(Math.hypot(w.x, w.z), 1.5);
       if (inside) { if (left > EARLY + wide / v && Math.hypot(w.x, w.z) > 1) continue; if (!r.lane || now > r.lane.until) { r.flushed?.(); r.lane = this._exit(r, wide / 2 + 0.2, (x, z) => x < x0 || x > x1 || z < z0 || z > z1); r.lane.until = now + 0.3; } const ax = r.lane.x - p.x, az = r.lane.z - p.z, l = Math.hypot(ax, az) || 1; w.set((ax / l) * fast, 0, (az / l) * fast); return; }
-      if (left < EARLY + (wide + 0.4) / v) { const ox = p.x < x0 ? -1 : p.x > x1 ? 1 : 0, oz = p.z < z0 ? -1 : p.z > z1 ? 1 : 0; if (w.x * ox < 0) w.x = 0; if (w.z * oz < 0) w.z = 0; if (Math.hypot(w.x, w.z) < 0.6) { w.set(0, 0, 0); r.held = true; } }
+      if (left < EARLY + (wide + 0.4) / v) { const ox = p.x < x0 ? -1 : p.x > x1 ? 1 : 0, oz = p.z < z0 ? -1 : p.z > z1 ? 1 : 0; if (w.x * ox < 0) w.x = 0; if (w.z * oz < 0) w.z = 0; if (Math.hypot(w.x, w.z) < 0.6) { w.set(0, 0, 0); r.stays = true; } }
     }
   }
   /** Nearest place around a robot for which free(x, z) holds and that it can walk to in a straight line. */
@@ -146,11 +146,11 @@ export class Hazards {
     const p = r.pos, x0 = q.x0 - m, x1 = q.x1 + m, z0 = q.z0 - m, z1 = q.z1 + m; if (p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1) {
       const now = this.sys.ctx.time.now; if (!r.lane || now > r.lane.until || Math.hypot(r.lane.x - p.x, r.lane.z - p.z) < 0.2) { r.flushed?.(); r.lane = this._exit(r, Math.min(x1 - x0, z1 - z0) / 2 + 1, (x, z) => x < x0 - 0.1 || x > x1 + 0.1 || z < z0 - 0.1 || z > z1 + 0.1); r.lane.until = now + 0.35; } const ax = r.lane.x - p.x, az = r.lane.z - p.z, l = Math.hypot(ax, az) || 1, v = Math.max(r.def.run, 3); w.set((ax / l) * v, 0, (az / l) * v); r.eyeBoost = Math.max(r.eyeBoost, 0.4); return true;
     }
-    const nx = p.x + w.x * 0.22, nz = p.z + w.z * 0.22; if (nx > x0 && nx < x1 && nz > z0 && nz < z1) { const a = p.x < x0 || p.x > x1, b = p.z < z0 || p.z > z1; if (a) w.x = 0; if (b) w.z = 0; if (Math.hypot(w.x, w.z) < 0.6) { /* go round by the nearer end */ if (Math.hypot(r.dest.x - (x0 + x1) / 2, r.dest.z - (z0 + z1) / 2) < 1.6 || !r.going) { w.set(0, 0, 0); r.held = true; } else { const v = r.def.walk * 1.2; if (a) w.z = (r.dest.z > (z0 + z1) / 2 ? 1 : -1) * v; else w.x = (r.dest.x > (x0 + x1) / 2 ? 1 : -1) * v; } } } return false;
+    const nx = p.x + w.x * 0.22, nz = p.z + w.z * 0.22; if (nx > x0 && nx < x1 && nz > z0 && nz < z1) { const a = p.x < x0 || p.x > x1, b = p.z < z0 || p.z > z1; if (a) w.x = 0; if (b) w.z = 0; if (Math.hypot(w.x, w.z) < 0.6) { /* go round by the nearer end */ if (Math.hypot(r.dest.x - (x0 + x1) / 2, r.dest.z - (z0 + z1) / 2) < 1.6 || !r.going) { w.set(0, 0, 0); r.stays = true; } else { const v = r.def.walk * 1.2; if (a) w.z = (r.dest.z > (z0 + z1) / 2 ? 1 : -1) * v; else w.x = (r.dest.x > (x0 + x1) / 2 ? 1 : -1) * v; } } } return false;
   }
   /** An aisle that shuts: straight through if there is time, else back out; wait at its end until it has opened again. */
   _aisle(r, w, s, left) {
-    const p = r.pos, z0 = s.z0 - 0.5, z1 = s.z1 + 0.5, fast = Math.max(r.def.run, 3), inside = p.z > z0 && p.z < z1; if (!inside) { if (!(w.z * ((s.z0 + s.z1) / 2 - p.z) > 0) || Math.min(Math.abs(p.z - z0), Math.abs(p.z - z1)) > Math.max(0.3, Math.abs(w.z) * 0.25)) return false; if (left - 0.45 < (z1 - z0) / fast) { w.set(0, 0, 0); r.held = true; } else w.z = Math.sign(w.z) * fast; return false; }
+    const p = r.pos, z0 = s.z0 - 0.5, z1 = s.z1 + 0.5, fast = Math.max(r.def.run, 3), inside = p.z > z0 && p.z < z1; if (!inside) { if (!(w.z * ((s.z0 + s.z1) / 2 - p.z) > 0) || Math.min(Math.abs(p.z - z0), Math.abs(p.z - z1)) > Math.max(0.3, Math.abs(w.z) * 0.25)) return false; if (left - 0.45 < (z1 - z0) / fast) { w.set(0, 0, 0); r.stays = true; } else w.z = Math.sign(w.z) * fast; return false; }
     const near = p.z - z0 < z1 - p.z ? -1 : 1, way = Math.abs(w.z) > 0.3 ? Math.sign(w.z) : near, far = way > 0 ? z1 - p.z : p.z - z0; if (!this._flush(r, left, far, fast)) return false; const x = clamp(((s.x0 + s.x1) / 2 - p.x) * 2, -1, 1); if (far / fast < left - 0.15) w.set(x, 0, way * fast); else w.set(x, 0, near * fast); return true;
   }
   /** Nobody stops in an aisle, whatever they were doing there. */
@@ -173,10 +173,14 @@ export class Hazards {
   _dig({ P, bay }, only = null) {
     const N = this.sys.navs.get(P), c = this.sys.ctx.convoyArt?.props?.get?.(P.id, bay)?.fall; if (!c?.enabled || !N?.grid) return false; N.refresh(); const s = N.dyn.find((q) => q.c === c); if (!s) return true;
     for (const r of only ? [only] : this.sys.alive) {
-      if (r.platform !== P || r.def.flies || r.mode !== 'live' || r.hop || r.airborne) continue; const p = r.pos, R = CLASSES[r.cls].R; if (!s.blocks(p.y, r.def.height, p.z) || s.dist(p.x, p.z) >= R) continue; let best = -1, bd = 1e9; const box = Math.max(s.x1 - s.x0, s.z1 - s.z0) / 2 + 3;
-      for (let x = s.cx - box; x <= s.cx + box; x += 0.5) for (let z = s.cz - box; z <= s.cz + box; z += 0.5) { if (s.dist(x, z) < R + 0.05) continue; const n = N.node(x, p.y, z, 0.4); if (n < 0 || !N.pass[r.cls][n]) continue; const d = Math.hypot(x - p.x, z - p.z); if (d < bd && s.dist(N.nodePos(n, _w).x, _w.z) >= R) { bd = d; best = n; } }
-      if (best < 0) continue; N.nodePos(best, _w); r.startHop(_w.x, _w.y, _w.z); r.hop.pre = 0; r.hop.T = Math.min(r.hop.T, 0.5); r.hop.h = 0.3;
+      if (r.platform !== P || r.def.flies || r.mode !== 'live' || r.hop || r.airborne) continue; if (!s.blocks(r.pos.y, r.def.height, r.pos.z) || s.dist(r.pos.x, r.pos.z) >= CLASSES[r.cls].R) continue; this.beside(r, s);
     } return true;
+  }
+  /** Out from where something solid has just come to stand: a short leap to the nearest free place beside it. */
+  beside(r, s) {
+    const N = r.nav, p = r.pos, R = CLASSES[r.cls].R; let best = -1, bd = 1e9; const box = Math.max(s.x1 - s.x0, s.z1 - s.z0) / 2 + 3;
+    for (let x = s.cx - box; x <= s.cx + box; x += 0.5) for (let z = s.cz - box; z <= s.cz + box; z += 0.5) { if (s.dist(x, z) < R + 0.05) continue; const n = N.node(x, p.y, z, 0.4); if (n < 0 || !N.pass[r.cls][n]) continue; const d = Math.hypot(x - p.x, z - p.z); if (d < bd && s.dist(N.nodePos(n, _w).x, _w.z) >= R) { bd = d; best = n; } }
+    if (best < 0) return false; N.nodePos(best, _w); r.startHop(_w.x, _w.y, _w.z); r.hop.pre = 0; r.hop.T = Math.min(r.hop.T, 0.5); r.hop.h = 0.3; return true;
   }
 
   // ── burning floor
@@ -195,10 +199,11 @@ export class Hazards {
   /**
    * Lob a shell from a world point onto a point of a vehicle (platform-local), to land there after T seconds whatever the vehicle does meanwhile.
    * The flight is solved anew every tick; the core only sees an ordinary projectile with gravity.
+   * ring: a circle that is on the floor already. land(pos, hit): it does no blast of its own, this is called instead.
    */
-  lob(r, { from, P, at, T, gravity, radius, damage, kind = 'mortar' }) {
-    const world = P.toWorld(at, new Vector3()), ring = this.sys.fx('telegraph_circle', { pos: world.clone(), normal: UP.clone(), radius, time: T, platform: P }); const s = { P, at: at.clone(), rem: T, ring, p: null };
-    s.p = this.sys.ctx.combat.spawnProjectile({ kind, pos: from, vel: this._launch(from, world, T, gravity, new Vector3()), team: 'enemy', damage: 0, radius: 0.1, life: T + 1.5, gravity, source: r, splash: { radius, damage, kind: 'small' }, onHit: () => ring.stop(), data: { at: world, time: T, platform: P } }); this.shells.push(s); return s;
+  lob(r, { from, P, at, T, gravity, radius, damage, kind = 'mortar', ring: shown = null, land = null }) {
+    const world = P.toWorld(at, new Vector3()), ring = shown ?? this.sys.fx('telegraph_circle', { pos: world.clone(), normal: UP.clone(), radius, time: T, platform: P }); const s = { P, at: at.clone(), rem: T, ring, p: null };
+    s.p = this.sys.ctx.combat.spawnProjectile({ kind, pos: from, vel: this._launch(from, world, T, gravity, new Vector3()), team: 'enemy', damage: 0, radius: 0.1, life: T + 1.5, gravity, source: r, splash: land ? undefined : { radius, damage, kind: 'small' }, onHit: (hit, p) => { ring.stop(); land?.(p.pos, hit); }, data: { at: world, time: T, platform: P } }); this.shells.push(s); return s;
   }
   /** Launch velocity for the core's integrator (gravity first, then the step, at 60 ticks a second). */
   _launch(a, b, T, g, out, dt = 1 / 60) { return out.set((b.x - a.x) / T, (b.y - a.y) / T + (g * (T + dt)) / 2, (b.z - a.z) / T); }

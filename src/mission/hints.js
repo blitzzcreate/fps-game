@@ -18,6 +18,9 @@ const HINTS = {
   // Part six.
   lamp: { keys: ['T'], text: 'Lamp on and off. In the dark they lose you' }, roof: { keys: ['LMB'], text: 'Shoot the amber plate on a prop and the roof comes down', times: 4 }, climb: { keys: ['Space'], text: 'Climb the fall, and from the top of it the ledge', times: 4 },
   belt: { keys: ['Space'], text: 'Jump onto the belt and stand still. It carries you', times: 3 }, reverse: { keys: ['E'], text: 'Reverse the belt, or shoot its amber plate', times: 3 },
+  // Part seven.
+  plates: { keys: ['C'], text: 'Crouch behind the plates' }, panel: { keys: ['LMB'], text: 'Shoot the amber panel to let the gas out. Not from in front of the valve', times: 5 }, overboard: { keys: [], text: 'Stay on her. Over the side costs you health', times: 2 }, ballast: { keys: [], text: 'A block is coming down. Be at the other end of the deck', times: 3 },
+  board: { keys: [], text: 'Step onto the skiff. She leaves by herself and waits if you are not on her', times: 3 }, net: { keys: [], text: 'Walk up the netting while the cell hangs slack', times: 2 }, riser: { keys: [], text: 'Stand on the grating first, then shoot the panel', times: 3 }, gust: { keys: ['C'], text: 'Streamers up: get behind something, or crouch', times: 3 },
   mender: { keys: [], text: 'Green beams mend. Shoot the menders first', times: 2 }, mortar: { keys: [], text: 'Leave the circle before the shell lands, or get in close', times: 2 },
 };
 /** Boss attacks that have one right answer. Each cue is shown twice, then the player knows. */
@@ -25,7 +28,7 @@ const ANSWER = { sweep_high: 'under', beam_high: 'under', sweep_low: 'over', bea
 export class Hints {
   constructor(m) {
     this.m = m; this.ctx = m.ctx; this.learned = new Set(); this.current = null; this.moved = 0; const e = this.ctx.events; const on = (name, id, test) => e.on(name, (p) => { if (!test || test(p)) this.learn(id); });
-    on('player:slide', 'slide', (p) => p.on); on('player:jump', 'jump'); on('player:dash', 'dash'); on('weapon:reload', 'reload', (p) => p.stage === 'start'); on('grenade:throw', 'grenade'); on('weapon:melee', 'melee'); on('weapon:switch', 'switch', (p) => p.from && p.to); on('weapon:ads', 'ads', (p) => p.on); on('turret:charge', 'lance', (p) => p.charge > 0.5); on('weapon:fire', 'charge', (p) => p.weapon === 'longbow'); on('points:throw', 'points', (p) => p.by === 'player'); on('bucket:release', 'drop', (p) => p.by === 'player'); on('lift:release', 'brake', (p) => p.by === 'player'); on('weight:launch', 'launch', (p) => p.rider); on('player:lamp', 'lamp', (p) => p.has && !p.on); on('prop:ping', 'roof', (p) => p.by === 'player'); on('belt:set', 'reverse', (p) => p.by === 'player');
+    on('player:slide', 'slide', (p) => p.on); on('player:jump', 'jump'); on('player:dash', 'dash'); on('weapon:reload', 'reload', (p) => p.stage === 'start'); on('grenade:throw', 'grenade'); on('weapon:melee', 'melee'); on('weapon:switch', 'switch', (p) => p.from && p.to); on('weapon:ads', 'ads', (p) => p.on); on('turret:charge', 'lance', (p) => p.charge > 0.5); on('weapon:fire', 'charge', (p) => p.weapon === 'longbow'); on('points:throw', 'points', (p) => p.by === 'player'); on('bucket:release', 'drop', (p) => p.by === 'player'); on('lift:release', 'brake', (p) => p.by === 'player'); on('weight:launch', 'launch', (p) => p.rider); on('player:lamp', 'lamp', (p) => p.has && !p.on); on('prop:ping', 'roof', (p) => p.by === 'player'); on('belt:set', 'reverse', (p) => p.by === 'player'); on('skiff:leave', 'board', (p) => p.aboard);
     /** How often a hint has been on the screen. */ this.told = {}; this.shown = {}; e.on('boss:attack', ({ name, stage, time = 1 }) => { const id = ANSWER[name]; if (!id || stage !== 'telegraph' || this.ctx.player.mounted || (this.shown[id] ?? 0) >= 2) return; this.shown[id] = (this.shown[id] ?? 0) + 1; this.offer(id, { seconds: time + 0.5 }); }); e.on('turret:latch', ({ on: o }) => { if (o) this.offer('winch', { seconds: 4 }); });
   }
   learn(id) { if (this.learned.has(id)) return; this.learned.add(id); if (this.current?.id === id) this._hide(0.35); }
@@ -38,6 +41,7 @@ export class Hints {
     if (!this.learned.has('ride')) { this.rode = /^bucket_/.test(p?.body?.platform?.id ?? '') ? (this.rode ?? 0) + dt : 0; if (this.rode > 1.5) this.learn('ride'); }
     if (!this.learned.has('hoist')) { this.lifted = p?.body?.platform?.def.lift === 'car' ? (this.lifted ?? 0) + dt : 0; if (this.lifted > 1.5) this.learn('hoist'); }
     if (!this.learned.has('belt')) { this.carried = p?.body?.belt ? (this.carried ?? 0) + dt : 0; if (this.carried > 1.5) this.learn('belt'); }
+    if (!this.learned.has('plates')) { this.ducked = p?.crouched && p.body?.platform?.def.skiff ? (this.ducked ?? 0) + dt : 0; if (this.ducked > 0.8) this.learn('plates'); }
     const c = this.current; if (!c) return; const show = !this.ctx.game.cinematic && this.ctx.game.state === 'playing' && (!c.when || c.when()); if (show !== c.shown) { c.shown = show; if (show) this.told[c.id] = (this.told[c.id] ?? 0) + 1; this.ctx.ui?.hint?.(show ? { ...HINTS[c.id], ...(c.text ? { text: c.text } : {}) } : null); } if (show && (c.left -= dt) <= 0) this._hide(0);
   }
   reset() { this._hide(0); }

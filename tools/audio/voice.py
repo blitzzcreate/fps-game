@@ -16,11 +16,15 @@
            a tick once a turn. He is made sentence by sentence, each with its own seed, so a sentence he says twice is the same groove twice
   PIT      Number One. No voice at all: strokes on the shaft bell, counted out from the line's `bells` (see `signals`). OFFICE below ground (`office_pit_*`) is
            on a loudspeaker over the lamp-room door that nobody has serviced since it was hung; in the boardroom before and after it she is in the room
+  WRITER   THE UNDERWRITER. A soft, warm, well-fed man who is sorry, usually in advance: no hurry, no edge, very near the microphone. Over the town and in the ship he is on a loudhailer that has
+           been well looked after; from writer_boss_1 on he is in the lantern, a small room of ground glass, with the knife edge he hangs from creaking under him, and it steps back while he speaks
+  Part seven otherwise: OFFICE is on the skiff's set by a trunk line from the tower (`trunk`), with the policy in front of her; `office_sign` and `office_settled` are in the room. LARK has two takes of the lines that can fall while
+           one stands on her deck (DECK): the radio, and `<id>_deck`, the same words with nothing but three metres of wind in between. The runtime picks (src/audio/dialogue.js); both are the same length
 Usage: python voice.py <id> ...   (no ids: everything, and the older lines come out as other takes. Do not.)   Raw takes are cached in $HP_AUDIO_TMP/raw. Writes public/assets/audio/voice/*.mp3 and durations.json."""
 import hashlib, json, sys
 import numpy as np
 from dsp import *
-from parts import clack, thump
+from parts import clack, scrape, thump
 
 MODELS = Path(os.environ.get('HP_VOICE_MODELS', '/home/user/.toolchain/voice-models')); RAW = TMP / 'raw'; RAW.mkdir(exist_ok=True)
 SCRIPT = json.loads((ROOT / 'src/mission/script.json').read_text())['lines']
@@ -66,7 +70,20 @@ LARK = dict(
     lark_pit_shotfirers=D(1.14, 0.7, (0.12, 0.28), 'Shot-firer! The small one with the satchel. It wants a prop, and it wants you standing under it. Shoot that one first.'), lark_pit_beltroad_clear=D(1.05, 0, (0.28, 0.5)), lark_pit_dark=D(1.03, 0, (0.26, 0.46)),
     lark_pit_hewers=D(1.13, 0.65, (0.13, 0.28)), lark_pit_rooms_clear=D(1.03, 0.1, (0.28, 0.52)), lark_pit_face=D(1.02, 0.15, (0.30, 0.54)), lark_numberone=D(1.11, 0.5, (0.16, 0.32)), lark_numberone_hit=D(1.07, 0.4, (0.22, 0.36)), lark_numberone_2=D(1.13, 0.75, (0.12, 0.27)),
     lark_numberone_lamp=D(1.09, 0.4, (0.18, 0.34)), lark_numberone_3=D(1.13, 0.7, (0.12, 0.28)), lark_numberone_king=D(1.05, 0.3, (0.26, 0.42)), lark_win6_1=D(1.0, 0.05, (0.34, 0.6)), lark_bell=D(0.98, 0, (0.36, 0.6)), lark_win6_2=D(0.98, 0, (0.34, 0.62)),
-    lark_hurt_roof=D(1.05, 0.05, (0.26, 0.42)), lark_hurt_breaker=D(1.13, 0.7, (0.14, 0.26)), lark_respawn_6=D(1.05, 0, (0.26, 0.46)))
+    lark_hurt_roof=D(1.05, 0.05, (0.26, 0.42)), lark_hurt_breaker=D(1.13, 0.7, (0.14, 0.26)), lark_respawn_6=D(1.05, 0, (0.26, 0.46)),
+    # Part seven. Evening, and for once she is there herself: louder than on the set, because of the wind, and enjoying it more than she lets on. Teaching lines are slow and exact; the gags come after a breath; the last two are the quietest
+    lark_ship_1=D(1.0, 0, (0.30, 0.56)), lark_ship_2=D(1.08, 0.4, (0.22, 0.40)), lark_skiff_1=D(1.05, 0.25, (0.24, 0.44)), lark_skiff_blister=D(1.07, 0.3, (0.20, 0.38)), lark_skiff_blister_hit=D(1.06, 0.35, (0.24, 0.44)),
+    lark_skiff_belly=D(1.09, 0.45, (0.18, 0.34)), lark_skiff_stern=D(1.05, 0.2, (0.24, 0.42)), lark_stern_cell=D(1.05, 0.1, (0.24, 0.42)), lark_stern_hit=D(1.06, 0.15, (0.26, 0.40)), lark_stern_slack=D(1.06, 0.1, (0.22, 0.42)),
+    lark_keel=D(1.03, 0.1, (0.28, 0.50)), lark_keel_riggers=D(1.13, 0.6, (0.14, 0.30)), lark_keel_net=D(1.06, 0.1, (0.22, 0.38)), lark_keel_riser=D(1.04, 0.05, (0.28, 0.46)), lark_keel_clear=D(1.04, 0, (0.28, 0.48)),
+    lark_back=D(1.07, 0.25, (0.22, 0.40)), lark_back_adjusters=D(1.12, 0.6, (0.14, 0.30)), lark_back_gap=D(1.06, 0.15, (0.24, 0.42)), lark_back_clear=D(1.02, 0.1, (0.30, 0.52)),
+    lark_writer_1=D(1.08, 0.35, (0.20, 0.38)), lark_writer_hit=D(1.16, 0.9, (0.10, 0.22)), lark_writer_2=D(1.14, 0.8, (0.12, 0.26)), lark_writer_doors=D(1.10, 0.5, (0.18, 0.32)), lark_writer_3=D(1.10, 0.55, (0.16, 0.32)),
+    lark_win7_1=D(1.0, 0.05, (0.34, 0.58)), lark_settle=D(0.98, 0, (0.40, 0.62)), lark_win7_2=D(0.97, 0, (0.36, 0.66)),
+    lark_over_1=D(1.12, 0.8, (0.16, 0.26)), lark_over_2=D(1.06, 0.4, (0.24, 0.38)), lark_over_3=D(1.05, 0.3, (0.28, 0.42)), lark_hurt_ballast=D(1.13, 0.75, (0.14, 0.26)), lark_hurt_wind=D(1.06, 0.2, (0.24, 0.38)), lark_respawn_7=D(1.04, 0, (0.28, 0.46)))
+# Lines that can fall while one stands on the skiff: on the way in, in the crossings, under the ship, and after she has caught somebody
+DECK = ('lark_skiff_1', 'lark_skiff_blister', 'lark_skiff_blister_hit', 'lark_skiff_belly', 'lark_skiff_stern', 'lark_back', 'lark_back_adjusters', 'lark_back_gap', 'lark_writer_2', 'lark_writer_doors', 'lark_over_1', 'lark_over_2', 'lark_over_3', 'lark_hurt_ballast', 'lark_respawn_7')
+# He is in no hurry. Everybody comes to him in the end. The pauses are where a hand would be laid on one's arm
+SORRY = dict(writer_notice=D(0.92, 0, (0.50, 0.72)), writer_remedy=D(0.92, 0, (0.48, 0.70)), writer_gas=D(0.93, 0, (0.55, 0.70)), writer_keel=D(0.93, 0, (0.55, 0.75)), writer_back=D(0.93, 0, (0.50, 0.70)),
+    writer_boss_1=D(0.92, 0, (0.50, 0.70)), writer_p1=D(0.90, 0, (0.70, 0.80)), writer_boss_2=D(0.93, 0, (0.50, 0.68)), writer_p2=D(0.92, 0, (0.60, 0.75)), writer_boss_3=D(0.92, 0, (0.50, 0.70)), writer_die=D(0.86, 0, (0.9, 1.3)))
 FORE = dict(foreman_hello=D(0.96, 0, (0.34, 0.5)), foreman_refinery=D(0.97, 0, (0.34, 0.5)), foreman_sever=D(0.96, 0, (0.4, 0.6)), foreman_trucks=D(0.94), foreman_crane=D(0.96, 0, (0.4, 0.62)), foreman_gundeck=D(0.97),
     foreman_boss_1=D(0.95), foreman_boss_2=D(0.8), foreman_p1_a=D(0.97), foreman_p1_b=D(0.97, 0, (0.32, 0.5)), foreman_arm=D(0.95), foreman_p3=D(0.95), foreman_die=D(0.86, 0, (0.5, 0.7)))
 # She never hurries and never rises: even speed, even pauses, as if reading down a column.
@@ -81,7 +98,9 @@ OFF = dict(office_notice=D(0.98, 0, (0.40, 0.56)), office_halt=D(1.0, 0, (0.42, 
     office_meeting=D(0.98, 0, (0.40, 0.56)), office_hq_lobby=D(0.98, 0, (0.40, 0.52)), office_hq_records=D(0.96, 0, (0.40, 0.54)), office_hq_counting=D(0.97, 0, (0.42, 0.54)),
     office_hq_board=D(0.95, 0, (0.46, 0.62)), office_hq_minutes_1=D(0.96), office_hq_minutes_2=D(0.96), office_hq_minutes_3=D(0.95, 0, (0.5, 0.64)), office_hq_adjourned=D(0.93, 0, (0.56, 0.8)),
     office_pit=D(0.94, 0, (0.50, 0.70)), office_pit_order=D(0.94, 0, (0.50, 0.72)), office_pit_landing=D(0.95, 0, (0.46, 0.62)), office_pit_beltroad=D(0.94, 0, (0.50, 0.70)), office_pit_rooms=D(0.95, 0, (0.46, 0.62)), office_pit_main=D(0.93, 0, (0.54, 0.78)),
-    office_pit_stop=D(0.92, 0, (0.60, 0.80)), office_pit_last=D(0.91, 0, (0.64, 0.90)))
+    office_pit_stop=D(0.92, 0, (0.60, 0.80)), office_pit_last=D(0.91, 0, (0.64, 0.90)),
+    office_ship=D(0.93, 0, (0.52, 0.76)), office_ship_2=D(0.93, 0, (0.56, 0.80)), office_stern=D(0.96, 0, (0.46, 0.66)), office_keel=D(0.96, 0, (0.46, 0.66)), office_back=D(0.94, 0, (0.50, 0.70)), office_writer_3=D(0.96, 0, (0.44, 0.60)),
+    office_sign=D(0.91, 0, (0.60, 0.95)), office_settled=D(0.93, 0, (0.54, 0.78)))
 # He has all afternoon. gap: how long the cylinder turns between two sentences; `say` splits a sentence where one half of it has to be a groove he comes back to
 OLD = dict(chair_boss_1=D(0.84, 0, (0.55, 0.75)), chair_governor_1=D(0.86, 0, (0.5, 0.5)), chair_governor_2=D(0.86, 0, (0.5, 0.5)), chair_item_1=D(0.86, 0, (0.45, 0.6)), chair_boss_2=D(0.85, 0, (0.5, 0.65)), chair_housing_1=D(0.88), chair_housing_2=D(0.88), chair_item_2=D(0.86, 0, (0.45, 0.6)),
     chair_boss_3=D(0.86, 0, (0.45, 0.45), 'Item three. Any other business. There being none. The timetable will resume. New paragraph. There being none. There being none.'), chair_order=D(0.88, 0, (0.4, 0.4)), chair_die=D(0.86, 0, (0.55, 0.7)))
@@ -313,6 +332,51 @@ def chairman(text, d, r, dying=False):
     y = np.concatenate([np.zeros(N(0.06)), y, np.zeros(N(1.0))]); add(y, clack(r, 1400, .05, .0005, 230, 1, .15, .16, 3), 0.0, 0.11); add(y, clack(r, 900, .07, .0008, 170, 1.2, .1, .2, 3), 0.06 + L, 0.13)
     w = np.zeros(len(y)); [add(w, lp(y, f), t, g) for t, g, f in ((0.041, 0.11, 2600), (0.083, 0.08, 1900), (0.15, 0.05, 1300))]; return limit(norm(hp(tail(y + w, -48, 0.3), 90, 2), -1.2), -1.0)
 
+# ── Part seven ───────────────────────────────────────────────────────────────
+HAIL = [l['id'] for l in SCRIPT if l['speaker'] == 'WRITER']; HAIL = set(HAIL[:HAIL.index('writer_boss_1')]) if 'writer_boss_1' in HAIL else set()
+def lark_deck(x, d, r):
+    """No radio. She is standing three metres away with her back half turned, and there is a wind, so she speaks up: no bass from a near microphone, a push in the middle, and the two plates beside her. The wind itself is the
+    runtime's. Padded exactly like `lark`, so that both takes are one length and the mission need not know which was heard."""
+    u = 0.35 + 0.65 * d['u']; x = comp(hp(x, 120), -24, 4, 0.004, 0.09); x = rubber(x, 0.55 * u, 1, True); x = highshelf(peak(peak(lowshelf(x, 240, -3.5), 1500, 2.5, 0.8), 3000, 3.5, 0.9), 7500, 1.5); x = x / np.percentile(np.abs(x), 99.7); x = sat(x, 1.15 + 0.35 * u, 0.05)
+    n = N(0.13) + len(x) + N(0.2); y = np.zeros(n); add(y, unit(x) * 0.17, 0.13); w = y.copy(); [add(w, hp(lp(y, f), 300), t, g) for t, g, f in ((0.0051, 0.16, 5200), (0.0093, 0.12, 4200), (0.0172, 0.07, 3000))]; return limit(fades(hp(w, 90, 2), 0.01, 0.05), -1.0)
+def velvet(text, d, r):
+    """Him before any loudspeaker: two pleasant men in one, a little larger than either, and less melody than people have who are not reading it for the four hundredth time."""
+    x = speak(text, {'am_michael': 0.6, 'am_echo': 0.4}, d['speed'] * 1.03, 'en-gb'); x = exact(rate(x, 2 ** (-0.55 / 12)), 0.80); return lp(hp(x, 60), 11000)
+def loudhailer(x, d, r):
+    """Let down from the ship on a cable, and polished. The voice is close to the microphone and the horn is a long way from the town, and one hears both: all the softness, no distance in it, and then the distance. The wind takes
+    a little of it away and brings it back."""
+    x = comp(hp(x, 90), -28, 4, 0.006, 0.14); x = x / np.percentile(np.abs(x), 99.7); n = N(0.20) + len(x) + N(1.6); m = np.zeros(n); add(m, x, 0.20); m = sat(m, 1.2, 0.08); m = speaker(m, 190, 5400, ((300, 3, 0.9), (1050, 2, 1.4), (2500, 5, 1.1), (3800, 3, 1.5))); m = m + ring(m, bar(392, r, 0.10, 2200, ratios=DISC[:6])) * 0.014; L = n / SR; pk = np.abs(m).max()
+    m = m * (1 + 0.13 * smooth(wander(L, 1.3, r), 0.05)); y = m.copy()
+    for t, g, f in ((0.21, 0.10, 2300), (0.47, 0.075, 1500), (0.83, 0.05, 1000), (1.21, 0.03, 700)): add(y, hp(lp(m, f), 170), t, g)
+    ir = decay_ir(2.2, [(160, 1.6, .7), (480, 1.8, 1), (1500, 1.0, .5), (4500, .4, .15)], r, 1, 0.09, 0.09); y = y + 0.075 * unit(conv(hp(m, 180), ir)[:n]) * rms(m); add(y, lp(counter(r, 1000), 3400), 0.0, 0.13 * pk); add(y, lp(counter(r, 900), 2600), L - 1.4, 0.09 * pk)
+    hum = bp(sine(100, L) + 0.4 * sine(200, L) + 0.35 * white(L, r), 90, 2600) * 0.0011 * curve(L, (0, 0), (0.02, 1), (L - 1.4, 1), (L - 1.35, 0), (L, 0)); return limit(hp(tail(y + hum, -48, 0.4), 80, 2), -1.0)
+def lantern(x, d, r, dying=False):
+    """He is in there. A room of ground glass two metres across, so everything comes back at once and bright; no loudspeaker, hardly any air. Under him the steel he hangs from takes its load, slowly, and he waits for it: it is
+    loudest where he pauses. dying: the creak runs down with the beam and stops first."""
+    from sfx_writer import knife, rod
+    x = comp(hp(x, 65), -26, 3.5, 0.006, 0.13); x = highshelf(peak(lowshelf(x, 170, 3), 2900, 3, 0.8), 7000, 1.5); x = x / np.percentile(np.abs(x), 99.7); pre, post = 0.42, 2.1; n = N(pre) + len(x) + N(post); y = np.zeros(n); add(y, sat(x * 0.55, 1.2, 0.04), pre); L = n / SR; lv = rms(y[N(pre):N(pre) + len(x)])
+    e = smooth(np.minimum(follow(y, 0.008, 0.14) / np.percentile(np.abs(y), 97), 1), 0.03); gap = 1 - 0.80 * e; e0 = taps(0.09, [(t, g, f, 0) for t, g, f in ((0.0047, .55, 9000), (0.0071, .45, 8500), (0.0113, .4, 8000), (0.0158, .3, 7000), (0.0231, .22, 6500), (0.0342, .13, 5500))], 1); gl = (np.array([834, 1244, 1251, 1865, 2489, 3322.]), np.array([.7, 1, .8, .6, .45, .3]), np.array([.34, .4, .38, .3, .22, .16]))
+    w = 0.30 * unit(conv(hp(y, 200), e0)[:n]) * lv + 0.10 * unit(ring(hp(y, 500), gl)) * lv; und = np.zeros(n); t, k = 0.0, 0
+    while t < L - 0.6:
+        slow = 1 + 1.6 * t / L if dying else 1; D_ = min(r.uniform(2.0, 2.8) * slow ** 0.5, L - t); add(und, knife(r, D_, 5.5 / slow, 8.5 / slow, (61, 56)[k % 2]), t, (0.9, 0.7)[k % 2] / slow); add(und, rod(r, (104, 92.5)[k % 2], 1.6, 1.4, .004), t + 0.7 * D_, 0.35 / slow); t += D_ * r.uniform(1.05, 1.35); k += 1
+        if dying and t > 0.72 * L: break
+    und = lp(und, 2600); lamp = (sine(100, L) + 0.5 * sine(200, L)) * 0.0022 * curve(L, (0, 0), (0.05, 1), (L - 1.3, 1), (L - (0.2 if not dying else 1.2), 0), (L, 0))
+    return limit(hp(tail(y + w * (0.6 + 0.4 * gap) + und / max(np.abs(und).max(), 1e-9) * lv * 1.15 * gap + lamp, -46, 0.5), 50, 2), -1.0)
+def trunk(x, d, r, i):
+    """The secretary, put through from the tower to the set in the skiff: a good microphone on a long line. Wider than Lark's radio and without its spit; the room she sits in is still round her. Where she quotes the policy she turns the page first."""
+    from sfx_office import leaves
+    from sfx_chairman import chamber
+    x = comp(hp(x, 90), -25, 4, 0.004, 0.1); x = x / np.percentile(np.abs(x), 99.7); page = i in ('office_stern', 'office_keel', 'office_writer_3'); pre = 0.62 if page else 0.16; n = N(pre) + len(x) + N(0.75); y = np.zeros(n); add(y, x, pre)
+    if page: q = leaves(r, 0.55, np.sin(np.pi * T(0.55) / 0.55), 26); add(y, q / np.abs(q).max(), 0.10, 0.20)
+    y = y + 0.11 * unit(conv(hp(y, 150), chamber(.9, 71))[:n]) * rms(y); y = sat(y, 1.15, 0.06); y = speaker(y, 230, 5000, ((420, 1.5, 1.0), (1700, 1.5, 1.2), (3000, 4, 1.1))); L = n / SR; pk = np.abs(y).max(); add(y, lp(counter(r, 1500), 4200), 0.0, 0.13 * pk); add(y, lp(counter(r, 1300), 3600), L - 0.62, 0.10 * pk)
+    line = bp(white(L, r), 400, 3600) * 0.0028 + (sine(50, L) * 0.4 + sine(150, L)) * 0.0006; return limit(hp(tail(y + line * curve(L, (0, 0), (0.02, 1), (L - 0.62, 1), (L - 0.6, 0), (L, 0)), -50, 0.2), 90, 2), -1.0)
+def signing(r):
+    """A steel nib, a name, and the stop after it."""
+    x = np.zeros(N(1.7)); t = 0.05
+    for L in (.16, .10, .22, .09, .13, .26, .12, .19): add(x, scrape(r, L, 1900, 7500, None, 90), t, r.uniform(.5, 1)); t += L + r.uniform(.01, .05)
+    add(x, clack(r, 2600, .012, .0003, 420, .6, .2, .05, 2), t + .05, .8); return x
+
+SHIPSIDE = {'office_ship', 'office_ship_2', 'office_stern', 'office_keel', 'office_back', 'office_writer_3'}
 def render(l):
     i, who = l['id'], l['speaker']; r = rng('voice', i); d = (LARK if who == 'LARK' else FORE).get(i) or D(1.1 if who == 'LARK' else 0.96); text = d['say'] or l['text']
     if who == 'LARK': raw = speak(text, {'af_heart': 1.0}, d['speed'], 'en-us'); return raw, lark(pauses(raw, *d['gap']), d, r)
@@ -320,10 +384,18 @@ def render(l):
     if who == 'OFFICE':
         d = OFF.get(i) or D(0.97, 0, (0.42, 0.54)); die = i == 'office_die'; v = {'bf_emma': 1.0}; raw = sentences(text, v, d['speed'], d['gap'], r) if die else speak(text, v, d['speed'], 'en-gb'); x = raw if die else pauses(raw, *d['gap'])
         if i in BELOW: return raw, tannoy(x, d, r)
+        if i in SHIPSIDE: return raw, trunk(x, d, r, i)
+        if i == 'office_sign': y = at_table(x, d, r, i); q = signing(r); at = max(0.0, len(y) / SR - 0.55); z = np.zeros(max(len(y), N(at + 1.7))); add(z, y); add(z, lp(q, 6500), at, 0.11 * np.abs(y).max()); return raw, z
         if i in TABLE: return raw, at_table(x, d, r, i)
         if i.startswith('office_hq_'): return raw, tower_pa(x, d, r)
         return raw, office_boss(x, d, r, {'office_die': 'die', 'office_closed': 'empty'}.get(i, '')) if i in VAULT else office(x, d, r)
     if who == 'PIT': y = signals(l, r); return y, y
+    if who == 'WRITER':
+        d = SORRY.get(i) or D(0.92, 0, (0.5, 0.7))
+        if i == 'writer_die':  # sentence by sentence: he has lost the place, and looks for it longer each time
+            import re
+            S = [velvet(t.strip(), dict(d, speed=d['speed'] * k), r) for t, k in zip(re.findall(r'[^.!?]+[.!?]', text), (1.0, .97, .96, .92))]; x = np.concatenate([np.concatenate([pauses(s, 0.18, 0.3), np.zeros(N(g))]) for s, g in zip(S, (1.0, 1.55, 2.1, 0.02))]); return x, lantern(x, d, r, True)
+        raw = velvet(text, d, r); x = pauses(raw, *d['gap']); return raw, (loudhailer if i in HAIL else lantern)(x, d, r)
     if who == 'CHAIR': d = OLD.get(i) or D(0.86, 0, (0.5, 0.6)); y = chairman(d['say'] or l['text'], d, r, i == 'chair_die'); return y, y
     if who == 'DISPATCH':
         d = DISP.get(i) or D(1.0, 0, (0.45, 0.52)); raw = sentences(text, {'bm_fable': 0.6, 'bm_daniel': 0.4}, d['speed'], d['gap'], r); x = exact(raw, 0.62, 3.6); return raw, dispatch_boss(x, d, r, i == 'dispatch_die') if i in TOWER else dispatch(x, d, r)
@@ -338,5 +410,6 @@ if __name__ == '__main__':
     for l in SCRIPT:
         if only and l['id'] not in only: continue
         raw, y = render(l); e = export(l['id'], y, folder='voice', kbps=64); p = OUT / 'voice' / f"{l['id']}_1.mp3"; q = OUT / 'voice' / f"{l['id']}.mp3"; p.replace(q); e['files'] = [f"voice/{l['id']}.mp3"]; durs[l['id']] = round(len(y) / SR, 2); tot += len(y) / SR
+        if l['id'] in DECK: d = LARK[l['id']]; k = l['id'] + '_deck'; z = lark_deck(pauses(raw, *d['gap']), d, rng('deck', l['id'])); e2 = export(k, z, folder='voice', kbps=64); (OUT / 'voice' / f'{k}_1.mp3').replace(OUT / 'voice' / f'{k}.mp3'); e2['files'] = [f'voice/{k}.mp3']; assert abs(len(z) - len(y)) < N(0.02), k
         print(f"{l['id']:20s} raw {len(raw) / SR:5.2f}  out {len(y) / SR:5.2f}  loud {e['loud'][0]:6.1f}  lufs {lufs(y):6.1f}", flush=True)
     durs = {l['id']: durs[l['id']] for l in SCRIPT if l['id'] in durs}; s = json.dumps(durs, indent=1) + '\n'; f.write_text(s); (ROOT / 'src/audio').mkdir(exist_ok=True); (ROOT / 'src/audio/voice-durations.json').write_text(s); dsp.flush('voice'); print(len(durs), 'lines', round(tot, 1), 's')

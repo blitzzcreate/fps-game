@@ -49,6 +49,9 @@ export class OfficeScene {
   add(name, geo, mat, items, flat = false) { if (!items.length) return; const m = new InstancedMesh(geo, mat, items.length); m.name = `env_office_${name}`; m.castShadow = false; m.receiveShadow = !flat; if (flat) { m.renderOrder = 5; m.frustumCulled = false; } items.forEach((o, i) => { m.setMatrixAt(i, _m.compose(_p.set(o.x, 0, o.z), _q.setFromAxisAngle(UP, o.ry ?? 0), _s.set(1, 1, 1))); if (o.c && !flat) m.setColorAt(i, o.c); }); m.computeBoundingSphere(); this.root.add(m); this.meshes.push(m); }
   /** With the headframe in the picture (and the tower in front of them) the goods on the right, the pylons and the signal posts are left out. */
   fromBelow(k) { const off = k > 1; if (off === !!this.off) return; this.off = off; for (const m of this.meshes) if (/_1$|_pylon$|_post$/.test(m.name)) m.visible = !off; }
+  dim(k) { this.materials[0].color.setScalar(k); }
+  /** From the airship: no shadows on the ground, which nobody makes out from up there. */
+  fromAbove(on) { if (on === !!this.high) return; this.high = on; for (const m of this.meshes) if (/shadow/.test(m.name)) m.visible = !on && !(this.off && /_1$/.test(m.name)); }
   /** Share of it, 0..1: it rises out of the ground. */
   show(share) { if (share === this.share) return; this.share = share; this.root.visible = share > 0.001; this.root.scale.y = Math.max(share, 1e-4); this.root.updateMatrixWorld(true); }
 }
@@ -65,14 +68,14 @@ const HOUR = 13, MINUTE = 14, BUCKET = 20;
 /** Middle of the four clocks (y, z), and how fast the buckets go and how far one is from the next (m/s, m): tower.py. */ const CLOCKS = [77.5, -84], ROPE = [3, 12];
 const swap = (s, a, b) => { if (!s.includes(a)) console.warn('[office] three.js changed:', a); return s.replace(a, b); };
 function towerMaterial() {
-  const m = new MeshStandardMaterial(), c = new Color(), u = (m.uniforms_ = { uFin: { value: TOWER_FINISH.map(([k, r]) => { c.set(k); return new Vector4(c.r, c.g, c.b, r); }) }, uFin2: { value: TOWER_FINISH.map(([, , a, g, b]) => new Vector3(a, g, b)) }, /** Angles of the hands, clockwise from twelve. */ uHands: { value: new Vector2() }, uT: { value: 0 }, tBoard: { value: sharedTexture('../models/convoy/office_board_a', true) }, tBoardN: { value: sharedTexture('../models/convoy/office_board_nr') } });
+  const m = new MeshStandardMaterial(), c = new Color(), u = (m.uniforms_ = { uFin: { value: TOWER_FINISH.map(([k, r]) => { c.set(k); return new Vector4(c.r, c.g, c.b, r); }) }, uFin2: { value: TOWER_FINISH.map(([, , a, g, b]) => new Vector3(a, g, b)) }, /** Angles of the hands, clockwise from twelve. */ uHands: { value: new Vector2() }, uT: { value: 0 }, /** Less light than on whoever looks at it: from the airship. */ uDim: { value: 1 }, tBoard: { value: sharedTexture('../models/convoy/office_board_a', true) }, tBoardN: { value: sharedTexture('../models/convoy/office_board_nr') } });
   m.name = 'office_tower'; m.customProgramCacheKey = () => 'office_tower'; const n = TOWER_FINISH.length; m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u); s.vertexShader = swap(swap(s.vertexShader, '#include <common>', '#include <common>\nattribute vec4 masks; uniform vec2 uHands; uniform float uT; varying vec3 vMask, vAt, vFace; flat varying int vFin;'), '#include <begin_vertex>', /* glsl */`#include <begin_vertex>
 	vFin = int(masks.a * 255.0 + 0.5); vMask = masks.rgb; vFace = normal;
 	if (vFin == ${HOUR} || vFin == ${MINUTE}) { vec3 q = transformed - vec3(0.0, ${CLOCKS[0].toFixed(1)}, ${CLOCKS[1].toFixed(1)}), n = abs(q.x) > abs(q.z) ? vec3(sign(q.x), 0.0, 0.0) : vec3(0.0, 0.0, sign(q.z)), r = vec3(n.z, 0.0, -n.x); float a = vFin == ${HOUR} ? uHands.x : uHands.y, w = dot(q, r), h = q.y; transformed = vec3(0.0, ${CLOCKS[0].toFixed(1)}, ${CLOCKS[1].toFixed(1)}) + n * dot(q, n) + (vec3(0.0, 1.0, 0.0) * cos(a) + r * sin(a)) * h + (r * cos(a) - vec3(0.0, 1.0, 0.0) * sin(a)) * w; }
 	if (vFin == ${BUCKET}) transformed.x += mod(uT * ${ROPE[0].toFixed(1)}, ${ROPE[1].toFixed(1)});
 	vAt = transformed;`);
-    s.fragmentShader = swap(swap(swap(swap(swap(swap(swap(s.fragmentShader, '#include <common>', `#include <common>\nuniform vec4 uFin[${n}]; uniform vec3 uFin2[${n}]; uniform sampler2D tBoard, tBoardN; uniform mat3 normalMatrix; varying vec3 vMask, vAt, vFace; flat varying int vFin; vec2 wallN = vec2(0.0); vec3 wallA; float fWall = 0.0, fRough = 1.0;`), '#include <map_fragment>', /* glsl */`{
+    s.fragmentShader = swap(swap(swap(swap(swap(swap(swap(s.fragmentShader, '#include <common>', `#include <common>\nuniform vec4 uFin[${n}]; uniform vec3 uFin2[${n}]; uniform float uDim; uniform sampler2D tBoard, tBoardN; uniform mat3 normalMatrix; varying vec3 vMask, vAt, vFace; flat varying int vFin; vec2 wallN = vec2(0.0); vec3 wallA; float fWall = 0.0, fRough = 1.0;`), '#include <map_fragment>', /* glsl */`{
 	vec4 F = uFin[vFin]; fWall = uFin2[vFin].z; fRough = F.a; vec3 A = abs(vFace), c = F.rgb * mix(0.9, 1.1, vMask.b); wallA = A;
 	if (fWall > 0.0) {
 		vec2 q = A.y > 0.7 ? vAt.xz : A.x > A.z ? vAt.zy : vAt.xy; vec3 fine = texture2D(tBoard, q / 3.2).rgb, big = texture2D(tBoard, q.yx / vec2(61.0, 47.0) + 0.37).rgb; vec4 N = texture2D(tBoardN, q / 3.2); wallN = (N.xy * 2.0 - 1.0) * fWall;
@@ -81,7 +84,7 @@ function towerMaterial() {
 			float lift = q.y / 3.0, i = floor(lift + 0.5), w = fwidth(lift) + 0.012, run = texture2D(tBoard, vec2(q.x / 5.3, q.y / 90.0)).g, run2 = texture2D(tBoard, vec2(q.x / 1.7 + 0.4, q.y / 40.0)).g; c *= 1.0 + 0.10 * (fract(sin(floor(lift) * 91.7) * 437.5) - 0.5); c *= 1.0 - 0.35 * fWall * smoothstep(w, 0.0, abs(lift - i)) * min(1.0, 0.03 / w);
 			float s = vMask.g * smoothstep(0.32, 0.12, run * run2) + 0.5 * (1.0 - vMask.r) * fWall; c *= mix(vec3(1.0), vec3(0.52, 0.49, 0.45), clamp(s, 0.0, 1.0) * fWall); c *= mix(0.86, 1.0, smoothstep(0.0, 7.0, vAt.y)); }
 	}
-	diffuseColor.rgb = c; }`), '#include <roughnessmap_fragment>', 'float roughnessFactor = fRough;'), '#include <metalnessmap_fragment>', 'float metalnessFactor = uFin2[vFin].x;'), '#include <normal_fragment_maps>', /* glsl */`{
+	diffuseColor.rgb = c * uDim; }`), '#include <roughnessmap_fragment>', 'float roughnessFactor = fRough;'), '#include <metalnessmap_fragment>', 'float metalnessFactor = uFin2[vFin].x;'), '#include <normal_fragment_maps>', /* glsl */`{
 	vec3 T = wallA.x > wallA.z ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0), B = wallA.y > 0.7 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0); vec2 k = wallN * 0.8;
 	if (vFin == 3) k = (fract(vMask.b * vec2(7.13, 3.71)) - 0.5) * vec2(0.035, 0.05); // old panes, each in its own plane
 	normal = normalize(normal + normalMatrix * (T * k.x + B * k.y)); }`), '#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uFin[vFin].rgb * uFin2[vFin].y;'), '#include <aomap_fragment>', /* glsl */`{ float o = mix(1.0, vMask.r, 0.92); reflectedLight.indirectDiffuse *= o; reflectedLight.indirectSpecular *= o; }`); }; return m;

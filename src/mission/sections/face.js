@@ -80,7 +80,7 @@ export const bell = {
   id: 'bell', chapter: 26, name: 'One bell', biome: 'pit', weapons: GUNS,
   setup(m) { inPit(m, 'face', { main: true }); runBelts(m); m._try(() => m.ctx.numberone?.wreck?.(), 'wreck'); m.put('face', 'cp_numberone', -12); },
   *play(m, how) {
-    const { ctx } = m; m.aim('', null); ctx.ui?.bossBar?.({ show: false }); m.spawns.reset(); m._try(() => ctx.enemies.killAll?.());
+    const { ctx } = m; m.cine.wantFar(); /* seen from the street in a few minutes */ m.aim('', null); ctx.ui?.bossBar?.({ show: false }); m.spawns.reset(); m._try(() => ctx.enemies.killAll?.());
     if (!how.fresh) { m.dialogue.clear(); m.music('none', 3); rings(m, 'pit_die', 10); yield* m.cine.numberoneFalls(); yield* m.until(() => !ctx.numberone?.dying, 14); /* after a skip it is still running down */ }
     // Quiet enough to hear the salt. Somebody upstairs has found the switch.
     runBelts(m); m.main('face', true, 3); m.music('pit_explore', 5); m.say('lark_win6_1', { delay: 0.6 }); const wire = m.offer({ platform: 'face', at: 'signal', label: 'Pull the wire', hold: 0.5, radius: 2.8 }); m.aim('Ring one bell', ['face', 'signal'], { kind: 'use', label: 'Bell wire', use: () => wire.use() });

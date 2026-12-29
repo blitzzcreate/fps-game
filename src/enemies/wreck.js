@@ -61,6 +61,18 @@ const BIPED = {
     joints: [['pelvis', 'chest', 'spine', 0.55], ['chest', 'head', 'head', 0.6], ...['l', 'r'].flatMap((s) => [['chest', `upperarm_${s}`, `upperarm_${s}`, 1.3], [`upperarm_${s}`, `forearm_${s}`, `forearm_${s}`, 1.3], ['pelvis', `thigh_${s}`, `thigh_${s}`, 1.0], [`thigh_${s}`, `shin_${s}`, `shin_${s}`, 1.0]])],
     apart: [['thigh_l', 'thigh_r', 0.3], ['shin_l', 'shin_r', 0.34], ['head', 'pelvis', 0.7], ...['l', 'r'].flatMap((s) => [['chest', `shin_${s}`, 0.8], ['chest', `thigh_${s}`, 0.56], ['chest', `forearm_${s}`, 0.5], ['pelvis', `forearm_${s}`, 0.4], ['pelvis', `shin_${s}`, 0.42]])],
   },
+  rigger: {
+    parts: [['pelvis', ['pelvis'], [0, 0.92, 0.03], [0.24, 0.16, 0.18], 14], ['chest', ['chest', 'spine', 'reel', 'pauldron_l', 'pauldron_r'], [0, 1.27, 0.06], [0.34, 0.34, 0.44], 40], ['head', ['neck', 'head', 'eye'], [0, 1.6, -0.08], [0.22, 0.24, 0.26], 7],
+      ...['l', 'r'].flatMap((s) => limb(s, s === 'l' ? -1 : 1, [['upperarm', ['upperarm'], [0.255, 1.23, 0.03], [0.09, 0.32, 0.1], 4], ['forearm', s === 'l' ? ['forearm', 'hand', 'claw_a!', 'claw_b!'] : ['forearm', 'hand', 'rifle!', 'muzzle!', 'hand_ik!'], s === 'l' ? [0.28, 0.86, 0.0] : [0.28, 0.87, -0.14], s === 'l' ? [0.11, 0.4, 0.13] : [0.1, 0.26, 0.64], 7], ['thigh', ['thigh'], [0.122, 0.74, -0.07], [0.11, 0.32, 0.16], 6], ['shin', ['shin'], [0.13, 0.45, 0], [0.09, 0.3, 0.3], 5], ['foot', ['foot', 'toe'], [0.13, 0.16, 0.04], [0.12, 0.28, 0.28], 4.5]]))],
+    joints: [['pelvis', 'chest', 'spine', 0.8], ['chest', 'head', 'neck', 1.0], ...['l', 'r'].flatMap((s) => [['chest', `upperarm_${s}`, `upperarm_${s}`, 1.9], [`upperarm_${s}`, `forearm_${s}`, `forearm_${s}`, 1.5], ['pelvis', `thigh_${s}`, `thigh_${s}`, 1.2], [`thigh_${s}`, `shin_${s}`, `shin_${s}`, 1.1], [`shin_${s}`, `foot_${s}`, `foot_${s}`, 0.9]])],
+    apart: [['head', 'pelvis', 0.5], ['thigh_l', 'thigh_r', 0.15], ['shin_l', 'shin_r', 0.13], ['foot_l', 'foot_r', 0.16], ...['l', 'r'].flatMap((s) => [['chest', `foot_${s}`, 0.56], ['chest', `shin_${s}`, 0.46], ['chest', `thigh_${s}`, 0.36], ['chest', `forearm_${s}`, 0.3], ['pelvis', `forearm_${s}`, 0.22], ['pelvis', `foot_${s}`, 0.28], ['head', `shin_${s}`, 0.28]])],
+  },
+  adjuster: {
+    parts: [['pelvis', ['pelvis'], [0, 0.98, 0.05], [0.42, 0.24, 0.34], 60], ['chest', ['chest', 'spine', 'neck', 'pauldron_l', 'pauldron_r'], [0, 1.55, 0.03], [0.84, 0.56, 0.6], 190], ['head', ['head', 'eye'], [0, 2.0, -0.22], [0.34, 0.36, 0.36], 20], ['block', ['block'], [0, 1.12, -0.86], [0.94, 0.66, 0.66], 420],
+      ...['l', 'r'].flatMap((s) => limb(s, s === 'l' ? -1 : 1, [['upperarm', ['upperarm'], [0.55, 1.44, 0.06], [0.22, 0.42, 0.24], 26], ['forearm', ['forearm', 'hand'], [0.56, 1.02, -0.14], [0.24, 0.34, 0.52], 40], ['thigh', ['thigh'], [0.24, 0.72, -0.02], [0.22, 0.42, 0.26], 38], ['shin', ['shin', 'foot'], [0.26, 0.28, -0.02], [0.28, 0.5, 0.46], 34]]))],
+    joints: [['pelvis', 'chest', 'spine', 0.6], ['chest', 'head', 'head', 0.6], ...['l', 'r'].flatMap((s) => [['chest', `upperarm_${s}`, `upperarm_${s}`, 1.4], [`upperarm_${s}`, `forearm_${s}`, `forearm_${s}`, 1.4], ['pelvis', `thigh_${s}`, `thigh_${s}`, 1.0], [`thigh_${s}`, `shin_${s}`, `shin_${s}`, 1.0]])],
+    apart: [['thigh_l', 'thigh_r', 0.3], ['shin_l', 'shin_r', 0.34], ['head', 'pelvis', 0.74], ...['l', 'r'].flatMap((s) => [['chest', `shin_${s}`, 0.8], ['chest', `thigh_${s}`, 0.56], ['chest', `forearm_${s}`, 0.5], ['pelvis', `forearm_${s}`, 0.4], ['pelvis', `shin_${s}`, 0.42]])],
+  },
   bulwark: {
     parts: [['pelvis', ['pelvis'], [0, 1.1, 0.06], [0.62, 0.36, 0.5], 260], ['chest', ['chest', 'spine', 'neck', 'head', 'eye', 'pauldron_l', 'pauldron_r', 'lid_l', 'lid_r', 'core'], [0, 1.95, 0.05], [1.2, 0.85, 0.95], 700],
       ...['l', 'r'].flatMap((s) => limb(s, s === 'l' ? -1 : 1, [['upperarm', ['upperarm'], [0.78, 1.76, 0.05], [0.3, 0.5, 0.32], 90], ['forearm', s === 'l' ? ['forearm', 'hand'] : ['forearm', 'hand', 'muzzle!'], s === 'l' ? [0.85, 1.34, -0.05] : [0.86, 1.28, -0.35], s === 'l' ? [0.28, 0.45, 0.45] : [0.34, 0.42, 1.2], 130], ['thigh', ['thigh'], [0.32, 0.84, -0.02], [0.32, 0.46, 0.36], 110], ['shin', ['shin', 'foot'], [0.35, 0.3, 0.0], [0.42, 0.56, 0.6], 120]])), ['shield', ['shield'], [-0.5, 1.22, -0.62], [1.3, 1.75, 0.14], 190]],
@@ -127,10 +139,10 @@ export class Wrecks {
   update(dt) {
     this.noise = Math.max(0, this.noise - dt); let bodies = 0; for (const W of this.list) if (W.whole) bodies++;
     for (const W of this.list) {
-      W.t += dt; if (!W.asleep) { const h = Math.min(dt, 1 / 30) / SUB; if (h > 1e-6) for (let i = 0; i < SUB; i++) this._step(W, h); this._rest(W, dt); }
+      W.t += dt; const air = W.nav.ship ? W.P.def.fall - 45 : -W.P.position.y - 4; if (W.nav.ship) this.sys.ship.sweep(W, dt); if (!W.asleep) { const h = Math.min(dt, 1 / 30) / SUB; if (h > 1e-6) for (let i = 0; i < SUB; i++) this._step(W, h); this._rest(W, dt); }
       // Wrecks lie around for a while. The oldest go first, then those far from the player.
       const far = this.sys.player.pos.distanceTo(_v.copy(W.parts[0].p).applyMatrix4(W.P.matrix)) > 55; if (W.fade > 0 || (W.whole ? W.t > W.life || (bodies > 7 && W.t > 5) || (far && W.t > 4) || !W.P.enabled : W.t > 14)) { if (!W.fade && W.whole) bodies--; W.fade += dt / 0.9; if (W.whole) for (const m of W.rig.mats) m.fade = clamp(W.fade, 0, 1); }
-      let all = true; for (const p of W.parts) { if (p.salt > 1.6 || p.p.y < -W.P.position.y - 4) p.gone = true; all &&= p.gone; } this._place(W); if (W.fade >= 1 || all) W.done = true;
+      let all = true; for (const p of W.parts) { if (p.salt > 1.6 || p.p.y < air) p.gone = true; all &&= p.gone; } this._place(W); if (W.fade >= 1 || all) W.done = true;
     }
     for (let i = this.list.length - 1; i >= 0; i--) { const W = this.list[i]; if (!W?.done) continue; this.list.splice(i, 1); if (W.whole) this.sys.retire(W.robot); else for (const p of W.parts) for (const n of p.nodes) n.o.matrixWorld.makeScale(0, 0, 0); }
   }

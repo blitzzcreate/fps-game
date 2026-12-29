@@ -36,6 +36,10 @@ export const SCHEMES = { // core: colour of the glowing core, orange unless give
   // The pit's: older than anybody else's, mended, and salted white. The shotfirer in putty with a red bag that says what is in it; the hewer in the ochre of mine machinery. Its floodlight is the core colour, warm: plain white belongs to Number One.
   shotfirer: { paint: 0xa89a78, dark: 0x1e2020, accent: 0xb8240f, own: { warn: 0xa0140c }, wear: 0.95, grime: 0.8, dust: 0.5 },
   hewer: { paint: 0xa06c14, dark: 0x1f2123, accent: 0xc9b68c, wear: 1.15, grime: 0.95, dust: 0.6, core: new Color(1.0, 0.66, 0.34) },
+  // The airship's, seen at dusk and by moonlight against pale cloth and dark sky, thinner and cleaner than anything the company built. The rigger in the zinc green of an aircraft's inside, its cord pale, the lamp on its clip in the insurer's
+  // sealing-wax crimson. The adjuster in pearl grey with a black jacket collar and a bowler; the block it carries is salt, the palest thing on it.
+  rigger: { paint: 0x86b48e, dark: 0x1a2126, accent: 0xc9a24a, own: { hull: 0xe6e0d0 }, wear: 0.5, grime: 0.4, dust: 0.03, core: new Color(0.66, 0.007, 0.1) },
+  adjuster: { paint: 0xa9adb4, dark: 0x16181d, accent: 0xb98d3e, own: { hull: 0xddd6c8, warn: 0x4a1020 }, wear: 0.42, grime: 0.45, dust: 0.03 },
 };
 const _c = new Color(), EYE = new Color(1.0, 0.045, 0.004), LAMP = new Color(1.0, 0.76, 0.48), CORE = new Color(1.0, 0.3, 0.03);
 

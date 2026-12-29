@@ -22,6 +22,8 @@ export class Casings {
   /** All casings there are, flying or lying. */ get total() { let n = 0; for (const k in this.items) for (const it of this.items[k]) if (it.st !== EMPTY) n++; return n; }
   /** How many still move. */ get live() { return this.awake.length; }
   clear() { this.awake.length = 0; for (const k in this.items) { this.head[k] = this.used[k] = 0; for (const it of this.items[k]) { it.st = EMPTY; it.plat = null; } const m = this.meshes[k]; m.instanceMatrix.array.fill(0); m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.needsUpdate = true; m.count = 0; m.visible = false; this.dirty[k].from = 1e9; this.dirty[k].to = -1; } }
+  /** Everything on a platform goes: it has left the stage. */
+  forget(P) { for (const k in this.items) for (const it of this.items[k]) if (it.plat === P && it.st !== EMPTY) { it.st = EMPTY; it.plat = null; this._write(it); } this.awake = this.awake.filter((it) => it.st !== EMPTY); }
   spawn(k, pos, vel, { platform = null, size = 1.2, spin = 26 } = {}) {
     const L = this.items[k], it = L[this.head[k]]; this.head[k] = (this.head[k] + 1) % L.length; if (it.st === EMPTY || it.st === SLEEP) this.awake.push(it); it.st = FLY; it.p.copy(pos); it.v.copy(vel); it.q.set(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize();
     // Tumbles end over end: the axis lies across the case.
@@ -39,7 +41,7 @@ export class Casings {
   _step(it, dt) {
     it.t += dt; const P = it.plat, rad = it.C.r * it.s; if (P) { if (!P.enabled) { it.st = EMPTY; return; } it.p.applyMatrix4(P.delta); it.floor += P.delta.elements[13]; }
     if (it.st === FLY) {
-      it.v.y -= G * dt; const wl = it.w.length(); if (wl > 0.01) it.q.premultiply(_q.setFromAxisAngle(_ax.copy(it.w).multiplyScalar(1 / wl), wl * dt)); it.p.addScaledVector(it.v, dt); if ((it.chk -= dt) <= 0) this._floor(it); if (it.p.y - rad > it.floor || it.v.y > 0) return;
+      it.v.y -= G * dt; if (!it.plat && it.floor < -1e3 && it.v.y < -20) { it.st = EMPTY; return; } /* over the side of the ship */ const wl = it.w.length(); if (wl > 0.01) it.q.premultiply(_q.setFromAxisAngle(_ax.copy(it.w).multiplyScalar(1 / wl), wl * dt)); it.p.addScaledVector(it.v, dt); if ((it.chk -= dt) <= 0) this._floor(it); if (it.p.y - rad > it.floor || it.v.y > 0) return;
       const vy = -it.v.y; it.p.y = it.floor + rad; it.hits++; this._ring(it, vy); if (!it.plat) { it.v.z += (this.ctx.convoy.speed - it.v.z) * 0.8; if (it.hits > 2 || it.t > 4) { it.st = EMPTY; return; } }
       // A case never lands flat: some of the fall turns into spin and a skip to the side.
       if (vy > (it.soft ? 1.8 : 1) && it.hits < 7) { const e = it.soft ? 0.45 : 1; /* ballast swallows it */ it.v.x *= e; it.v.z *= e; it.v.y = vy * rr(0.3, 0.48) * e; it.v.x = it.v.x * 0.66 + (rnd() - 0.5) * vy * 0.22; it.v.z = it.v.z * 0.66 + (rnd() - 0.5) * vy * 0.22; it.w.multiplyScalar(0.55); it.w.x += (rnd() - 0.5) * vy * 9; it.w.z += (rnd() - 0.5) * vy * 9; return; }

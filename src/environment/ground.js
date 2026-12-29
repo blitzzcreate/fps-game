@@ -25,12 +25,12 @@ vec2 uvA(vec2 P, vec2 warp) { return vec2(P.x, P.y - uScroll.x) + warp; }
 vec2 uvB(vec2 P, vec2 warp) { return vec2(P.y - uScroll2.x, P.x) + warp.yx; }
 float basinOf(vec4 wide, vec4 mac) { return smoothstep(0.66, 0.90, wide.g * 0.55 + mac.g * 0.5); }
 /** 0 salt, 1 the Char. The border is a line across the world (uBiome.x) torn into tongues; .y: ground in front of it, .z: behind it. */
-float charOf(vec2 P, vec4 wide, vec4 mac, float soft) { float d = uBiome.x - P.y + (mac.r - 0.5) * 34.0 + (mac.a - 0.5) * 9.0; return mix(uBiome.z, uBiome.y, smoothstep(-soft, soft, d)); }
+float charOf(vec2 P, vec4 wide, vec4 mac, float soft) { float d = uBiome.x - P.y + (mac.r - 0.5) * 34.0 + (mac.a - 0.5) * 9.0; if (uAir.x > 0.0) d += (wide.r - 0.5) * 2600.0;  return mix(uBiome.z, uBiome.y, smoothstep(-soft, soft, d)); }
 /** Where the glass is still hot underneath: 0..1. */
 float heatOf(vec4 wide, vec4 mac) { return smoothstep(0.66, 0.92, mac.g * 0.50 + wide.g * 0.36 + mac.a * 0.14); }
 `;
 const VERT = /* glsl */`
-varying vec3 vPos;
+varying vec3 vPos; uniform vec2 uAir;
 #include <common>
 #include <shadowmap_pars_vertex>
 #ifdef RELIEF
@@ -54,6 +54,7 @@ void main() {
   #define HAS_NORMAL
   #include <shadowmap_vertex>
   gl_Position = projectionMatrix * mvPosition;
+  if (uAir.x > 0.0) gl_Position.z = min(gl_Position.z, gl_Position.w * 0.99999); // from the airship the ground goes on past the camera's far plane
 }`;
 
 const FRAG = /* glsl */`
@@ -64,7 +65,8 @@ ${SKY_GLSL}
 #include <lights_pars_begin>
 #include <shadowmap_pars_fragment>
 uniform sampler2D tCrust, tGrain, tMacro, tChar; uniform vec4 uBiome; uniform vec3 uFire; uniform float uAsh, uTime; uniform samplerCube tEnv; uniform float uEnvLod, uEnvGain, uWet, uGlint, uGlitter, uDrift; uniform vec2 uFront; uniform vec4 uScroll, uScroll2; uniform vec2 uBlur; uniform vec3 uSunCol, uSaltA, uSaltB, uBrine, uDriftCol;
-uniform sampler2D tYard; uniform float uYard, uTown, uMirage, uOffice; uniform vec4 uPlace; uniform vec4 uRoadA[${NROAD}], uRoadB[${NROAD}]; // the Terminus: its share, its roads
+uniform sampler2D tYard; uniform float uYard, uTown, uMirage, uOffice; uniform vec4 uPlace; uniform vec2 uAir; uniform vec4 uSeat; // uAir: seen from the airship, Head Office stands where the town has it (uSeat)
+ uniform vec4 uRoadA[${NROAD}], uRoadB[${NROAD}]; // the Terminus: its share, its roads
 uniform vec4 uBoxC[${NBOX}], uBoxH[${NBOX}], uCarA[${NCAR}], uCarB[${NCAR}]; // shadow boxes: centre, half size; cars: x, z centre, half width, half length | top, underside
 vec4 fetch(sampler2D t, vec2 p, float tile, vec2 g1, vec2 g2) { return textureGrad(t, p / tile, g1 / tile, g2 / tile); }
 #define MACRO(p) texture2D(tMacro, p)
@@ -85,6 +87,7 @@ float convoyCover(vec3 p) {
 
 /** Sunlight or moonlight on the ground at g: the shadow map where it reaches, boxes beyond it. */
 float sunAt(vec3 g, vec3 L) {
+  if (uAir.x > 0.0) return 1.0;
   float know = 0.0, sun = 1.0;
   #ifdef HP_SUN_SHADOW
   vec2 sm = hpSunShadow2(directionalShadowMap[0], directionalLightShadows[0].shadowMapSize, vDirectionalShadowCoord[0].xyz, vec3(0.0, 1.0, 0.0)); sun = sm.x; know = sm.y;
@@ -161,6 +164,8 @@ float officeOf(vec2 P, vec4 mac) {
   for (int i = 0; i < ${NROAD}; i++) { if (uRoadB[i].z <= 0.0) continue; vec2 o = P - uRoadA[i].xy; float s = dot(o, vec2(-uRoadA[i].w, uRoadA[i].z)), t = dot(o, uRoadA[i].zw), w = (uRoadB[i].x - 1.0) * uRoadB[i].y, far = length(max(vec2(max(-s, s - w), max(-t, t - uRoadB[i].z)), 0.0)), wide = step(2.5, uRoadB[i].x); k = max(k, smoothstep(3.0, -2.0, far - mix(4.5, 20.0, wide) + r * mix(0.12, 0.6, wide))); }
   return uOffice * k;
 }
+/** From the world to the metres of Head Office, for places and for directions. */
+vec2 seated(vec2 v) { return vec2(uSeat.x * v.x + uSeat.y * v.y, uSeat.x * v.y - uSeat.y * v.x); }
 float yardOf(vec4 wide, vec4 mac) { return smoothstep(0.0, 0.16, uYard * 1.16 - (mac.r * 0.45 + mac.a * 0.35 + mac.b * 0.20)); }
 vec3 yardGround(vec2 P, vec3 V, vec3 L, float dist, vec4 wide, vec4 mac, vec2 g1, vec2 g2, float px, vec3 ray) {
   float near = smoothstep(90.0, 8.0, dist); vec4 a = fetch(tYard, P, 8.0, g1, g2), b = fetch(tYard, P.yx * vec2(1.0, -1.0) + 3.7, 37.0, g1.yx, g2.yx);
@@ -242,7 +247,7 @@ void main() {
   // Large-scale character of the flat.
   vec2 P = vPos.xz; vec4 wide = wideAt(P), mac = macroAt(P); vec2 warp = warpOf(wide, mac);
   float yd = 0.0; vec3 yard = vec3(0.0); if (uYard > 0.0) { yd = uYard >= 1.0 ? 1.0 : yardOf(wide, mac); if (yd > 0.0) yard = yardGround(P, V, L, dist, wide, mac, g1, g2, px, ray); if (yd >= 1.0) { gl_FragColor = vec4(yard, 1.0); return; } }
-  if (uOffice > 0.0) { yd = officeOf(P, mac); if (yd > 0.0) yard = yardGround(P, V, L, dist, wide, mac, g1, g2, px, ray); if (yd >= 1.0) { gl_FragColor = vec4(yard, 1.0); return; } }
+  if (uOffice > 0.0) { bool far = uAir.y > 0.0; vec2 O = far ? seated(P) + uSeat.zw : P; yd = officeOf(O, mac); if (yd > 0.0) yard = yardGround(O, V, L, dist, wide, mac, far ? seated(g1) : g1, far ? seated(g2) : g2, px, ray); if (yd >= 1.0) { gl_FragColor = vec4(yard, 1.0); return; } }
   vec2 T = P; if (uTown > 0.0) T = inTown(P);
   float tn = 0.0; vec3 town = vec3(0.0); if (uTown > 0.0) { tn = townOf(T, mac) * (1.0 - yd); if (tn > 0.0) town = atmoApply(mirage(townGround(T, P, V, L, dist, turned(g1), turned(g2), px, ray), ray, dist), ray); if (tn >= 0.999) { gl_FragColor = vec4(town, 1.0); return; } }
   float ch = 0.0; vec3 burnt = vec3(0.0);
@@ -354,10 +359,10 @@ function reliefDisc() {
 export class Ground {
   constructor(ctx, sky) {
     this.ctx = ctx; const V4 = (n) => ({ value: Array.from({ length: n }, () => new Vector4(0, -1e4, 0, 0)) });
-    const own = { tCrust: { value: null }, tGrain: { value: null }, tMacro: { value: null }, tChar: { value: null }, tYard: { value: null }, /** Shares of the yard and the town, 0..1; the town also lies below Head Office, somewhere else (uPlace: cos, sin, x, z). */ uYard: { value: 0 }, uTown: { value: 0 }, /** Share of the ground round Head Office. */ uOffice: { value: 0 }, uPlace: { value: new Vector4(1, 0, 0, 0) }, /** Heat shimmer over far ground, 0..1. */ uMirage: { value: 0 }, uRoadA: { value: roadUniforms()[0].map((v) => new Vector4(...v)) }, uRoadB: { value: roadUniforms()[1].map((v) => new Vector4(...v)) }, /** z of the border, share of char in front of it, behind it. */ uBiome: { value: new Vector4(1e6, 0, 0, 0) }, uFire: { value: new Color(1, 1, 1) }, uAsh: { value: 1 }, uTime: sky.u.uTime, tEnv: { value: null }, uEnvLod: { value: 5 }, uEnvGain: { value: 1 }, uScroll: { value: new Vector4() }, uScroll2: { value: new Vector4() }, uBlur: { value: new Vector2(0, 0.22) }, uRelief: { value: 1 }, uWet: { value: 1 }, uGlint: { value: 1 }, uGlitter: { value: 1 }, uDrift: { value: 0.1 }, uFront: { value: new Vector2(-172, -112) }, uSunCol: { value: new Color() }, uSaltA: { value: new Color(0.84, 0.83, 0.805) }, uSaltB: { value: new Color(0.70, 0.665, 0.615) }, uBrine: { value: new Color(0.30, 0.285, 0.25) }, uDriftCol: { value: new Color(0.72, 0.68, 0.62) }, uBoxC: V4(NBOX), uBoxH: V4(NBOX), uCarA: V4(NCAR), uCarB: V4(NCAR) };
+    const own = { tCrust: { value: null }, tGrain: { value: null }, tMacro: { value: null }, tChar: { value: null }, tYard: { value: null }, /** Shares of the yard and the town, 0..1; the town also lies below Head Office, somewhere else (uPlace: cos, sin, x, z). */ uYard: { value: 0 }, uTown: { value: 0 }, /** Share of the ground round Head Office. */ uOffice: { value: 0 }, /** From the airship: 1; Head Office is not at the origin: 1. */ uAir: { value: new Vector2() }, uSeat: { value: new Vector4(1, 0, 0, 0) }, uPlace: { value: new Vector4(1, 0, 0, 0) }, /** Heat shimmer over far ground, 0..1. */ uMirage: { value: 0 }, uRoadA: { value: roadUniforms()[0].map((v) => new Vector4(...v)) }, uRoadB: { value: roadUniforms()[1].map((v) => new Vector4(...v)) }, /** z of the border, share of char in front of it, behind it. */ uBiome: { value: new Vector4(1e6, 0, 0, 0) }, uFire: { value: new Color(1, 1, 1) }, uAsh: { value: 1 }, uTime: sky.u.uTime, tEnv: { value: null }, uEnvLod: { value: 5 }, uEnvGain: { value: 1 }, uScroll: { value: new Vector4() }, uScroll2: { value: new Vector4() }, uBlur: { value: new Vector2(0, 0.22) }, uRelief: { value: 1 }, uWet: { value: 1 }, uGlint: { value: 1 }, uGlitter: { value: 1 }, uDrift: { value: 0.1 }, uFront: { value: new Vector2(-172, -112) }, uSunCol: { value: new Color() }, uSaltA: { value: new Color(0.84, 0.83, 0.805) }, uSaltB: { value: new Color(0.70, 0.665, 0.615) }, uBrine: { value: new Color(0.30, 0.285, 0.25) }, uDriftCol: { value: new Color(0.72, 0.68, 0.62) }, uBoxC: V4(NBOX), uBoxH: V4(NBOX), uCarA: V4(NCAR), uCarB: V4(NCAR) };
     const s = sky.u, shared = {}; for (const k of ['tLoA', 'tHiA', 'tLoB', 'tHiB', 'uSkyA', 'uSkyB', 'uSkyMix', 'uSkyAzA', 'uSkyAzB', 'uDetail', 'tLoC', 'tHiC', 'uSkyC', 'uNight', 'uSkyAzC', 'tLoD', 'tHiD', 'uSkyD', 'uEarly', 'uSkyAzD']) shared[k] = s[k];
     this.u = { ...UniformsUtils.clone(UniformsLib.lights), ...own, ...shared, ...atmoUniforms, ...lightUniforms }; this.mat = new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: this.u, defines: { Q: 2 }, lights: true, fog: false });
-    this.mesh = new Mesh(disc([0.25, 0.7, 1.6, 3.4, 7, 14, 28, 56, 112, 230, 480, 1000, 2100, 4000, 5900], 64), this.mat); this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.mesh.renderOrder = 900; this.mesh.name = 'salt'; this.drift = [0, 0];
+    this.mesh = new Mesh(disc([0.25, 0.7, 1.6, 3.4, 7, 14, 28, 56, 112, 230, 480, 1000, 2100, 4000, 5900], 64), this.mat); this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.mesh.renderOrder = 900; this.mesh.name = 'salt'; this.drift = [0, 0]; /** World height the ground is drawn at: it comes up to meet the airship. */ this.base = 0; this.wideDisc = null; this.disc = this.mesh.geometry;
     // Raised crust for cameras close to the ground: real silhouettes and parallax within 14 m. Replaces the inner rings of the disc.
     this.near = new Mesh(reliefDisc(), new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: this.u, defines: { RELIEF: 1, Q: 2 }, lights: true, fog: false })); this.near.receiveShadow = true; this.near.frustumCulled = false; this.near.renderOrder = 899; this.near.name = 'salt_near'; this.near.visible = false; this.prev = null; this.vel = new Vector2(); this.train = 0;
   }
@@ -365,7 +370,9 @@ export class Ground {
   /** q 0: one crust layer, no ridge shadows or glints. 1: adds the second layer. 2: everything. */
   setQuality(q, aniso) { for (const k of ['tCrust', 'tGrain', 'tChar', 'tYard']) { const t = this.u[k].value; if (t && t.anisotropy !== aniso) { t.anisotropy = aniso; t.needsUpdate = true; } } for (const m of [this.mat, this.near.material]) if (m.defines.Q !== q) { m.defines.Q = q; m.needsUpdate = true; } }
   /** Boxes for the train on stage (the other one stands hidden in the same place) and the outriders. */
-  stage(n) { this.train = n; this.on = [...this.ctx.convoy.vehicles.values()].filter((v) => !v.isCar || v.def.train === undefined || v.def.train === n); this.boxes = shadowBoxes(this.on); }
+  stage(n) { this.train = n; this.on = [...this.ctx.convoy.vehicles.values()].filter((v) => !v.isCar || v.def.train === undefined || v.def.train === n); this.boxes = n === 7 ? [] /* four hundred metres up */ : shadowBoxes(this.on); }
+  /** Seen from high up the ground needs fewer rings close by and goes on to the horizon. */
+  far(on) { if (on === this.isFar) return; this.isFar = on; if (on) this.wideDisc ??= disc([60, 180, 400, 800, 1500, 3000, 6000, 14000, 40000], 48); this.mesh.geometry = on ? this.wideDisc : this.disc; }
   /** Whose railways the ground shows. */
   roads(office) { if (this.office === office) return; this.office = office; const [a, b] = roadUniforms(office ? OFFICE_ROADS : undefined); a.forEach((v, i) => this.u.uRoadA.value[i].set(...v)); b.forEach((v, i) => this.u.uRoadB.value[i].set(...v)); }
   update(dt, dist, speed, wind) {
@@ -374,9 +381,9 @@ export class Ground {
     // Shutter: half a frame at 60 Hz, using the ground's velocity relative to the camera. A camera left standing on the salt sees it sharp.
     const c = this.ctx.camera.position, rd = Math.max(dt, 1e-4); if (dt > 0) { const px = this.prev, dx = px ? c.x - px[0] : 0, dz = px ? c.z - px[1] : 0; if (Math.hypot(dx, dz) < 1.2 + 60 * rd) { const k = Math.min(1, dt * 20); this.vel.x += (dx / rd - this.vel.x) * k; this.vel.y += (dz / rd - this.vel.y) * k; } else this.cut = true; this.prev = [c.x, c.z]; if (this.cut) { this.cut = false; this.vel.set(0, 0); this.settle = 2; } else if (this.settle > 0) { this.settle--; this.vel.set(dx / rd, dz / rd); } }
     const ts = (this.ctx.time.scale / 120) * (this.ctx.settings.motionBlur === false ? 0.3 : 1); u.uBlur.value.set(-this.vel.x * ts, (speed - this.vel.y) * ts);
-    this.mesh.position.set(c.x, 0, c.z); const low = c.y < 3.2 && u.uYard.value + u.uTown.value < 0.999; /* the yard, the town and what lies round Head Office have no raised crust */ this.near.visible = low; this.near.position.copy(this.mesh.position); this.mesh.geometry.setDrawRange(low ? (64 + (INNER - 1) * 128) * 3 : 0, Infinity); u.uRelief.value = Math.min(1, Math.max(0, (3.2 - c.y) / 0.8));
+    this.mesh.position.set(c.x, this.base, c.z); const low = c.y < 3.2 && !this.isFar && u.uYard.value + u.uTown.value < 0.999; /* the yard, the town and what lies round Head Office have no raised crust */ this.near.visible = low; this.near.position.copy(this.mesh.position); if (!this.isFar) this.mesh.geometry.setDrawRange(low ? (64 + (INNER - 1) * 128) * 3 : 0, Infinity); u.uRelief.value = Math.min(1, Math.max(0, (3.2 - c.y) / 0.8));
     for (let i = 0; i < NBOX; i++) { const b = this.boxes[i], C = u.uBoxC.value[i], H = u.uBoxH.value[i]; if (!b || b.v.hidden) { C.set(0, -1e4, 0, 0); H.set(0, 0, 0, 0); continue; } const p = b.v.platform.position, q = b.dyn?.center; C.set((q ? q.x : b.c[0]) + p.x, (q ? q.y : b.c[1]) + p.y, (q ? q.z : b.c[2]) + p.z, 0); H.set(b.h[0], b.dyn && !b.dyn.enabled ? 0 : b.h[1], b.h[2], 0); }
-    let i = 0; for (const v of this.on) { if (i >= NCAR) break; const p = v.platform.position, [w, h, l] = v.platform.size; u.uCarA.value[i].set(p.x, p.z, w / 2 - 0.4, l / 2); u.uCarB.value[i].set(v.hidden ? 0.001 : v.def.train === 3 ? 5.1 : v.def.train === 4 ? 9 : v.def.train === 5 ? 18 : h + (v.isCar ? 1.5 : 1), 2, 0, 0); if (v.hidden) u.uCarA.value[i].y = 1e5; i++; }
+    let i = 0; for (const v of this.on) { if (i >= NCAR) break; const p = v.platform.position, [w, h, l] = v.platform.size; u.uCarA.value[i].set(p.x, p.z, w / 2 - 0.4, l / 2); u.uCarB.value[i].set(v.hidden ? 0.001 : v.def.train === 3 ? 5.1 : v.def.train === 4 ? 9 : v.def.train === 5 ? 18 : h + (v.isCar ? 1.5 : 1), 2, 0, 0); if (v.hidden || v.def.train === 7) u.uCarA.value[i].y = 1e5; i++; }
     if (this.train >= 3) { u.uFront.value.set(1e5, 1e5); return; } const two = this.train === 2, z = (id) => this.ctx.convoy.vehicle(id).platform.position.z; u.uFront.value.set(z(two ? 'vesper' : 'engine') - 24, z(two ? 'casthouse' : 'gundeck') - 28);
   }
 }

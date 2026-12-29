@@ -49,3 +49,17 @@ export function* standInNumberOne(m, phase = 1) {
   }
   e.emit('numberone:dying', { pos }); yield 7.5; ring(2, [1, 1], 'pit_die'); yield 2.5; e.emit('numberone:dead', {});
 }
+/** And for the Underwriter. The cells do what they would do in the fight, and the skiff flies her round. If the player will not board she comes for them again: nobody is left standing at the rail. */
+export function* standInUnderwriter(m, phase = 1) {
+  const e = m.ctx.events, A = m.ctx.convoyArt, S = m.ctx.convoy.skiff, P = m.ctx.convoy.get('bow'), pos = P.markerWorld('underwriter_eye'), part = (name, at = pos) => e.emit('underwriter:part', { name, pos: at }), open = (name, on, at, time = 5) => e.emit('underwriter:open', { name, on, time, pos: at }), vent = (id) => m._try(() => A.cells?.vent?.('bow', id, 'script'), 'vent'), blown = (id) => { const s = m.cell('bow', id)?.state; return s === 'venting' || s === 'slack'; }; console.warn('[mission] underwriter not available, using a timed stand-in'); e.emit('underwriter:start', {});
+  for (let p = phase; p <= 3; p++) {
+    e.emit('underwriter:phase', { phase: p });
+    if (p === 1) for (const [side, k] of [['l', 1], ['r', 1], ['l', 2], ['r', 2]]) { const cells = side === 'l' ? ['c1', 'c3'] : ['c2', 'c4'], at = P.markerWorld(`pan_${side}`); if (!(yield* m.until(() => cells.some(blown), 9))) { vent(cells[k - 1]); yield 1.6; } e.emit('underwriter:tip', { side, pos: at }); open(`link_${side}${k}`, true, at); yield 4; open(`link_${side}${k}`, false, at); part(`link_${side}${k}`, at); yield 0.6; }
+    if (p === 2) {
+      if (!S.aboard) { yield () => S.state !== 'catching' && !m.ctx.player.overboard; S.dock('bow_r'); } yield () => S.aboard; yield 0.8; S.fly('orbit'); for (let i = 1; i <= 4; i++) { const at = P.markerWorld(`door_${i}`), cell = `h${i}`; yield 5; if (!(yield* m.until(() => blown(cell), 7))) vent(cell); open(`door_${i}`, true, at, 3.5); yield 3.4; open(`door_${i}`, false, at); part(`door_${i}`, at); }
+      yield () => S.state !== 'catching' && !m.ctx.player.overboard; const on = S.aboard ? S.platform.toLocal(m.ctx.player.body.pos, new Vector3()) : null; S.dock('bow_r'); if (on) m.ctx.player.teleport(S.platform.toWorld(on, new Vector3()), m.ctx.player.yaw, m.ctx.player.pitch);
+    }
+    if (p === 3) for (let i = 1; i <= 3; i++) { yield 5; e.emit('underwriter:stagger', { on: true }); open('seal', true, P.markerWorld('underwriter_head')); yield 4; e.emit('underwriter:stagger', { on: false }); open('seal', false, pos); part(`core_${i}`); } yield 1.2;
+  }
+  e.emit('underwriter:dying', { pos }); yield 10; e.emit('underwriter:dead', {});
+}

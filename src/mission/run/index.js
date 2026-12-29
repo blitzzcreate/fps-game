@@ -8,8 +8,8 @@ const TAG = 'shift', FALL = 25, HEAL = 25, MAX_MULT = 5, STEP = 0.25, CHAIN = 5 
 /** Seconds without a single hit after which whatever is left is taken away, so that a shift always ends. */ const GIVE_UP = 100;
 /** Seconds that a robot may be shut off from the player by an air door of the pit before it comes round, and that the player has to stand behind one before it counts. */ const ROUND = 7, SETTLE = 1;
 /** Where they like to arrive: metres from the player, at least and ideally. */
-const RANGE = { drudge: [10, 17], stoker: [11, 17], bulwark: [11, 18], lancer: [14, 32], thumper: [13, 30], skitter: [5, 11], wasp: [8, 18], mender: [8, 20], pointsman: [8, 18], coupler: [12, 20], bailiff: [8, 16], usher: [8, 16], registrar: [11, 18], shotfirer: [9, 16], hewer: [11, 20] };
-const POOL = { skitter: 'climb', wasp: 'air', mender: 'air', bulwark: 'heavy', lancer: 'high', thumper: 'high', pointsman: 'climb', coupler: 'heavy', bailiff: 'breach', registrar: 'heavy', hewer: 'heavy' };
+const RANGE = { drudge: [10, 17], stoker: [11, 17], bulwark: [11, 18], lancer: [14, 32], thumper: [13, 30], skitter: [5, 11], wasp: [8, 18], mender: [8, 20], pointsman: [8, 18], coupler: [12, 20], bailiff: [8, 16], usher: [8, 16], registrar: [11, 18], shotfirer: [9, 16], hewer: [11, 20], rigger: [9, 17], adjuster: [10, 20] };
+const POOL = { skitter: 'climb', wasp: 'air', mender: 'air', bulwark: 'heavy', lancer: 'high', thumper: 'high', pointsman: 'climb', coupler: 'heavy', bailiff: 'breach', registrar: 'heavy', hewer: 'heavy', adjuster: 'heavy' };
 const _p = new Vector3(), _q = new Vector3();
 
 export class NightShift {
@@ -70,7 +70,7 @@ export class NightShift {
     else if (run.kind === 'inspection') m.say('lark_shift_inspection', { delay: 0.5 });
     else if (this.prior?.round > 2 && round === this.prior.round + 1) m.say('lark_shift_record', { delay: 0.6 }); else if (round === 2 && this.new) m.say('pa_shift', { delay: 0.8, priority: 'banter' }); else if (round % 5 === 3) m.say(round % 10 === 3 ? 'lark_shift_next_1' : 'lark_shift_next_2', { delay: 0.6, priority: 'banter' });
   }
-  _music(state) { this.m.music({ 1: '', 2: 'char_', 3: 'yard_', 4: 'town_', 5: 'office_', 6: 'pit_' }[ARENAS[this.run.car].train] + state, 1.6); }
+  _music(state) { this.m.music({ 1: '', 2: 'char_', 3: 'yard_', 4: 'town_', 5: 'office_', 6: 'pit_', 7: 'air_' }[ARENAS[this.run.car].train] + state, 1.6); }
 
   // ── the fight
   /** Robots of this shift that are still to come or still standing. */
@@ -103,9 +103,9 @@ export class NightShift {
   _belt() { const { belts } = ARENAS[this.run.car]; return Object.keys(belts ?? {}).find((id) => belts[id] === this.room && this.m.belt(this.run.car, id)?.want === -1) ?? null; }
   /** Belts of the pit: the one of this chamber brings robots in, the others carry salt out, which is also the way on through the air doors. Whoever turns one round has it like that until the next wave. */
   _turn() { const { m, run } = this, { belts } = ARENAS[run.car]; for (const id in belts ?? {}) { const dir = belts[id] === this.room ? -1 : 1; if ((m.belt(run.car, id)?.want ?? dir) !== dir && this.ctx.player.body.belt?.def.belt !== id) m.beltTo(run.car, id, dir); } }
-  /** Nobody goes through an air door on foot. So when the player has ridden on, whoever was left behind and can not see them any more goes away there and arrives here. */
+  /** Nobody goes through an air door on foot, or past a full cell. So when the player has ridden on, whoever was left behind and can not see them any more goes away there and arrives here. */
   _follow(dt) {
-    const { m, run, ctx } = this, A = ARENAS[run.car], b = ctx.player.body; if (!A.chambers) return; const P = ctx.convoy.get(run.car);
+    const { m, run, ctx } = this, A = ARENAS[run.car], b = ctx.player.body; if (!A.chambers || ctx.player.overboard) return; const P = ctx.convoy.get(run.car);
     if (b.grounded && !b.belt && b.platform === P) { const now = chamber(A, m.local(run.car, _p).z); if (now === this.room) this.roomT = 0; else if ((this.roomT += dt) > SETTLE) { this.room = now; this.roomT = 0; this.recent.length = 0; this._turn(); } }
     for (const e of [...(ctx.enemies.alive ?? [])]) {
       if (e.tag !== TAG || e.platform !== P || !e.root) continue; _q.setFromMatrixPosition(e.root.matrixWorld); _q.y += 1; const out = chamber(A, P.toLocal(_q, _p).z) !== this.room && !b.belt && !ctx.physics.clearLine(ctx.player.eyePos, _q), t = out ? (this.shut.get(e) ?? 0) + dt : 0;

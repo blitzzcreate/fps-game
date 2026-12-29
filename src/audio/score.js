@@ -1,6 +1,6 @@
-// What plays when. The stems are rendered by tools/audio/music.py (part one, in E), music_char.py (part two, in D) music_yard.py (part three, in G), music_town.py (part four, in C, until the whistle) music_office.py (part five, on B, until the gavel) and music_pit.py (part six, on A, until the bell): 96 BPM, 4/4, all on the same grid.
+// What plays when. The stems are rendered by tools/audio/music.py (part one, in E), music_char.py (part two, in D) music_yard.py (part three, in G), music_town.py (part four, in C, until the whistle) music_office.py (part five, on B, until the gavel), music_pit.py (part six, on A, until the bell) and music_air.py (part seven, on an F sharp that nobody plays, until the valve): 96 BPM, 4/4, all on the same grid.
 // level: loudness in dB LUFS at the music bus. In a state, a number is an offset to that level; {db, heat: [from, to]} fades the layer in
-// as the fight heats up (0 calm .. 1 mayhem). cue: a one-shot instead of loops. hit: a one-shot on top at the change.
+// as the fight heats up (0 calm .. 1 mayhem). when: 'skiff' | 'open' lets a layer in only while the player is on Lark's deck, or outside (air.js says how far). tip: the state leans left and right with `underwriter:tip`. cue: a one-shot instead of loops. hit: a one-shot on top at the change.
 // on: where the change lands ('bar' default, 'beat', 'now'). top: the grid starts anew with it, so it is heard from its first bar. next: states worth decoding in advance; it is no rule, any state may follow any other.
 export const BPM = 96, BEAT = 60 / BPM, BAR = BEAT * 4;
 export const STEMS = {
@@ -30,10 +30,14 @@ export const STEMS = {
   subsidence: { level: -23 }, pit_air: { level: -29.5 }, pit_strokes: { level: -27.5 }, pit_hymn: { level: -26 }, pit_pulse: { level: -26 }, pit_stinger: { level: -18.5 },
   pit_drums: { level: -21.5 }, pit_bass: { level: -24 }, pit_men: { level: -24 }, pit_hi: { level: -26 },
   one1_drums: { level: -21.5 }, one1_low: { level: -24.5 }, one1_top: { level: -23 }, one2_drums: { level: -21.5 }, one2_low: { level: -24.5 }, one2_top: { level: -23 }, one3_drums: { level: -21.5 }, one3_bass: { level: -24.5 }, one3_top: { level: -22 }, one_bell: { level: -20 },
+  // Part seven: the shadow, the Underwriter, the way down
+  shadow: { level: -22.5 }, air_wires: { level: -29.5 }, air_high: { level: -27.5 }, air_tune: { level: -27 }, air_pulse: { level: -26 }, air_stinger: { level: -18.5 },
+  air_drums: { level: -21.5 }, air_bass: { level: -24.5 }, air_strings: { level: -24 }, air_hi: { level: -26 }, air_brass: { level: -23 },
+  writer1_drums: { level: -21.5 }, writer1_low: { level: -25 }, writer1_top: { level: -22.5 }, writer2_drums: { level: -21.5 }, writer2_low: { level: -24.5 }, writer2_top: { level: -22.5 }, writer3_drums: { level: -21.5 }, writer3_bass: { level: -24.5 }, writer3_top: { level: -22 }, settlement: { level: -20.5 },
   aud_clock: { level: -24.5 }, aud1_drums: { level: -22 }, aud1_low: { level: -24 }, aud2_drums: { level: -21.5 }, aud2_low: { level: -25 }, aud2_top: { level: -23 }, aud3_drums: { level: -21.5 }, aud3_bass: { level: -24.5 }, aud3_top: { level: -22 },
 };
-/** Between two shifts of a Night Shift the next car may be on either train, in the town, in the tower or in the pit: these are kept ready then (the _high states use the same stems). */
-export const RUN_NEXT = ['combat', 'char_combat', 'town_combat', 'office_combat', 'pit_combat', 'death'];
+/** Between two shifts of a Night Shift the next car may be on either train, in the town, in the tower, in the pit or in the ship: these are kept ready then (the _high states use the same stems). */
+export const RUN_NEXT = ['combat', 'char_combat', 'town_combat', 'office_combat', 'pit_combat', 'air_combat', 'death'];
 export const STATES = {
   menu: { layers: { drone: 0, guitar: 0 }, next: ['intro', 'explore'] },
   intro: { layers: { drone: 0, intro_swell: 0, guitar: -5 }, next: ['explore', 'combat'] },
@@ -88,7 +92,16 @@ export const STATES = {
   numberone_1: { layers: { one1_drums: 0, one1_low: 0, one1_top: 0, pit_hi: { db: -2, heat: [0.5, 0.9] } }, hit: 'pit_stinger', next: ['numberone_2'] },
   numberone_2: { layers: { one2_drums: 0, one2_low: 0, one2_top: 0, pit_air: -3 }, next: ['numberone_3'] },
   numberone_3: { layers: { one3_drums: 0, one3_bass: 0, one3_top: 0 }, next: ['one_bell', 'pit_explore', 'death'] },
-  one_bell: { layers: { one_bell: 0 }, on: 'beat', top: true, cut: 3, next: ['victory'] },
+  one_bell: { layers: { one_bell: 0 }, on: 'beat', top: true, cut: 3, next: ['victory', 'shadow'] },
+  // The Underwriter. In the keel there are the wires and little else; the horizon and the waltz are outside. Brass belongs to Lark: it comes in as one steps on to her deck and goes as one steps off. The waltz weighs, left, right, and its eighth bar is missing until `settlement`.
+  shadow: { layers: { shadow: 0 }, top: true, next: ['air_explore', 'air_combat'] },
+  air_explore: { layers: { air_wires: 0, air_high: { db: 0, when: 'open' }, air_tune: { db: 0, when: 'open' }, air_pulse: { db: -1, heat: [0.06, 0.4] } }, next: ['air_combat', 'air_combat_high'] },
+  air_combat: { layers: { air_wires: -5, air_drums: 0, air_bass: 0, air_strings: { db: -0.5, heat: [0.1, 0.55] }, air_hi: { db: -1, heat: [0.45, 0.9] }, air_brass: { db: 0, when: 'skiff' } }, hit: 'air_stinger', on: 'beat', next: ['air_combat_high', 'air_explore'] },
+  air_combat_high: { layers: { air_drums: 1, air_hi: 0, air_bass: 0.5, air_strings: 0.5, air_brass: { db: 0.5, when: 'skiff' } }, next: ['air_combat', 'air_explore'] },
+  writer_1: { layers: { writer1_drums: 0, writer1_low: 0, writer1_top: 0, air_hi: { db: -2, heat: [0.5, 0.9] } }, hit: 'air_stinger', tip: true, next: ['writer_2'] },
+  writer_2: { layers: { writer2_drums: 0, writer2_low: 0, writer2_top: 0, air_wires: -5 }, tip: true, next: ['writer_3'] },
+  writer_3: { layers: { writer3_drums: 0, writer3_bass: 0, writer3_top: 0 }, tip: true, next: ['settlement', 'air_explore', 'death'] },
+  settlement: { layers: { settlement: 0 }, on: 'beat', top: true, cut: 3, next: ['victory'] },
   victory: { layers: {}, cue: 'victory', on: 'beat', cut: 0.6 },
   death: { layers: {}, cue: 'death', on: 'now', cut: 0.5 },
 };

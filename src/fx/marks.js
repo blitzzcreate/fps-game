@@ -36,7 +36,7 @@ export class Decals {
     const k = cell + ((rnd() * cells) | 0), u = this.uv.array, col = this.mesh.instanceColor.array; u[i * 4] = (k % 4) * 0.25; u[i * 4 + 1] = (3 - Math.floor(k / 4)) * 0.25; u[i * 4 + 2] = alpha; u[i * 4 + 3] = heat; this.born.array[i * 2] = now; this.born.array[i * 2 + 1] = now + life; this.slotA.array[i] = sl; col[i * 3] = tint[0]; col[i * 3 + 1] = tint[1]; col[i * 3 + 2] = tint[2]; this.dies[i] = now + life; if (now + life > this.last) this.last = now + life; if (i < this.from) this.from = i; if (i > this.to) this.to = i;
   }
   /** Take away every mark on a platform: a bucket that comes round again is another bucket. */
-  forget(P) { const sl = this.riders.slot(P); if (sl <= 0) return; for (let i = 0; i < this.used; i++) if (this.slotA.array[i] === sl && this.dies[i] > 0) { this.dies[i] = 0; this.born.array[i * 2 + 1] = 0; if (i < this.from) this.from = i; if (i > this.to) this.to = i; } }
+  forget(P, sl = this.riders.slot(P)) { if (sl <= 0) return; for (let i = 0; i < this.used; i++) if (this.slotA.array[i] === sl && this.dies[i] > 0) { this.dies[i] = 0; this.born.array[i * 2 + 1] = 0; if (i < this.from) this.from = i; if (i > this.to) this.to = i; } }
   /** Costs nothing unless marks were added. */
   update() {
     const m = this.mesh; if (this.to >= 0) { const f = this.from, n = this.to - f + 1; for (const [a, k] of (this.attrs ??= [[m.instanceMatrix, 16], [this.uv, 4], [this.born, 2], [this.slotA, 1], [m.instanceColor, 3]])) { a.clearUpdateRanges(); a.addUpdateRange(f * k, n * k); a.needsUpdate = true; } this.from = 1e9; this.to = -1; }
@@ -46,15 +46,32 @@ export class Decals {
 
 const TVERT = /* glsl */`
 attribute vec4 iA, iB, iC, iD; // centre,halfW | x axis,halfL | y axis,type | colour,progress
-varying vec2 vP; varying float vZ; flat varying vec4 vC; flat varying vec3 vS; varying vec4 vHaze;
+varying vec2 vP; varying float vZ; flat varying vec4 vC; flat varying vec3 vS; varying vec4 vHaze; varying vec3 vW;
 void main() { vec3 w = iA.xyz + iB.xyz * (position.x * iA.w) + iC.xyz * (position.y * iB.w); vP = position.xy; vC = iD; vS = vec3(iA.w, iB.w, iC.w);
   if (iC.w > 3.5 && iC.w < 4.5) { // 4: a length of road from iA to iB with mitred ends. iB.w metres so far, iC: angle of the cross line at both ends, length of the whole road
-    float u = position.y * 0.5 + 0.5, h = u < 0.5 ? iC.x : iC.y; vec3 d = iB.xyz - iA.xyz, m = vec3(cos(h), 0.0, sin(h)); float L = max(length(d), 1e-4), k = 1.0 / max(0.4, dot(m, normalize(vec3(-d.z, 0.0, d.x)))); w = iA.xyz + d * u + m * (position.x * iA.w * k); vP = vec2(position.x, iB.w + u * L); vS = vec3(iA.w, iC.z, 4.0); } vec4 mv = viewMatrix * vec4(w, 1.0); gl_Position = projectionMatrix * mv; gl_Position.z -= 0.0006 * gl_Position.w * (1.0 / max(1.0, -mv.z * 0.2)); vZ = -mv.z; vHaze = fxHaze(w, cameraPosition); }`;
+    float u = position.y * 0.5 + 0.5, h = u < 0.5 ? iC.x : iC.y; vec3 d = iB.xyz - iA.xyz, m = vec3(cos(h), 0.0, sin(h)); float L = max(length(d), 1e-4), k = 1.0 / max(0.4, dot(m, normalize(vec3(-d.z, 0.0, d.x)))); w = iA.xyz + d * u + m * (position.x * iA.w * k); vP = vec2(position.x, iB.w + u * L); vS = vec3(iA.w, iC.z, 4.0); } vec4 mv = viewMatrix * vec4(w, 1.0); gl_Position = projectionMatrix * mv; gl_Position.z -= 0.0006 * gl_Position.w * (1.0 / max(1.0, -mv.z * 0.2)); vZ = -mv.z; vHaze = fxHaze(w, cameraPosition); vW = w; }`;
 const TFRAG = SLAG_RAMP + /* glsl */`
-uniform float uTime, uHot; uniform sampler2D tNoise; varying vec2 vP; varying float vZ; flat varying vec4 vC; flat varying vec3 vS; varying vec4 vHaze;
+uniform float uTime, uHot; uniform vec3 uSunDir, uSunCol, uAmbM; uniform sampler2D tNoise; varying vec3 vW; varying vec2 vP; varying float vZ; flat varying vec4 vC; flat varying vec3 vS; varying vec4 vHaze;
 float band(float x, float w, float aa) { return 1.0 - smoothstep(w - aa, w + aa, abs(x)); }
 void main() {
   float t = clamp(vC.w, 0.0, 1.0), a = 0.0, e = 0.0; // a darkens the floor, e glows
+  if (vS.z > 9.5) { // sealing wax. 10: a puddle, 11: the stamp of the Underwriter, a ring with his scales in it. vC: opacity, seed, heat. It has a thickness and a gloss: that is what tells it from blood and from slag
+    vec2 m = vP * vS.xy; float R = min(vS.x, vS.y), vis = uHasDepth > 0.5 ? smoothstep(-0.45, -0.25, sceneZ() - vZ) : 1.0, heat = vC.z, al, rim, H; vec4 n1 = texture2D(tNoise, m * 0.21 + vC.y * 3.1), n2 = texture2D(tNoise, m * 0.8 - vC.y * 5.3);
+    if (vS.z < 10.5) { vec2 q = abs(m) - (vS.xy - R); float r = (length(max(q, 0.0)) + min(max(q.x, q.y), 0.0)) / R, rag = r + (n1.r - 0.5) * 0.55 + (n2.g - 0.5) * 0.12; al = 1.0 - smoothstep(0.72, 0.75, rag); rim = smoothstep(0.50, 0.72, rag); H = 0.10 * (1.0 - pow(clamp(rag / 0.75, 0.0, 1.0), 5.0)) + 0.030 * n1.g; }
+    else {
+      float r = length(vP), a = atan(vP.y, vP.x), rag = r + (n1.r - 0.5) * 0.13 + (n2.g - 0.5) * 0.05, aa = max(fwidth(r), 0.006); al = 1.0 - smoothstep(0.93, 0.955, rag); rim = smoothstep(0.80, 0.93, rag);
+      float cut = band(r - 0.70, 0.022, aa) + band(r - 0.44, 0.014, aa) + smoothstep(0.50, 0.50 + aa, r) * smoothstep(0.64, 0.64 - aa, r) * step(0.34, fract(a * 30.0 / 6.28318 + vC.y)) * step(0.14, fract(a * 3.0 / 6.28318)); // the clause runs round it
+      vec2 p = vP; cut += band(p.x, 0.018, aa) * step(abs(p.y + 0.02), 0.32) + band(p.y - 0.20, 0.018, aa) * step(abs(p.x), 0.27); p.x = abs(p.x) - 0.25; cut += band(length(p - vec2(0.0, -0.02)) - 0.11, 0.018, aa) * step(p.y, -0.02) + band(p.y + 0.02, 0.012, aa) * step(abs(p.x), 0.12); // his scales
+      cut = clamp(cut, 0.0, 1.0); H = 0.14 * smoothstep(0.62, 0.84, rag) * (1.0 - pow(clamp(rag / 0.95, 0.0, 1.0), 9.0)) - 0.022 * cut + 0.012 * n1.g; heat *= 0.78 + 0.62 * cut; rim = max(rim, 0.0); }
+    al *= vis * vC.x; if (al < 0.004) discard;
+    vec3 N = vec3(0.0, 1.0, 0.0), dx = dFdx(vW), dy = dFdy(vW), r1 = cross(dy, N), r2 = cross(N, dx); float det = dot(dx, r1); vec3 g = sign(det) * (dFdx(H) * r1 + dFdy(H) * r2); N = normalize(max(abs(det), 1e-9) * N - g);
+    vec3 V = normalize(cameraPosition - vW), Q = normalize(V + uSunDir); float crack = smoothstep(0.50, 0.85, n1.a * 0.5 + n2.a * 0.55), T = clamp(heat * 1.25 - (1.0 - min(heat, 1.0)) * 0.55 * (1.0 - crack) - 0.30 * rim, 0.0, 1.3), fr = 0.04 + 0.6 * pow(1.0 - max(dot(N, V), 0.0), 4.0);
+    vec3 c = vec3(0.034, 0.0010, 0.0052) * (uSunCol * max(dot(N, uSunDir), 0.0) + uAmbM) + uSunCol * pow(max(dot(N, Q), 0.0), 110.0) * 1.5 + uAmbM * fr * (0.6 + 1.2 * smoothstep(0.2, 1.0, N.y)); // it lies cold: dark red, wet
+    c += mix(vec3(0.42, 0.008, 0.010), vec3(1.0, 0.012, 0.16), smoothstep(0.25, 0.85, T)) * T * T * (0.62 + 0.55 * n2.g) * mix(uHot, 1.0, 0.4); /* no brighter, or it burns out to pink */ c = mix(c, vHaze.rgb, vHaze.a * 0.4) * al; gl_FragColor = vec4(c, al);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    return;
+  }
   if (vS.z > 7.5) { // ink. 8: a pool that has run out over the floor, 9: the print of the company seal. vC: opacity, seed, how fresh (it glows while it is)
     vec2 m = vP * vS.xy; float R = min(vS.x, vS.y), vis = uHasDepth > 0.5 ? smoothstep(-0.45, -0.25, sceneZ() - vZ) : 1.0, al, rim, fresh = vC.z; vec4 n1 = texture2D(tNoise, m * 0.17 + vC.y * 3.1), n2 = texture2D(tNoise, m * 0.62 - vC.y * 5.3); vec3 c;
     if (vS.z < 8.5) {
@@ -113,7 +130,7 @@ void main() {
   }
   float vis = uHasDepth > 0.5 ? smoothstep(-0.45, -0.25, sceneZ() - vZ) : 1.0; float in_ = smoothstep(0.0, 0.08, t + 0.02); a *= vis * in_; e *= vis * in_ * blink * mix(uHot, 1.0, 0.35);
   vec2 nu = vP * vS.xy; float grit = texture2D(tNoise, nu * 0.21).g * 0.6 + texture2D(tNoise, nu * 0.83).b * 0.4; e *= 0.62 + 0.62 * grit; // looks painted on by light, not printed
-  float hot = smoothstep(0.55, 1.1, e) * (vS.z > 3.5 ? 0.25 : 1.0); float ink = smoothstep(0.34, 0.22, max(vC.r, vC.g) / max(vC.b, 1e-4)); vec3 c = (vC.rgb * e * 2.3 + mix(vec3(1.0, 0.42, 0.10), vec3(0.10, 0.24, 1.0), ink) * hot * e * 1.5 * max(vC.r, max(vC.g, vC.b))) + vC.rgb * vec3(0.04) * a; c = mix(c, vHaze.rgb * a, vHaze.a * 0.4); gl_FragColor = vec4(c, clamp(a, 0.0, 0.92));
+  float hot = smoothstep(0.55, 1.1, e) * (vS.z > 3.5 ? 0.25 : 1.0); float ink = smoothstep(0.34, 0.22, max(vC.r, vC.g) / max(vC.b, 1e-4)); float wax = step(vC.g, vC.r * 0.05) * step(vC.r * 0.08, vC.b) * (1.0 - ink); /* the Underwriter's crimson stays crimson where it is brightest */ vec3 c = (vC.rgb * e * 2.3 + mix(mix(vec3(1.0, 0.42, 0.10), vec3(0.10, 0.24, 1.0), ink), vec3(1.0, 0.10, 0.28), wax) * hot * e * 1.5 * max(vC.r, max(vC.g, vC.b))) + vC.rgb * vec3(0.04) * a; c = mix(c, vHaze.rgb * a, vHaze.a * 0.4); gl_FragColor = vec4(c, clamp(a, 0.0, 0.92));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
