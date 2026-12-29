@@ -10,7 +10,7 @@ import { crown, drawWater, levelAt, levelOf, waterNear, wetLight } from './water
 import { STARBOARD, STAR_LIGHT, drawTags, shed } from './tag.js';
 
 const TRAIN = 8, UP = new Vector3(0, 1, 0), DOWN = new Vector3(0, -1, 0), _p = new Vector3(), _q = new Vector3(), _d = new Vector3(), _w = new Vector3(), _l = new Vector3();
-/** Robots that stand in water rather than lie in it, and how big a hole they make. */ const BULK = { bulwark: 1.7, coupler: 1.7, bailiff: 1.6, registrar: 1.6, hewer: 1.9, adjuster: 1.7, diver: 1.6, skitter: 0.6, wasp: 0.5, legger: 0.8 };
+/** Robots that stand in water rather than lie in it, and how big a hole they make. */ const BULK = { bulwark: 1.7, coupler: 1.7, bailiff: 1.6, registrar: 1.6, hewer: 1.9, adjuster: 1.7, diver: 1.6, skitter: 0.6, wasp: 0.5, legger: 0.8, sealer: 1.8 };
 /** Nothing dry flies up from these. */ const WET = new Set(['stone', 'timber', 'mud', 'water', 'bed']);
 
 export function cutReactions(ctx, fx, on) {
@@ -21,7 +21,7 @@ export function cutReactions(ctx, fx, on) {
   /** A loop that its owner may have started already. */
   const run = (name, o, d = 1.5, then = null) => { o.pos = o.pos.clone(); later(0.02, () => { if (running(name, o.pos, d)) return; const h = fx.spawn(name, o); then?.(h); }); };
   const toCam = (p, out) => out.subVectors(ctx.camera.position, p).normalize(), feet = () => ctx.player?.body?.pos ?? null;
-  /** Only on the Cut. */ const up = (n, f) => on(n, (e) => { if (eight()) f(e ?? {}); });
+  /** Only on the Cut. */ const up = (n, f) => on(n, (e) => { if (eight()) f(e ?? {}); }); /** Wherever there is water: here, and in the holes and channels of the ice works (part nine). */ const deepWater = () => eight() || ctx.convoy.train === 9;
   const markerAt = (P, name, out = new Vector3()) => (P?.markers?.has?.(name) ? P.markerWorld(name, out) : null);
 
   // ── gates
@@ -63,7 +63,7 @@ export function cutReactions(ctx, fx, on) {
   // ── the player
   let mine = null, mineIs = '', drip = null, carried = false; const drops = (seconds) => { drip?.stop(); const p = feet(); drip = p ? fx.spawn('water_drip', { pos: p, seconds, height: 1.3 }) : null; };
   const wakeOff = () => { mine?.stop(); mine = null; mineIs = ''; };
-  up('player:water', (e) => {
+  on('player:water', (e) => { if (!deepWater()) return;
     const p = vec(e.pos)?.clone() ?? feet()?.clone(); if (!p) return; const y = levelAt(fx, p), fall = Math.max(0, -(ctx.player?.body?.vel?.y ?? 0)), was = mineIs; wakeOff(); if (e.state === 'dry') { mineIs = ''; if (was) drops(was === 'swim' ? 3.4 : 1.8); return; } drip?.stop(); drip = null; mineIs = e.state; if (y > -1e6) p.y = y;
     if (e.state === 'swim' && was !== 'wade' || fall > 5) once('splash_big', { pos: p, scale: clamp(0.55 + fall * 0.06, 0.6, 1.35) }, 1, 0); else once('splash_small', { pos: p, scale: 1.3 }, 1, 0); mine = fx.spawn(e.state === 'swim' ? 'swim_wake' : 'wade_wake', { pos: p });
   });
@@ -75,11 +75,11 @@ export function cutReactions(ctx, fx, on) {
   function rush(dt) { const p = feet(), d = ctx.player?.lastWashed?.dir; if (!p || !d) return; const c = ctx.camera.position; fx.E.reset(); for (let n = Math.ceil(dt * 60 * fx.q * rr(0.4, 1.2)); n > 0; n--) { const a = rnd() * 6.283, r = rr(0.5, 1.6); _w.set(c.x + Math.cos(a) * r, c.y + rr(-0.7, 0.35), c.z + Math.sin(a) * r).addScaledVector(d, -1.4); _q.copy(d).multiplyScalar(rr(13, 19)); _q.y = rr(0, 3); fx.puffs.axis(fx.puffs.emit(rnd() < 0.6 ? T.spray : T.drops, _w.x, _w.y, _w.z, _q.x, _q.y, _q.z, fx.E, rr(0.5, 1)), d.x, 0.15, d.z); } }
   let stepAt = -9; /** A foot goes down: true if this part has seen to it. */
   const step = (p, surface, weight = 0.4, platform = null, speed = 5) => {
-    if (!eight() || !vec(p)) return false; const y = levelAt(fx, p), deep = y - p.y; if (deep > 0.06) { if (deep < 0.75 && time - stepAt > 0.05 && near(p, 30)) { stepAt = time; fx.spawn('splash_small', { pos: _p.copy(p).setY(y), scale: clamp(0.35 + weight * 0.7, 0.4, 1.5) * (speed < 4 ? 0.6 : 1), platform }); } return true; }
+    if (!deepWater() || !vec(p)) return false; const y = levelAt(fx, p), deep = y - p.y; if (deep > 0.06) { if (deep < 0.75 && time - stepAt > 0.05 && near(p, 30)) { stepAt = time; fx.spawn('splash_small', { pos: _p.copy(p).setY(y), scale: clamp(0.35 + weight * 0.7, 0.4, 1.5) * (speed < 4 ? 0.6 : 1), platform }); } return true; } if (!eight()) return false;
     if (surface === 'mud' && near(p, 25)) { fx.spawn('mud_splat', { pos: p, scale: 0.3 + 0.35 * weight, platform }); return true; } if (surface === 'rocksalt' || surface === 'salt' || surface === 'rubble') return false; if (weight > 0.9 && near(p, 25)) { fx.env(p, platform); burst(fx, T.crust, 3, p, UP, 0.9, 0.4, 1.4, 1.5, 0.3); } return true;
   };
   /** Sliding: water, mud, or wet stone that says nothing. True if there is nothing to add. */
-  const slide = (p, dir, v, n, platform, surface) => { if (!eight()) return false; const y = levelAt(fx, p), wet = y > p.y - 0.12, mud = surface === 'mud'; if (!WET.has(surface) && !wet) return false; const t = mud ? T.mudJet : T.spray; for (; n > 0; n--) { if (rnd() > (wet || mud ? 0.8 : 0.28) * Math.min(1, v / 6)) continue; const s = rnd() < 0.5 ? -1 : 1; _d.set(dir.x * 0.6 + s * dir.z * rr(0.3, 0.9), rr(0.35, 0.8), dir.z * 0.6 - s * dir.x * rr(0.3, 0.9)).normalize(); _w.copy(p); if (wet) _w.y = y; _q.copy(_d).multiplyScalar(rr(2, 5)); fx.puffs.axis(fx.puffs.emit(rnd() < 0.7 ? t : mud ? T.mudDrop : T.drops, _w.x, _w.y, _w.z, _q.x, _q.y, _q.z, fx.E, wet || mud ? rr(0.6, 1.1) : 0.35), _d.x, _d.y, _d.z); } return true; };
+  const slide = (p, dir, v, n, platform, surface) => { if (!deepWater()) return false; const y = levelAt(fx, p), wet = y > p.y - 0.12, mud = surface === 'mud'; if (!eight() && !wet) return false; if (!WET.has(surface) && !wet) return false; const t = mud ? T.mudJet : T.spray; for (; n > 0; n--) { if (rnd() > (wet || mud ? 0.8 : 0.28) * Math.min(1, v / 6)) continue; const s = rnd() < 0.5 ? -1 : 1; _d.set(dir.x * 0.6 + s * dir.z * rr(0.3, 0.9), rr(0.35, 0.8), dir.z * 0.6 - s * dir.x * rr(0.3, 0.9)).normalize(); _w.copy(p); if (wet) _w.y = y; _q.copy(_d).multiplyScalar(rr(2, 5)); fx.puffs.axis(fx.puffs.emit(rnd() < 0.7 ? t : mud ? T.mudDrop : T.drops, _w.x, _w.y, _w.z, _q.x, _q.y, _q.z, fx.E, wet || mud ? rr(0.6, 1.1) : 0.35), _d.x, _d.y, _d.z); } return true; };
 
   // ── robots
   const wet = new Map(), rootAt = (e, out) => { const r = e?.root; if (!r) return null; r.updateWorldMatrix(true, false); return out.setFromMatrixPosition(r.matrixWorld); };
@@ -88,7 +88,7 @@ export function cutReactions(ctx, fx, on) {
   /** Whoever is in the water: a splash when they go in, a wake while they are in it, rings, bubbles. */
   function robots() {
     for (const e of ctx.enemies?.list ?? []) {
-      if (!e.root) continue; let q = wet.get(e); if (!e.alive || !eight()) { if (q) { q.h?.stop(); wet.delete(e); } continue; } const p = rootAt(e, _p); if (!p || !near(p, 48)) { if (q) open(q, ''); continue; } const y = levelAt(fx, p), deep = y - p.y; if (!q && deep < 0.06 && e.type !== 'legger') continue; if (!q) wet.set(e, (q = { is: '', h: null, deep: -1, seen: -9, boil: 0 })); const was = q.deep; q.deep = deep; const k = BULK[e.type] ?? 1;
+      if (!e.root) continue; let q = wet.get(e); if (!e.alive || !deepWater()) { if (q) { q.h?.stop(); wet.delete(e); } continue; } const p = rootAt(e, _p); if (!p || !near(p, 48)) { if (q) open(q, ''); continue; } const y = levelAt(fx, p), deep = y - p.y; if (!q && deep < 0.06 && e.type !== 'legger') continue; if (!q) wet.set(e, (q = { is: '', h: null, deep: -1, seen: -9, boil: 0 })); const was = q.deep; q.deep = deep; const k = BULK[e.type] ?? 1;
       if (e.type === 'legger') { open(q, e.afloat || (e.afloat === undefined && Math.abs(deep) < 0.3) ? 'legger_skate' : '', { pos: p, node: e.root }); continue; }
       if (e.type === 'diver' && (e.under || deep > 2)) { const h = helmet(e, _q); open(q, 'bubbles', { pos: h, scale: 1.1 }); if (q.h?.alive) { q.h.set({ pos: h }); if (q.boil > 0 && (q.boil -= 1 / 60) <= 0) q.h.set({ boil: false }); } continue; }
       if (deep > 0.4 && was >= -0.5 && was < 0.4 && q.seen < time - 0.8) { q.seen = time; const v = (deep - was) * 60; once(v > 4 || deep > 1 ? 'splash_big' : 'splash_small', { pos: _q.copy(p).setY(y), scale: (v > 4 || deep > 1 ? 0.75 : 1.4) * k, platform: null }, 0.8, 0); }
@@ -105,13 +105,13 @@ export function cutReactions(ctx, fx, on) {
   up('enemy:washed', (e) => { const p = (vec(e.pos) ?? rootAt(e.enemy, _p))?.clone(); if (!p || !near(p, 70)) return; const y = levelAt(fx, p); if (y > p.y) p.y = y; else p.y += 0.4; once('washed_off', { pos: p, scale: 0.9 * (BULK[e.enemy?.type] ?? 1) }, 1, 0); });
   /** How it goes when water has done it: true if there is no more to it than this. */
   const death = (e) => {
-    if (!eight()) return false; const w = e.info?.weapon, p = vec(e.pos)?.clone(); if (w !== 'washed' && w !== 'drowned') { if (p && near(p, 45)) { const y = levelAt(fx, p); if (y > p.y + 0.3) once('splash_big', { pos: p.setY(y), scale: 0.7 * (BULK[e.type] ?? 1) }, 0.8, 0.05); if (e.type === 'diver') { fx.env(p, null); sparks(fx, K.brass, 26, p, UP, 1.4, 3, 11, 1.2); burst(fx, T.steam, 7, p, UP, 0.8, 2, 6, 1.6); } } return false; }
+    if (!deepWater()) return false; const w = e.info?.weapon, p = vec(e.pos)?.clone(); if (w !== 'washed' && w !== 'drowned') { if (p && near(p, 45)) { const y = levelAt(fx, p); if (y > p.y + 0.3) once('splash_big', { pos: p.setY(y), scale: 0.7 * (BULK[e.type] ?? 1) }, 0.8, 0.05); if (e.type === 'diver') { fx.env(p, null); sparks(fx, K.brass, 26, p, UP, 1.4, 3, 11, 1.2); burst(fx, T.steam, 7, p, UP, 0.8, 2, 6, 1.6); } } return false; }
     if (!p || !near(p, 70)) return true; if (w === 'drowned') once('drowned_arc', { pos: p, scale: BULK[e.type] ?? 1 }, 0.8, 0); else { const y = levelAt(fx, p); once('washed_off', { pos: p.setY(Math.max(y, p.y + 0.3)), scale: 0.9 * (BULK[e.type] ?? 1) }, 2.5, 0.03); } return true;
   };
 
   // ── tags and blasts
   up('projectile:hit', (e) => { const p = vec(e.point); if (!p || e.p?.kind !== 'tag') return; const n = vec(e.normal ?? e.hit?.normal)?.clone() ?? UP.clone(); if (levelAt(fx, p) > p.y + 0.15 || e.hit?.target) return; const at = p.clone(); if (n.y < 0.5) { const f = floorUnder(ctx.physics, _w.copy(p).addScaledVector(n, 0.25), 3); if (p.y - f.y < 1.3) { at.addScaledVector(n, 0.25).setY(f.y); n.copy(UP); } } /* off a wall it slides down and burns at the foot of it */ run('tag_burn', { pos: at, normal: n, platform: e.hit?.platform ?? null, radius: e.p?.burn?.radius ?? e.p?.splash?.radius ?? 1, seconds: e.p?.burn?.seconds ?? 3 }, 0.6); });
-  const blast = (e) => { if (!eight() || !vec(e.pos)) return false; const p = _p.copy(e.pos), y = levelAt(fx, p), R = e.radius ?? 4, deep = y - p.y; if (/^tag$|receiver_tag/.test(`${e.weapon ?? ''}`)) return true; if (deep < -R * 0.45) return false; p.y = y; once('splash_big', { pos: p, scale: clamp(R / 2.6, 0.8, 2.4) }, 1, 0); if (deep < 0.9) return false; glow(fx, T.glow, p, R * 0.7, 2.2, 0.12, HOT); fx.light(p, { color: HOT, peak: 120, radius: 12, life: 0.16 }); ctx.cameraRig.shake(0.35, { pos: p, radius: 26 }); return true; };
+  const blast = (e) => { if (!deepWater() || !vec(e.pos)) return false; const p = _p.copy(e.pos), y = levelAt(fx, p), R = e.radius ?? 4, deep = y - p.y; if (/^tag$|receiver_tag/.test(`${e.weapon ?? ''}`)) return true; if (deep < -R * 0.45) return false; p.y = y; once('splash_big', { pos: p, scale: clamp(R / 2.6, 0.8, 2.4) }, 1, 0); if (deep < 0.9) return false; glow(fx, T.glow, p, R * 0.7, 2.2, 0.12, HOT); fx.light(p, { color: HOT, peak: 120, radius: 12, life: 0.16 }); ctx.cameraRig.shake(0.35, { pos: p, radius: 26 }); return true; };
 
   // ── the Receiver. Its module moves it and fires what it fires; this adds what a blow, a break and the end look like.
   const boss = () => ctx.receiver, home = () => sect('harbour'), rig = (names, out) => { const r = boss()?.rig; for (const n of names) { const v = r?.at?.(n, out); if (vec(v) && isFinite(v.x)) return v === out ? out : out.copy(v); const m = markerAt(home(), n, out); if (m) return m; } return null; };
@@ -145,13 +145,13 @@ export function cutReactions(ctx, fx, on) {
   function dying(dt) { const t = (end.t += dt); if (t > 11) { end = null; return; } const p = rig(['drum'], _q) ?? end.at; if (p && t > end.next && t < 8) { end.next = t + 0.16 + t * 0.08; fx.env(p, home()); sparks(fx, K.flange, 12 - t, p, UP, 1.3, 2, 9, 1.2); if (rnd() < 0.5) burst(fx, T.smokeThin, 1, p, UP, 0.5, 0.4, 1.4, 2.5); if (rnd() < 0.3) shiver(1); } if (t > end.peeled + 1) { end.peeled++; const id = labels.keys().next().value; if (id !== undefined) peel(id); } }
 
   /** What the eye adds at night: foam and wet things keep a share of white however dark it is; mist is lifted a little, never to white. */
-  function light(U) { if (!eight()) { U.uFoam.value = 0; wetLight(0, 1); return; } const m = U.uAmbM.value, s = U.uSunCol.value, l = m.x * 0.21 + m.y * 0.72 + m.z * 0.07 + 0.25 * (s.x * 0.21 + s.y * 0.72 + s.z * 0.07), want = 0.34 * U.uHot.value; U.uFoam.value = clamp(want - l, 0, 0.4); fx.foam = U.uFoam.value; wetLight(clamp((want * 0.85 - l) / Math.max(0.05, U.uHot.value), 0, 0.4), clamp(want / Math.max(0.01, l), 1, 6)); }
+  function light(U) { if (!deepWater()) { U.uFoam.value = 0; wetLight(0, 1); return; } const m = U.uAmbM.value, s = U.uSunCol.value, l = m.x * 0.21 + m.y * 0.72 + m.z * 0.07 + 0.25 * (s.x * 0.21 + s.y * 0.72 + s.z * 0.07), want = 0.34 * U.uHot.value; U.uFoam.value = clamp(want - l, 0, 0.4); fx.foam = U.uFoam.value; wetLight(clamp((want * 0.85 - l) / Math.max(0.05, U.uHot.value), 0, 0.4), clamp(want / Math.max(0.01, l), 1, 6)); }
   const plop = (p, k) => { if (!near(p, 22)) return; if (k > 0.25) fx.spawn('splash_small', { pos: p, scale: clamp(k, 0.35, 1.2) }); else { fx.surf.ring(p, { r: 0.4, life: 0.8, alpha: 0.7, n: 1 }); } };
-  const reset = () => { gen++; wakeOff(); drip?.stop(); drip = null; carried = false; shutAll(); peelAll(); unlock(); end = null; for (const q of wet.values()) q.h?.stop(); wet.clear(); for (const r of races.values()) for (const h of r.hs) h.stop(); races.clear(); pinged.clear(); bleeds = 0; const yes = eight(), at = yes ? (p) => levelAt(fx, p) : null; for (const s of [fx.debris, fx.casings]) { s.waterAt = at; s.onSplash = yes ? plop : null; } };
+  const reset = () => { gen++; wakeOff(); drip?.stop(); drip = null; carried = false; shutAll(); peelAll(); unlock(); end = null; for (const q of wet.values()) q.h?.stop(); wet.clear(); for (const r of races.values()) for (const h of r.hs) h.stop(); races.clear(); pinged.clear(); bleeds = 0; const yes = deepWater(), at = yes ? (p) => levelAt(fx, p) : null; for (const s of [fx.debris, fx.casings]) { s.waterAt = at; s.onSplash = yes ? plop : null; } };
   return {
-    blast, death, light, slide, step, draw: (L, tele) => { if (!eight()) return; drawWater(fx, L); fx.surf.draw(tele); drawTags(fx, tele); }, /** Another stage: nothing of the Cut plays on it. */ leave: () => { reset(); if (last === TRAIN) { for (const q of fx.queue) q.fn = () => {}; for (const e of fx.list) if (e.on && !e.platform?.enabled) e.finish(); } last = ctx.convoy.train; },
+    blast, death, light, slide, step, draw: (L, tele) => { if (!deepWater()) return; drawWater(fx, L); fx.surf.draw(tele); drawTags(fx, tele); }, /** Another stage: nothing of the Cut plays on it. */ leave: () => { reset(); if (last === TRAIN) { for (const q of fx.queue) q.fn = () => {}; for (const e of fx.list) if (e.on && !e.platform?.enabled) e.finish(); } last = ctx.convoy.train; },
     update(dt) {
-      if (dt <= 0 || !eight()) return; time += dt; if (fx.auto) robots();
+      if (dt <= 0 || !deepWater()) return; time += dt; if (fx.auto) robots();
       const p = feet(); if (p) { if (mine) mine.set({ pos: p }); if (drip?.alive) drip.set({ pos: p }); } if (carried) { if (ctx.player?.washed || !('washed' in (ctx.player ?? {}))) rush(dt); else carried = false; } if (mine && ctx.player && !ctx.player.wading && !ctx.player.swimming) wakeOff();
       for (const [n, o] of openings) { if ((o.left -= dt) <= 0) { shut(n); continue; } const q = rig([n], _q); if (q) o.p.copy(q); if ((o.wait -= dt) <= 0 && near(o.p, 70)) { o.wait = 0.7; if (levelAt(fx, o.p) > o.p.y + 0.3) continue; fx.env(o.p, null); toCam(o.p, _d); _w.copy(o.p).addScaledVector(_d, 0.7); glow(fx, T.starBurst, _w, 0.9, 2.0, 0.18, STARBOARD); glow(fx, T.glow, _w, 1.6, 0.9, 0.35, STARBOARD); if (o.cock) burst(fx, T.drops, 5, o.p, DOWN, 0.7, 0.5, 2, 0.8, 0.3); else sparks(fx, K.star, 3, _w, UP, 1.6, 1, 4); } }
       if (end) dying(dt);

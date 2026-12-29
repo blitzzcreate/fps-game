@@ -4,6 +4,7 @@
 // in Blender (attribute "masks", exported as COLOR_0):  R ambient occlusion · G edge wear · B grime · A primary/secondary paint.
 // Models are UV-mapped in metres, so the same four textures work at every scale.
 import './lighting.js'; // its chunks have to be in place before anything compiles
+import { RIME_PARS, rimeUniforms } from './rime.js';
 import { BufferAttribute, Color, MeshStandardMaterial, MeshPhysicalMaterial, MeshBasicMaterial, RepeatWrapping, SRGBColorSpace, NoColorSpace, Texture, TextureLoader, Vector4, FrontSide } from 'three';
 
 const TEX = 'assets/textures/';
@@ -18,7 +19,7 @@ export function sharedTexture(name, srgb = false) {
 export const materialsReady = () => Promise.all(pending);
 
 /** Uniforms shared by all wear materials; change them to restyle everything at once (e.g. storm makes things dustier). */
-export const wearGlobals = { uSaltColor: { value: new Color(0.80, 0.775, 0.74) }, uDustBoost: { value: 0 }, uWet: { value: 0 }, /** 1: the ground goes down below the street here (the Cut), so what stands low is not near the salt. */ uDeep: { value: 0 } };
+export const wearGlobals = { uSaltColor: { value: new Color(0.80, 0.775, 0.74) }, uDustBoost: { value: 0 }, uWet: { value: 0 }, /** 1: the ground goes down below the street here (the Cut), so what stands low is not near the salt. */ uDeep: { value: 0 }, /** uFrost 0..1: rime on everything (rime.js), with the wind it grew in and its texture. */ ...rimeUniforms };
 
 const VERT_PARS = /* glsl */`
 attribute vec4 masks; varying vec4 vMasks; varying vec2 vWearUv; varying vec3 vWearWorld;
@@ -28,7 +29,8 @@ varying vec4 vMasks; varying vec2 vWearUv; varying vec3 vWearWorld;
 uniform sampler2D tDetail, tMicro, tRustA, tRustNR;
 uniform vec3 uPaint, uPaint2, uBare, uSaltColor; uniform vec4 uBase; // rough, metal, scale, normal strength
 uniform vec4 uAge; // wear, rust, grime, dust
-uniform float uDustBoost, uWet, uAoPower, uDeep;
+uniform float uDustBoost, uWet, uAoPower, uDeep, uRimeK;
+${RIME_PARS}
 #ifdef WEAR_PATTERN
 uniform sampler2D tPatternA, tPatternNR; uniform float uPatternScale, uPatternNormal;
 #endif
@@ -56,6 +58,8 @@ const MAP = /* glsl */`
   float dc = clamp((uAge.w + uDustBoost * 0.35) * (0.62 * up + 0.80 * low + 0.45 * cav * up), 0.0, 0.97); float dn = clamp(d2.b * 0.42 + d1.r * 0.26 + d1.g * 0.20 + (mic.z - 0.5) * 0.9 + 0.06, 0.0, 1.0); wDust = smoothstep(1.0 - dc - 0.10, 1.0 - dc + 0.16, dn) * step(0.01, dc);
   col = mix(col, uSaltColor * (0.86 + 0.2 * d1.r), wDust * 0.92); wRough = mix(wRough, 0.93, wDust); wMetal *= 1.0 - wDust; wN *= 1.0 - 0.55 * wDust;
   wRough = mix(wRough, wRough * 0.35, uWet * up);
+  // Rime grows over all of that, never on anything that glows.
+  if (uFrost > 0.0 && uRimeK > 0.0) { vec2 b; float rr, r = hpRime(wn, vWearUv, M.r, M.g, uRimeK, b, rr); col = mix(col, hpRimeColor(vWearUv), r * 0.95); wRough = mix(wRough, rr, r); wMetal *= 1.0 - r; wN = mix(wN * (1.0 - 0.7 * r), b, r); }
   diffuseColor.rgb = col;
 }
 `;
@@ -68,14 +72,14 @@ const NORMAL = /* glsl */`
 `;
 
 export class WearMaterial extends MeshStandardMaterial {
-  /** p: {paint, paint2, rough, metal, scale, normal, wear, rust, grime, dust, bare, ao, pattern, patternScale, patternNormal, emissive, emissiveIntensity, side} */
+  /** p: {paint, paint2, rough, metal, scale, normal, wear, rust, grime, dust, bare, ao, pattern, patternScale, patternNormal, emissive, emissiveIntensity, side, frost} (frost: how much rime it takes, 1; 0 for what is warm or has to stay legible) */
   constructor(p = {}) {
     super({ color: 0xffffff, roughness: 1, metalness: 1, side: p.side ?? FrontSide }); this.isWearMaterial = true; this.wear = p;
     const c = (v, d) => new Color(v ?? d);
     this.uniforms_ = {
       tDetail: { value: sharedTexture('wear_detail') }, tMicro: { value: sharedTexture('micro_nr') }, tRustA: { value: sharedTexture('rust_a', true) }, tRustNR: { value: sharedTexture('rust_nr') },
       uPaint: { value: c(p.paint, 0x888888) }, uPaint2: { value: c(p.paint2 ?? p.paint, 0x888888) }, uBare: { value: c(p.bare, 0x9a9892) },
-      uBase: { value: new Vector4(p.rough ?? 0.5, p.metal ?? 0, p.scale ?? 1, p.normal ?? 0.35) }, uAge: { value: new Vector4(p.wear ?? 0.6, p.rust ?? 0.35, p.grime ?? 0.6, p.dust ?? 0.35) }, uAoPower: { value: p.ao ?? 1.2 }, ...wearGlobals,
+      uBase: { value: new Vector4(p.rough ?? 0.5, p.metal ?? 0, p.scale ?? 1, p.normal ?? 0.35) }, uAge: { value: new Vector4(p.wear ?? 0.6, p.rust ?? 0.35, p.grime ?? 0.6, p.dust ?? 0.35) }, uAoPower: { value: p.ao ?? 1.2 }, uRimeK: { value: p.emissive ? 0 : p.frost ?? 1 }, ...wearGlobals,
     };
     if (p.pattern) { this.defines = { ...this.defines, WEAR_PATTERN: '' }; Object.assign(this.uniforms_, { tPatternA: { value: sharedTexture(p.pattern + '_a', true) }, tPatternNR: { value: sharedTexture(p.pattern + '_nr') }, uPatternScale: { value: p.patternScale ?? 0.5 }, uPatternNormal: { value: p.patternNormal ?? 1 } }); }
     if (p.emissive) { this.emissive.set(p.emissive); this.emissiveIntensity = p.emissiveIntensity ?? 1; }

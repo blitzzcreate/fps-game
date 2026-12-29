@@ -74,3 +74,14 @@ export function* standInReceiver(m, phase = 1) {
   }
   e.emit('receiver:dying', { pos }); yield 10; e.emit('receiver:dead', {});
 }
+/** And for the Trustee. The hoppers and the pond do what they would do in the fight. */
+export function* standInTrustee(m, phase = 1) {
+  const e = m.ctx.events, P = m.ctx.convoy.get('pond'), pos = P.markerWorld('trustee_eye'), at = (n) => P.markerWorld(n), part = (name) => e.emit('trustee:part', { name, pos: at(name) }), open = (name, on, time = 5) => e.emit('trustee:open', { name, on, time, pos: at(name) }), all = P.def.hoppers.map((h) => h.id), run = (on) => { for (const id of all) m.runHopper('pond', id, on); }; console.warn('[mission] trustee not available, using a timed stand-in'); e.emit('trustee:start', {});
+  for (let p = phase; p <= 3; p++) {
+    e.emit('trustee:phase', { phase: p }); if (p !== 2) m.holdSheet('pond', 'p1', false);
+    if (p === 1) for (const i of [1, 2, 3, 4]) { let hit = false; const off = e.on('hopper:drop', (q) => { if (q.platform === 'pond') hit = true; }); try { if (!(yield* m.until(() => hit, 9))) { m.dropSalt('pond', all.find((id) => m.hopper('pond', id)?.state === 'full') ?? all[0]); yield* m.until(() => hit, 3); } } finally { off(); } open(`runner_${i}`, true); yield 3; open(`runner_${i}`, false); part(`runner_${i}`); yield 0.6; }
+    if (p === 2) { if (m.sheet('pond', 'p1')?.state !== 'ice') m.sheetTo('pond', 'p1', 'ice'); m.holdSheet('pond', 'p1', true, { block: true }); run(true); for (const i of [1, 2, 3]) { yield 5; open(`coil_${i}`, true, 4); yield 4; open(`coil_${i}`, false); part(`coil_${i}`); if (i < 3) { e.emit('trustee:snap', { stage: 'warn', time: 1.6, pos }); yield 1.6; e.emit('trustee:snap', { stage: 'blow', time: 0, pos }); } } run(false); }
+    if (p === 3) for (let i = 1; i <= 3; i++) { yield 5; e.emit('trustee:stagger', { on: true }); open('drum', true); yield 4; e.emit('trustee:stagger', { on: false }); open('drum', false); } yield 1.2;
+  }
+  e.emit('trustee:dying', { pos }); yield 10; e.emit('trustee:dead', {});
+}

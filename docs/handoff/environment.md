@@ -171,3 +171,41 @@ Part one (sky, storm, salt, ruts, far haulers) is described in `render.md`.
 **Requests**
 - FX: `lamp_halo*` and `mist_low*` are drawn here already; keep yours for lamps that are not in `setLamps()` and for puffs at the eye.
 - Mission: `tide(1, 0)` for the prologue if the sea should stand high at midnight, `tide(0, …)` before the harbour; `firstlight` with `townLights` falling for breakfast.
+
+## Part nine: the ice works
+**API**
+- `setBiome('mole', seconds)` and `setBiome('pond', seconds)`: the same land, one name for each half of the way, like `cut` and `harbour`. The sea is ice to the horizon with the swell held in it, ridges and smoking leads; behind stand the Cut (`convoy/cut_far`, with the Receiver in Basin One), the town, the tower, the headframe; the Underwriter lies on the left; beyond the pond the engine house, its stack and the light. Use cuts.
+- `frostline(0..1, seconds)`: how far up the Cut the white has got. `frost` is where it is, `frostZ` the world z of its edge. `FRONT` in `rime.js` has the places: 0.10 the sea gate, 0.25 the dock, 0.40 the flight, 0.60 the wharf from below, 0.70 its rear, 0.85 the brine works, 1 the last house. Until somebody calls it, it is 1 in `mole` and `pond` and 0 elsewhere; after a reset too. It works in the biomes `mole`, `pond`, `cut`, `harbour` and `town`.
+- On train 8 a called `frostline` also sets `wearGlobals.uFrost` from the place of the camera, so the real sections turn white as the front passes the viewer. From 0.08 on the open sea there is ice. On trains 9 and 4 `uFrost` is left to `render.rime` and `convoyArt.frost`.
+- `setWeather('frost' | 'seasmoke' | 'thaw')`. All three have the light ahead on the left, so any of them fades into any other; `firstlight` to `frost` may fade too. `thaw` works in the biome `town`.
+- `sea` is `WORKS.sea` in `mole` and `pond`, whatever `tide` says.
+- New numbers in every weather: `dogs` (ring and mock suns), `crystals` (diamond dust), `smoulder` (smoke on the leads), `melt` (rime gone and standing about as water). Older weathers have 0.
+- `stopvalve:turn` lets the smoke of the stack die in about half a minute; a reset lights the boilers again.
+
+**Where things are**
+- `works.js`: `OFF` (`rime.js`) puts the sea gate of part eight where the first section begins. `swell()`, `LEADS` and `RIDGES` are data; the shader says swell and leads a second time, made from the same lists. `FOOT9` is left out of the ice: **what is inside a section, its frozen sea included, is drawn by the section or the hazards.** My ice meets it at `WORKS.sea`, 12 mm lower.
+- `rime.js`: `rimed(material)` puts rime on any standard material, behind the front only. `rimeAll(scene)` does it to copies.
+- `worksair.js`: `SeaSmoke`, `Plume`, `DiamondDust`, one draw each.
+- Small hooks elsewhere: `CutScene.freeze()`, `sinkAt()` (the mud before the gate lies lower under the ice), `TownScene.fromSea()` (only the houses on the side of the sea), the ground shader's hole moves with the Cut.
+- On train 9 the salt plain has its hole over the works, the older ground is gone from there, and `coldstore` is a shelter like the dock. Its lamps get their glow here, only while the camera is in it.
+- **Cost**: at most 114k triangles (120k allowed) in any view (test), and that is from the top of the stack looking back at everything.
+
+**Texture**: `tools/textures/env_ice.py` (sea_ice.webp), all made by script.
+
+**Testing**: `npx vitest run tests/environment.works.test.js`. In the page: `const e = __game.ctx.environment; e.setBiome('mole', 0); e.setWeather('frost', 0)`, then step two seconds.
+
+**Known gaps**
+- Judged on the grey blockout of the sections, in software rendering, in about twenty stills. Look again when their art is in.
+- From the quay the walls hide the near ice: one sees far ice, ridges, boats, smoke and the bluffs. All of it shows from the loft, the stages of the pond and in cutscenes.
+- Nothing out there has collision. The ridges are thin from close by, and the heaps under them look like a path from high up.
+- The older ground does not thaw into anything: in `thaw` four tenths of the rime goes everywhere at once, the rest goes with `frostline(0)`. The sea does not break up.
+- In `cut` and `harbour` the ice of the open sea is flat and has neither smoke nor ridges.
+
+**Requests**
+- Mission: call `frostline(0, 0)` before the first shot of `frost` and move it from there. At noon, `frostline(0, seconds)` together with `convoyArt.frost(0, seconds)`. If you set `render.rime` yourself on train 8, do not call `frostline` there as well.
+- Section art: draw the sea ice inside `mole` (`sea_l`, `sea_gap`) and the outside faces of the walls. Mine begins at the footprint. The facade of the engine house at z -184 is yours, everything behind it is mine.
+- Whoever shows `convoy/mole_far`: engine house, stack and light stand here already, in `mole` and `pond`.
+- FX: `sea_smoke*` over the leads and `diamond_dust*` round the camera are drawn here already. Keep yours for holes in the sheets and for puffs at the eye.
+- Render: in `harbour` with `frost` the sun makes a very bright patch on the water of the basin (`water.js`).
+
+**Requests to the lead**: none.

@@ -1,4 +1,4 @@
-// The cutscenes of part eight, added to Cinematics, and the ending of the game. World frame as before; the street is y 0. Two places: Basin Nine (train 4), at supper and again at first light, and the Cut (train 8), which starts at street level and goes down to the sea: its sections stand
+// The cutscenes of part eight, added to Cinematics. World frame as before; the street is y 0. Two places: Basin Nine (train 4), at supper and again at first light, and the Cut (train 8), which starts at street level and goes down to the sea: its sections stand
 // at y -5, -17, -21 and -25, so a camera there is below the street and that is right. Everything changes behind a cut. Coordinates given with a `frame` are those of that section.
 // Every picture of the Cut is of the real sections, the one from high over the trench as well: `convoy/cut_far` is not used.
 import { Vector3 } from 'three';
@@ -101,26 +101,6 @@ export const partEightScenes = {
       ]);
       dir.release(0); dawn(); if (dir.skipped) m.dialogue.clear(); morning(m); yield 0.03;
     } finally { ctx.weapons.setHidden?.(true); dir.finish(); }
-  },
-
-  // ── Ending ── As it was, and twenty-four hours after the tail of the Meridian. It is morning, the shutters are up, and the last thing one sees is a table with two chairs.
-  *ending() {
-    const { m, ctx, dir } = this, lines = {}, town = () => { if (ctx.convoy.train !== 4 || ctx.environment.weather !== 'firstlight') morning(m); }, wreck = () => m._try(() => ctx.paymaster?.wreck?.(), 'wreck'); dir.begin(); ctx.weapons.setHidden?.(true); this.getSkiff().visible = false;
-    try {
-      yield* dir.play([
-        // Back the way we came: over the wall of the town to the yard, and to a train on the horizon that ought not to be there.
-        { dur: 8.4, cam: [[-9, 17, 62], [-8, 21, 70]], look: [[4, 12, 240], [6, 13, 500]], fov: [46, 34], hand: 0.25, start: () => { town(); wreck(); }, wait: () => !lines.end?.done, cues: [[0.8, () => { lines.end = m.say('lark_end'); }]] },
-        // The whole town in the first of the light, and an announcement that nobody has switched off.
-        { dur: 8.4, cam: [[-16, 22, 118], [-20, 34, 150]], look: [[27, 14, 4], [44, 19, -53]] /* Head Office on the right, all of it */, fov: [50, 42], hand: 0.2, cues: [[1.4, () => { lines.all = m.say('pa_terminus'); }]] },
-        // Behind the works: the top pound, full to the edge and quite still. That is where it belongs.
-        { dur: 5.6, cam: [[-57.5, 5.2, -53.2], [-58.6, 5, -53.5]], look: [[-92, 0, -62.5], [-92, 0, -62.5]], fov: [60, 56], hand: 0.2 },
-        // The street with its shutters up. People, and they are going somewhere.
-        { dur: 6, frame: 'halt', cam: [[1.75, 1.66, 7.8], [1.6, 1.8, 5.8]], look: [[4.2, 1.6, 17], [3.6, 1.8, 17]], fov: [46, 50], hand: 0.25, start: () => m.grade('breakfast', 0), wait: () => !lines.all?.done },
-        // The table. This is breakfast.
-        { dur: 9.4, frame: 'halt', cam: [[-5.7, 1.95, 26.4], [-5.2, 1.76, 25.8]], look: [[-4.9, 1.2, 23.4], [-4.9, 1.1, 23.2]], fov: [54, 49], hand: 0.3, dof: { focus: [1.8, 1.6], aperture: 0.6 }, wait: () => !lines.last?.done, cues: [[0.5, () => { lines.last = m.say('lark_win8_2', { priority: 'key' }); }]] },
-      ]);
-      town(); if (dir.skipped) m.dialogue.clear();
-    } finally { ctx.ui.letterbox?.(false); ctx.ui.skippable?.(false); }
   },
 };
 const _v = new Vector3();

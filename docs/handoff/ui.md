@@ -135,3 +135,29 @@ The campaign's interface is described in `mission.md`. This is what the run mode
   - *mission*: the three numbers in `newStats()`, and the checkpoint id `basin`.
   - *receiver*: `alive` and `open` on the entries of `parts`.
 - **Gaps**: judged from still pictures, on the stand-ins and once with all modules real while they were half finished (`midnight`, `smallhours`; phase 1 of the fight only). Not seen in `firstlight`. The drops, the green edge and the level moving were not judged in motion. Never played by hand. Chromium only, simulated gamepad.
+
+# Part nine: the interface
+
+- **`worksplan.js`**: the ice works from above, from `LAYOUT.cars9`, on the pause and chapters pages when `convoy.train === 9`; ahead is to the right, the player's right is down. A plan and not a section, because everything lies at one level. `worksPlan({boss, scale})`, `markWorks(svg, {pos, yaw, goal, sheets, patches, colds, hoppers, boss, section, open})` (world metres), `trackWorks(svg, ctx)` reads all of it from the game every frame the page is up, `worksAt(ctx)` gives a section id. Ice white, water black, dashed while either changes; holes and floes black, grit brown-pink. Cold plates round, hoppers square, hollow when spent or empty, grey when locked; a hopper on the chain is drawn where it is. `trusteeAt(B)`: it faces from `center` to `eyes`.
+- **`platesign.js`**: beside the crosshair at a plate, up to 70 m, not through anything solid, not while swimming. `icePlateInSight(ctx, eye, dir, out)` gives `{kind: 'cold' | 'salt', o}` (`out.panel`, `out.dist`), `coldState(ctx, c, panel)`, `saltState(ctx, h, vel)`, `icePlateWords()` work without a page. States in this order: `locked` and `spent` (a bar), `under` (cross), `hit` (tick), `''`. A plate that has been hit and is about to act shows nothing.
+  - Cold: the player wading is a cross. The player swimming is none: that costs nothing, the small print says "Puts you on top". In a sheet that is ice, only who is in one of its holes counts.
+  - Salt: `landing(h)` is where the load will really come down: a hopper on the chain goes on during its warning. `floorUnder()` says hole, grit, water or heap. A coat of rime is named.
+  - `trusteeUnder()`: in phase two a tick when a coil that is still caked is under the load. In phase one a tick only when it comes over the circle just after the ice has gone, from how fast it went between two looks. Phase three: robots only.
+  - `PlateFrame` draws the sheet or the circle in the picture, amber, red with the player in it. Sheets with `big` get the line only.
+- **`icehud.js`**
+  - `ColdDial`: `plant.cold`, a fan beside the objective from the checkpoint `plant` on, not in the Night Shift, without numbers. `trustee:snap` `warn` takes the hand to the end over `time`, `blow` lets it go.
+  - `FrostEdge`: ferns from the corners while `player.held`, on any train, fainter behind the numbers. Gone at once after a dash.
+  - `IceHints`: `held, coat, cold, salt, ice`. The mission's own hints go first and count (`mission.hints.told`, `learned`; names in `SAME`).
+- **`spirit.js`**: the bar of `bossBar({boss: 'trustee'})`, which also comes by itself on `trustee:start`. A thermometer lying down, a third a phase. Amber rim while `open` or `staggered`. Chips `runner_1..4`, `coil_1..3`, `drum`.
+- **Also**: `TRUSTEE` on a purple plate, `WORKS PA`, a purple edge for `trustee_seal*` as `info.weapon` or `seal` as `by` of `player:held`, warning wedges for `trustee:attack` telegraphs, causes of death, tips, a line in the credits, "The ice works" in the incident report, `CAR` and `PART_NINE` for chapters 35 to 38 (names and lines come from the mission), the title line.
+- **`--stamp`** is `#b041ff` now. The company store had used that name for its orange: that is `--rubber`, unchanged to look at.
+- **Report**: `stats.plates`, `held`, `dropped`, `slid`. Headed "Discharged" as soon as `stats.plates` exists. Twelve cells or more stand seven abreast.
+- **Tests**: `npx vitest run tests/ui.works.test.js` (50 s on a free machine), only the interface real. `HP_SHOTS=<folder>` keeps pictures of the main screens.
+- **Differs**: no wedge when somebody else trips a plate with the player in its way; the hazards draw that. No marker at the Trustee's `defrost` plate, which the contract does not ask for.
+- **Needs from others**
+  - *hazards*: `moving` on a hopper, `panels[].root`, `dead` on a cold plate (all there now).
+  - *enemies*: `enemy.rimed`, `enemy:rime`.
+  - *mission*: the four numbers in `newStats()` (there now) and the checkpoint id `plant`.
+- **Gaps**: judged from still pictures, never played by hand. Sign, frame, frost, purple edge and dial were seen once against the real works, environment and Trustee (`mole`, `pond`); not in `coldroom` or `thaw`, the thermometer only on black. Phase one's tick is tested with a made-up course, not against the real Trustee's figure of eight. The coat hint and the coat on the sign were tested with a stand-in robot. Chromium only, simulated gamepad.
+
+**Requests to the lead**: none.

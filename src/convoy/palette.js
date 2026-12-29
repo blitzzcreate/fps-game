@@ -7,8 +7,8 @@ import { surfaceOfMaterial } from '../core/geometry.js'; import { injectLampLigh
 
 /** Slots of the paint table. The index travels in one byte. The three trains together use about 130. */ const MAX = 224, ROWS = 4, data = new Float32Array(MAX * ROWS * 4), index = new Map();
 const table = new DataTexture(data, MAX, ROWS, RGBAFormat, FloatType); table.minFilter = table.magFilter = NearestFilter; table.needsUpdate = true;
-const glowData = new Float32Array(16 * 4), glowIndex = new Map();
-const glowTable = new DataTexture(glowData, 16, 1, RGBAFormat, FloatType); glowTable.minFilter = glowTable.magFilter = NearestFilter; glowTable.needsUpdate = true;
+const glowData = new Float32Array(32 * 4), glowIndex = new Map();
+const glowTable = new DataTexture(glowData, 32, 1, RGBAFormat, FloatType); glowTable.minFilter = glowTable.magFilter = NearestFilter; glowTable.needsUpdate = true;
 
 const _c = new Color(); const put = (i, row, r, g, b, a) => { const o = (row * MAX + i) * 4; data[o] = r; data[o + 1] = g; data[o + 2] = b; data[o + 3] = a; };
 function entry(m, second) {

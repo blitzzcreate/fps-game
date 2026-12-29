@@ -1,6 +1,6 @@
 # Audio: handoff
 
-Everything the player hears: 632 effects, 362 lines (15 of them a second time without the radio), 160 music stems and cues, 12 reverbs, and the runtime that mixes them. 132.9 MB (2289 files), all rendered by scripts in `tools/audio`; no samples used. The second train, Night Shift, the armoury, the Terminus, Basin Nine (part four), Head Office (part five), Number One Pit (part six), the Underwriter (part seven) and the Receiver (part eight) have their own sections at the end.
+Everything the player hears: 715 effects, 415 lines (15 of them a second time without the radio), 181 music stems and cues, 15 reverbs, and the runtime that mixes them. 152.0 MB (2599 files), all rendered by scripts in `tools/audio`; no samples used. The second train, Night Shift, the armoury, the Terminus, Basin Nine (part four), Head Office (part five), Number One Pit (part six), the Underwriter (part seven), the Receiver (part eight) and the Trustee (part nine) have their own sections at the end.
 
 **Requests to the lead:** none that block. See "For others" in the Terminus section and "Requests" in part six.
 
@@ -333,3 +333,41 @@ Played by `src/receiver`: horn, servo, ticket (on entering and at the end), lift
 **Known gaps.** Nobody has listened to it and it was not captured in Chrome, so the mix of race, pounds and speech is judged by numbers only. Start with `race_loop` and `pound_fall_loop`, `swim_stroke` for half a minute, `receiver_notice` (the least clear voice), `receiver_boss_1` with its printer, `rec1_top`, `receiver_horn`, `ebb`, `breakfast_amb_loop` (its murmurs are synthetic). The mission's cutscenes were not run with sound.
 
 **Requests.** Mission: nothing to call; `capstan_pawl` is free for more strokes of the capstan. Lead: section 20 says `pump_loop`, which is the small pump of the first train; the big ones are `cut_pump_loop`.
+
+## Part nine: the Trustee
+Added: 83 effects (`sfx_works.py`, `sfx_trustee.py`), 21 stems (`music_works.py`), 53 lines, 3 reverbs (`ir.py floe vat cork`). 19.1 MB; total 152.0, budget in the test now 153. No older file changed (checksums; only `voice/durations.json` grew).
+
+**Two names.** `salt_fall` is a bucket of the town's and `imp_brick` is as old as the armoury: neither was made again. Two tonnes from a hopper are `hopper_load`, and whoever asks for `salt_fall` on train 9 gets that. There `door_move` and `gate_move` become `store_door`, `door_slam` a `block_hit`, and `step_brick` is only heard there.
+
+**What sounds when** (`src/audio/works.js`, called from `reactions.js`; `beds.js`, `index.js`):
+| event or state | sound |
+|---|---|
+| train 9 | one bed a section: `mole_amb_loop`, `tank_amb_loop`, `store_amb_loop`, `pond_amb_loop`; reverb `floe`, `vat`, `cork` (and `vat` again past `door_plant`); now and then `ice_tick`, `icicle`, `ice_boom`. Valve shut, or weather `thaw` anywhere: `thaw_loop`. `convoyArt.frost.v` on train 4: the breakfast goes down and `mole_amb_loop` comes over it |
+| `cold:ping`; `sheet:warn`; `sheet:set` ice, `sheet:state` | `cold_ping` (an A, stopped short); `cold_creak` at the nearest plate of that main, stretched to the warning; `freeze_run`, `freeze_set`. To water: `ice_tick`, then `hole_break` |
+| `hopper:ping`; `hopper:warn`; `hopper:drop`; `hole:open` | `hopper_ping` (a G sharp, rings out); a clank if it was not the player, `hopper_door` 0.5 s before the load; `hopper_load`, `salt_hiss`; `hole_break`. `hole_skin` when a hole says `skin` (polled), `freeze_set` when a plate shuts it |
+| `player.onIce` | sliding: `slide_ice_loop`, on a collider of kind `slip` `slip_loop`, and the slide of stone is silent; upright and coasting: `skid_loop` |
+| `player:held`; damage of type `cold` | `held_in`, or `trustee_seal_hold` by a seal, which stops when it lets go; `held_break`; `imp_rime` with the grunt |
+| `packer`, `sealer` | `packer_run_loop` by speed and `packer_kick` at every stroke (polled from `phase`, `drive`), `packer_scrape` off the ice; `sealer_pump_loop`; `enemy:spray`, `enemy:rime` |
+| `enemy:held`, `skid`, `through`; deaths | `robot_frozen` (heavy: `held_in`), `robot_skid`, `water_in`. Whoever dies while held: `shatter`, and light ones make no other sound. `frozen`: `robot_frozen`; `drowned`: `robot_drown` |
+| `plant.active` (polled); `stopvalve:turn` | `plant_loop`, `plant_stop`; `valve_wheel_loop`, `valve_shut`, three `ice_boom` |
+| `trustee:attack` and the rest | charge, wall, glaze, floe, swing, seal, ring only where `src/trustee` has not played them. `trustee:snap`: `trustee_snap_warn` stretched to its `time`, `trustee_snap`. `trustee:open`: a hasp for a box, `trustee_coil_strip`, `trustee_recharge`. `trustee:seal` on the floor: a small `trustee_stamp`. `trustee:wall`: `freeze_set`, `shatter` |
+| `trustee_horn`, whoever plays it | one `trustee_stamp` 4.6 s later, unless somebody else has let it fall or the real machine is still on its way in |
+| `trustee:dying` | `trustee_die`, cut to `src/trustee/finale.js` (seals from 1.0, stroke 1.52, crack and `trustee_settle` 6.0, lamp 8.8); it plays the last three itself, audio fills in for a stand-in. Tell audio if those times change |
+
+Water on this train is `cut.js`: wading, swimming and splashes work as on the Cut. Played by nobody yet: `block_slide_loop`, `block_hit` (but for doors). `frost_creep` is the mission's.
+
+**Music.** One chord, B E F sharp A, held from breakfast to noon over a B that never moves; the E leans towards the D sharp and is put back, further each time. Bowed plates, celesta, glass, wood. The press falls on the first beat of every bar of all three phases. `tru2_ring` has `when: 'snap'` and rises as the next cold snap comes. In `thaw` the E gets there, four bars later the bass goes home to E, and the tune of the first car runs in quavers. `python music_works.py [stem] [--jobs 2]`.
+
+**Voices.** `TRUSTEE`: `bm_lewis`, `am_santa`, `bm_george`, down 1.2 semitones, melody at 0.62; `works_horn` (tannoy, the sea answers in chirps) before `trustee_boss_1`, `presshead` (near, the screw turns in the gaps) from there on. `OFFICE` is on the trunk line; in `office_thaw` she is in the room and one hears her chair. Directions: `KEPT`, `LARK`, `OFF` in `voice.py`.
+
+**A trap, closed.** Rendering `lark_store` deleted `lark_store_1.mp3`, a line of the armoury, because the takes of a sound are numbered like that. It is back, byte for byte, and `voice.py` now leaves such neighbours alone.
+
+**Loading.** `WORKS` in `defs.js`, `MOLE` in `tools/pack-audio.mjs` (`sfx-mole.bin`, `voice-mole.bin`), fetched at the `frost` music, the biomes `mole` and `pond` or train 9; then the canal goes and its water, legger and diver stay. `mole_combat` is in `RUN_NEXT`.
+
+**Tests.** `npx vitest run tests/audio.test.js tests/audio.runtime.test.js` (three new: every event with the stand-ins; a sheet, a hopper and a slide, counted; the real ice and the real Trustee to its end).
+
+**Measured, not heard.** Music, all layers: explore -22.9 LUFS, fights -18.2 and -17.4, the Trustee -17.8, -17.1 (with the ring; less without) and -17.9, `frost` -23.0, `thaw` -20.0 (part eight, same tool: -22.9, -17.8, -18.4, -18.0, `ebb` -20.0). Intelligibility without the mix (STOI, own implementation, as pystoi is not in the toolchain): the tannoy 0.71 to 0.73, close by 0.87 to 0.91, the trunk line 0.87 to 0.91, the room 0.96, Lark 0.82 to 0.88 where her pitch is not pushed; her urgent lines cannot be compared that way. His pitch is at 120 Hz, spread about 11 semitones. `check.py`: 2599 files, no remarks (three sounds that swell by design are excused from its rule about late starts).
+
+**Known gaps.** Nobody has listened to it and it was not captured in Chrome. Start with `trustee_notice` (the least clear voice, 18 s), `packer_run_loop` coming round, `slide_ice_loop` for ten seconds, `freeze_run`, `hopper_door` into `hopper_load`, `trustee_run_loop`, `trustee_snap_warn`, `mole_hold`, `thaw`. The mission's cutscenes were not run with sound.
+
+**Requests.** Convoy, mission: if a block of ice is ever moved, play `block_slide_loop` and `block_hit`. Lead: section 21 lists `salt_fall` and `imp_brick`, see above.

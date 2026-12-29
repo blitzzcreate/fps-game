@@ -6,13 +6,15 @@
 import { AdditiveBlending, Color, CustomBlending, DataTexture, DepthTexture, DirectionalLight, FogExp2, HalfFloatType, LinearFilter, LinearSRGBColorSpace, NearestFilter, NoToneMapping, OneFactor, OneMinusSrcAlphaFactor, PCFShadowMap, PMREMGenerator, Quaternion, Scene, SrcAlphaFactor, UnsignedByteType, UnsignedIntType, Vector2, Vector3, WebGLRenderTarget, WebGLRenderer, ZeroFactor, AddEquation, EquirectangularReflectionMapping, FloatType, RedFormat } from 'three';
 import { EdgeDetectionMode, SMAAEffect, SMAAPreset } from 'postprocessing'; import { N8AOPostPass } from 'n8ao';
 import { CONFIG } from '../core/config.js'; import { LAYERS } from '../core/layers.js'; import { clamp01, damp } from '../core/math.js';
-import { fogSwitch } from './atmosphere.js'; import { SunShadow, ViewShadow, bounceAt, forceBounce, shelterAt, keepShadow, restoreShadow } from './lighting.js'; import { setMaxAnisotropy, wearGlobals } from './materials.js';
-import { Pass, colorTarget } from './fullscreen.js'; import { Bloom } from './bloom.js'; import { Grade } from './grade.js'; import { Shafts } from './shafts.js'; import { Beams } from './beams.js'; import { LampDust } from './lampdust.js'; import { PIT_LOOK, PitLight } from './pit.js'; import { hallAt, room } from './interior.js'; import { Dof } from './dof.js'; import { Exposure } from './exposure.js'; import { Pulse } from './pulse.js'; import { Governor, GpuTimer, LEVELS, TIERS, guessTier } from './quality.js'; import { FINAL_FRAG } from './final.js'; import { createWater } from './water.js'; import { createIce } from './ice.js'; import { CanalLight } from './canal.js';
+import { fogSwitch } from './atmosphere.js'; import { SunShadow, ViewShadow, bounceAt, forceBounce, setShelter, shelterAt, keepShadow, restoreShadow } from './lighting.js'; import { setMaxAnisotropy, wearGlobals } from './materials.js';
+import { Pass, colorTarget } from './fullscreen.js'; import { Bloom } from './bloom.js'; import { Grade } from './grade.js'; import { Shafts } from './shafts.js'; import { Beams } from './beams.js'; import { LampDust } from './lampdust.js'; import { PIT_LOOK, PitLight } from './pit.js'; import { hallAt, room } from './interior.js'; import { Dof } from './dof.js'; import { Exposure } from './exposure.js'; import { Pulse } from './pulse.js'; import { Governor, GpuTimer, LEVELS, TIERS, guessTier } from './quality.js'; import { FINAL_FRAG } from './final.js'; import { createWater } from './water.js'; import { createIce } from './ice.js'; import { COLDSTORE, CanalLight, SITES, inStore } from './canal.js'; import { Rime } from './rime.js';
 
-const inert = () => ({ water: createWater(), ice: createIce(), canal: { share: 0, strength: 1, lamps: [], add: (o) => ({ level: 1, ...o, off() {} }), reset() {} }, pit: { share: 0, night: 0, lamps: [], add: (o) => ({ level: 1, ...o, off() {} }), reset() {} }, fxUniforms: null, sunVisibility: 1, quality: 'high', renderer: null, pulse() {}, setGrade() {}, setDof() {}, setExposure() {}, look: () => null, setLook() {}, capture: async () => null, setQuality() {}, draw() {}, stats: () => ({ calls: 0, triangles: 0, ms: 0, scale: 1 }) });
+const inert = (ctx) => ({ water: createWater(), ice: createIce(), rime: new Rime(ctx), canal: { share: 0, strength: 1, lamps: [], add: (o) => ({ level: 1, ...o, off() {} }), reset() {} }, pit: { share: 0, night: 0, lamps: [], add: (o) => ({ level: 1, ...o, off() {} }), reset() {} }, fxUniforms: null, sunVisibility: 1, quality: 'high', renderer: null, pulse() {}, setGrade() {}, setDof() {}, setExposure() {}, look: () => null, setLook() {}, capture: async () => null, setQuality() {}, draw() {}, update(dt, realDt) { this.rime.update(realDt); }, reset() { this.rime.reset(); }, stats: () => ({ calls: 0, triangles: 0, ms: 0, scale: 1 }) });
+
+/** The middle of the cold store: dark there, once somebody has said that it has a roof. */ const STORE_MID = new Vector3(COLDSTORE.at[0], COLDSTORE.floor + 6, COLDSTORE.at[2]);
 
 export async function create(ctx) {
-  if (ctx.headless) return inert();
+  if (ctx.headless) return inert(ctx);
   const shot = ctx.params.has('shot'), { scene, camera, viewScene, viewCamera, settings, events } = ctx;
   const r = new WebGLRenderer({ canvas: ctx.canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: shot });
   r.setPixelRatio(1); r.toneMapping = NoToneMapping; r.outputColorSpace = LinearSRGBColorSpace; r.autoClear = false; r.info.autoReset = false; r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap; r.shadowMap.autoUpdate = false; r.setClearColor(0x000000, 1);
@@ -23,7 +25,7 @@ export async function create(ctx) {
   const fxUniforms = { tDepth: { value: null }, uHasDepth: { value: 1 }, uResolution: { value: new Vector2(1, 1) }, uNearFar: { value: new Vector2(camera.near, camera.far) } };
   const copy = new Pass('varying vec2 vUv; uniform sampler2D tMap; void main() { gl_FragColor = texture2D(tMap, vUv); }', { tMap: null });
   const over = new Pass('varying vec2 vUv; uniform sampler2D tMap; void main() { gl_FragColor = texture2D(tMap, vUv); }', { tMap: null }, { blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor });
-  const bloom = new Bloom(), grade = new Grade(), shafts = new Shafts(), beams = new Beams(), dust = new LampDust(), pit = new PitLight(ctx), canal = new CanalLight(), water = createWater(), ice = createIce(), dof = new Dof(), eye = new Exposure(), gov = new Governor(), timer = shot ? null : new GpuTimer(gl);
+  const bloom = new Bloom(), grade = new Grade(), shafts = new Shafts(), beams = new Beams(), dust = new LampDust(), pit = new PitLight(ctx), canal = new CanalLight(), water = createWater(), ice = createIce(), rime = new Rime(ctx), dof = new Dof(), eye = new Exposure(), gov = new Governor(), timer = shot ? null : new GpuTimer(gl);
   const final = new Pass(FINAL_FRAG, { tMap: null, tWeights: null, uTexel: { value: new Vector2() }, uOut: { value: new Vector2() }, uGrain: 0.02, uSharp: 0.2, uUp: 0.45, uSeed: { value: new Vector2() } }, { defines: { SMAA: 1 } });
   const smaa = new SMAAEffect({ preset: SMAAPreset.HIGH, edgeDetectionMode: EdgeDetectionMode.LUMA }); smaa.initialize(r, false, UnsignedByteType);
   /** Stands in for the scene depth while the first-person layer is drawn into the target that owns the real one. */ const noDepth = new DataTexture(new Float32Array([1]), 1, 1, RedFormat, FloatType); noDepth.needsUpdate = true;
@@ -31,10 +33,10 @@ export async function create(ctx) {
 
   let level = 'high', tier = TIERS.high, auto = settings.quality === 'auto';
   const api = {
-    renderer: r, fxUniforms, grade, bloom, shafts, /** The surface of the pounds of the Cut: material({tint, foam, sea}), setLamps(list). */ water, /** The surface of the ice: material({tint, glaze}). */ ice, /** Lamplight on the Cut for all that moves; canal.add({node, length, angle, color, power}) hangs a real lamp on a machine. */ canal, /** Sunbeams in the halls of Head Office; the environment sets their strength. */ beams, /** Light underground: pit.add({node, length, angle, color, power}) hangs a real lamp on a machine; .night 0..1 is how far the eye has opened in the dark. */ pit, /** The cap lamp's beam. */ dust, dof, eye, ao, governor: gov, gpu, sunVisibility: 1,
+    renderer: r, fxUniforms, grade, bloom, shafts, /** The surface of the pounds of the Cut: material({tint, foam, sea}), setLamps(list). */ water, /** The surface of the ice: material({tint, glaze}). */ ice, /** How much rime lies on everything: set(0..1, seconds). */ rime, /** Lamplight on the Cut for all that moves; canal.add({node, length, angle, color, power}) hangs a real lamp on a machine. */ canal, /** Sunbeams in the halls of Head Office; the environment sets their strength. */ beams, /** Light underground: pit.add({node, length, angle, color, power}) hangs a real lamp on a machine; .night 0..1 is how far the eye has opened in the dark. */ pit, /** The cap lamp's beam. */ dust, dof, eye, ao, governor: gov, gpu, sunVisibility: 1,
     /** 'auto' | 'low' | 'medium' | 'high' | 'ultra' */ setQuality(l) { auto = l === 'auto'; applyTier(auto ? (shot ? 'high' : guessTier(gpu, innerWidth * innerHeight * Math.min(devicePixelRatio, 1.5) ** 2)) : LEVELS.includes(l) ? l : 'high'); },
     get quality() { return level; }, get auto() { return auto; }, get tier() { return tier; },
-    setGrade(name, seconds = 1) { grade.set(name, seconds); },
+    setGrade(name, seconds = 1) { asked = name; grade.set(indoors(name), seconds); },
     /** Short screen reaction: {flash, chroma, vignette, desat, blur} 0..1, decaying over `time` seconds; repeated calls keep the stronger one. `color` tints the flash. */
     pulse(o = {}) { pulse.add(o); if (o.color && o.flash > 0) grade.pass.u.uFlashCol.value.set(o.color.r, o.color.g, o.color.b); },
     /** {focus: metres, aperture: 0..1 (0.3 subtle, 1 strong)} or null. */ setDof(o) { dof.set(o); },
@@ -46,6 +48,11 @@ export async function create(ctx) {
     stats() { const i = r.info; return { calls: last.calls, triangles: last.triangles, worldCalls: last.world, fxCalls: last.fx, viewCalls: last.view, postCalls: last.calls - last.world - last.fx - last.view, ms: +last.ms.toFixed(2), gpu: +((timer?.seconds ?? 0) * 1000).toFixed(2), frame: +(gov.avg * 1000).toFixed(1), scale: +(W / Math.max(outW, 1)).toFixed(3), width: W, height: H, quality: level, auto, textures: i.memory.textures, geometries: i.memory.geometries, programs: i.programs?.length ?? 0 }; },
   };
   const last = { calls: 0, triangles: 0, /** Shadow maps and opaque world. */ world: 0, fx: 0, view: 0, ms: 0 };
+  /** The cold store has a grade of its own: whoever asks for one of the open mole gets it in there, and the other one again outside. */ let asked = 'day', chilled = false; const OUTDOORS = new Set(['frost', 'thaw']), indoors = (name) => (chilled && OUTDOORS.has(name) ? 'coldroom' : name), stood = new Vector3();
+  function stage() {
+    const works = ctx.convoy?.train === 9; canal.site = SITES[works ? 9 : 8]; const p = camera.position, cut = stood.distanceToSquared(p) > 64; stood.copy(p); if (works && shelterAt(STORE_MID) > 0.99) setShelter({ x: COLDSTORE.at[0], half: COLDSTORE.half, z0: COLDSTORE.z0, z1: COLDSTORE.z1, top: COLDSTORE.top + 0.3 }, { deep: 0.05, mouth: 0.22 });
+    const now = works && inStore(p, chilled ? 1.5 : -0.5); if (now === chilled) return; chilled = now; if (OUTDOORS.has(asked)) { grade.set(indoors(asked), cut ? 0 : 1.1); if (cut) eye.fresh = true; }
+  }
   const pulse = new Pulse(); /** Real time since the eye last looked, i.e. since the last drawn frame. */ let unseen = 0;
 
   function applyTier(l) {
@@ -89,7 +96,7 @@ export async function create(ctx) {
 
   api.draw = (realDt = 1 / 60) => {
     if (lost || gl.isContextLost()) return; if (warm < 2) { if (!warm) warmUp(); r.setRenderTarget(null); r.clear(true, false, false); return; } const t0 = performance.now(); if (!shot && gov.sample(realDt, timer.seconds) && auto) resize(); if (gov.wantLower && auto) { gov.wantLower = false; if (level !== 'low') applyTier(LEVELS[LEVELS.indexOf(level) - 1]); } timer?.begin();
-    ctx.environment?.beforeDraw?.(); ice.update(camera.position, ctx.time.now, scene.environment); water.update(camera.position, ctx.time.now, scene.environment, scene.environmentIntensity);
+    ctx.environment?.beforeDraw?.(); ice.update(camera.position, ctx.time.now); water.update(camera.position, ctx.time.now, scene.environment, scene.environmentIntensity);
     const sun = sunLight(); if (sun && !sun.shadow.isSunShadow && sun.castShadow) { const old = sun.shadow; sun.shadow = new SunShadow(); old.dispose?.(); tuneShadow(sun.shadow); }
     if (++lightScan % 30 === 1) scene.traverse(lightLayers); if (sun?.shadow.isSunShadow) sun.shadow.lamp = pit.casting ? pit : null; sun?.shadow.step?.(camera); r.info.reset();
 
@@ -106,7 +113,7 @@ export async function create(ctx) {
       q.copy(camera.quaternion).invert(); if (sun) { viewSun.position.copy(sunDir).applyQuaternion(q); viewSun.color.copy(sun.color); viewSun.intensity = sun.intensity * api.sunVisibility * (api.viewSunScale ?? 0.85); }
       viewScene.environment = scene.environment; viewScene.environmentIntensity = scene.environmentIntensity * (api.viewAmbient ?? 0.6 + 0.4 * api.sunVisibility) * (0.45 + 0.55 * shelterAt(camera.position)); viewScene.environmentRotation.setFromQuaternion(q); viewScene.traverse(patchView); forceBounce(Math.min(1, bounceAt(camera.position) * 0.72 + (api.viewFill ?? 0.36))); // a little generous: the hands and gun must stay readable in shade
      
-      r.shadowMap.needsUpdate = viewSun.castShadow && viewSun.intensity > 0.02; keepShadow(); viewSun.target.updateMatrixWorld(); fxUniforms.tDepth.value = noDepth; r.setRenderTarget(rtMain); r.setClearColor(0x000000, 0); r.clear(true, true, false); n = I.calls; r.render(viewScene, viewCamera); last.view = I.calls - n; r.setClearColor(0x000000, 1); fxUniforms.tDepth.value = rtMain.depthTexture; restoreShadow(); forceBounce(-1); if (last.view) { over.u.tMap.value = rtMain.texture; over.render(r, out); }
+      r.shadowMap.needsUpdate = viewSun.castShadow && viewSun.intensity > 0.02; keepShadow(); viewSun.target.updateMatrixWorld(); fxUniforms.tDepth.value = noDepth; const furred = wearGlobals.uFrost.value; wearGlobals.uFrost.value = 0; /* what is in the hand stays warm */ r.setRenderTarget(rtMain); r.setClearColor(0x000000, 0); r.clear(true, true, false); n = I.calls; r.render(viewScene, viewCamera); wearGlobals.uFrost.value = furred; last.view = I.calls - n; r.setClearColor(0x000000, 1); fxUniforms.tDepth.value = rtMain.depthTexture; restoreShadow(); forceBounce(-1); if (last.view) { over.u.tMap.value = rtMain.texture; over.render(r, out); }
     }
     eye.render(r, hdr, unseen); unseen = 0; bloom.render(r, hdr, W, H);
     const g = grade.pass.u; g.tHDR.value = hdr; g.tEye.value = eye.texture; g.tBloom.value = bloom.texture; g.tShafts.value = shafts.texture; g.uShafts.value = sh; grade.apply(pulse.now); if (!settings.motionBlur) g.uBlur.value = 0; grade.pass.render(r, rtLDR);
@@ -115,14 +122,14 @@ export async function create(ctx) {
   };
 
   /** Everything that takes time happens here, once per game tick; draw() only shows the state. */
-  api.update = (dt, realDt) => { updateSunVisibility(realDt); grade.update(realDt); pit.update(realDt, camera); canal.update(camera); wearGlobals.uDeep.value = canal.on ? 1 : 0; grade.night = pit.night * pit.share * PIT_LOOK.open; pulse.update(realDt); unseen += realDt; };
+  api.update = (dt, realDt) => { updateSunVisibility(realDt); grade.update(realDt); pit.update(realDt, camera); stage(); rime.update(realDt); canal.update(camera); wearGlobals.uDeep.value = canal.on ? 1 : 0; grade.night = pit.night * pit.share * PIT_LOOK.open; pulse.update(realDt); unseen += realDt; };
   api.init = async () => {
     if (!ctx.environment?.sun) { // environment module is a stub: give the scene a plain sun and sky so it can still be judged
       const { HDRLoader } = await import('three/addons/loaders/HDRLoader.js'); const t = await new HDRLoader().loadAsync('assets/hdri/dev_1k.hdr'); t.mapping = EquirectangularReflectionMapping; scene.environment = new PMREMGenerator(r).fromEquirectangular(t).texture; scene.environmentIntensity = 0.8; scene.background = t;
       fallbackSun = new DirectionalLight(new Color(...CONFIG.sunColor), 5.2); fallbackSun.position.copy(CONFIG.sunDir).multiplyScalar(100); fallbackSun.castShadow = true; scene.add(fallbackSun, fallbackSun.target);
     }
   };
-  api.reset = () => { pulse.clear(); pit.reset(); canal.reset(); dof.set(null); eye.fresh = true; grade.pass.u.uFlashCol.value.set(1.6, 1.45, 1.2); };
+  api.reset = () => { pulse.clear(); pit.reset(); canal.reset(); rime.reset(); dof.set(null); eye.fresh = true; grade.pass.u.uFlashCol.value.set(1.6, 1.45, 1.2); };
   addEventListener('resize', () => resize()); events.on('settings:change', ({ key, value }) => { if (key === 'quality') api.setQuality(value); });
   ctx.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; }); ctx.canvas.addEventListener('webglcontextrestored', () => { lost = false; W = H = 0; timer?.reset(); eye.fresh = true; resize(true); events.emit('render:restored', {}); });
   api.setQuality(ctx.params.get('q') ?? settings.quality); return api;

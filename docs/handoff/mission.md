@@ -187,6 +187,38 @@
 - **Fixes**: whoever went through the culvert while the diver had no water, and came up on the strip of quay right behind the wall, was still held to the fight in the forebay, with everybody in it on the other side (two pilot runs stood there for good; `beyond` in `dock.js`, and a test). `flight_mid` and `dock_mid` no longer begin with a view of a wall. The marker takes the nearest open cock from the module itself: one that had been up on its rack when the water went was announced only once and forgotten. In `ebb` the locks of the flight are let go through their paddles, so that one sees water run; before, they only sank. The street and the table at the end are filmed in the grade `breakfast`.
 - **Bars over the tail bay** were not built, see `canal.md`.
 
+## Part nine
+- **Beats** (`sections/mole.js, tankroom.js, coldstore.js, pond.js`, shared bits in `icework.js`): `frost, mole, mole_mid, tankroom, tankroom_mid, tankroom_big, coldstore, coldstore_mid, coldstore_big, plant, trustee, trustee_2, trustee_3, thaw, ending`. `frost` saves as `mole`. The ending moved from `cinematics8.js` to `cinematics9.js`; `lark_win8_2` now opens `frost`.
+- **What each is for**: `mole` slides in and drops a crew on a sheet; `mole_mid` freezes the channel, then the loft, the lip and the head of the mole (a death after the breakwater goes back to `cp_mole_lip`); `tankroom` the first packer, nearly alone, on the glaze under the hopper; `tankroom_mid` hold them: first the dip tank, whose plate is right at the checkpoint, then the thaw pit; `tankroom_big` the can floor and the slip; `coldstore` the first sealer, on the gritted way; `coldstore_mid` the tunnel; `coldstore_big` three waves with both kinds of plate; `plant` a small fight, the dial, the door to the pond.
+- **`icework.js`**: `onWorks` (fresh start), `ripe` (can this plate be tripped without the player paying), `plateOf`/`inSight`/`aimPlate` (plates of a hopper on the chain are followed), `iceGuide` and `fight` (the marker sits on a plate while it would get somebody), `gift` (a crew in deep doze), `cross` (freeze a sheet; it is held until one is over), `throughDoor`, `shutUp`, `COLD` (the dial by beat).
+- **Vocabulary** (`index.js`): `sheet, sheetTo, holdSheet, cold, hopper, dropSalt, lockHopper, runHopper, chill, compressors, rime, frostline`. Goals can carry `cold` or `salt` (the plate shown) and `ride: {run, on, off}` (a run of ice to go down sitting).
+- **Waves**: a robot whose marker is on a sheet waits until there is ice under it, one whose marker is on the bed until there is water (`encounters._firm`), 22 s at most, then it does not come. Without the new robots drudges and bulwarks come.
+- **Lines by event**: first packer, first sealer, first one held, first one through the ice, first one shut in, `lark_held_1..3` (at most one every 20 s, never the same twice running), `lark_hurt_hopper`, `lark_hurt_seal`, `lark_respawn_9`. **Hints**: `ice, slide_ice, salt, cold, held, coat, snap, floe`.
+- **Stats**: `plates, held, dropped, slid`. A robot that is killed by the load on a deep sheet counts as dropped. **Saves**: `v: 9`; whoever had finished part eight finds chapters 1 to 35 open and "Continue" at the mole.
+- **The Trustee**: `sig.open` keeps what is open by name and `rig.at(name)` says where it is. The stub breaks a part every 24 s (`auto`); `standInTrustee` plays the events if the module does not start. With the real module the marker also uses `drive.eta` (which hopper it will come under) and `plate` (`'dead'`), both optional.
+- **Cutscenes** (`cinematics9.js`): `frost` 8 shots, `trusteeArrives` 13 s, `trusteeFalls` 11 s, `thaw` 5 shots, `ending` 5 shots, ends on `lark_win9_2`. `convoy/mole_far` is not used: the real sections stand on stage. The frozen flight is train 8 with panes of the ice material laid over it for one shot (`_frozenFlight`).
+- **Bots**: `mission.bot.js` shoots the plates it is shown and knows the Trustee (`hurtTrustee`). `mission.pilot.js` has `_works9`, `_slide9`, `_ward`; `mission.ice.js` is the grid of `mission.water.js` with the sheets as they lie. Against the real Trustee it takes the legs of `trustee.player.js`.
+- **Tests**: `npx vitest run tests/mission.test.js -t "part nine"` (45 s), `tests/mission.cinematics.test.js -t "part nine"` (2 min).
+- **Pilot, real mission, ui, player, weapons, enemies, convoy and Trustee, cutscenes skipped** (all of these modules were still being written then). Seconds, deaths in brackets; one run on story, one on normal, one on hard:
+
+| beat | story | normal | hard |
+|---|---|---|---|
+| `mole` / `mole_mid` | 24 / 35 | 41 / 109 (0, 1) | 40 / 161 (0, 1) |
+| `tankroom` / `_mid` / `_big` | 37 / 47 / 61 | 66 / 35 / 70 (1, 0, 0) | 64 / 157 / 120 (0, 3, 1) |
+| `coldstore` / `_mid` / `_big` | 47 / 16 / 132 (0, 0, 1) | 57 / 62 / 305 (0, 0, 3) | 93 / 56 / 573 (1, 1, 9) |
+| `plant` | 13 | 18 | 37 |
+| `trustee` / `_2` / `_3` | 52 / 54 / 50 | 64 / 51 / 96 (0, 0, 1) | 50 / 54 / 39 (1, 0, 1) |
+| all of it, with `thaw` | 9.9 min, 1 | 16.8 min, 6 | 25 min, 18 |
+
+  After the hard run the waves of the sump room were put in another order: on hard it then took 376 and 344 s with 4 and 3 deaths. After the normal run two robots there were kept for hard; that has not been measured. It is still the worst beat. The pilot does not salt a sealer on purpose, so a person should do better there. The Trustee kills hardly anybody. A person should look at both.
+- **Gaps**: never played by a person. The slip and the lip are easy for the pilot; whether the hint is enough for a person is not known. The door behind the player in `plant` shuts off the med kit by it.
+- **Requests**
+  - *audio*: no line was changed and none was added.
+  - *section art*: with frost over the table the pot and the cup still steam.
+  - *enemies*: `packer` on `skate` markers, `sealer` on `heavy` ones. A robot that is told to come may be told up to 22 s late.
+  - *trustee*: `drive.eta` and `plate` are read by the marker; please keep them.
+- **Requests to the lead**: none.
+
 ## Night Shift (`src/mission/run/`)
 - `index.js` the loop, score and end of a run; `waves.js` budget, problems, inspections (pure functions, easy to tune); `arenas.js` start, weather, hazards and entrances per car, the shuffled bag. It uses the campaign's runner, encounters and dialogue. Nothing in it reacts while `run.active` is false.
 - `mission.startRun()`, `mission.run` (always the same object): `{active, round, car, kind, score, kills, time, multiplier, picking, scrip, best}`. After a death the numbers stay for the report; `reset()` clears them. `best` during a run is the record from before it.
@@ -214,7 +246,7 @@
 - **Tuning:** first `budget`, `crowd` and `toughness` in `waves.js`, then `ease` in `index.js` `enter()`. `mission.shift.begin(n)` starts a run at round n, for measuring.
 
 ## Lines and wording
-The 50 lines of part eight are used as they are. The 32 lines of part two, the 33 of part three and the 34 of part four are used as they are.
+The 53 lines of part nine and the 50 of part eight are used as they are. The 32 lines of part two, the 33 of part three and the 34 of part four are used as they are.
 
 ## Known gaps
 - Never played by a person or on a real GPU. Pacing and difficulty come from the pilot, and its results vary a lot from run to run. Try first: the two bulwark fights, the first fight on hard, how long the raider waves feel.

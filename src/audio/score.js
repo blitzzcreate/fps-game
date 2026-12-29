@@ -1,6 +1,6 @@
-// What plays when. The stems are rendered by tools/audio/music.py (part one, in E), music_char.py (part two, in D) music_yard.py (part three, in G), music_town.py (part four, in C, until the whistle) music_office.py (part five, on B, until the gavel), music_pit.py (part six, on A, until the bell) music_air.py (part seven, on an F sharp that nobody plays, until the valve) and music_cut.py (part eight, in E minor going down to an E it does not reach, until the sea gate; then in the major): 96 BPM, 4/4, all on the same grid.
+// What plays when. The stems are rendered by tools/audio/music.py (part one, in E), music_char.py (part two, in D) music_yard.py (part three, in G), music_town.py (part four, in C, until the whistle) music_office.py (part five, on B, until the gavel), music_pit.py (part six, on A, until the bell) music_air.py (part seven, on an F sharp that nobody plays, until the valve), music_cut.py (part eight, in E minor going down to an E it does not reach, until the sea gate; then in the major) and music_works.py (part nine, one chord over a B that may not move, until the thaw): 96 BPM, 4/4, all on the same grid.
 // level: loudness in dB LUFS at the music bus. In a state, a number is an offset to that level; {db, heat: [from, to]} fades the layer in
-// as the fight heats up (0 calm .. 1 mayhem). when: 'skiff' | 'open' | 'basin' lets a layer in only while the player is on Lark's deck, outside, or as far as the Receiver's basin is full (air.js and cut.js say how far). tip: the state leans left and right with `underwriter:tip`. cue: a one-shot instead of loops. hit: a one-shot on top at the change.
+// as the fight heats up (0 calm .. 1 mayhem). when: 'skiff' | 'open' | 'basin' | 'snap' lets a layer in only while the player is on Lark's deck, outside, as far as the Receiver's basin is full, or as near as the Trustee's next cold snap is (air.js, cut.js and works.js say how far). tip: the state leans left and right with `underwriter:tip`. cue: a one-shot instead of loops. hit: a one-shot on top at the change.
 // on: where the change lands ('bar' default, 'beat', 'now'). top: the grid starts anew with it, so it is heard from its first bar. next: states worth decoding in advance; it is no rule, any state may follow any other.
 export const BPM = 96, BEAT = 60 / BPM, BAR = BEAT * 4;
 export const STEMS = {
@@ -38,10 +38,14 @@ export const STEMS = {
   midnight: { level: -23 }, cut_low: { level: -28 }, cut_toll: { level: -28.5 }, cut_reed: { level: -29 }, cut_pulse: { level: -26.5 }, cut_stinger: { level: -18.5 },
   cut_drums: { level: -21.5 }, cut_bass: { level: -24.5 }, cut_strings: { level: -24 }, cut_hi: { level: -26 },
   rec1_drums: { level: -22 }, rec1_low: { level: -25 }, rec1_top: { level: -22.5 }, rec2_drums: { level: -21.5 }, rec2_low: { level: -24.5 }, rec2_top: { level: -23.5 }, rec2_rise: { level: -24.5 }, rec3_drums: { level: -21.5 }, rec3_bass: { level: -24.5 }, rec3_top: { level: -22 }, ebb: { level: -20 },
+  // Part nine: the frost, the mole, the Trustee, the thaw
+  frost: { level: -23 }, mole_hold: { level: -28.5 }, mole_glass: { level: -28 }, mole_wood: { level: -29 }, mole_pulse: { level: -26.5 }, mole_stinger: { level: -18.5 },
+  mole_drums: { level: -21.5 }, mole_bass: { level: -26 }, mole_strings: { level: -24.5 }, mole_hi: { level: -26.5 },
+  tru1_drums: { level: -21.5 }, tru1_low: { level: -26 }, tru1_top: { level: -22.5 }, tru2_drums: { level: -21.5 }, tru2_low: { level: -25.5 }, tru2_top: { level: -23 }, tru2_ring: { level: -23.5 }, tru3_drums: { level: -21.5 }, tru3_bass: { level: -25.5 }, tru3_top: { level: -22 }, thaw: { level: -20 },
   aud_clock: { level: -24.5 }, aud1_drums: { level: -22 }, aud1_low: { level: -24 }, aud2_drums: { level: -21.5 }, aud2_low: { level: -25 }, aud2_top: { level: -23 }, aud3_drums: { level: -21.5 }, aud3_bass: { level: -24.5 }, aud3_top: { level: -22 },
 };
-/** Between two shifts of a Night Shift the next car may be on either train, in the town, in the tower, in the pit, in the ship or on the Cut: these are kept ready then (the _high states use the same stems). */
-export const RUN_NEXT = ['combat', 'char_combat', 'town_combat', 'office_combat', 'pit_combat', 'air_combat', 'cut_combat', 'death'];
+/** Between two shifts of a Night Shift the next car may be on either train, in the town, in the tower, in the pit, in the ship, on the Cut or in the ice works: these are kept ready then (the _high states use the same stems). */
+export const RUN_NEXT = ['combat', 'char_combat', 'town_combat', 'office_combat', 'pit_combat', 'air_combat', 'cut_combat', 'mole_combat', 'death'];
 export const STATES = {
   menu: { layers: { drone: 0, guitar: 0 }, next: ['intro', 'explore'] },
   intro: { layers: { drone: 0, intro_swell: 0, guitar: -5 }, next: ['explore', 'combat'] },
@@ -114,7 +118,16 @@ export const STATES = {
   receiver_1: { layers: { rec1_drums: 0, rec1_low: 0, rec1_top: 0 }, hit: 'cut_stinger', top: true, next: ['receiver_2'] },
   receiver_2: { layers: { rec2_drums: 0, rec2_low: 0, rec2_top: 0, rec2_rise: { db: 0, when: 'basin' } }, next: ['receiver_3'] },
   receiver_3: { layers: { rec3_drums: 0, rec3_bass: 0, rec3_top: 0 }, next: ['ebb', 'cut_explore', 'death'] },
-  ebb: { layers: { ebb: 0 }, on: 'beat', top: true, cut: 3, next: ['victory'] },
+  ebb: { layers: { ebb: 0 }, on: 'beat', top: true, cut: 3, next: ['victory', 'frost'] },
+  // The ice works. One chord without a third is held from breakfast to noon, one voice in it tries to go down a step and is put back, and the bass is a B whatever happens. The Trustee's press falls on the first beat of every bar; in phase two a layer rises as the next cold snap comes. In `thaw` the voice gets there, and the first car's guitar runs like water.
+  frost: { layers: { frost: 0 }, top: true, next: ['mole_explore', 'mole_combat'] },
+  mole_explore: { layers: { mole_hold: 0, mole_glass: 0, mole_wood: 0, mole_pulse: { db: -1, heat: [0.06, 0.4] } }, next: ['mole_combat', 'mole_combat_high'] },
+  mole_combat: { layers: { mole_hold: -5, mole_drums: 0, mole_bass: 0, mole_strings: { db: -0.5, heat: [0.1, 0.55] }, mole_hi: { db: -1, heat: [0.45, 0.9] } }, hit: 'mole_stinger', on: 'beat', next: ['mole_combat_high', 'mole_explore'] },
+  mole_combat_high: { layers: { mole_drums: 1, mole_hi: 0, mole_bass: 0.5, mole_strings: 0.5 }, next: ['mole_combat', 'mole_explore'] },
+  trustee_1: { layers: { tru1_drums: 0, tru1_low: 0, tru1_top: 0, mole_hi: { db: -2, heat: [0.5, 0.9] } }, hit: 'mole_stinger', top: true, next: ['trustee_2'] },
+  trustee_2: { layers: { tru2_drums: 0, tru2_low: 0, tru2_top: 0, tru2_ring: { db: 0, when: 'snap' } }, next: ['trustee_3'] },
+  trustee_3: { layers: { tru3_drums: 0, tru3_bass: 0, tru3_top: 0 }, next: ['thaw', 'mole_explore', 'death'] },
+  thaw: { layers: { thaw: 0 }, on: 'beat', top: true, cut: 3, next: ['victory'] },
   victory: { layers: {}, cue: 'victory', on: 'beat', cut: 0.6 },
   death: { layers: {}, cue: 'death', on: 'now', cut: 0.5 },
 };
