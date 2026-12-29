@@ -19,7 +19,7 @@ export function sharedTexture(name, srgb = false) {
 export const materialsReady = () => Promise.all(pending);
 
 /** Uniforms shared by all wear materials; change them to restyle everything at once (e.g. storm makes things dustier). */
-export const wearGlobals = { uSaltColor: { value: new Color(0.80, 0.775, 0.74) }, uDustBoost: { value: 0 }, uWet: { value: 0 }, /** 1: the ground goes down below the street here (the Cut), so what stands low is not near the salt. */ uDeep: { value: 0 }, /** uFrost 0..1: rime on everything (rime.js), with the wind it grew in and its texture. */ ...rimeUniforms };
+export const wearGlobals = { uSaltColor: { value: new Color(0.80, 0.775, 0.74) }, uDustBoost: { value: 0 }, uWet: { value: 0 }, /** 1: the ground goes down below the street here (the Cut), so what stands low is not near the salt. */ uDeep: { value: 0 }, /** 0..1: crystal on edges and undersides, and rain running down everything (part ten; the shader does not know them yet). */ uCrust: { value: 0 }, uRain: { value: 0 }, /** uFrost 0..1: rime on everything (rime.js), with the wind it grew in and its texture. */ ...rimeUniforms };
 
 const VERT_PARS = /* glsl */`
 attribute vec4 masks; varying vec4 vMasks; varying vec2 vWearUv; varying vec3 vWearWorld;

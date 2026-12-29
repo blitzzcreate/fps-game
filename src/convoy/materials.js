@@ -90,3 +90,5 @@ import './canalmat.js';
 import './bargemat.js';
 // ── The ice works.
 import './worksmat.js';
+// ── The electric works.
+import './stationmat.js';

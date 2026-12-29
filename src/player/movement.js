@@ -3,7 +3,7 @@ import { Vector3 } from 'three';
 import { CONFIG } from '../core/config.js';
 import { clamp, clamp01, ease, approach } from '../core/math.js';
 import { TUNE as T } from './tuning.js';
-import { mod } from '../perks/mod.js'; import { safeAboard } from '../core/overboard.js'; import { GUST, WASH } from '../world/layout.js';
+import { mod } from '../perks/mod.js'; import { safeAboard } from '../core/overboard.js'; import { GUST, VOLT, WASH } from '../world/layout.js';
 
 const _w = new Vector3(), _d = new Vector3(), _o = new Vector3(), _q = new Vector3(), _v = new Vector3(), _l = new Vector3(), _lv = new Vector3(), _m = new Vector3(), _t = new Vector3(), _s = new Vector3();
 const DOWN = new Vector3(0, -1, 0);
@@ -27,7 +27,7 @@ export class Movement {
     if (p.dashCharges < p.dashMax) { p.dashRecharge += dt / mod(ctx, 'player.dashCooldown', T.dash.recharge); if (p.dashRecharge >= 1) { p.dashCharges++; p.dashRecharge = p.dashCharges < p.dashMax ? 0 : 1; } }
     const act = p.alive && !this.tumble, mx = act ? I.move.x : 0, my = act ? I.move.y : 0, sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
     this.wish.set(-sy * my + cy * mx, 0, -cy * my - sy * mx); this.wishLen = Math.min(1, this.wish.length()); if (this.wishLen > 1e-3) this.wish.normalize(); else this.wishLen = 0;
-    if (this.tumble) return this._tumble(dt); p.iceTick(dt); if (p.held) { this.wishLen = 0; this.jumpBuf = this.slideBuf = 0; if (p.sliding) this._slideEnd(); } p.waterTick(dt); if (p.overboardTick(dt)) { this.lastPlat = null; this.airRef.set(0, 0, 0); return; }
+    if (this.tumble) return this._tumble(dt); p.currentTick(dt); p.iceTick(dt); if (p.held) { this.wishLen = 0; this.jumpBuf = this.slideBuf = 0; if (p.sliding) this._slideEnd(); } p.waterTick(dt); if (p.overboardTick(dt)) { this.lastPlat = null; this.airRef.set(0, 0, 0); return; }
     if (this.mantle) return this._mantle(dt);
     if (act) { if (I.pressed('jump') && !p.held) this.jumpBuf = T.buffer; if (I.pressed('slide') && !p.held) this.slideBuf = 0.25; if (I.pressed('dash')) this.dashBuf = 0.16; if (p.swimming) { this.dashAir = this.jumped = false; this.airJumps = 0; this.airRef.set(0, 0, 0); } if ((p.swimming || p.wading) && p.sliding) this._slideEnd(); if (this.dashBuf > 0) this._dashStart(); }
     const wasGrounded = b.grounded; if (wasGrounded) { this.dashAir = false; this.jumped = false; this.assist = 0; this.airJumps = 0; }
@@ -41,7 +41,7 @@ export class Movement {
     if (!b.grounded && p.alive && !p.swimming) this._leapAssist(dt);
     this._blow(dt); const vyBefore = b.vel.y; ctx.physics.moveBody(b, dt); p.yaw += b.carryYaw;
     if (p.swimming) this.lastPlat = null; else if (b.grounded) this._grounded(dt, wasGrounded, vyBefore); else if (wasGrounded) this._leave();
-    if (b.onSalt && p.alive && !ctx.game.cinematic) return this._saltStart();
+    if (b.onSalt && p.alive && !ctx.game.cinematic) return ctx.convoy.train === 10 ? this._offField() : this._saltStart();
     if (p.alive && !p.dashing) this._tryMantle(dt, I);
   }
 
@@ -77,7 +77,7 @@ export class Movement {
   _run(dt, mx, my) {
     const { p, ctx } = this, b = p.body, W = ctx.weapons, I = ctx.input, ads = W?.current?.ads ?? 0;
     p.sprinting = I.down('sprint') && my > 0.35 && Math.abs(mx) <= my * 1.3 && !p.crouched && p.alive && !(W?.blocksSprint) && ads < 0.3 && this.wishLen > 0.6 && !p.wading;
-    let speed = p.crouched ? T.crouch + (T.adsCrouch - T.crouch) * ads : p.sprinting ? T.sprint : T.walk + (T.ads - T.walk) * ads; speed *= (W?.moveScale ?? 1) * (my < -0.1 ? T.back : 1) * this.wishLen; speed = mod(ctx, 'player.speed', speed); if (p.wading) speed *= WASH.slow; p.targetSpeed = speed;
+    let speed = p.crouched ? T.crouch + (T.adsCrouch - T.crouch) * ads : p.sprinting ? T.sprint : T.walk + (T.ads - T.walk) * ads; speed *= (W?.moveScale ?? 1) * (my < -0.1 ? T.back : 1) * this.wishLen; speed = mod(ctx, 'player.speed', speed); if (p.wading) speed *= WASH.slow; else if (!p.insulated && p.inPan !== 'dry') speed *= VOLT.walk; p.targetSpeed = speed;
     if (b.grounded) {
       const tx = this.wish.x * speed, tz = this.wish.z * speed, dx = tx - b.vel.x, dz = tz - b.vel.z, dist = Math.hypot(dx, dz); if (dist < 1e-5) return;
       const cur = Math.hypot(b.vel.x, b.vel.z), over = cur > speed + (p.onIce ? 0 : 0.4) && this.wishLen > 0 && (b.vel.x * this.wish.x + b.vel.z * this.wish.z) > cur * 0.6; let a = this.wishLen > 0 ? (over ? T.overspeed : T.accel) : T.stop; if (this.knockT > 0) a *= 0.22;
@@ -224,10 +224,13 @@ export class Movement {
   /** Keep a respawn point well inside a deck, never at its edge. */
   _markSafe(b) {
     const P = b.platform, c = b.groundCollider; if (!P || (P.def?.noNav && !P.def.skiff) || c?.tags.includes('dynamic') || c?.kind === 'rail' || c?.kind === 'belt' || !safeAboard(this.ctx, P, c, b.pos)) return;
-    P.toLocal(b.pos, _l); for (const k of P.colliders) if ((k.kind === 'slag' || k.kind === 'press' || k.kind === 'pan') && Math.abs(_l.x - k.center.x) < k.half.x + 0.7 && Math.abs(_l.z - k.center.z) < k.half.z + 0.7) return; // nobody should be brought back into slag, a brine pan or under a hammer (nor onto a ropeway bucket: noNav)
+    P.toLocal(b.pos, _l); for (const k of P.colliders) if ((k.kind === 'slag' || k.kind === 'press' || (k.kind === 'pan' && !k.def.pan /* those of the electric works are safeAboard's business */)) && Math.abs(_l.x - k.center.x) < k.half.x + 0.7 && Math.abs(_l.z - k.center.z) < k.half.z + 0.7) return; // nobody should be brought back into slag, a brine pan or under a hammer (nor onto a ropeway bucket: noNav)
     for (let i = 0; i < 4; i++) { _o.copy(b.pos); _o.x += i === 0 ? 0.75 : i === 1 ? -0.75 : 0; _o.z += i === 2 ? 0.75 : i === 3 ? -0.75 : 0; _o.y += 0.6; const h = this.ctx.physics.raycast(_o, DOWN, 1.15, SOLID); if (!h || h.platform !== P) return; }
     const s = (this.p.lastSafe ??= { platform: P, local: new Vector3(), yaw: 0 }); s.platform = P; P.toLocal(b.pos, s.local); s.yaw = this.p.yaw;
   }
+
+  /** Past the palings of the electric works, which nobody can get over: put back at once, and it costs nothing. */
+  _offField() { const { p, ctx } = this, s = p.lastSafe, P = s?.platform?.enabled && s.platform.def.train === 10 ? s.platform : ctx.convoy.trainCars()[0], m = P === s?.platform ? null : P.markersOf('checkpoint')[0]; p.teleport(P.toWorld(m ? m.pos : s.local, _w).setY(_w.y + 0.03), m ? m.ry : s.yaw, 0); }
 
   // ── the salt
   _saltStart() {

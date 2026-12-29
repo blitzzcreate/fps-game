@@ -19,7 +19,7 @@ describe('train 5 in the core', () => {
   });
   it('has twelve cars and six weights that are neither cars of the train nor outriders, put away by setTrain and reset', () => {
     const c = world('counting'), C = c.convoy; expect(C.lifts.length).toBe(18); const v = C.vehicle('lift_3'); expect(C.get('lift_3')).toBe(v.platform); expect(C.lifts).toContain(v); expect(v.def.noNav).toBe(true); expect(v.def.train).toBe(5); expect(C.get('weight_6').collider('floor').half.toArray()).toEqual([0.7, 0.6, 0.4]); expect(C.get('lift_12').marker('plate').pos.y).toBeLessThan(-LIFT.floor);
-    const ids = [...C.vehicles.keys(), ...C.cars.map((p) => p.id), ...C.outriders.map((p) => p.id), ...C.buckets.map((b) => b.id)]; expect(ids.some((n) => /lift|weight/.test(n))).toBe(false); expect(C.buckets.length).toBe(12); expect(C.outriders.length).toBe(3); expect(C.cars.length).toBe(37);
+    const ids = [...C.vehicles.keys(), ...C.cars.map((p) => p.id), ...C.outriders.map((p) => p.id), ...C.buckets.map((b) => b.id)]; expect(ids.some((n) => /lift|weight/.test(n))).toBe(false); expect(C.buckets.length).toBe(12); expect(C.outriders.length).toBe(3); expect(C.cars.length).toBe(41);
     const on = () => C.lifts.filter((x) => x.platform.enabled).length; expect(on()).toBe(12); C.setTrain(4); expect(on()).toBe(0); C.update(1 / 60); expect(c.hoists.cars.length).toBe(0); C.setTrain(5); expect(on()).toBe(0); c.hoists.setActive('lobby', true); expect(on()).toBe(2); C.reset(); expect(on()).toBe(0);
     C.setTrain(5); C.put('lift_1', 0, 5, 0, { w: LIFT.pater }); expect(C.get('lift_1').colliders[0].aabb.max.x).toBeCloseTo(0.8, 6); C.put('lift_1', 0, 5, 0); expect(C.get('lift_1').colliders[0].aabb.max.x).toBeCloseTo(1.2, 6);
   });
