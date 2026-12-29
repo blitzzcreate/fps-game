@@ -43,6 +43,8 @@ Exported at full detail: landing 77k, beltroad 88k, rooms 94k, face 96k (props a
 
 **Test**: `npx vitest run tests/convoy6.art.test.js` (12 tests, about 20 s). **Look**: `dev/play.html?shot&real=convoy,render,environment&at=rooms:cp_rooms`, then `setBiome('pit', 0)`, `setWeather('underground', 0)`, `__game.step(60)`, `__game.draw()`.
 
+**Integration fix**: the shadow casters of the districts are simplified to 2 cm with hard edges kept (`strict` in `lodcore.js`); at 5 cm single long triangles spanned doorways and blacked out the middle of the cap lamp's beam. 24k to 33k triangles a district instead of 12k to 18k, in the shadow map only.
+
 **Known gaps**
 - Judged in software-rendered stills only: never on a real GPU or in motion. That goes for the glitter (it may shimmer), the kick of a prop, the flaps and the running belts.
 - Light is per vertex, about a metre apart: no crisp shadows from the lamps of the main.

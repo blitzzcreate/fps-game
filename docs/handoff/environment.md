@@ -121,4 +121,6 @@ Part one (sky, storm, salt, ruts, far haulers) is described in `render.md`.
 
 **Where things are**: `pithead.js` (`use(scene)` takes the model: nodes `WHEEL_*` turn about their thinnest axis; a plain headframe stands in while `convoy/pit_headframe.glb` is missing), `halos.js` (glow in the dust at all lamps, one draw). The light itself is `src/render/pit.js`, see `render.md`.
 
+**Integration fix**: `pithead.js` imports `convoy/materials.js`: the headframe was loaded before the yard's materials existed and came out all grey.
+
 **Testing**: `tests/environment.pit.test.js`. The outside stays under 100k triangles with the headframe (28k): while that is in the picture the small things of the town, the goods on the right and the pylons are not drawn (`fromBelow()`).

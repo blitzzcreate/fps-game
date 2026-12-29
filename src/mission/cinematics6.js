@@ -41,7 +41,7 @@ export const partSixScenes = {
     yield* this.glance([from(ctx, 'landing', 'cam_landing', { dur: 4.2, fov: [58, 50], cues: [[0.7, out]] })]); if (m.lit('landing')) out(); /* skipped at once */
   },
   /** The first look into a district. */
-  *district(id, title, sub) { const { ctx } = this; yield* this.glance([from(ctx, id, `cam_${id}`, { dur: 3.8, cues: [[0.4, () => ctx.ui.caption?.(title, sub, 3.4)]] })]); },
+  *district(id, title, sub) { const { ctx } = this; yield* this.glance([from(ctx, id, `cam_${id}`, { dur: 3.8, cues: [[0.4, () => ctx.ui.caption?.(title, sub, 3.4, true)]] })]); },
 
   /** One looks for a machine in front of the wall, and it is the wall. Ends in the player's eyes, facing it. */
   *numberoneArrives() {
@@ -87,7 +87,7 @@ export const partSixScenes = {
         // The wheels, and then no wheels.
         { dur: 6.6, cam: [[-66, 1.7, 88], [-65, 2.4, 87]], look: [WHEELS, [WHEELS[0], WHEELS[1] + 0.6, WHEELS[2]]], fov: [40, 34], hand: 0.35, start: () => { this._pithead('evening', 0.35); m._try(() => E.ropeway?.(1, true), 'far ropeway'); }, cues: [[1.4, () => m._try(() => E.headframe?.(0), 'headframe')]] },
         // Past the corner of the tower, over the salt to the town. Nothing goes out over it any more.
-        { dur: 6.4, cam: [[38, 20, 150], [36, 25, 158]], look: [[285, 14, -215], [285, 18, -215]], fov: [36, 28], hand: 0.3, cues: [[0.4, () => { lines.sun = m.say('lark_win6_2', { priority: 'key' }); }], [1, () => m._try(() => E.ropeway?.(0), 'far ropeway')]] },
+        { dur: 6.4, cam: [[38, 20, 150], [36, 25, 158]], look: [[285, 14, -215], [285, 18, -215]], fov: [36, 28], hand: 0.3, cues: [[2.6, () => { lines.sun = m.say('lark_win6_2', { priority: 'key' }); }], [1, () => m._try(() => E.ropeway?.(0), 'far ropeway')]] },
         // The last bucket.
         { dur: 6.4, frame: 'halt', cam: [[-1.5, 1.9, -1.6], [-1.5, 2.2, -0.8]], look: (u, t, o) => o.copy(last), fov: [58, 48], hand: 0.25, start: still, on: stay, wait: () => !lines.sun?.done },
       ]);

@@ -21,7 +21,7 @@ export class Ropeway {
     const line = (id, l) => this.lines.find((x) => x.platform === id && x.id === l) ?? null;
     this.api = {
       lines: this.lines, buckets: this.buckets, pool: this.free, line,
-      setActive: (id, on = true) => this.setActive(id, on), hold: (id, l, seconds = 3) => this.hold(line(id, l), seconds), release: (b, by = 'script') => this.release(b, by), cut: (id, l, at = 0) => this.cut(line(id, l), at), clear: () => this.clear(),
+      setActive: (id, on = true) => this.setActive(id, on), hold: (id, l, seconds = 3) => this.hold(line(id, l), seconds), release: (b, by = 'script') => this.release(b, by), cut: (id, l, at = 0, quiet = false) => this.cut(line(id, l), at, quiet), clear: () => this.clear(),
       nearest: (p, max = Infinity) => { let best = null, bd = max; for (const b of this.buckets) { const d = b.pos.distanceTo(p); if (d < bd) { bd = d; best = b; } } return best; },
       /** Where the load would land if the plate were struck now: it leaves the tub a moment later, so a little ahead of the bucket. World space. */ below: (b, out = new Vector3()) => b.line.P.toWorld(this._under(b, out), out),
       /** How many robots stand where the load would land. */ under: (b) => { let n = 0; reach(ctx, b.line.P, this._under(b, _c).clone(), SALT.r, () => n++); return n; },
@@ -94,8 +94,9 @@ export class Ropeway {
   }
 
   // ── the cable parts
-  cut(l, at = 0) {
-    if (!l || l.state === 'down') return false; const i = clamp(Math.round(at), 0, l.pts.length - 1), s0 = l.path.at0[i]; l.state = 'down'; l.lamp = 'dark'; l.hold = l.v = 0; this._emit('ropeway:cut', { platform: l.platform, line: l.id, at: i, pos: l.P.toWorld(new Vector3(...l.pts[i])) });
+  /** quiet: it has been down for a while; nobody hears or sees it part. */
+  cut(l, at = 0, quiet = false) {
+    if (!l || l.state === 'down') return false; const i = clamp(Math.round(at), 0, l.pts.length - 1), s0 = l.path.at0[i]; l.state = 'down'; l.lamp = 'dark'; l.hold = l.v = 0; this._emit('ropeway:cut', { platform: l.platform, line: l.id, at: i, quiet, pos: l.P.toWorld(new Vector3(...l.pts[i])) });
     for (const b of this.buckets) if (b.line === l && b.state !== 'falling') {
       const base = this._ground(b, new Vector3()), floor = l.P.toWorld(base, new Vector3()), wait = PART + Math.abs(b.s - s0) / WHIP, time = wait + Math.sqrt((2 * Math.max(0.1, b.pos.y - TUB - floor.y)) / G); if (b.t >= 0) { b.t = -1; b.kit.tub.enabled = true; }
       b.state = 'falling'; b.tilt = 0; b.kit.target.alive = false; b.fall = { t: 0, wait, time, base, y: b.pos.y, tele: this._inside(b) ? this.ctx.fx?.spawn?.('telegraph_circle', { pos: floor.clone(), normal: UP.clone(), radius: CRASH.r, time, life: time, platform: l.P }) : null }; this._emit('bucket:fall', { bucket: b, pos: b.pos.clone(), at: floor.clone(), time });

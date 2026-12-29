@@ -53,7 +53,7 @@ export const numberone2 = {
     yield* listen(m, sig, function* () {
       m.music('numberone_2', 1.5); if (how.fresh) { begin(m, 2); bar(m); } rings(m, 'pit_boss_2'); m.say('lark_numberone_2', { delay: 0.8, wait: 30 }); if (!how.respawn) aside(m, 'lark_numberone_lamp', 12);
       // While a head is stuck in a pillar the marker sits on the prop that would bring the roof down on that boom.
-      const text = 'Shoot the joints when a boom sticks'; m.aim(text); m.go(function* () { for (;;) { yield () => sig.over && ripe(m, 'face', sig.over); const id = sig.over; aimPlate(m, 'face', id, 'Drop the roof on the boom'); yield () => sig.over !== id || !ripe(m, 'face', id); m.aim(text); } }, 'boom guide');
+      const text = 'Shoot a boom that sticks'; m.aim(text); m.go(function* () { for (;;) { yield () => sig.over && ripe(m, 'face', sig.over); const id = sig.over; aimPlate(m, 'face', id, 'Drop the roof on the boom'); yield () => sig.over !== id || !ripe(m, 'face', id); m.aim(text); } }, 'boom guide');
       sig.parts.push(...broken(m, 'housings')); const out = boomOut(sig.parts); m.go(function* () { if (out) return; yield () => boomOut(sig.parts); rings(m, 'pit_p2', 0.2); yield 1; }, 'booms');
       yield () => sig.phase >= 3 || sig.dying;
     });
@@ -69,8 +69,8 @@ export const numberone3 = {
       m.music('numberone_3', 1.5); if (how.fresh) { begin(m, 3); bar(m); } rings(m, 'pit_boss_3'); m.say('lark_numberone_3', { delay: 0.8, wait: 30 }); if (!how.respawn || !m.dialogue.heard.has('pit_p3')) aside(m, 'pit_p3', 16); /* the machine does not ring this one by itself */
       m.go(function* () { yield () => sig.king === 2; m.say('lark_numberone_king', { priority: 'urgent', delay: 0.6, once: true }); }, 'king prop');
       // The line on the screen follows what it is doing: everything at once, or choked with the drum open. In between the marker sits on the one prop it is proud of.
-      const B = m.ctx.numberone, open = () => (B?.active ? !!(B.open || B.staggered) : sig.open), busy = 'Find the roof that holds, or shoot the big prop';
-      m.go(function* () { for (;;) { while (!open()) { if (ripe(m, 'face', 'k')) { aimPlate(m, 'face', 'k', busy); m.goal.label = 'King prop'; yield () => open() || !ripe(m, 'face', 'k'); } else { m.aim(busy); yield 0.2; } } m.aim('Empty everything into the drum'); yield () => !open(); } }, 'drum guide');
+      const B = m.ctx.numberone, open = () => (B?.active ? !!(B.open || B.staggered) : sig.open), busy = 'Find the roof that holds';
+      m.go(function* () { for (;;) { while (!open()) { if (ripe(m, 'face', 'k')) { aimPlate(m, 'face', 'k', busy); m.goal.label = 'King prop'; yield () => open() || !ripe(m, 'face', 'k'); } else { m.aim(busy); yield 0.2; } } m.aim('Fire into the drum'); yield () => !open(); } }, 'drum guide');
       yield () => sig.dying;
     });
   },

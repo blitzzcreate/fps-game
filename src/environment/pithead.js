@@ -1,7 +1,7 @@
 // The pithead: the headframe of Number One Pit beside the tower of Head Office, for the two cutscenes outside (biome 'pithead'). Everything else one sees there is the biome 'office' and the tower (src/mission/facade.js).
 // The model is convoy/pit_headframe.glb with its winding wheels as nodes WHEEL_*; a plain one stands in for it as long as it is not there. Origin on the ground, in the middle of the legs.
 import { Box3, Group, Mesh, MeshStandardMaterial, Sphere, Vector3 } from 'three'; import { CylinderGeometry, TorusGeometry } from 'three';
-import { at, box, coloured, cyl } from './shapes.js'; import { damp, smoothstep } from '../core/math.js';
+import '../convoy/materials.js'; /* the model wears the yard's materials, which have to be known before it is loaded: without them all of it is grey */ import { at, box, coloured, cyl } from './shapes.js'; import { damp, smoothstep } from '../core/math.js';
 
 /** Where it stands, world metres: on the tower's left, over the two inner goods sidings, which run between its legs (office.js leaves them empty there). */ export const PITHEAD = { x: -37, z: 62, height: 34 };
 const TIMBER = 0x5b4632, IRON = 0x3c3a37, RUST = 0x6d3a26, SALT = 0xd6cfc0, UP = new Vector3(0, 1, 0), _a = new Vector3(), _b = new Vector3();

@@ -8,7 +8,7 @@ const MIDDLE = new Vector3(0, 9, -22), WIDE = 2.25;
 /** Built on first use; the environment has fetched the model long before. Null without a screen. Show it with outside(ctx, shell, on), or by its `visible` if the shadows do not matter. */
 export function facade(ctx) {
   if (ctx.headless) return null; const g = new Group(); g.name = 'head_office_facade'; g.visible = false; ctx.scene.add(g);
-  const build = () => { const m = towerMesh('near'); if (!m) return false; m.onBeforeRender = () => m.set(ctx.convoyArt?.clocks?.minutes ?? 878, ctx.time?.now ?? 0); g.add(m); return true; }; if (!build()) loadTower().then(build); return g;
+  const build = () => { const m = towerMesh('near'); if (!m) return false; m.onBeforeRender = () => m.set(ctx.convoyArt?.clocks?.minutes ?? 878, ctx.environment?.ropeTime || (ctx.time?.now ?? 0) /* its buckets stop with the others */); g.add(m); return true; }; if (!build()) loadTower().then(build); return g;
 }
 /** Show or hide it. Meanwhile it has the sun's shadow map to itself, and the halls inside it are not drawn: their lamps would shine through its walls. */
 export function outside(ctx, shell, on) {

@@ -32,9 +32,16 @@ function ashore(r, c, near = 0.45) {
   }
   if (best < 0) return false; N.nodePos(best, _w); r.startHop(_w.x, _w.y, _w.z); r.hop.pre = 0; r.vel.set(0, 0, 0); return true;
 }
+/** Is the head of a tall one about to meet the lintel of an air door? */
+const lintels = new WeakMap();
+function low(r, c) {
+  const C = CLASSES[r.cls], P = r.platform, tall = r.def.height ?? C.h; if (!c?.speed || tall <= BELT.head) return false; let L = lintels.get(P); if (!L) lintels.set(P, (L = P.colliders.filter((k) => k.kind === 'bulkhead' && k.def?.part === 'lintel')));
+  for (const k of L) { const dx = k.center.x - r.pos.x, dz = k.center.z - r.pos.z, ax = c.along.x, az = c.along.z, s = (dx * ax + dz * az) * Math.sign(c.speed), half = Math.abs(ax) * k.half.x + Math.abs(az) * k.half.z; if (s > 0 && s < half + C.R + 0.35 && Math.abs(dx * az - dz * ax) < 1.5 && k.center.y - k.half.y < r.pos.y + tall) return true; } return false;
+}
 /** One tick of a robot that rides in. True once it stands on the floor. */
 export function riding(r, dt) {
   const b = r.belt; if (r.hop) { r.fall.down = r.down = false; r._hopping(dt); if (r.hop) return false; r.fall.down = r.down = true; r.belt = null; return true; }
+  if (low(r, b.on)) { /* it gets off in front of the door, or holds on to the frame until there is room */ b.still += dt; r.real.set(0, 0, 0); r.vel.set(0, 0, 0); ashore(r, b.on, 2.5); return false; }
   const c = (b.on = carry(r, dt, b.on)); if (!c) { r.belt = null; return true; } /* somebody has knocked it off */ const v = c.speed * b.inn; r.real.set(0, 0, 0); r.vel.set(0, 0, 0); /* it stands still: the legs have nothing to do */ if (dt > 0) r.yaw = wrapPi(r.yaw + clamp(wrapPi(r.bearing - r.yaw), -r.def.turn * dt, r.def.turn * dt));
   if (!r.end) b.rode += v * dt; b.still = Math.abs(v) < 0.3 || r.end ? b.still + dt : 0; if ((v > 0.3 && b.rode >= RIDE.in) || b.still > RIDE.still) ashore(r, c, b.still > RIDE.still ? 1.2 : 0.45); return false;
 }

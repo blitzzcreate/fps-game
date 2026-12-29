@@ -40,7 +40,7 @@ const killRaider = (ctx) => { const R = ctx.turrets.raiders, l = R?.list ?? []; 
  * kill(g, enemy) to override how enemies die, each(g, t) every tick.
  * Returns {ok, why, log:[{t, beat, checkpoint, objective}], deaths, seconds}
  */
-export function playBot(g, { seconds = 2400, dt = 1 / 30, dieIn = new Set(), skip = true, stuck = 130, each = null, killEvery = 0.45, idle = 0.6, until = null } = {}) {
+export function playBot(g, { seconds = 4800, dt = 1 / 30, dieIn = new Set(), skip = true, stuck = 130, each = null, killEvery = 0.45, idle = 0.6, until = null } = {}) {
   const { ctx } = g, m = ctx.mission, log = []; let t = 0, last = '', since = 0, beat = '', beatT = 0, killT = 0, actT = 0, deadT = 0, deaths = 0; const died = new Set();
   while (t < seconds) {
     ctx.player.god = (!!ctx.boss.active || !!ctx.auditor?.active || !!ctx.dispatch?.active || !!ctx.paymaster?.active || !!ctx.chairman?.active || !!ctx.numberone?.active || (ctx.convoy.train >= 3 /* nor does it look out for wagons, or for steam */)) && !(dieIn.has(m.beat) && !died.has(m.beat)); // the bot never dodges, and the bosses do not miss

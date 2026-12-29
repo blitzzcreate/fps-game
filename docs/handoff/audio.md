@@ -95,6 +95,8 @@ All play flat on the ui bus, so slow motion and the frozen world do not touch th
 
 **Measured.** `check.py`: 697 files, no remarks. Captured in Chrome with hand-fired events (36 s): peak -2.6 dBFS, no clipping. Intelligibility (STOI): Lark 0.79 to 0.90, PA 0.78.
 
+**Integration**: `ropeway:cut` with `quiet` (the Paymaster's wreck set up for the ending) makes no sound. Run live in Chrome from the shaft to the credits without an error; no sound started twice for one event except `numberone_block` (leaves and lands, as meant).
+
 **Known gaps.** Nobody has listened to it. Start with `shift_start`, heard every round, then `shift_inspection` and `run_record`. The capture did not use the real run script.
 
 ## Armoury

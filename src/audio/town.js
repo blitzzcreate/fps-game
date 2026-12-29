@@ -35,7 +35,7 @@ export function wireTown({ ctx, eng, music, S, on, play, put, fill, drain, later
   on('bucket:crash', ({ bucket: b, pos }) => { if (b) down.delete(b); if (pos && near(pos, 90)) { put('bucket_crash', pos); music.stir(0.08); } });
   on('bucket:gone', ({ bucket: b }) => { passed.delete(b); if (!b) return; hushed(b); crash(b); });
   on('ropeway:hold', ({ platform, line, on: o }) => { const p = support(platform, line); if (p) put('ropeway_hold', p, o === false ? { rate: 1.3, volume: 0.45 } : {}); });
-  on('ropeway:cut', ({ platform, line, pos }) => { const p = pos ?? support(platform, line); p ? put('cable_snap', p) : play('cable_snap'); music.stir(0.15); });
+  on('ropeway:cut', ({ platform, line, pos, quiet }) => { if (quiet) return; const p = pos ?? support(platform, line); p ? put('cable_snap', p) : play('cable_snap'); music.stir(0.15); });
   /** The cable is heard at the few supports nearest to the listener, and every bucket says so as it climbs over one of them. */
   let look = 0; const ropeway = (dt, live) => {
     const R = art().ropeway; if (!live || !R?.lines) { if (cables.size) { for (const c of cables.values()) c.h.forEach((h) => h?.stop?.(0.4)); cables.clear(); passed.clear(); } return; }

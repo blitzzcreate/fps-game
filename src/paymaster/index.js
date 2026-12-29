@@ -72,7 +72,7 @@ export class Paymaster {
     const l = this.arena.player(); rig.place(W.pos.x, W.pos.y, W.pos.z, Math.atan2(-(l.x - W.pos.x), -(l.z - W.pos.z))); rig.lift.reset(0); if (phase === 3) this.lame(true); rig.update(1 / 60); this._where();
   }
   /** Line e has been down for a while: its buckets are not left to fall on somebody who has only just come back. */
-  _lineGone() { const R = this.ctx.convoyArt?.ropeway; if (!R) return; if (R.take) for (const q of [...R.buckets]) if (q.platform === 'square' && q.line?.id === 'e') R.take(q); R.cut?.('square', 'e', 3); }
+  _lineGone() { const R = this.ctx.convoyArt?.ropeway; if (!R) return; if (R.take) for (const q of [...R.buckets]) if (q.platform === 'square' && q.line?.id === 'e') R.take(q); R.cut?.('square', 'e', 3, true); }
   /** The same phase again after the player has died in it. Phase 2: knees that were broken stay broken, the others keep half of the damage. Phase 3: thirds of the drum that are gone stay gone. */
   _resume(phase) { if (phase === 3) this.coreLeft = Math.max(1 / 3, this.keptCore ?? 1); this.keptCore = 1; const k = this.kept; this.kept = null; if (phase !== 2 || !k) return; for (const f of LEGS) if (!k[f].alive) this._loseKnee(f, true); else this.knees[f].hp = (this.knees[f].max * (1 + clamp01(k[f].hp / k[f].max))) / 2; }
   setPhase(n) { this.phase = n; this.reached = Math.max(this.reached, n); this.temper = 0; this.calm = 0; this.ctx.events.emit('paymaster:phase', { phase: n, name: LINE[n] }); }

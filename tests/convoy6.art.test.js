@@ -1,5 +1,5 @@
 // Number One Pit as a place: models of the four districts and of what moves in them, whether what one sees is what one stands on, and whether the art does what the hazards say.
-import { describe, it, expect, beforeAll } from 'vitest'; import { Box3, Vector3 } from 'three'; import { bootHeadless, errorsDuring } from './helpers.js'; import { BELT, CAGE, CARS6, PD, ROOF, ST } from '../src/world/layout.js'; import { mainAt, pitGlobals } from '../src/convoy/pitmat.js';
+import { describe, it, expect, beforeAll } from 'vitest'; import { Box3, DoubleSide, Raycaster, Vector3 } from 'three'; import { bootHeadless, errorsDuring } from './helpers.js'; import { BELT, CAGE, CARS6, PD, ROOF, ST } from '../src/world/layout.js'; import { mainAt, pitGlobals } from '../src/convoy/pitmat.js';
 let g, errs; const V = (x, y, z) => new Vector3(x, y, z), DOWN = V(0, -1, 0), art = (id) => g.ctx.convoyArt.arts.find((a) => a.id === id), tris = (root) => { let n = 0; root.traverse((o) => { if (o.isMesh && o.name !== 'shadowCaster') n += o.geometry.index.count / 3; }); return n; };
 /** A ray in the frame of a district: against the models (visual) or the colliders. */
 const ray = (P, from, dir, far, visual) => g.ctx.physics.raycast(P.toWorld(from.clone()), dir, far, { visual, platforms: [P], salt: false });
@@ -62,4 +62,10 @@ describe('Number One Pit', () => {
     for (const c of CARS6) { const P = g.ctx.convoy.get(c.id); for (const b of c.belts) for (let i = 1; i < b.pts.length; i++) { const [ax, az] = b.pts[i - 1], [bx, bz] = b.pts[i], l = Math.hypot(bx - ax, bz - az), d = V((bx - ax) / l, 0, (bz - az) / l), far = l - 0.7 - (b.end === 'breaker' ? BELT.breaker : 0.6); for (const u of [0.25, 1.0, 1.85]) for (const n of [-0.35, 0, 0.35]) { const h = ray(P, V(ax + d.x * 0.6 - d.z * n, b.y + u, az + d.z * 0.6 + d.x * n), d, far, true); expect(h && `${c.id} ${b.id} ${u} ${n} ${h.distance.toFixed(2)}`).toBeNull(); } } }
   });
   it('the headframe stands as the environment wants it', () => { const s = g.ctx.assets.scene('convoy/pit_headframe'); if (!s) return; for (const n of ['WHEEL_1', 'WHEEL_2']) expect(s.getObjectByName(n)).toBeTruthy(); expect(tris(s)).toBeLessThan(40000); const b = new Box3().setFromObject(s); expect(b.min.y).toBeLessThan(0.05); expect(b.max.y).toBeGreaterThan(34); });
+  it('what throws the shadow of the cap lamp leaves the doorways open', async () => {
+    const a = art('landing'); await a.buildLods(false); const L = a.casters, side = L[0].material.side, bad = [], R = new Raycaster(), P = a.platform; let n = 0; L[0].material.side = DoubleSide; a.root.updateMatrixWorld(true);
+    try { for (const [from, to] of [[V(1.7, 6, 17.3), V(-12, 5.5, 17.3)], [V(6, 6, 17.5), V(-12, 6, 17.4)], [V(0, 6, 16), V(0, 5.6, 1)], [V(0, 6, 16), V(12, 5.6, 17.5)]]) for (let i = 0; i < 40; i++) {
+      const d = to.clone().sub(from).add(V(Math.sin(i * 2.4) * i * 0.07, Math.cos(i * 2.4) * i * 0.035, Math.sin(i * 2.4 + 1) * i * 0.07)), far = d.length(); d.normalize(); const seen = ray(P, from, d, far, true); R.set(P.toWorld(from.clone(), V(0, 0, 0)), d); R.near = 1.6; R.far = 40; const h = R.intersectObjects(L, false)[0]; n++; if (h && h.distance < (seen?.distance ?? far) - 0.45) bad.push(`${i} ${h.distance.toFixed(1)} before ${(seen?.distance ?? far).toFixed(1)}`);
+    } } finally { L[0].material.side = side; } expect(n).toBe(160); expect(bad).toEqual([]);
+  }, 60000);
 });

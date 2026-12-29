@@ -4,16 +4,17 @@ import { Vector3 } from 'three';
 const _v = new Vector3();
 /** Seconds in the dark after which robots lose the player, and how close one has to be to see them all the same. */ export const LOSE = 1.2, NEAR = 9;
 
-/** 'none' (no lamp to show), 'on', 'off', or 'lost': out, long enough in the dark, and nobody near enough to see the player. */
+/** 'none' (no lamp to show), 'on', 'off', or 'lost': out, long enough in the dark, nobody near enough to see the player, and out of the light of Number One. */
 export function lampState(ctx, darkFor = 0) {
   const p = ctx.player, L = p.lamp; if (!L?.has || ctx.convoy.train !== 6) return 'none'; if (L.on) return 'on'; if (!p.dark || darkFor < LOSE) return 'off';
+  const B = ctx.numberone; if (B?.active && !B.dying && B.lamps?.lost === false) return 'off'; /* its lamps are on them, or were a moment ago */
   for (const e of ctx.enemies.list ?? []) { if (e.alive === false || !e.pos) continue; if (e.lights?.()) return 'off'; /* a hewer has its floodlight on them */ e.platform ? e.platform.toWorld(e.pos, _v) : _v.copy(e.pos); if (_v.distanceTo(p.body.pos) <= NEAR) return 'off'; } return 'lost';
 }
 const WORD = { on: 'Lamp on', off: 'Lamp off', lost: 'Unseen', none: '' };
 export class LampGlyph {
   /** root: the block with the health in it. */
   constructor(ctx, root) {
-    this.ctx = ctx; this.key = el('kbd', 'T'); this.word = el('b'); this.el = el('div.lampg.none', svg('svg', { viewBox: '0 0 28 28', 'aria-hidden': 'true' }, svg('path.rays', { d: 'M14 1V5M23.200 4.800L20.400 7.600M27 14H23M23.200 23.200L20.400 20.400M14 27V23M4.800 23.200L7.600 20.400M1 14H5M4.800 4.800L7.600 7.600' }), svg('circle.lens', { cx: 14, cy: 14, r: 6 }), svg('path.shut', { d: 'M3 12C8 20 20 20 25 12M7 17L4.500 20.500M14 18.500V23M21 17L23.500 20.500' })), this.word, this.key); root.append(this.el); this.clear();
+    this.ctx = ctx; this.key = el('kbd', 'T'); this.word = el('b'); this.el = el('div.lampg.none', svg('svg', { viewBox: '0 0 28 28', 'aria-hidden': 'true' }, svg('path.rays', { d: 'M14 1V5M23.200 4.800L20.400 7.600M27 14H23M23.200 23.200L20.400 20.400M14 27V23M4.800 23.200L7.600 20.400M1 14H5M4.800 4.800L7.600 7.600' }), svg('circle.bulb', { cx: 14, cy: 14, r: 6 }), svg('path.shut', { d: 'M3 12C8 20 20 20 25 12M7 17L4.500 20.500M14 18.500V23M21 17L23.500 20.500' })), this.word, this.key); root.append(this.el); this.clear();
   }
   clear() { this.dark = 0; this.state = 'none'; this._paint(); }
   _paint() { for (const s of ['none', 'on', 'off', 'lost']) toggle(this.el, s, this.state === s); setText(this.word, WORD[this.state]); }
@@ -43,15 +44,17 @@ export class PitHints {
     if (l) for (const q of A.props?.bays ?? []) { if (q.platform !== P.id || !q.fall || q.state !== 'down') continue; const d = bayDef(ctx, q), x = (q.rect[0] + q.rect[2]) / 2, z = (q.rect[1] + q.rect[3]) / 2; if (d.bench && Math.hypot(l.x - x, l.z - z) < 6 && l.y < d.floor + 2.5) { yield 'climb'; break; } }
     if (at?.belt && !at.belt.locked) yield 'reverse'; if (at?.bay && !at.prop.locked && at.dist < 25) yield 'roof';
     if (l) { const m = P.def.main; if (m?.box && !A.lights?.mains?.find((x) => x.platform === P.id)?.on) { const c = P.collider('main_box')?.center; if (c && c.distanceTo(l) < 5) yield 'main'; } if (P.id === 'beltroad' && !b.belt) for (const r of P.def.markers ?? []) if (r.type === 'ride' && r.ride === 'on' && r.belt === 'a' && Math.hypot(r.p[0] - l.x, r.p[2] - l.z) < 4 && Math.abs(r.p[1] - l.y) < 1.5) { yield 'ride'; break; } }
-    if (p.lamp?.has && p.lamp.on && !A.lights?.lit?.(b.pos)) yield 'lamp';
+    if (p.lamp?.has && p.lamp.on && this._watched() && !A.lights?.lit?.(b.pos)) yield 'lamp';
   }
+  /** Is there anybody left to hide from? */
+  _watched() { const B = this.ctx.numberone; return (this.ctx.enemies.list ?? []).some((e) => e.alive !== false) || (!!B?.active && !B.dying); }
   /** The mission teaches the same things at set places (mission/hints.js). What it has shown counts, and what was learned there is learned. */
   _known(id) { const M = this.ctx.mission.hints, k = SAME[id] ?? id; return this.learned.has(id) || !!M?.learned?.has?.(k) || (this.told[id] ?? 0) + (M?.told?.[k] ?? 0) >= HINTS[id].times; }
   _pick() { for (const id of this._chances()) if (!this._known(id)) return id; return null; }
   update(dt) {
     if (this.ctx.convoy.train !== 6) { if (this.current) this._end(false); return; } const b = this.ctx.player.body; if (!this.learned.has('ride')) { this.rode = b.belt ? this.rode + dt : 0; if (this.rode > 1.2) this.learn('ride'); }
     /* up on the bench a heap was meant for */ if (!this.learned.has('climb') && b.grounded && b.groundCollider?.kind === 'bench') this.learn('climb');
-    if (this.busy()) return; if (this.ctx.ui?.hud?.ret?.roof?.bay) { if (this.current) this._end(false); return; } /* no reading while the roof comes down */ if (this.current) { if ((this.current.left -= dt) <= 0) this._end(false); return; } if ((this.rest -= dt) > 0 || (this.t -= dt) > 0) return; this.t = 0.2; const id = this.ctx.player.alive ? this._pick() : null; if (!id) return; this.told[id] = (this.told[id] ?? 0) + 1; this.current = { id, left: SHOW }; this.show(HINTS[id]);
+    if (this.busy()) return; if (this.ctx.ui?.hud?.ret?.roof?.bay) { if (this.current) this._end(false); return; } /* no reading while the roof comes down */ if (this.current) { if ((this.current.left -= dt) <= 0 || (this.current.id === 'lamp' && !this._watched())) this._end(false); return; } if ((this.rest -= dt) > 0 || (this.t -= dt) > 0) return; this.t = 0.2; const id = this.ctx.player.alive ? this._pick() : null; if (!id) return; this.told[id] = (this.told[id] ?? 0) + 1; this.current = { id, left: SHOW }; this.show(HINTS[id]);
   }
 }
 

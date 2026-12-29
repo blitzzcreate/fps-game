@@ -117,6 +117,7 @@ Triangles: usher 7,961, registrar 14,745; 2 draws each. Tests: `npx vitest run t
 - **Differs**: a bailiff has 260 health on normal, so a fall of 260 kills it and it is never seen staggered. `climb` is always a hole in the floor, never down from a bench. A `stand` in view takes the nearest hatch of the same level.
 - **Gaps.** Balance not played by hand; try first: `charge.rest`, `stick.rest`, `gun.rest`, `DARK.fire`. Tall ones (bulwark, bailiff, stoker) that find no place before an air door would ride through its lintel. Wrecks on a belt lie still. Wasps may fly through an air door. Seen in still pictures only (one with the real art of `rooms`), never in motion.
 
+- **Integration fixes**: a rider taller than 2.1 m gets off its belt in front of an air door, or holds on there until there is room (`low()` in `rider.js`); whoever arrives where a road or room fall is lying comes out beside it (`late` in `hazards.js`), before it was pushed into the wall.
 ## Testing
 
 `npx vitest run tests/enemies.yard.test.js` (24, part three), `tests/enemies.test.js` (39: every marker, a minute of 14 robots on every car and yard section, tokens, intros, damage, grids, cost about 0.6 ms a tick), `enemies.vesper`, `enemies.charge`, `enemies.parts`.

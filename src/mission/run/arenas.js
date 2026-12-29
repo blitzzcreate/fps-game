@@ -1,9 +1,10 @@
-// The thirteen places a shift can be: seven cars, two sections of the yard, two of the town and two halls of Head Office. As arenas for the Night Shift: where the player starts, what the sky does, which hazards run, and who may arrive where.
+// The fifteen places a shift can be: seven cars, two sections of the yard, two of the town, two halls of Head Office and two districts of the pit. As arenas for the Night Shift: where the player starts, what the sky does, which hazards run, and who may arrive where.
 // Marker names are those of src/world/layout.js. `ground` is for anything on legs, `high` for lancers and mortars, `heavy` has room for a bulwark.
 import { D, YD } from '../../world/layout.js';
 
 const names = (prefix, ...list) => list.map((n) => prefix + n);
-/** lines: the ropeway of a town section runs, and linemen may come in along these. breach: where a bailiff waits behind a panel. narrow: no way round a shield, so no bulwarks. art: what ctx.convoyArt has to do on this car (see hazards() below). hoists: the hoists of a hall run, and ushers ride these, one a car. hall: closed at the top, but high enough to climb and fly in; only mortars are no use. stacks: the rolling stacks run. roof: nothing can be lobbed or climb in; what would, drops from the beams. */
+/** lines: the ropeway of a town section runs, and linemen may come in along these. breach: where a bailiff waits behind a panel. narrow: no way round a shield, so no bulwarks; this comes instead. art: what ctx.convoyArt has to do on this car (see hazards() below). hoists: the hoists of a hall run, and ushers ride these, one a car. hall: closed at the top, but high enough to climb and fly in; only mortars are no use. stacks: the rolling stacks run. roof: nothing can be lobbed or climb in; what would, drops from the beams.
+ * pit: the lamp is on the player's head, nothing can be lobbed, and shotfirers and hewers come. main: is the lighting main on? belts: which run, and into which chamber each brings robots. chambers: local z of the walls that nobody passes on foot, from the back to the front; whoever is left behind one comes round (index.js). drop: holes in the roof. yaw: where the player looks at first, degrees. */
 export const ARENAS = {
   tail: {
     name: 'cargo tail', train: 1, start: [0, D, 5.2], weather: ['clear', 'haze', 'sunset', 'storm'],
@@ -46,7 +47,7 @@ export const ARENAS = {
     ground: names('rows_', 1, 2, 3, 4, 5, 10, 11, 12, 13, 17, 18), high: ['rows_7', 'rows_8', 'rows_16', 'rows_sniper', 'rows_sniper_2'], heavy: ['rows_2', 'rows_4', 'rows_10', 'rows_heavy', 'rows_heavy_2'], climb: names('rows_wall_', 1, 2, 4, 5, 6), air: names('rows_air_', 1, 2, 3),
   },
   works: { // half of it is roofed: mortars and flyers stay outside, over the pans
-    name: 'brine works', train: 4, start: 'cp_works', weather: ['noon'], lines: ['d'], steam: true, narrow: true, breach: names('breach_', 'w1', 'w2'),
+    name: 'brine works', train: 4, start: 'cp_works', weather: ['noon'], lines: ['d'], steam: true, narrow: 'bailiff', breach: names('breach_', 'w1', 'w2'),
     ground: names('works_', 1, 2, 3, 4, 5, 7, 8, 'in_1', 'in_2', 'in_5'), high: names('works_', 9, 10, 11, 12), heavy: ['works_heavy_2', 'works_4', 'works_heavy'], climb: names('works_wall_', 1, 2, 3, 4), air: ['works_air_1', 'works_air_2'],
   },
   records: { // nobody is sent to the top gallery: it has no steps down
@@ -57,12 +58,23 @@ export const ARENAS = {
     name: 'Counting House', train: 5, start: 'cp_counting', weather: ['afternoon'], hall: true, hoists: ['e', 'f'],
     ground: names('counting_', 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 'up_1', 'up_2', 'up_4'), high: names('counting_up_', 3, 7, 8, 9), heavy: ['counting_heavy', 'counting_heavy_2'], climb: names('counting_hatch_', 1, 2, 3, 4, 5), air: names('counting_air_', 1, 2, 3),
   },
+  beltroad: { // begins in the crosscut, between the two air doors. In there nothing can fly in: flyers rise from the floor
+    name: 'belt road', train: 6, start: 'cp_beltroad_mid', yaw: -90, weather: ['underground'], pit: true, main: true, narrow: 'hewer', chambers: [12.3, -6.3, -24], belts: { b: 1, a: 2 },
+    ground: names('beltroad_', 1, 2, 3, 4, 5, 6, 'cross_1', 'cross_2', 'cross_3', 'cross_4', 'cross_5', 'cross_6', 'cross_7', 'foot_1', 'foot_2', 'foot_3', 'foot_4', 'foot_5', 'big_1', 'big_2', 'big_3', 'big_4', 'big_5', 'big_6'), high: [], heavy: names('beltroad_', 'heavy', 2, 'cross_3', 'cross_4', 'cross_6', 'foot_1', 'foot_3', 'foot_5', 'heavy_2', 'big_6'), climb: names('beltroad_hatch_', 1, 2, 3, 4, 5, 6, 7), drop: names('beltroad_drop_', 1, 2, 3, 4, 5, 6), air: ['beltroad_air_1', 'beltroad_air_2'],
+  },
+  rooms: { // dark, until somebody climbs to the box on the far bench
+    name: 'old rooms', train: 6, start: 'cp_rooms_mid', weather: ['underground'], pit: true, main: false, belts: { c: 0 },
+    ground: names('rooms_', 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 'big_1', 'big_2', 'big_3', 'big_4', 'big_5', 'big_6', 'big_7', 'big_10', 'big_11', 'big_12'), high: names('rooms_up_', 1, 2, 3, 4, 6, 7, 8), heavy: names('rooms_', 'heavy', 'heavy_2', 6, 7), climb: names('rooms_hatch_', 1, 2, 3, 4, 5, 7), drop: names('rooms_drop_', 1, 2, 3, 4, 5, 6), air: ['rooms_air_1', 'rooms_air_2'],
+  },
 };
 export const CARS = Object.keys(ARENAS);
-const LADLES = ['slagcar', 'foundry'], YARDS = ['sorting', 'depot'], TOWN = ['halt', 'rows', 'works', 'square'], TOWER = ['lobby', 'records', 'counting', 'boardroom'];
-/** What the ground is called under each train. */ export const BIOME = { 1: 'salt', 2: 'char', 3: 'yard', 4: 'town', 5: 'office' };
+const LADLES = ['slagcar', 'foundry'], YARDS = ['sorting', 'depot'], TOWN = ['halt', 'rows', 'works', 'square'], TOWER = ['lobby', 'records', 'counting', 'boardroom'], PIT = ['landing', 'beltroad', 'rooms', 'face'];
+/** What the ground is called under each train. */ export const BIOME = { 1: 'salt', 2: 'char', 3: 'yard', 4: 'town', 5: 'office', 6: 'pit' };
 
-/** Every hazard of both trains, the yard, the town and the tower off, then the ones of this car on; its doors open. */
+/** Which chamber of a place a local z is in, counted from the back; 0 where there is only one. */
+export const chamber = (A, z) => (A.chambers ?? []).filter((w) => z < w).length;
+
+/** Every hazard of both trains, the yard, the town, the tower and the pit off, then the ones of this car on; its doors open. */
 export function hazards(m, car) {
   const A = ARENAS[car], art = m.ctx.convoyArt;
   m._try(() => art.gantry?.setActive?.(!!A.gantry), 'gantry'); m._try(() => art.vents?.setActive?.('refinery', !!A.vents), 'vents');
@@ -71,6 +83,8 @@ export function hazards(m, car) {
   // The buckets are one pool for the whole town, so whatever still runs goes first. The boilers are only warm: nobody is writing the town off tonight.
   for (const id of TOWN) if (id !== car) m.ropeway(id, false); if (A.lines) { m.ropeway(car, true); m.pressure(0.15, 0); } m.vents('works', !!A.steam); m.vents('square', false);
   for (const id of TOWER) if (id !== car) m.hoists(id, false); if (A.hoists) { m.hoists(car, true); m.blinds(0, 0); } m.stacks(!!A.stacks); // one pool of cars, as with the buckets
+  // The roofs are up again since convoyArt.reset(). A belt lies still until its district is on; index.js turns them.
+  for (const id of PIT) m.belts(id, !!A.belts && id === car); if (A.pit) m.main(car, A.main, 0); m.lamp(!!A.pit);
   if (A.shutter) m._try(() => art.shutter?.(car, 'shutter_1', true, 0), 'shutter'); if (A.door) m.door(car, 'blast_door', true, 0);
 }
 

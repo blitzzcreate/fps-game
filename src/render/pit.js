@@ -140,7 +140,7 @@ export class PitLight {
   }
   /** Once a tick, after the camera has moved. */
   update(dt, camera) {
-    if (!this.on) { if (P[3]) { P[3] = world[3] = 0; } this.snap = true; this.night = this.cap = 0; return; }
+    if (!this.on) { if (this.ctx.environment?.biome === 'pithead') this.bake(DISTRICTS[0].z0 + 1); /* in the cutscene before it, so that the first look into the shaft does not wait for it */ if (P[3]) { P[3] = world[3] = 0; } this.snap = true; this.night = this.cap = 0; return; }
     const { ctx } = this, K = PIT_LOOK, c = K.cap, p = ctx.player, mains = ctx.convoyArt?.lights?.mains; this.bake(camera.position.z); DISTRICTS.forEach((d, i) => { const m = mains?.find((x) => x.platform === d.id); this.levels[i] = m ? clamp01(m.level ?? +m.on) : +(d.def.main?.on ?? 0); });
     // The lamp sits on the player's head, not on the camera: a cutscene or the photo camera may be somewhere else.
     const want = p?.lamp?.on && p.alive !== false ? 1 : 0; this.cap = this.snap ? want : damp(this.cap, want, want ? 45 : 26, dt); if (this.cap < 0.004 && !want) this.cap = 0; const own = !p?.eyePos || p.eyePos.distanceToSquared(camera.position) < 2.6; _q.copy(camera.quaternion); if (!own) { _w.copy(p.forward); _q.setFromRotationMatrix(_m.lookAt(p.eyePos, _v.copy(p.eyePos).add(_w), camera.up)); }

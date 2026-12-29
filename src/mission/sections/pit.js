@@ -49,7 +49,7 @@ export function* roofGuide(m, hall, text, tags, drop = text, back = null) {
 /** A fight with that marker, until `done()`. back: see beyond(). */
 export function* fight(m, hall, text, tags, done, drop, back = null) { yield* beyond(m, hall, back, done, () => roofGuide(m, hall, text, tags, drop, back)); m.hints.drop('roof'); m.aim(''); }
 /** Run a guide until `done()`. back: {id, drop, up}, the bay whose heap leads up to the ledge the player has come over: whoever drops off it on the wrong side is shown the way up again meanwhile. */
-function* beyond(m, hall, back, done, guide) {
+export function* beyond(m, hall, back, done, guide) {
   const t = back && m.ctx.convoy.get(hall).collider(def(m, hall, back.id).bench).aabb, lost = () => { if (!t || !m.on(hall)() || !m.ctx.player.body.grounded) return false; const l = m.local(hall); return l.z > t.max.z && l.y < t.max.y - 1; };
   while (!done()) { const g = m.go(guide(), 'guide'); yield () => done() || lost(); g.cancel(); if (!done()) yield* climb(m, hall, back.id, { ...back, over: () => done() || onBench(m, hall, def(m, hall, back.id).bench)() }); }
 }

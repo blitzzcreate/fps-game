@@ -34,7 +34,7 @@ export function townReactions(ctx, fx, on) {
   /** Supports of a line, in the world. */
   const supports = (platform, id) => { const P = asPlatform(ctx, platform), L = (ctx.convoyArt?.ropeway?.lines ?? []).find((l) => l.platform === P?.id && l.id === id) ?? P?.def?.lines?.find((l) => l.id === id); return L ? L.pts.map((q) => P.toWorld(new Vector3(...q), new Vector3())) : []; };
   on('ropeway:hold', (e) => { for (const p of supports(e.platform, e.line)) { if (!near(p, 50)) continue; later(rr(0, 0.12), () => { fx.spawn('trolley_spark', { pos: p, scale: e.on ? 1 : 0.6 }); fx.env(p, null); burst(fx, T.rust, e.on ? 3 : 1, p, DOWN, 0.9, 0.4, 1.6, 1.2); }); } });
-  on('ropeway:cut', (e) => {
+  on('ropeway:cut', (e) => { if (e.quiet) return;
     const P = asPlatform(ctx, e.platform), pts = supports(e.platform, e.line), pos = e.pos?.clone?.() ?? pts[e.at ?? 0]; if (!pos) return; let i = 0; pts.forEach((p, j) => { if (p.distanceToSquared(pos) < pts[i].distanceToSquared(pos)) i = j; }); const dir = new Vector3(0, 0, -1); if (pts.length > 1) dir.subVectors(pts[Math.min(i + 1, pts.length - 1)], pts[Math.max(0, i - 1)]);
     once('cable_snap', { pos, dir, platform: P }, 3); let far = 0; for (const way of [1, -1]) { far = 0; for (let j = i; j + way >= 0 && j + way < pts.length; j += way) { const a = pts[j], b = pts[j + way], wait = 0.12 + far / 45; far += a.distanceTo(b); fx.spawn('cable_fall', { from: a, to: b, platform: P, delay: wait }); if (near(b, 60)) later(far / 45 + 0.12, () => fx.spawn('trolley_spark', { pos: b, scale: 1.3 })); } }
   });

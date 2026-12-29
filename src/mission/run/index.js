@@ -2,14 +2,15 @@
 // The campaign's tools do the work (runner, encounters, dialogue); nothing in here runs while the campaign is being played.
 import { Vector3 } from 'three';
 import { clamp } from '../../core/math.js'; import { ALL, GUNS, iconOf } from '../../armoury/defs.js';
-import { ARENAS, BIOME, Bag, hazards } from './arenas.js'; import { VALUE, breath, budget, crowd, overlap, plan, together, toughness, trickle } from './waves.js'; import { CARRY, pay, requisitionDue } from './pay.js';
+import { ARENAS, BIOME, Bag, chamber, hazards } from './arenas.js'; import { VALUE, breath, budget, crowd, overlap, plan, together, toughness, trickle } from './waves.js'; import { CARRY, pay, requisitionDue } from './pay.js';
 
 const TAG = 'shift', FALL = 25, HEAL = 25, MAX_MULT = 5, STEP = 0.25, CHAIN = 5 /* s between kills that still count as quick */, HOLD = 8 /* s until the multiplier starts to run down */;
 /** Seconds without a single hit after which whatever is left is taken away, so that a shift always ends. */ const GIVE_UP = 100;
+/** Seconds that a robot may be shut off from the player by an air door of the pit before it comes round, and that the player has to stand behind one before it counts. */ const ROUND = 7, SETTLE = 1;
 /** Where they like to arrive: metres from the player, at least and ideally. */
-const RANGE = { drudge: [10, 17], stoker: [11, 17], bulwark: [11, 18], lancer: [14, 32], thumper: [13, 30], skitter: [5, 11], wasp: [8, 18], mender: [8, 20], pointsman: [8, 18], coupler: [12, 20], bailiff: [8, 16], usher: [8, 16], registrar: [11, 18] };
-const POOL = { skitter: 'climb', wasp: 'air', mender: 'air', bulwark: 'heavy', lancer: 'high', thumper: 'high', pointsman: 'climb', coupler: 'heavy', bailiff: 'breach', registrar: 'heavy' };
-const _p = new Vector3();
+const RANGE = { drudge: [10, 17], stoker: [11, 17], bulwark: [11, 18], lancer: [14, 32], thumper: [13, 30], skitter: [5, 11], wasp: [8, 18], mender: [8, 20], pointsman: [8, 18], coupler: [12, 20], bailiff: [8, 16], usher: [8, 16], registrar: [11, 18], shotfirer: [9, 16], hewer: [11, 20] };
+const POOL = { skitter: 'climb', wasp: 'air', mender: 'air', bulwark: 'heavy', lancer: 'high', thumper: 'high', pointsman: 'climb', coupler: 'heavy', bailiff: 'breach', registrar: 'heavy', hewer: 'heavy' };
+const _p = new Vector3(), _q = new Vector3();
 
 export class NightShift {
   constructor(m) {
@@ -58,7 +59,7 @@ export class NightShift {
     const { m, ctx, run } = this, A = ARENAS[car], T = (fn, what) => m._try(fn, what); run.car = car; this.recent.length = 0; this.fighting = false;
     m.spawns.reset(); T(() => (ctx.enemies.reset ? ctx.enemies.reset() : ctx.enemies.clear()), 'enemies'); ctx.combat.reset(); ctx.convoy.setTrain(A.train); m.stage.hide('outrider_a', 'outrider_b', 'outrider_c');
     T(() => ctx.convoyArt.reset?.(), 'convoy reset'); /* doors, drums and every hazard as at the start of a game */ hazards(m, car);
-    if (A.train === 3) m.matins('show', true); m.biome(BIOME[A.train], 0); m.weather(ctx.rng.pick(A.weather), 0); this._stock(car); m.put(car, A.start); ctx.enemies.ease = Math.max(0, 1 - 0.11 * (run.round - 1)); /* how gently they attack: from round 10 on nothing is held back */ m.aim(`Clear the ${A.name}`);
+    if (A.train === 3) m.matins('show', true); m.biome(BIOME[A.train], 0); m.weather(ctx.rng.pick(A.weather), 0); this._stock(car); m.put(car, A.start, A.yaw); this.room = chamber(A, this.ctx.convoy.get(car).toLocal(ctx.player.body.pos, _p).z); this.roomT = 0; this.shut = new Map(); this._turn(); ctx.enemies.ease = Math.max(0, 1 - 0.11 * (run.round - 1)); /* how gently they attack: from round 10 on nothing is held back */ m.aim(`Clear the ${A.name}`);
   }
   /** New boxes and kits on this car, none on its neighbours. */
   _stock(car) { const P = this.ctx.weapons.pickups; this.m._try(() => { P?.reset?.(); for (const b of P?.placed ?? []) if (b.platform.id !== car) { b.taken = true; b.cool = 0; } }, 'pickups'); }
@@ -69,7 +70,7 @@ export class NightShift {
     else if (run.kind === 'inspection') m.say('lark_shift_inspection', { delay: 0.5 });
     else if (this.prior?.round > 2 && round === this.prior.round + 1) m.say('lark_shift_record', { delay: 0.6 }); else if (round === 2 && this.new) m.say('pa_shift', { delay: 0.8, priority: 'banter' }); else if (round % 5 === 3) m.say(round % 10 === 3 ? 'lark_shift_next_1' : 'lark_shift_next_2', { delay: 0.6, priority: 'banter' });
   }
-  _music(state) { this.m.music({ 1: '', 2: 'char_', 3: 'yard_', 4: 'town_', 5: 'office_' }[ARENAS[this.run.car].train] + state, 1.6); }
+  _music(state) { this.m.music({ 1: '', 2: 'char_', 3: 'yard_', 4: 'town_', 5: 'office_', 6: 'pit_' }[ARENAS[this.run.car].train] + state, 1.6); }
 
   // ── the fight
   /** Robots of this shift that are still to come or still standing. */
@@ -78,7 +79,7 @@ export class NightShift {
     const { m, ctx } = this, { waves } = this.plan; this.fighting = true; this.idle = 0;
     for (let i = 0; i < waves.length; i++) {
       if (i > 0) { const slow = m.now + 75; yield () => this.left <= overlap(round) || (m.now > slow && this.left <= overlap(round) + 3); yield breath(round); if (i === waves.length - 1 && round > 3) this._music('combat_high'); if (ctx.player.health < ctx.player.maxHealth * 0.35 && m.now - (this.lowAt ?? -99) > 90) { this.lowAt = m.now; m.say('lark_shift_low', { priority: 'banter' }); } }
-      ctx.events.emit('shift:wave', { round, wave: i + 1, of: waves.length }); this.queue.push(...waves[i].list); let first = i === 0;
+      ctx.events.emit('shift:wave', { round, wave: i + 1, of: waves.length }); this._turn(); this.queue.push(...waves[i].list); let first = i === 0;
       while (this.queue.length) { const go = this._release(round, first); if (go && first) continue; first = false; yield go ? ctx.rng.range(...trickle(round)) : 0.25; }
     }
     yield () => this.left === 0; this.fighting = false;
@@ -89,6 +90,8 @@ export class NightShift {
     const line = this._line(round), hoist = this._hoist(), i = this.queue.findIndex((t) => n(t) < together(t, round) && (t !== 'lineman' || line) && (t !== 'usher' || hoist)); if (i < 0) return false; const [type] = this.queue.splice(i, 1), legs = type === 'drudge' || type === 'stoker', A = ARENAS[this.run.car], late = !first && legs && ctx.rng.chance(0.4), small = type === 'skitter' || type === 'pointsman'; const extra = first ? 7 : round < 5 ? 4 : 0;
     if (type === 'lineman') { m.wave(TAG, this.run.car, [[type, null, { line, or: A.ground[0] }]]); return true; }
     if (type === 'usher') { m.wave(TAG, this.run.car, [[type, null, { hoist, or: this._spot(type) }]]); return true; }
+    // Down the pit: in on a belt (or on foot, if the player has turned it round), through the roof, or out of the floor.
+    if (A.pit) { const boxed = POOL[type] === 'air' && !this._inside(A.air).length /* nothing flies into this chamber but where its belt comes in */, belt = boxed || (!first && (legs || small || type === 'shotfirer') && ctx.rng.chance(0.5)) ? this._belt() : null, spot = this._spot(type, extra, late ? 'climb' : null); if (belt) m.wave(TAG, this.run.car, [[type, null, { belt, or: spot, intro: late ? 'climb' : undefined }]]); else if ((late || small) && ctx.rng.chance(0.4) && this._inside(A.drop).some((n) => this._free(n, 6.6))) m.wave(TAG, this.run.car, [[type, this._spot(type, extra, 'drop'), { intro: 'drop' }]]); else m.wave(TAG, this.run.car, [[type, spot, late ? { intro: 'climb' } : {}]]); return true; }
     // On a train anybody can climb over the edge. In the yard and the town it is the wall, at its own places, or the beams of the roof.
     const how = A.roof ? (late || small ? { intro: 'drop' } : {}) : late ? { intro: 'climb' } : {}; m.wave(TAG, this.run.car, [[type, this._spot(type, extra, late && A.train >= 3 ? 'climb' : type === 'bailiff' && !this._doors().length ? 'heavy' : null), how]]); return true;
   }
@@ -96,11 +99,30 @@ export class NightShift {
   _line(round) { const A = ARENAS[this.run.car]; if (!A.lines) return null; const on = (l) => (this.ctx.enemies.alive ?? []).reduce((k, e) => k + (e.type === 'lineman' && e.sentOn === l && (e.hanging !== false || e.mode === 'wait' || e.mode === 'intro')), 0), best = A.lines.map((l) => [l, on(l)]).sort((a, b) => a[1] - b[1])[0]; return best[1] < (round < 8 ? 1 : 2) ? best[0] : null; }
   /** A hoist of this hall in service that has no usher yet, or null. */
   _hoist() { const A = ARENAS[this.run.car]; return A.hoists?.find((id) => this.m.hoist(this.run.car, id)?.state === 'running' && !(this.ctx.enemies.alive ?? []).some((e) => e.type === 'usher' && e.sentOn === id) && !this.m.spawns.pending.some((p) => p.hoist === id)) ?? null; }
+  /** The belt that brings robots into the chamber the player is in, or null. */
+  _belt() { const { belts } = ARENAS[this.run.car]; return Object.keys(belts ?? {}).find((id) => belts[id] === this.room && this.m.belt(this.run.car, id)?.want === -1) ?? null; }
+  /** Belts of the pit: the one of this chamber brings robots in, the others carry salt out, which is also the way on through the air doors. Whoever turns one round has it like that until the next wave. */
+  _turn() { const { m, run } = this, { belts } = ARENAS[run.car]; for (const id in belts ?? {}) { const dir = belts[id] === this.room ? -1 : 1; if ((m.belt(run.car, id)?.want ?? dir) !== dir && this.ctx.player.body.belt?.def.belt !== id) m.beltTo(run.car, id, dir); } }
+  /** Nobody goes through an air door on foot. So when the player has ridden on, whoever was left behind and can not see them any more goes away there and arrives here. */
+  _follow(dt) {
+    const { m, run, ctx } = this, A = ARENAS[run.car], b = ctx.player.body; if (!A.chambers) return; const P = ctx.convoy.get(run.car);
+    if (b.grounded && !b.belt && b.platform === P) { const now = chamber(A, m.local(run.car, _p).z); if (now === this.room) this.roomT = 0; else if ((this.roomT += dt) > SETTLE) { this.room = now; this.roomT = 0; this.recent.length = 0; this._turn(); } }
+    for (const e of [...(ctx.enemies.alive ?? [])]) {
+      if (e.tag !== TAG || e.platform !== P || !e.root) continue; _q.setFromMatrixPosition(e.root.matrixWorld); _q.y += 1; const out = chamber(A, P.toLocal(_q, _p).z) !== this.room && !b.belt && !ctx.physics.clearLine(ctx.player.eyePos, _q), t = out ? (this.shut.get(e) ?? 0) + dt : 0;
+      if (t < ROUND) { if (t) this.shut.set(e, t); else this.shut.delete(e); continue; } this.shut.delete(e); const { type } = e; ctx.enemies.kill(e, { type: 'script' }); m.wave(TAG, run.car, [[type, this._spot(type), {}]]);
+    }
+  }
   /** Doors of this section that nobody has come through yet. */
   _doors() { const { car } = this.run, P = this.ctx.convoy.get(car), list = this.ctx.convoyArt.panels?.list ?? []; return (ARENAS[car].breach ?? []).filter((n) => !list.some((p) => p.platform === P && p.name === P.marker(n).panel && p.broken)); }
+  /** Those of these markers that are in the chamber the player is in. */
+  _inside(list) { const A = ARENAS[this.run.car], P = this.ctx.convoy.get(this.run.car); return A.chambers ? list.filter((n) => chamber(A, P.marker(n).pos.z) === this.room) : list; }
+  /** Is nobody standing at a marker, and the player at least this far off? */
+  _free(name, far) { const P = this.ctx.convoy.get(this.run.car); return this.m.spawns._clear(P, P.marker(name), far); }
+  /** Entrances in this chamber, the free ones if there are any: otherwise the campaign's tools take the next free one, and that may be behind an air door. Where nothing can fly in, flyers come through the roof. */
+  _here(list, type) { if (!ARENAS[this.run.car].chambers) return list; let l = this._inside(list); if (!l.length && POOL[type] === 'air') l = this._inside(ARENAS[this.run.car].drop); const free = l.filter((n) => this._free(n, 8)); return free.length ? free : l; }
   /** Name of the marker where a robot of this kind should arrive: far enough away (extra: metres on top, in the early rounds and for those who are there when the car comes into view), not where the last ones came from. */
   _spot(type, extra = 0, pool = null) {
-    const A = ARENAS[this.run.car], P = this.ctx.convoy.get(this.run.car), me = this.m.local(this.run.car, _p), [near, best] = RANGE[type], min = near + extra; let list = (pool ?? POOL[type]) === 'breach' ? this._doors() : A[pool ?? POOL[type] ?? 'ground']; if (!list.length) list = A.ground; let pick = null, bs = 1e9;
+    const A = ARENAS[this.run.car], P = this.ctx.convoy.get(this.run.car), me = this.m.local(this.run.car, _p), [near, best] = RANGE[type], min = near + extra; let list = (pool ?? POOL[type]) === 'breach' ? this._doors() : A[pool ?? POOL[type] ?? 'ground']; if (A.chambers) list = this._here(list, type); if (!list.length) list = this._here(A.ground, type); let pick = null, bs = 1e9;
     for (const name of list) { const d = P.marker(name).pos.distanceTo(me), s = Math.abs(d - best - extra) * 0.5 + (d < min ? 40 - d : 0) + this.ctx.rng.next() * 7 + (this.recent.includes(name) ? 10 : 0); if (s < bs) { bs = s; pick = name; } } this.recent.push(pick); if (this.recent.length > 3) this.recent.shift(); return pick;
   }
 
@@ -129,12 +151,12 @@ export class NightShift {
   /** The neighbouring cars can be reached with a jump, but nothing happens there. */
   *_leash() {
     const { m, run, ctx } = this, p = ctx.player, here = () => m.on(run.car)() || (ARENAS[run.car].lines && !!p.body.platform?.def.bucket) /* riding a bucket over it */ || (ARENAS[run.car].hoists && !!p.body.platform?.def.lift), lost = () => !p.tumbling && p.body.grounded && !here();
-    for (;;) { yield lost; const car = run.car, A = ARENAS[car], at = typeof A.start === 'string' ? A.start : [...A.start]; if (p.body.platform) { m.aim(`Get back to the ${A.name}`, [car, at], { kind: 'leap' }); yield* m.until(() => here() || run.car !== car, 7); } else yield 0.3; if (run.car === car) { if (!here() && !p.tumbling) m.put(car, A.start); if (this.fighting) m.aim(`Clear the ${A.name}`); } yield 0.2; }
+    for (;;) { yield lost; const car = run.car, A = ARENAS[car], at = typeof A.start === 'string' ? A.start : [...A.start]; if (p.body.platform) { m.aim(`Get back to the ${A.name}`, [car, at], { kind: 'leap' }); yield* m.until(() => here() || run.car !== car, 7); } else yield 0.3; if (run.car === car) { if (!here() && !p.tumbling) m.put(car, A.start, A.yaw); if (this.fighting) m.aim(`Clear the ${A.name}`); } yield 0.2; }
   }
 
   update(dt) {
     const { run, m, ctx } = this; if (dt <= 0 || !run.active || ctx.game.state !== 'playing') return; run.time += dt; this.chain += dt; if (!this.fighting) { this.chain = Math.min(this.chain, CHAIN * 0.5); return; }
-    if (this.chain > HOLD && run.multiplier > 1) run.multiplier = Math.max(1, run.multiplier - dt * STEP);
+    if (this.chain > HOLD && run.multiplier > 1) run.multiplier = Math.max(1, run.multiplier - dt * STEP); this._follow(dt);
     if ((this.idle += dt) > GIVE_UP) { this.idle = 0; m.spawns.dismiss(TAG); for (const e of [...(ctx.enemies.alive ?? [])]) if (e.tag === TAG) ctx.enemies.kill(e, { type: 'script' }); }
   }
 

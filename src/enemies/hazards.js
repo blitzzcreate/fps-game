@@ -15,20 +15,21 @@ export const STACK = { open: 2.6, warn: 0.7 };
 const MAX_FIRES = 14, _v = new Vector3(), _w = new Vector3(), _n = { x: 0, z: 0 }, _soft = { x0: 0, x1: 0, z0: 0, z1: 0 }, UP = new Vector3(0, 1, 0);
 
 export class Hazards {
-  constructor(sys) { this.sys = sys; this.pours = []; /** Bucket loads on their way down: {b, P, x, y, z, r, t, born}. */ this.loads = []; /** Since when each landing place that the ropeway names has been known. */ this.known = new WeakMap(); this.zones = new Map(); this.fires = []; this.shells = []; this.press = new Map(); this.fireT = 0; /** Roads that are about to be used, by vehicle: {segs, born: Map(road -> since when)}. */ this.roads = new Map(); this.strips = new Map(); /** Marked ground in the boardroom: {x0, x1, z0, z1, y, born, until, key}. */ this.marks = new Map(); /** What falls down the hoistways, by hall. */ this.pits = new Map(); /** Since when each stack has been in its phase. */ this.rolls = new Map(); /** Bays of the pit whose roof is coming down, by district; and those that have just come down on somebody. */ this.roofs = new Map(); this.buried = []; }
+  constructor(sys) { this.sys = sys; /** Robots of the pit that have not arrived yet. */ this.late = []; this.pours = []; /** Bucket loads on their way down: {b, P, x, y, z, r, t, born}. */ this.loads = []; /** Since when each landing place that the ropeway names has been known. */ this.known = new WeakMap(); this.zones = new Map(); this.fires = []; this.shells = []; this.press = new Map(); this.fireT = 0; /** Roads that are about to be used, by vehicle: {segs, born: Map(road -> since when)}. */ this.roads = new Map(); this.strips = new Map(); /** Marked ground in the boardroom: {x0, x1, z0, z1, y, born, until, key}. */ this.marks = new Map(); /** What falls down the hoistways, by hall. */ this.pits = new Map(); /** Since when each stack has been in its phase. */ this.rolls = new Map(); /** Bays of the pit whose roof is coming down, by district; and those that have just come down on somebody. */ this.roofs = new Map(); this.buried = []; }
   init() {
     const e = this.sys.ctx.events; e.on('convoy:train', () => this.press.clear());
     e.on('bucket:release', ({ bucket: b }) => { const P = this.sys.section(b?.vehicle); if (P && b.vehicle) { this.loads.push({ b, P, x: 0, y: 0, z: 0, r: SALT, t: 2.5, born: this.sys.ctx.time.now }); this._aim(this.loads.at(-1)); } }); e.on('bucket:land', ({ bucket: b }) => { this.loads = this.loads.filter((q) => q.b !== b); });
-    this._towerEvents(e); e.on('roof:fall', ({ platform, bay }) => { const P = this.sys.ctx.convoy.get(platform?.id ?? platform); if (P) this.buried.push({ P, bay, t: 0.4 }); });
+    this._towerEvents(e); e.on('roof:fall', ({ platform, bay }) => { const P = this.sys.ctx.convoy.get(platform?.id ?? platform); if (P) this.buried.push({ P, bay, t: 0.4 }); }); /* whoever arrives where a fall is lying: once they are there, they come out beside it as well */ e.on('enemy:spawn', ({ enemy }) => { if (enemy.platform?.def.train === 6 && !enemy.def?.flies) this.late.push(enemy); });
     e.on('ladle:pour', ({ platform, marker, pos, stage, time = 1.4 }) => { if (stage !== 'telegraph') return; const P = typeof platform === 'string' ? this.sys.ctx.convoy.get(platform) : platform, m = P?.markers.get(marker); if (!P || !(m || pos)) return; if (m) _v.copy(m.pos); else P.toLocal(pos, _v); this.pours.push({ P, x: _v.x, y: _v.y, z: _v.z, r: m?.def?.r ?? m?.r ?? 1.5, t: time + 1.2 + 4 }); });
   }
-  clear() { for (const f of this.fires) f.fx.stop(); for (const s of this.shells) s.ring?.stop?.(); this.loads.length = this.pours.length = this.fires.length = this.shells.length = 0; this.press.clear(); this.roads.clear(); this.strips.clear(); this.marks.clear(); this.pits.clear(); this.rolls.clear(); this.roofs.clear(); this.buried.length = 0; }
+  clear() { for (const f of this.fires) f.fx.stop(); for (const s of this.shells) s.ring?.stop?.(); this.loads.length = this.pours.length = this.fires.length = this.shells.length = 0; this.press.clear(); this.roads.clear(); this.strips.clear(); this.marks.clear(); this.pits.clear(); this.rolls.clear(); this.roofs.clear(); this.buried.length = this.late.length = 0; }
 
   update(dt) {
     for (const h of this.press.values()) h.fresh = false;
     for (let i = this.pours.length - 1; i >= 0; i--) if ((this.pours[i].t -= dt) <= 0) this.pours.splice(i, 1);
     for (let i = this.loads.length - 1; i >= 0; i--) { const q = this.loads[i]; if ((q.t -= dt) <= 0) this.loads.splice(i, 1); else if (q.b.state === 'tipping') this._aim(q); }
     this._fires(dt); this._shells(dt); for (let i = this.buried.length - 1; i >= 0; i--) { const q = this.buried[i]; if ((q.t -= dt) <= 0 || this._dig(q)) this.buried.splice(i, 1); }
+    for (let i = this.late.length - 1; i >= 0; i--) { const r = this.late[i]; if (r.alive && r.mode === 'intro') continue; this.late.splice(i, 1); if (r.alive) for (const b of this.sys.ctx.convoyArt?.props?.bays ?? []) if (b.platform === r.platform.id && b.fall?.enabled) this._dig({ P: r.platform, bay: b.id }, r); }
   }
   /** Where salt, or a bucket that has been cut down, is about to land on this piece of ground: the ropeway says so itself (`lanes`), else it is worked out from bucket:release. */
   falling(P) {
@@ -169,9 +170,9 @@ export class Hazards {
     for (const q of this.bays(r.platform)) { if (p.y < q.floor - 0.6 || p.y > q.roof) continue; const inside = p.x > q.x0 && p.x < q.x1 && p.z > q.z0 && p.z < q.z1; if (inside && now - q.born < this._looks(r, q) / k) continue; if (this._leave(r, w, q, inside ? 0.1 : r.def.gap * 0.55)) return; }
   }
   /** The heap or the block is there: those who are still alive under it come out beside it. True when that has been seen to. */
-  _dig({ P, bay }) {
+  _dig({ P, bay }, only = null) {
     const N = this.sys.navs.get(P), c = this.sys.ctx.convoyArt?.props?.get?.(P.id, bay)?.fall; if (!c?.enabled || !N?.grid) return false; N.refresh(); const s = N.dyn.find((q) => q.c === c); if (!s) return true;
-    for (const r of this.sys.alive) {
+    for (const r of only ? [only] : this.sys.alive) {
       if (r.platform !== P || r.def.flies || r.mode !== 'live' || r.hop || r.airborne) continue; const p = r.pos, R = CLASSES[r.cls].R; if (!s.blocks(p.y, r.def.height, p.z) || s.dist(p.x, p.z) >= R) continue; let best = -1, bd = 1e9; const box = Math.max(s.x1 - s.x0, s.z1 - s.z0) / 2 + 3;
       for (let x = s.cx - box; x <= s.cx + box; x += 0.5) for (let z = s.cz - box; z <= s.cz + box; z += 0.5) { if (s.dist(x, z) < R + 0.05) continue; const n = N.node(x, p.y, z, 0.4); if (n < 0 || !N.pass[r.cls][n]) continue; const d = Math.hypot(x - p.x, z - p.z); if (d < bd && s.dist(N.nodePos(n, _w).x, _w.z) >= R) { bd = d; best = n; } }
       if (best < 0) continue; N.nodePos(best, _w); r.startHop(_w.x, _w.y, _w.z); r.hop.pre = 0; r.hop.T = Math.min(r.hop.T, 0.5); r.hop.h = 0.3;

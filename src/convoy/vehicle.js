@@ -72,7 +72,7 @@ export class VehicleArt {
   }
   /** Coarser index buffers for distance, and a single shadow caster. Runs in the background; until it is done the full meshes are used. */
   async buildLods(background = true) {
-    if (this.yard) { for (const p of this.parts) if (p.z) { p.box = new Box3(); for (const m of p.meshes) p.box.union(m.geometry.boundingBox); p.meshes.forEach((m) => this._cull(m, p.box)); } for (const p of this.parts) await this._buildLods([p], background, { shadowError: 0.05, farError: 0.16, floor: deckOf(this.platform) + 0.085, ...(this.hall ? { light: 0.22, farError: 0.14 } : {}) }); this.lods = true; return; } await this._buildLods(this.parts, background); this.lods = true;
+    if (this.yard) { for (const p of this.parts) if (p.z) { p.box = new Box3(); for (const m of p.meshes) p.box.union(m.geometry.boundingBox); p.meshes.forEach((m) => this._cull(m, p.box)); } for (const p of this.parts) await this._buildLods([p], background, { shadowError: 0.05, farError: 0.16, floor: deckOf(this.platform) + 0.085, ...(this.hall ? { light: 0.22, farError: 0.14 } : {}), ...(this.vehicle.def.train === 6 ? { shadowError: 0.02, strict: true } : {}) }); this.lods = true; return; } await this._buildLods(this.parts, background); this.lods = true;
   }
   async _buildLods(parts, background, opts = {}) {
     const slots = parts.flatMap((p) => p.meshes.map((m, i) => ({ p, i, m, cast: this.statics.includes(m) && m.castShadow && !m.material.transparent }))); if (!slots.length) return;

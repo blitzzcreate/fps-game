@@ -12,6 +12,8 @@ That leaves breakfast. The town at the end of the line is Basin Nine, it is late
 
 Lunch is short. The chime goes again, and Head Office gives notice of an extraordinary general meeting, to be held at once: the timetable is to resume, one service an hour, through the town, with nobody driving. Head Office is the tower at the end of the company line. It has never had a visitor, which is why the stairs were never finished. You go up in the goods hoists instead, through the front hall, Records and the Counting House, past several hundred desks with nobody at them. The boardroom is at the top. The Chairman is already in the chair.
 
+So the meeting is closed, no train leaves, and the buckets on the ropeway are still running. They are full. Nobody has asked for any salt since lunch. It is coming from Number One Pit, straight down under the tower, where the first machine the company ever bought was once given a tonnage with no upper limit and has never been told to stop. It ran out of salt it was allowed to cut some hours ago, so now it is taking the pillars, and the pillars are what the town is standing on. You ride the cage down with a borrowed lamp and go through the landing, the belt road and the old rooms to the working face. Number One has never had a voice. It rings bells, and Lark has the card that says what they mean.
+
 ![The engine of the Meridian pushing through the salt](docs/images/engine.jpg)
 
 | | |
@@ -30,7 +32,7 @@ npm install
 npm run dev
 ```
 
-Then open http://127.0.0.1:5173. A first run takes about an hour and three quarters, and progress is saved at every checkpoint.
+Then open http://127.0.0.1:5173. A first run takes about two hours, and progress is saved at every checkpoint.
 
 | | Keyboard and mouse | Gamepad |
 |---|---|---|
@@ -44,9 +46,10 @@ Then open http://127.0.0.1:5173. A first run takes about an hour and three quart
 | Weapons | 1 2 3, wheel, F | Y, d-pad |
 | Grenade, melee | G, V | left bumper, right stick click |
 | Use, throw the points | E | d-pad up |
+| Cap lamp on and off, in the pit | T | d-pad down |
 | Pause | Esc or P | Start |
 
-**Night Shift**, on the title screen, is the other way to play: no story, one life. You clear a car, pick one of three upgrades, and get moved to the next car, which has more robots on it than the last one did. There are thirteen places it can send you. The yard, the town and two halls of Head Office count as cars here, so some nights you end up in the rows or at the brine works, and some nights you are filed under Records. Every fifth car is an inspection, which is what the company calls sending the heavy machines. It goes on until you die. Your best round and score are kept, and the campaign's progress is not touched.
+**Night Shift**, on the title screen, is the other way to play: no story, one life. You clear a car, pick one of three upgrades, and get moved to the next car, which has more robots on it than the last one did. There are fifteen places it can send you. The yard, the town, two halls of Head Office and two districts of the pit count as cars here, so some nights you end up in the rows or at the brine works, some nights you are filed under Records, and some nights you are down on the belt road or in the old rooms with a lamp on your head. Every fifth car is an inspection, which is what the company calls sending the heavy machines. It goes on until you die. Your best round and score are kept, and the campaign's progress is not touched.
 
 You go in with one gun. More turn up in crates along the way, up to three. The company pays in scrip, more for a longer run, and scrip buys four more guns at the company store on the title screen. Every gun also keeps count of what it has destroyed: use one long enough and it gets better parts, and in the end a paint job. Those parts work in the campaign too.
 
@@ -76,6 +79,15 @@ A few things worth knowing:
 - The filing stacks in Records roll shut. Red lamps along an aisle mean that aisle is next. It works on robots as well.
 - Ushers ride the hoists and hang a guard over the plate. It only covers the front, so shoot from underneath or from behind. An usher goes down with its car.
 - Registrars plant a steel ledger and stand behind it. Go round it, or drop a car on both. Without the ledger they are much easier to hurt, and in much more of a hurry.
+- In the pit the roof stands on props, and every prop has an amber plate. Shoot it and that bay comes down on whoever is under it. A frame shows you which bay. A tick beside the crosshair means somebody is standing there, and a cross means it is you.
+- A fall in a roadway shuts the road for a while. Only a hewer gets through one, and it is busy while it does.
+- A fall in a room leaves a heap. Climb it, and from the top you can reach the ledge above. That is often the only way on.
+- With your lamp on, you see them and they see you. Put it out and they lose you at a distance, while you can still see their eyes. Firing gives you away again. The word beside the lamp says "Unseen" when it has worked.
+- Hewers carry a floodlight and find you in the dark. Shoot it out.
+- A shotfirer wants a prop with you beside it, so it can bring the roof down for you. Shoot it before it gets there, or shoot the charge off the prop, or just leave.
+- The belts go through the air doors and you do not, so step on and stand still. Get off before the end. There is a breaker at the end.
+- Some machines come in riding on a belt. Shoot the amber plate on its switch, or use the switch, and the belt runs the other way, into the breaker, with them on it.
+- Number One's lamps are the only white light down there. What they light, it is about to hit.
 - Reset game, on the title and pause screens, erases your progress and settings after asking once.
 - If it runs badly, lower the quality in the settings. On automatic it adjusts the resolution by itself.
 
@@ -87,11 +99,13 @@ Everything is made for this project: the vehicles, robots and guns are modelled 
 src/core       physics on moving vehicles, combat, camera, input, game loop
 src/world      the layout of the train and how it moves
 src/render     lighting, post-processing, worn-metal materials
-src/environment  salt flats, the Char, the yard, the town, the view from Head Office, sky, weather
+src/environment  salt flats, the Char, the yard, the town, the view from Head Office, the pit, sky,
+               weather
 src/convoy     the train itself: tracks, doors, gantry, steam, barrels, slag, hammers, wagons, ropeway,
-               and Head Office: hoists, rolling stacks, a floor that moves
+               and Head Office: hoists, rolling stacks, a floor that moves; and the pit: props and falls,
+               belts, lighting mains, the cage
 src/player, src/weapons, src/enemies, src/turrets, src/boss, src/auditor, src/dispatch, src/paymaster,
-src/chairman
+src/chairman, src/numberone
 src/fx, src/audio, src/ui, src/mission
 tools          Blender, texture and sound scripts, screenshot and test tools
 docs           architecture, notes per module, credits
@@ -105,7 +119,7 @@ docs           architecture, notes per module, credits
 npm test
 ```
 
-The tests boot the real game without a screen. One of them walks every route through the level, one mashes random buttons to look for places to get stuck, and one plays the campaign. For a full campaign with every module on every difficulty (a few minutes):
+The tests boot the real game without a screen. One of them walks every route through the level, one mashes random buttons to look for places to get stuck, and one plays the campaign. For a full campaign with every module on every difficulty (allow a bit over two hours):
 
 ```bash
 HP_FULL=1 npx vitest run tests/mission.test.js
