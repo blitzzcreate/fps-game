@@ -43,8 +43,8 @@ const WET = [T.spray, T.drops, T.bead, T.bubble], HAZY = [T.spume, T.damp, T.mis
 export function wetLight(glowBy, gain) { for (const t of WET) t.emit = glowBy; for (const [t, c] of HAZY) for (let i = 0; i < 3; i++) t.tint[i] = c[i] * gain; }
 
 // ── where the water is
-/** The water over or under a world point, or null. Its surface is at levelOf(w). Nothing but the Cut has any. */
-export function waterNear(fx, p) { const c = fx.ctx, W = c.physics.waters; if (c.convoy.train !== 8 || !W) return null; for (const w of W.list) { if (!w.platform.enabled) continue; w.platform.toLocal(p, _l); if (_l.y > w.bed - 1.2 && _l.y < w.level + 16 && W._over(w, _l)) return w; } return null; }
+/** The water over or under a world point, or null. Its surface is at levelOf(w). Nothing but the Cut and the ice works has any. */
+export function waterNear(fx, p) { const c = fx.ctx, W = c.physics.waters; if (c.convoy.train < 8 || !W) return null; for (const w of W.list) { if (!w.platform.enabled) continue; w.platform.toLocal(p, _l); if (_l.y > w.bed - 1.2 && _l.y < w.level + 16 && W._over(w, _l)) return w; } return null; }
 export const levelOf = (w) => w.platform.position.y + w.level;
 /** World height of the surface at p, -Infinity where there is none. */
 export function levelAt(fx, p) { const w = waterNear(fx, p); return w ? levelOf(w) : -Infinity; }

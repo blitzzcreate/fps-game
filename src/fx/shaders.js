@@ -157,7 +157,7 @@ void main() {
       float q = l - vD.y * uTime; vec4 n1 = texture2D(tNoise, vec2(y * 0.20 + vSeed, q * 0.060)), n2 = texture2D(tNoise, vec2(y * 0.55 - vSeed, q * 0.150 + 0.3)); float r = n1.r - 0.5, f = n2.g - 0.5, u = vUv.x;
       float e = 0.72 - abs(y) + (r * 0.95 + f * 0.55) * (0.35 + 0.65 * u); body = smoothstep(0.0, 0.26 + 0.40 * u, e) * smoothstep(1.0, 0.55, u + r * 0.5) * smoothstep(0.0, 0.03, u); ny = clamp(y * 1.05 + (r + f) * 0.9, -0.98, 0.98); shade = 0.74 + 0.26 * smoothstep(-0.28, 0.24, f + r * 0.8); wrap = 0.55;
     } else { float n = texture2D(tNoise, vec2(l * 0.9 + y * 0.35, 0.37)).g; body = smoothstep(1.0, 0.75, abs(y)); shade = 0.6 + 0.6 * n; }
-    float sun = max(0.0, (vLit.x * ny + vLit.y * sqrt(1.0 - ny * ny) + wrap) / (1.0 + wrap)); c = k.r * mix(vec3(0.90, 0.95, 1.06), vec3(1.0), shade) * shade * (uSunCol * k.g * (0.14 + 0.86 * sun) + uAmbM * (0.55 + 0.35 * shade));
+    float sun = max(0.0, (vLit.x * ny + vLit.y * sqrt(1.0 - ny * ny) + wrap) / (1.0 + wrap)); c = k.r * mix(vec3(0.90, 0.95, 1.06), vec3(1.0), shade) * (t < 9.5 ? mix(vec3(1.0), vec3(0.92, 0.60, 0.52), vD.y) : vec3(1.0)) * shade * (uSunCol * k.g * (0.14 + 0.86 * sun) + uAmbM * (0.55 + 0.35 * shade));
     a = clamp(body * k.b, 0.0, 1.0) * softFade(vZ, vD.w) * smoothstep(0.25, 1.1, vZ); if (a < 0.004) discard; c = mix(c, vHaze.rgb, vHaze.a) * a; gl_FragColor = vec4(c, a);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -188,6 +188,7 @@ ${WATER_LINE}  if (t > 12.5) { // 13: gas, 14: cloth. vCol = brightness, share o
   float ink = smoothstep(0.34, 0.22, max(vCol.r, vCol.g) / max(vCol.b, 1e-4)); // Head Office's blue covers what is behind it: added to white plaster it would be white
   float wax = step(vCol.g, vCol.r * 0.05) * step(vCol.r * 0.08, vCol.b) * (1.0 - ink); // the Underwriter's crimson has a pink heart, not an orange one
   float star = step(vCol.r, vCol.g * 0.06) * step(vCol.g * 0.25, vCol.b) * step(vCol.b, vCol.g * 0.6); // the Receiver's starboard green: its heart is a pale green, never white
+  float pen = step(vCol.g, vCol.b * 0.13) * step(vCol.b * 0.3, vCol.r) * step(vCol.r, vCol.b * 0.6); // the Trustee's stamp purple: dark and inky, it covers the snow behind it
   if (t > 7.5) { // slag thrown through the air: lumpy, white-orange inside, skinning over as it flies
     float y = vUv.y, l = vD.y + (1.0 - vUv.x) * vLen; vec4 n1 = texture2D(tNoise, vec2(y * 0.12 + vSeed, l * 0.16)), n2 = texture2D(tNoise, vec2(y * 0.3 - vSeed, l * 0.55 + uTime * 0.4)); float e = 0.86 - abs(y) + (n1.r - 0.5) * 0.7 + (n2.g - 0.5) * 0.45 - vD.z * 0.35;
     a = smoothstep(0.0, 0.14, e) * softFade(vZ, vD.w) * smoothstep(0.15, 0.6, vZ); if (a < 0.01) discard; float heat = 0.93 - 0.34 * vD.z - 0.30 * abs(y) - 0.45 * smoothstep(0.55, 0.9, n2.a) * (0.3 + vD.z); c = slagRamp(max(heat, 0.42)) * vCol; c = mix(c, vHaze.rgb, vHaze.a * 0.6) * a; gl_FragColor = vec4(c, a);
@@ -195,7 +196,7 @@ ${WATER_LINE}  if (t > 12.5) { // 13: gas, 14: cloth. vCol = brightness, share o
     #include <colorspace_fragment>
     return;
   }
-  if (t < 0.5) { a = (pow(g, 2.2) * 0.55 + pow(g, 9.0)) * smoothstep(0.0, 0.8, vUv.x) * smoothstep(1.0, 0.985, vUv.x); c = mix(c, vec3(1.0, 0.78, 0.6) * max(c.r, max(c.g, c.b)), 0.75 * (1.0 - ink) * (1.0 - wax) * (1.0 - star) * pow(g, 12.0)); c = mix(c, vec3(1.0, 0.22, 0.42) * max(c.r, c.b), 0.6 * wax * pow(g, 12.0)); c = mix(c, vec3(0.22, 1.0, 0.58) * c.g, 0.6 * star * pow(g, 12.0)); }               // tracer: hot head, fading tail
+  if (t < 0.5) { a = (pow(g, 2.2) * 0.55 + pow(g, 9.0)) * smoothstep(0.0, 0.8, vUv.x) * smoothstep(1.0, 0.985, vUv.x); c = mix(c, vec3(1.0, 0.78, 0.6) * max(c.r, max(c.g, c.b)), 0.75 * (1.0 - ink) * (1.0 - wax) * (1.0 - star) * (1.0 - pen) * pow(g, 12.0)); c = mix(c, vec3(1.0, 0.22, 0.42) * max(c.r, c.b), 0.6 * wax * pow(g, 12.0)); c = mix(c, vec3(0.22, 1.0, 0.58) * c.g, 0.6 * star * pow(g, 12.0)); }               // tracer: hot head, fading tail
   else if (t < 1.5) { // sustained beam in three layers: white-hot core, burning sheath, wide glow
     float n = texture2D(tNoise, vec2(vUv.x * vLen * 0.10 - uTime * 3.2, vUv.y * 0.25 + vSeed)).r, n2 = texture2D(tNoise, vec2(vUv.x * vLen * 0.31 - uTime * 7.5, vUv.y * 0.55 - vSeed)).g, m = max(c.r, max(c.g, c.b));
     if (vD.z < 0.5) { float q = clamp(1.0 - abs(vUv.y) / (0.66 + 0.34 * n2), 0.0, 1.0); a = smoothstep(0.0, 0.4, q) * (0.8 + 0.4 * n); c = mix(c, vec3(m) * (c.b > c.r ? vec3(0.94, 0.9, 1.0) : vec3(1.0, 0.9, 0.76)), (c.b > c.r ? 0.35 : 0.7) * (1.0 - 0.7 * ink) * smoothstep(0.15, 0.8, q)); }
@@ -208,7 +209,7 @@ ${WATER_LINE}  if (t > 12.5) { // 13: gas, 14: cloth. vCol = brightness, share o
   else if (t < 4.5) { a = pow(g, 1.5) * smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.55, vUv.x); }                                                         // soft streak
   else if (t > 6.5) { float n = texture2D(tNoise, vec2(vUv.x * vLen * 0.22 - uTime * 1.6, vSeed)).g, pu = 0.5 + 0.5 * sin(vUv.x * vLen * 1.9 - uTime * 13.0 + vSeed * 0.3); pu *= pu * pu; a = (pow(g, 2.4) * 0.30 + pow(g, 9.0) * 1.3) * (0.35 + 0.5 * n + 1.5 * pu) * smoothstep(0.0, 0.03, vUv.x) * smoothstep(1.0, 0.97, vUv.x); } // tether: pulses run to the patient
   else { float n = texture2D(tNoise, vec2(vUv.x * vLen * 0.09 + vSeed, vUv.y * 0.22 + vD.y * 0.12)).r, n2 = texture2D(tNoise, vec2(vUv.x * vLen * 0.24 + vSeed, vUv.y * 0.5 - vD.y * 0.2)).g; a = pow(g, 1.4) * smoothstep(vD.z, vD.z + 0.35, n * 0.6 + n2 * 0.4 + 0.12); a += pow(g, 10.0) * (1.0 - vD.z) * 0.8; } // ion trail left by the coil weapons
-  a *= softFade(vZ, vD.w) * smoothstep(0.02, 0.35, vZ); c = c * a * (1.0 - vHaze.a * 0.85); if (max(c.r, max(c.g, c.b)) < 0.0015) discard; gl_FragColor = vec4(c, ink * clamp(a * (t > 3.5 && t < 4.5 ? 0.55 : 1.6), 0.0, 0.96));
+  a *= softFade(vZ, vD.w) * smoothstep(0.02, 0.35, vZ); c = c * a * (1.0 - vHaze.a * 0.85); if (max(c.r, max(c.g, c.b)) < 0.0015) discard; gl_FragColor = vec4(c, max(ink, pen) * clamp(a * (t > 3.5 && t < 4.5 ? 0.55 : 1.6), 0.0, 0.96));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;

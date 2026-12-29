@@ -22,6 +22,8 @@ export const PLATES = {
   rigger: [p('pauldron_r', ['pauldron_r'], [0.26, 1.41, 0], [0.1, 0.16, 0.16], 2, 15, 0.34, 'upperarm_r'), p('pauldron_l', ['pauldron_l'], [-0.26, 1.41, 0], [0.1, 0.16, 0.16], 2, 15, 0.34, 'upperarm_l')],
   adjuster: [p('pauldron_l', ['pauldron_l'], [-0.57, 1.7, 0.02], [0.32, 0.3, 0.44], 20, 55, 0.5, 'upperarm_l'), p('pauldron_r', ['pauldron_r'], [0.57, 1.7, 0.02], [0.32, 0.3, 0.44], 20, 55, 0.5, 'upperarm_r')],
   diver: [p('pauldron_l', ['pauldron_l'], [-0.415, 1.625, 0.02], [0.24, 0.22, 0.26], 14, 50, 0.45, 'upperarm_l'), p('pauldron_r', ['pauldron_r'], [0.415, 1.625, 0.02], [0.24, 0.22, 0.26], 14, 50, 0.45, 'upperarm_r'), p('lamp', ['lamp'], [0, 2.25, -0.17], [0.16, 0.18, 0.18], 5, 34, 0.3, 'head')],
+  packer: [p('pauldron_r', ['pauldron_r'], [0.25, 1.41, 0.01], [0.16, 0.14, 0.2], 3, 15, 0.34, 'upperarm_r'), p('pauldron_l', ['pauldron_l'], [-0.25, 1.41, 0.01], [0.16, 0.14, 0.2], 3, 15, 0.34, 'upperarm_l')],
+  sealer: [p('pauldron_l', ['pauldron_l', 'coat_l'], [-0.57, 1.72, 0.02], [0.32, 0.3, 0.44], 22, 55, 0.5, 'upperarm_l'), p('pauldron_r', ['pauldron_r', 'coat_r'], [0.57, 1.72, 0.02], [0.32, 0.3, 0.44], 22, 55, 0.5, 'upperarm_r')],
   mender: ['l', 'r', 'c'].map((i, k) => p(`arm_${i}`, [`upperarm_${i}`, `forearm_${i}`, `claw_${i}`], [[-0.2, -0.36, -0.01], [0.2, -0.36, -0.01], [0, -0.38, 0.15]][k], [0.08, 0.5, 0.12], 2.5, 13, 0.5, 'body')),
 };
 const _p = new Vector3(), _d = new Vector3();

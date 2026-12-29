@@ -79,6 +79,18 @@ const BIPED = {
     joints: [['pelvis', 'chest', 'spine', 0.55], ['chest', 'head', 'head', 0.4], ['chest', 'hook', 'hook', 1.2], ...['l', 'r'].flatMap((s) => [['chest', `upperarm_${s}`, `upperarm_${s}`, 1.3], [`upperarm_${s}`, `forearm_${s}`, `forearm_${s}`, 1.3], ['pelvis', `thigh_${s}`, `thigh_${s}`, 1.0], [`thigh_${s}`, `shin_${s}`, `shin_${s}`, 1.0]])],
     apart: [['thigh_l', 'thigh_r', 0.28], ['shin_l', 'shin_r', 0.32], ['head', 'pelvis', 0.8], ...['l', 'r'].flatMap((s) => [['chest', `shin_${s}`, 0.8], ['chest', `thigh_${s}`, 0.54], ['chest', `forearm_${s}`, 0.46], ['pelvis', `forearm_${s}`, 0.38], ['pelvis', `shin_${s}`, 0.42]])],
   },
+  packer: {
+    parts: [['pelvis', ['pelvis'], [0, 0.93, 0.04], [0.26, 0.18, 0.22], 16], ['chest', ['chest', 'spine', 'pauldron_l', 'pauldron_r'], [0, 1.28, 0.03], [0.4, 0.36, 0.3], 34], ['head', ['neck', 'head', 'eye'], [0, 1.61, -0.05], [0.22, 0.26, 0.24], 7], ['spike', ['spike', 'spike_tip'], [0, 0.62, 0.21], [0.1, 0.6, 0.1], 9],
+      ...['l', 'r'].flatMap((s) => limb(s, s === 'l' ? -1 : 1, [['upperarm', ['upperarm'], [0.25, 1.26, 0.04], [0.1, 0.28, 0.1], 5], ['forearm', s === 'l' ? ['forearm', 'hand', 'claw_a!', 'claw_b!'] : ['forearm', 'hand', 'gun!', 'muzzle!', 'hand_ik!'], s === 'l' ? [0.28, 0.93, 0] : [0.27, 0.94, -0.2], s === 'l' ? [0.12, 0.4, 0.14] : [0.12, 0.26, 0.7], 9], ['thigh', ['thigh'], [0.125, 0.71, -0.02], [0.13, 0.38, 0.15], 8], ['shin', ['shin', 'foot'], [0.14, 0.2, 0], [0.12, 0.4, 1.0], 15]]))],
+    joints: [['pelvis', 'chest', 'spine', 0.8], ['chest', 'head', 'neck', 1.0], ['pelvis', 'spike', 'spike', 0.5], ...['l', 'r'].flatMap((s) => [['chest', `upperarm_${s}`, `upperarm_${s}`, 1.9], [`upperarm_${s}`, `forearm_${s}`, `forearm_${s}`, 1.5], ['pelvis', `thigh_${s}`, `thigh_${s}`, 1.3], [`thigh_${s}`, `shin_${s}`, `shin_${s}`, 1.2]])],
+    apart: [['head', 'pelvis', 0.5], ['thigh_l', 'thigh_r', 0.15], ['shin_l', 'shin_r', 0.16], ...['l', 'r'].flatMap((s) => [['chest', `shin_${s}`, 0.55], ['chest', `thigh_${s}`, 0.36], ['chest', `forearm_${s}`, 0.3], ['pelvis', `forearm_${s}`, 0.22], ['pelvis', `shin_${s}`, 0.36]])],
+  },
+  sealer: {
+    parts: [['pelvis', ['pelvis', 'coat_p'], [0, 1.0, 0.05], [0.5, 0.28, 0.4], 130], ['chest', ['chest', 'spine', 'coat_c', 'pauldron_l', 'pauldron_r'], [0, 1.56, 0.02], [0.86, 0.62, 0.6], 380], ['head', ['neck', 'head', 'eye', 'coat_h'], [0, 1.96, -0.24], [0.32, 0.28, 0.36], 30], ['tank', ['tank', 'core'], [0, 1.6, 0.46], [0.5, 0.86, 0.5], 90],
+      ...['l', 'r'].flatMap((s) => limb(s, s === 'l' ? -1 : 1, [['upperarm', ['upperarm'], [0.57, 1.5, 0.06], [0.2, 0.42, 0.22], 34], ['forearm', s === 'l' ? ['forearm', 'hand'] : ['forearm', 'hand', 'lance!', 'hand_ik!', 'muzzle!'], s === 'l' ? [0.58, 1.17, 0] : [0.56, 1.12, -0.42], s === 'l' ? [0.2, 0.38, 0.32] : [0.2, 0.28, 1.4], 55], ['thigh', ['thigh'], [0.265, 0.76, -0.03], [0.24, 0.42, 0.28], 60], ['shin', ['shin', 'foot'], [0.29, 0.3, 0], [0.28, 0.54, 0.5], 78]]))],
+    joints: [['pelvis', 'chest', 'spine', 0.5], ['chest', 'head', 'neck', 0.5], ['chest', 'tank', 'tank', 0.12], ...['l', 'r'].flatMap((s) => [['chest', `upperarm_${s}`, `upperarm_${s}`, 1.3], [`upperarm_${s}`, `forearm_${s}`, `forearm_${s}`, 1.3], ['pelvis', `thigh_${s}`, `thigh_${s}`, 1.0], [`thigh_${s}`, `shin_${s}`, `shin_${s}`, 1.0]])],
+    apart: [['thigh_l', 'thigh_r', 0.32], ['shin_l', 'shin_r', 0.38], ['head', 'pelvis', 0.7], ['tank', 'pelvis', 0.55], ...['l', 'r'].flatMap((s) => [['chest', `shin_${s}`, 0.8], ['chest', `thigh_${s}`, 0.54], ['chest', `forearm_${s}`, 0.5], ['pelvis', `forearm_${s}`, 0.42], ['pelvis', `shin_${s}`, 0.44], ['tank', `shin_${s}`, 0.7]])],
+  },
   bulwark: {
     parts: [['pelvis', ['pelvis'], [0, 1.1, 0.06], [0.62, 0.36, 0.5], 260], ['chest', ['chest', 'spine', 'neck', 'head', 'eye', 'pauldron_l', 'pauldron_r', 'lid_l', 'lid_r', 'core'], [0, 1.95, 0.05], [1.2, 0.85, 0.95], 700],
       ...['l', 'r'].flatMap((s) => limb(s, s === 'l' ? -1 : 1, [['upperarm', ['upperarm'], [0.78, 1.76, 0.05], [0.3, 0.5, 0.32], 90], ['forearm', s === 'l' ? ['forearm', 'hand'] : ['forearm', 'hand', 'muzzle!'], s === 'l' ? [0.85, 1.34, -0.05] : [0.86, 1.28, -0.35], s === 'l' ? [0.28, 0.45, 0.45] : [0.34, 0.42, 1.2], 130], ['thigh', ['thigh'], [0.32, 0.84, -0.02], [0.32, 0.46, 0.36], 110], ['shin', ['shin', 'foot'], [0.35, 0.3, 0.0], [0.42, 0.56, 0.6], 120]])), ['shield', ['shield'], [-0.5, 1.22, -0.62], [1.3, 1.75, 0.14], 190]],
@@ -124,7 +136,7 @@ export class Wrecks {
    * breaks: 'all' or the names of parts that come off. impulse: {at, dir, k} in platform space, k in kg m/s. burst: {at, k, up}.
    * topple: {x, z, k} makes the whole body fall over in that direction, turning about its feet at k rad/s.
    */
-  add(robot, { only = null, breaks = [], impulse = null, burst = null, topple = null, fling = null, stiff = 0.4, limp = false, life = 26 } = {}) {
+  add(robot, { only = null, breaks = [], impulse = null, burst = null, topple = null, fling = null, stiff = 0.4, limp = false, life = 26, /** Frozen in: it stands as it is until the ice goes. */ still = false } = {}) {
     const rig = robot.rig, def = this.defs[rig.type], P = robot.platform, parts = [], by = {}, owner = new Map();
     if (only) this._room(); for (const d of only && def.plates ? [...def.plates, ...def.parts] : def.parts) { if (only && !only.includes(d[0])) continue; const base = rig.node(d[1][0]); if (!base || base.userData.loose) continue; const p = new Part(d, rig); parts.push(p); by[p.name] = p; for (const j of d[1]) if (rig.node(j)) owner.set(rig.node(j), p); }
     if (!parts.length) return null; const W = { robot, rig, P, nav: this.sys.nav(P), parts, joints: [], t: 0, still: 0, asleep: false, stiff, limp, fade: 0, whole: !only, done: false, /** Seconds until it fades. */ life };
@@ -132,7 +144,7 @@ export class Wrecks {
     for (const p of parts) { _m.multiplyMatrices(P.inv, p.base.matrixWorld).decompose(p.p, p.q, _v); p.p.add(_v.copy(p.off).applyQuaternion(p.q)); _m2.compose(p.p, p.q, ONE).invert(); for (const n of p.nodes) { n.rel.multiplyMatrices(P.inv, n.o.matrixWorld).premultiply(_m2); n.o.userData.loose = true; } p.v.set(robot.vel.x, robot.vy ?? 0, robot.vel.z); }
     for (const [a, b, piv, max] of def.joints) { const A = by[a], B = by[b], N = rig.node(piv); if (!A || !B || !N || breaks === 'all' || breaks.includes(b)) continue; _x.setFromMatrixPosition(N.matrixWorld).applyMatrix4(P.inv); const j = { a: A, b: B, ra: _x.clone().sub(A.p).applyQuaternion(_q.copy(A.q).conjugate()), rb: _x.clone().sub(B.p).applyQuaternion(_q2.copy(B.q).conjugate()), max }; _q.copy(A.q).conjugate().multiply(B.q); j.max = Math.max(max, 2 * Math.acos(Math.min(1, Math.abs(_q.w))) + 0.05); W.joints.push(j); }
     for (const p of parts) p.alone = !W.joints.some((j) => j.a === p || j.b === p); W.apart = (def.apart ?? []).filter(([a, b]) => by[a] && by[b]).map(([a, b, d]) => ({ a: by[a], b: by[b], d }));
-    if (topple) { const l = Math.hypot(topple.x, topple.z) || 1, x = topple.x / l, z = topple.z / l; _n.set(z, 0, -x).multiplyScalar(topple.k); for (const p of parts) { _r.set(p.p.x - robot.pos.x, p.p.y - robot.pos.y, p.p.z - robot.pos.z); p.v.add(_c.crossVectors(_n, _r)); p.w.add(_n); } } if (fling) for (const p of parts) { p.v.add(fling); p.w.x += fling.z * 0.35; p.w.z -= fling.x * 0.35; } if (burst) this._burst(W, burst); if (impulse) this._push(W, impulse); rig.cull(false); this.list.push(W); this._place(W); return W;
+    if (topple) { const l = Math.hypot(topple.x, topple.z) || 1, x = topple.x / l, z = topple.z / l; _n.set(z, 0, -x).multiplyScalar(topple.k); for (const p of parts) { _r.set(p.p.x - robot.pos.x, p.p.y - robot.pos.y, p.p.z - robot.pos.z); p.v.add(_c.crossVectors(_n, _r)); p.w.add(_n); } } if (fling) for (const p of parts) { p.v.add(fling); p.w.x += fling.z * 0.35; p.w.z -= fling.x * 0.35; } if (burst) this._burst(W, burst); if (impulse) this._push(W, impulse); W.asleep = still; W.frozen = still; rig.cull(false); this.list.push(W); this._place(W); return W;
   }
   /** At most this many loose pieces of standing robots; the oldest go. */
   _room(max = 12) { let n = 0; for (const W of this.list) if (!W.whole && !W.done) n++; for (const W of this.list) { if (n < max) return; if (!W.whole && !W.done) { W.done = true; n--; } } }
@@ -146,7 +158,7 @@ export class Wrecks {
   update(dt) {
     this.noise = Math.max(0, this.noise - dt); let bodies = 0; for (const W of this.list) if (W.whole) bodies++;
     for (const W of this.list) {
-      W.t += dt; const air = W.nav.ship ? W.P.def.fall - 45 : W.nav.cut ? W.P.def.fall - 6 : -W.P.position.y - 4; if (W.nav.ship) this.sys.ship.sweep(W, dt); else if (W.nav.cut) this.sys.cut.sink(W, dt); if (!W.asleep) { const h = Math.min(dt, 1 / 30) / SUB; if (h > 1e-6) for (let i = 0; i < SUB; i++) this._step(W, h); this._rest(W, dt); }
+      W.t += dt; const air = W.nav.ship ? W.P.def.fall - 45 : W.nav.cut ? W.P.def.fall - 6 : W.nav.works ? -9 : -W.P.position.y - 4; if (W.nav.ship) this.sys.ship.sweep(W, dt); else if (W.nav.cut) this.sys.cut.sink(W, dt); else if (W.nav.works) this.sys.works.sink(W, dt); if (!W.asleep) { const h = Math.min(dt, 1 / 30) / SUB; if (h > 1e-6) for (let i = 0; i < SUB; i++) this._step(W, h); this._rest(W, dt); }
       // Wrecks lie around for a while. The oldest go first, then those far from the player.
       const far = this.sys.player.pos.distanceTo(_v.copy(W.parts[0].p).applyMatrix4(W.P.matrix)) > 55; if (W.fade > 0 || (W.whole ? W.t > W.life || (bodies > 7 && W.t > 5) || (far && W.t > 4) || !W.P.enabled : W.t > 14)) { if (!W.fade && W.whole) bodies--; W.fade += dt / 0.9; if (W.whole) for (const m of W.rig.mats) m.fade = clamp(W.fade, 0, 1); }
       let all = true; for (const p of W.parts) { if (p.salt > 1.6 || p.p.y < air) p.gone = true; all &&= p.gone; } this._place(W); if (W.fade >= 1 || all) W.done = true;
@@ -154,7 +166,7 @@ export class Wrecks {
     for (let i = this.list.length - 1; i >= 0; i--) { const W = this.list[i]; if (!W?.done) continue; this.list.splice(i, 1); if (W.whole) this.sys.retire(W.robot); else for (const p of W.parts) for (const n of p.nodes) n.o.matrixWorld.makeScale(0, 0, 0); }
   }
   _step(W, h) {
-    const { parts, joints, nav, P } = W, deck = P.size[1], salt = (nav.cut ? this.sys.ctx.physics.groundY : 0) - P.position.y, inv = 1 / h, wind = (W.wind = this.sys.ctx.convoy.still ? 0 : 1);
+    const { parts, joints, nav, P } = W, deck = P.size[1], salt = (nav.cut || nav.works ? this.sys.ctx.physics.groundY : 0) - P.position.y, inv = 1 / h, wind = (W.wind = this.sys.ctx.convoy.still ? 0 : 1);
     for (const p of parts) {
       if (p.gone) continue; const hgt = p.p.y - deck, air = p.touch ? 0.25 : smoothstep(-0.4, 1.2, hgt), late = p.alone && p.m < 40 ? smoothstep(3.5, 7, W.t) : 0; p.v.y += G * h; if (hgt > -1 && wind) p.v.z += Math.min(9, 340 * p.area * p.im * air + late * 9) * h; p.v.multiplyScalar(1 - 0.12 * h); p.w.multiplyScalar(1 - 0.5 * h).clampLength(0, 26);
       p.pp.copy(p.p); p.pq.copy(p.q); p.p.addScaledVector(p.v, h); spin(p.q, p.w.x, p.w.y, p.w.z, 0.5 * h); p.touch = false; p.hitV = 0;
@@ -182,7 +194,7 @@ export class Wrecks {
       _r.addScaledVector(_n, -p.rad); const vn = p.v.dot(_n) + _c.crossVectors(p.w, _r).dot(_n), w = p.im + p.ii * _c.crossVectors(_r, _n).lengthSq(), l = (d / w) * 0.85; p.p.addScaledVector(_n, l * p.im); _c.crossVectors(_r, _n); spin(p.q, _c.x, _c.y, _c.z, 0.5 * l * p.ii); if (!p.touch || vn < p.hitV) { p.hitV = vn; p.hitN.copy(_n); } p.touch = true;
       // Friction: undo sideways travel of the contact point, up to a share of the push.
       _x.copy(o).applyQuaternion(p.pq).addScaledVector(_n, -p.rad); _d.set(p.p.x + _r.x - p.pp.x - _x.x, p.p.y + _r.y - p.pp.y - _x.y, p.p.z + _r.z - p.pp.z - _x.z); _d.addScaledVector(_n, -_d.dot(_n)); const s = _d.length();
-      if (s > 1e-6) { _d.multiplyScalar(1 / s); const f = Math.min(s, MU * d * 1.2 + 0.0004) / (p.im + p.ii * _c.crossVectors(_r, _d).lengthSq()); p.p.addScaledVector(_d, -f * p.im); _c.crossVectors(_r, _d); spin(p.q, _c.x, _c.y, _c.z, -0.5 * f * p.ii); }
+      if (s > 1e-6) { _d.multiplyScalar(1 / s); const f = Math.min(s, (nav.works && nav.slick ? 0.12 : MU) * d * 1.2 + 0.0004) / (p.im + p.ii * _c.crossVectors(_r, _d).lengthSq()); p.p.addScaledVector(_d, -f * p.im); _c.crossVectors(_r, _d); spin(p.q, _c.x, _c.y, _c.z, -0.5 * f * p.ii); }
     }
   }
   _clang(W, p) {

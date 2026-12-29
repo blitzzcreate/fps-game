@@ -13,12 +13,12 @@ import { Runner } from './runner.js';
 import { Stage } from './stage.js';
 import { NightShift } from './run/index.js';
 
-const newStats = () => ({ kills: 0, shots: 0, hits: 0, headshots: 0, time: 0, deaths: 0, /* the pit: roofs brought down, robots under them, robots sent to a breaker */ roofs: 0, buried: 0, fed: 0, /* the ship: cells vented, robots sent over the side, times Lark had the player */ vents: 0, overboard: 0, caught: 0, /* the Cut: paddles opened, robots washed out or drowned, times Lark fished the player out */ paddles: 0, washed: 0, fished: 0 });
+const newStats = () => ({ kills: 0, shots: 0, hits: 0, headshots: 0, time: 0, deaths: 0, /* the pit: roofs brought down, robots under them, robots sent to a breaker */ roofs: 0, buried: 0, fed: 0, /* the ship: cells vented, robots sent over the side, times Lark had the player */ vents: 0, overboard: 0, caught: 0, /* the Cut: paddles opened, robots washed out or drowned, times Lark fished the player out */ paddles: 0, washed: 0, fished: 0, /* the ice works: cold plates and hoppers shot, robots held or frozen in, robots through the ice, metres slid on it */ plates: 0, held: 0, dropped: 0, slid: 0 });
 const _v = new Vector3(), GUNS = new Set(['kestrel', 'anvil', 'longbow']), FLOOR = new Set(['slag', 'pour', 'fire_patch', 'press', 'live', 'brine']);
-/** Robots of part five that get a word from Lark the first time one turns up. */ const NEW_FACES = { usher: 'lark_hq_ushers', registrar: 'lark_hq_registrars' }, /** And of part six. */ NEW_BELOW = { shotfirer: 'lark_pit_shotfirers', hewer: 'lark_pit_hewers' }, /** And of part seven. */ NEW_ABOVE = { rigger: 'lark_keel_riggers', adjuster: 'lark_back_adjusters' }, /** And of part eight. */ NEW_AFLOAT = { legger: 'lark_flight_leggers', diver: 'lark_dock_divers' };
-/** What Lark says when she has put somebody back, in turn. */ const OVER = ['lark_over_1', 'lark_over_2', 'lark_over_3'], /** And with the boathook (part eight). */ FISHED = ['lark_fished_1', 'lark_fished_2', 'lark_fished_3'];
+/** Robots of part five that get a word from Lark the first time one turns up. */ const NEW_FACES = { usher: 'lark_hq_ushers', registrar: 'lark_hq_registrars' }, /** And of part six. */ NEW_BELOW = { shotfirer: 'lark_pit_shotfirers', hewer: 'lark_pit_hewers' }, /** And of part seven. */ NEW_ABOVE = { rigger: 'lark_keel_riggers', adjuster: 'lark_back_adjusters' }, /** And of part eight. */ NEW_AFLOAT = { legger: 'lark_flight_leggers', diver: 'lark_dock_divers' }, /** And of part nine. */ NEW_ON_ICE = { packer: 'lark_tank_packers', sealer: 'lark_store_sealers' };
+/** What Lark says when she has put somebody back, in turn. */ const OVER = ['lark_over_1', 'lark_over_2', 'lark_over_3'], /** And with the boathook (part eight). */ FISHED = ['lark_fished_1', 'lark_fished_2', 'lark_fished_3'], /** When something has the player by the feet (part nine). */ HELD = ['lark_held_1', 'lark_held_2', 'lark_held_3'];
 /** What Lark says the next time after the yard itself has killed the player. */ const LESSON = { wagon: 'lark_respawn_4', roof: 'lark_respawn_6', breaker: 'lark_respawn_6' };
-/** What Lark shouts when the town hurts the player (part four), by weapon. */ const TOWN_HURT = { brine: 'lark_hurt_brine', steam: 'lark_hurt_steam', salt: 'lark_hurt_salt', bucket: 'lark_hurt_salt' }, /** And the pit (part six). */ PIT_HURT = { roof: 'lark_hurt_roof', breaker: 'lark_hurt_breaker' }, /** And the ship (part seven). */ AIR_HURT = { ballast: 'lark_hurt_ballast' }, /** And the Cut (part eight). */ CUT_HURT = { receiver_tag: 'lark_hurt_tag' };
+/** What Lark shouts when the town hurts the player (part four), by weapon. */ const TOWN_HURT = { brine: 'lark_hurt_brine', steam: 'lark_hurt_steam', salt: 'lark_hurt_salt', bucket: 'lark_hurt_salt' }, /** And the pit (part six). */ PIT_HURT = { roof: 'lark_hurt_roof', breaker: 'lark_hurt_breaker' }, /** And the ship (part seven). */ AIR_HURT = { ballast: 'lark_hurt_ballast' }, /** And the Cut (part eight). */ CUT_HURT = { receiver_tag: 'lark_hurt_tag' }, /** And the ice works (part nine). */ ICE_HURT = { salt: 'lark_hurt_hopper', trustee_seal: 'lark_hurt_seal' };
 
 export class Mission {
   constructor(ctx) {
@@ -26,7 +26,7 @@ export class Mission {
     /** Id of the checkpoint a respawn goes back to. */ this.checkpoint = null;
     /** Current objective text. */ this.objective = '';
     /** Where the objective is: {platform, pos (platform-local), kind: 'go'|'leap'|'use'|'take'|'mark' (something to look at, not a place to stand), label, use()} or null. The HUD marker and the test bot follow it. */ this.goal = null;
-    this.stats = newStats(); this.checkpoints = CHECKPOINTS; this.beat = null; this.owned = new Set(); this.offers = new Set(); /** Deaths in a row at the current checkpoint. */ this.tries = 0; this._respawns = 0; this._hurtAt = -99; this._fireAt = -99; /** When a wagon or live rail last hurt the player. */ this._yardAt = {}; this._hookAt = -99; this._hooked = false; this._killer = null; this._musicState = null; /** The endless mode (run/index.js). */ this.shift = new NightShift(this); this._listen();
+    this.stats = newStats(); this.checkpoints = CHECKPOINTS; this.beat = null; this.owned = new Set(); this.offers = new Set(); /** Deaths in a row at the current checkpoint. */ this.tries = 0; this._respawns = 0; this._hurtAt = -99; this._fireAt = -99; /** When a wagon or live rail last hurt the player. */ this._yardAt = {}; this._hookAt = -99; this._hooked = false; this._killer = null; this._musicState = null; this._slid = 0; /** The endless mode (run/index.js). */ this.shift = new NightShift(this); this._listen();
   }
   get now() { return this.runner.now; }
   get lines() { return LINES; }
@@ -44,10 +44,12 @@ export class Mission {
   get run() { return this.shift.run; }
   update(dt, realDt) {
     if (this._again) { this._again = false; if (this.ctx.game.state === 'menu') this._menu(); /* reset while already on the title: start its camera again */ } const g = this.ctx.game; if (g.state === 'playing' && !g.cinematic) this.stats.time += dt;
-    this.runner.update(dt); this.shift.update(dt); this.dialogue.update(dt > 0 ? realDt : 0); this.spawns.update(dt); this.stage.update(dt); this.dir.update(dt); this.cine.update(dt); this.props.update(dt); this.leap.update(dt); this.hints.update(dt); this.goal?.track?.(this.goal.pos); this._hook(); this._marker();
+    this.runner.update(dt); this.shift.update(dt); this.dialogue.update(dt > 0 ? realDt : 0); this.spawns.update(dt); this.stage.update(dt); this.dir.update(dt); this.cine.update(dt); this.props.update(dt); this.leap.update(dt); this.hints.update(dt); this.goal?.track?.(this.goal.pos); this._hook(); this._skated(); this._marker();
   }
   /** A coupler has the player on its chain: say what breaks it. */
   _hook() { const on = !!this.ctx.player.tethered; if (on && !this._hooked) { this.hints.offer('hooked', { seconds: 2.6, when: () => !!this.ctx.player.tethered }); if (this.now - this._hookAt > 30) { this._hookAt = this.now; this.say('lark_hooked', { priority: 'urgent' }); } } else if (!on && this._hooked) this.hints.drop('hooked'); this._hooked = on; }
+  /** Metres on ice for the report. The player counts them from the last reset on. */
+  _skated() { const s = this.ctx.player.slid ?? 0; if (s > (this._slid ?? 0) && !this.run.active) this.stats.slid += s - this._slid; this._slid = s; }
   reset() { this._again = true; this._stop(); this.objective = ''; }
   /** Skip the running cutscene, if it can be skipped. */
   skip() { return this.dir.skip(); }
@@ -57,7 +59,7 @@ export class Mission {
   /** Title screen: the train runs by itself and the camera films it. The player waits out of sight on the last car. */
   _menu() { this._stop(); this._try(() => { this.put('tail', 'player_start'); this.ctx.weapons.setHidden?.(true); }, 'menu setup'); this.biome('salt'); this.weather('clear', 0); this.grade('day', 0); this.runner.go(() => this.cine.menuLoop(), 'menu'); this.music('menu', 2); }
   *_campaign(i, how) {
-    this.ctx.ui?.fade?.(1, 0); this.biome(BEATS[i].biome ?? 'salt'); this._try(() => BEATS[i].setup?.(this, how), `${BEATS[i].id} setup`); this._arm(BEATS[i]); if (how.respawn && !how.intro) { const n = this._respawns++, floor = this._killer; this._killer = null; const lesson = this.ctx.convoy.train === 4 ? (floor && !this.dialogue.heard.has('lark_respawn_3') ? 'lark_respawn_3' : 'lark_respawn_5') : this.ctx.convoy.train === 8 ? 'lark_respawn_8' : this.ctx.convoy.train === 7 ? 'lark_respawn_7' : this.ctx.convoy.train === 6 ? (this.dialogue.heard.has('lark_pit_roof') ? 'lark_respawn_6' : null) : floor && (LESSON[floor] ?? 'lark_respawn_3'); if (lesson && !this.dialogue.heard.has(lesson)) this.say(lesson, { priority: 'banter', delay: 0.9 }); else if (n % 3 !== 2) this.say(n % 2 ? 'lark_respawn_2' : 'lark_respawn_1', { priority: 'banter', delay: 0.9 }); }
+    this.ctx.ui?.fade?.(1, 0); this.biome(BEATS[i].biome ?? 'salt'); this._try(() => BEATS[i].setup?.(this, how), `${BEATS[i].id} setup`); this._arm(BEATS[i]); if (how.respawn && !how.intro) { const n = this._respawns++, floor = this._killer; this._killer = null; const lesson = this.ctx.convoy.train === 4 ? (floor && !this.dialogue.heard.has('lark_respawn_3') ? 'lark_respawn_3' : 'lark_respawn_5') : this.ctx.convoy.train === 9 ? 'lark_respawn_9' : this.ctx.convoy.train === 8 ? 'lark_respawn_8' : this.ctx.convoy.train === 7 ? 'lark_respawn_7' : this.ctx.convoy.train === 6 ? (this.dialogue.heard.has('lark_pit_roof') ? 'lark_respawn_6' : null) : floor && (LESSON[floor] ?? 'lark_respawn_3'); if (lesson && !this.dialogue.heard.has(lesson)) this.say(lesson, { priority: 'banter', delay: 0.9 }); else if (n % 3 !== 2) this.say(n % 2 ? 'lark_respawn_2' : 'lark_respawn_1', { priority: 'banter', delay: 0.9 }); }
     if (!how.intro) this.go(function* () { yield 0.12; this.ctx.ui?.fade?.(0, 0.7); }.bind(this), 'fade in');
     for (let k = i; k < BEATS.length; k++) { const b = BEATS[k]; this.beat = b.id; this.dialogue.prune(b.id); if (k > i) { this._clearOffers(); if (b.save !== false) this._save(b.id); else if (b.saveAs) this._save(b.saveAs, true); } yield this.runner.go(() => b.play(this, k === i ? how : { respawn: false, fresh: false, intro: false }), b.id); }
   }
@@ -75,7 +77,7 @@ export class Mission {
     e.on('enemy:spawn', ({ enemy }) => { const k = this.mercy >= 6 ? 0.55 : this.mercy >= 3 ? 0.75 : 1; if (k < 1 && enemy.health > 0) enemy.health *= k; });
     e.on('enemy:death', ({ info }) => { if (info?.type !== 'script') this.stats.kills++; this.spawns.touched(); }); e.on('raider:death', () => this.stats.kills++);
     e.on('player:death', ({ info } = {}) => { this.stats.deaths++; /** Killed by the floor itself. */ this._killer = FLOOR.has(info?.weapon) || LESSON[info?.weapon] ? info.weapon : null; this.runner.clear(); this.stage.reset({ ghosts: false }); this.hints.reset(); this.goal = null; this.dialogue.clear(); if (this.run.active) this.shift.over(); else this.say('lark_death_1', { delay: 0.7 }); this.music('death', 0.6); });
-    e.on('player:damage', ({ health, info }) => { const p = this.ctx.player, train = this.ctx.convoy.train, town = train === 4 ? TOWN_HURT[info?.weapon] : train === 6 ? PIT_HURT[info?.weapon] : train === 7 ? AIR_HURT[info?.weapon] : train === 8 ? CUT_HURT[info?.weapon] : null; if (info?.weapon === 'overboard' || info?.weapon === 'washed') return; /* she says something about that herself */ if (town) { if (health > 0 && this.now - (this._yardAt[town] ?? -99) > 30) { this._yardAt[town] = this.now; this.say(town, { priority: 'bark' }); } return; } if (info?.type === 'fire' && health > 0 && this.now - this._fireAt > 40) { this._fireAt = this.now; this.say('lark_hurt_fire', { priority: 'bark' }); return; } const w = info?.weapon; if (health > 0 && (w === 'wagon' || w === 'live') && this.now - (this._yardAt[w] ?? -99) > 40) { this._yardAt[w] = this.now; this.say(w === 'live' ? 'lark_hurt_live' : 'lark_hurt_wagon', { priority: 'bark' }); return; } if (health > 0 && health < p.maxHealth * 0.32 && this.now - this._hurtAt > 45) { this._hurtAt = this.now; this.say('lark_hurt', { priority: 'bark' }); } });
+    e.on('player:damage', ({ health, info }) => { const p = this.ctx.player, train = this.ctx.convoy.train, town = train === 4 ? TOWN_HURT[info?.weapon] : train === 6 ? PIT_HURT[info?.weapon] : train === 7 ? AIR_HURT[info?.weapon] : train === 8 ? CUT_HURT[info?.weapon] : train === 9 ? ICE_HURT[info?.weapon] : null; if (info?.weapon === 'overboard' || info?.weapon === 'washed') return; /* she says something about that herself */ if (town) { if (health > 0 && this.now - (this._yardAt[town] ?? -99) > 30) { this._yardAt[town] = this.now; this.say(town, { priority: 'bark' }); } return; } if (info?.type === 'fire' && health > 0 && this.now - this._fireAt > 40) { this._fireAt = this.now; this.say('lark_hurt_fire', { priority: 'bark' }); return; } const w = info?.weapon; if (health > 0 && (w === 'wagon' || w === 'live') && this.now - (this._yardAt[w] ?? -99) > 40) { this._yardAt[w] = this.now; this.say(w === 'live' ? 'lark_hurt_live' : 'lark_hurt_wagon', { priority: 'bark' }); return; } if (health > 0 && health < p.maxHealth * 0.32 && this.now - this._hurtAt > 45) { this._hurtAt = this.now; this.say('lark_hurt', { priority: 'bark' }); } });
     // The ropeway: the first load that finds somebody, and the first one tipped from under the player's own feet.
     e.on('enemy:death', ({ info }) => { if (info?.weapon === 'salt' && this._playing4) this.say('lark_drop_hit', { priority: 'urgent', once: true, delay: 0.5 }); });
     e.on('bucket:release', ({ bucket, by }) => { if (by === 'player' && this._playing4 && bucket?.vehicle && this.ctx.player.body.platform === bucket.vehicle) this.say('lark_drop_self', { priority: 'urgent', once: true, delay: 0.9 }); });
@@ -94,10 +96,17 @@ export class Mission {
     e.on('player:aboard', () => { if (this.ctx.convoy.train === 8) return this._fished(); if (!this.ctx.player.alive || this.now - (this._overAt ?? -99) < 20) return; this._overAt = this.now; if (this._overBy === 'gust' && this.now - (this._windAt ?? -99) > 60) { this._windAt = this.now; this.say('lark_hurt_wind', { priority: 'bark', wait: 3 }); return; } this._overN = ((this._overN ?? -1) + 1) % OVER.length; this.say(OVER[this._overN], { priority: 'bark', wait: 3 }); });
     // The Cut: the first one down the drain, whoever turns up for the first time, the first time in deep water, and one's own water.
     e.on('gate:warn', ({ by } = {}) => { if (by === 'player') this.stats.paddles++; });
-    e.on('enemy:death', ({ info }) => { if (info?.weapon !== 'washed' && info?.weapon !== 'drowned') return; if (info.team !== 'player') return; this.stats.washed++; if (this._playing8) this.say('lark_wharf_hit', { priority: 'urgent', once: true, delay: 0.5 }); });
+    e.on('enemy:death', ({ info }) => { if ((info?.weapon !== 'washed' && info?.weapon !== 'drowned') || this.ctx.convoy.train === 9) return; if (info.team !== 'player') return; this.stats.washed++; if (this._playing8) this.say('lark_wharf_hit', { priority: 'urgent', once: true, delay: 0.5 }); });
     e.on('enemy:spawn', ({ enemy }) => { const line = NEW_AFLOAT[enemy?.type]; if (line && this._playing8 && !this.ctx.receiver?.active) this.say(line, { priority: 'urgent', once: true, delay: 0.8, wait: 24 }); });
     e.on('player:water', ({ state } = {}) => { if (state === 'swim' && this._playing8 && !this.ctx.receiver?.active) this.say('lark_wharf_swim', { once: true, delay: 1.2 }); });
     e.on('player:washed', ({ on, by } = {}) => { if (!on || by !== 'player' || !this._playing8) return; this._ownWater = this.now; this.go(function* () { yield 3; if (!this.ctx.player.overboard) this._ownFault(); }.bind(this), 'own water'); });
+    // The ice works: plates, whoever is caught by the feet or goes through, whoever turns up for the first time, and the player's own feet.
+    const plate = ({ by } = {}) => { if (by === 'player') this.stats.plates++; }; e.on('sheet:warn', plate); e.on('hopper:warn', plate); /** Each robot counts once for either. */ const caught = new WeakSet(), sunk = new WeakSet(), once = (set, enemy, key) => { if (!enemy || set.has(enemy)) return false; set.add(enemy); this.stats[key]++; return true; };
+    e.on('enemy:held', ({ enemy, on, by }) => { if (!on || by !== 'player') return; once(caught, enemy, 'held'); if (this._playing9) this.say('lark_tank_held', { priority: 'urgent', once: true, delay: 0.3 }); });
+    const through = (enemy) => { once(sunk, enemy, 'dropped'); if (this._playing9) this.say('lark_mole_hit', { priority: 'urgent', once: true, delay: 0.6 }); }; e.on('enemy:through', ({ enemy, by }) => { if (by === 'player') through(enemy); });
+    e.on('enemy:death', ({ enemy, pos, info }) => { if (info?.team !== 'player' || this.ctx.convoy.train !== 9) return; if (info.weapon === 'frozen') { once(caught, enemy, 'held'); if (this._playing9 && this.beat !== 'mole' /* that lesson comes later */) this.say('lark_store_lid', { priority: 'urgent', once: true, delay: 0.5 }); } else if (info.weapon === 'drowned') through(enemy); else if (info.weapon === 'salt' && pos) { const q = this.ctx.physics.ice.at(pos); if (q && !q.rec.def.shallow && !q.rec.block && q.state !== 'water') through(enemy); /* the load was the end of it, and then the ice went */ } });
+    e.on('enemy:spawn', ({ enemy }) => { const line = NEW_ON_ICE[enemy?.type]; if (line && this._playing9 && !this.ctx.trustee?.active) this.say(line, { priority: 'urgent', once: true, delay: 0.8, wait: 24 }); });
+    e.on('player:held', ({ on, by } = {}) => { if (!on) { this.hints.drop('held'); return; } if (!this.ctx.player.alive || !this._playing9) return; this.hints.offer('held', { seconds: 2.6, when: () => !!this.ctx.player.held }); if (this.now - (this._heldAt ?? -99) < 20 || this.now - (this._yardAt.lark_hurt_seal ?? -99) < 3 /* that says it already */) return; this._heldAt = this.now; this._heldN = ((this._heldN ?? -1) + 1) % HELD.length; this.say(HELD[this._heldN], { priority: 'urgent', wait: 2 }); });
     e.on('player:salt', () => { if (this.ctx.player.alive) this.say('lark_fall', { priority: 'story', delay: 0.5 }); });
   }
 
@@ -106,6 +115,8 @@ export class Mission {
   /** Lark has put the player back on the quay: a remark, at most one every twenty seconds and never the same twice running. */
   _fished() { if (!this.ctx.player.alive || this.now - (this._fishAt ?? -99) < 20) return; this._fishAt = this.now; if (this.now - (this._ownWater ?? -99) < 6 && this.stats.fished > 1 && this._ownFault()) return; this._fishN = ((this._fishN ?? -1) + 1) % FISHED.length; this.say(FISHED[this._fishN], { priority: 'bark', wait: 3 }); }
 
+  /** The campaign is on the mole (and not a Night Shift). */
+  get _playing9() { return this.ctx.convoy.train === 9 && !this.run.active && this.ctx.game.state === 'playing' && !this.ctx.game.cinematic; }
   /** The campaign is on the Cut (and not a Night Shift). */
   get _playing8() { return this.ctx.convoy.train === 8 && !this.run.active && this.ctx.game.state === 'playing' && !this.ctx.game.cinematic; }
   /** The campaign is on the ship (and not a Night Shift). */
@@ -141,9 +152,9 @@ export class Mission {
   wave(tag, platform, list) { this.spawns.wave(tag, platform, list); }
   cleared(tag, left) { return this.spawns.cleared(tag, left); }
   /** Set the objective line. at: [platform, marker | [x,y,z]] shows a marker there; track(pos) keeps it on something that moves (platform-local). */
-  aim(text, at = null, { kind = 'go', label = '', use = null, show = true, gap = null, track = null, ride = null, roof = null, cell = null, gate = null } = {}) {
+  aim(text, at = null, { kind = 'go', label = '', use = null, show = true, gap = null, track = null, ride = null, roof = null, cell = null, gate = null, cold = null, salt = null } = {}) {
     if (text && text !== this.objective) { this.objective = text; this.ctx.events.emit('objective', { text }); this.ctx.ui?.objective?.(text); }
-    if (at) { const P = this.ctx.convoy.get(at[0]); this.goal = { platform: at[0], pos: typeof at[1] === 'string' ? P.marker(at[1]).pos.clone() : new Vector3(...at[1]), kind, label, use, show, gap, track, ride, /** The bay whose yield plate this is (part six). */ roof, /** The gas cell whose rip panel this is (part seven). `ride` may be {skiff, on, off} there: the landings where one steps on (null: one is on her already) and off. */ cell, /** The gate whose paddle plate this is (part eight). `ride` may be {barge, on, off} there. */ gate }; track?.(this.goal.pos); } else this.goal = null; this._shown = undefined;
+    if (at) { const P = this.ctx.convoy.get(at[0]); this.goal = { platform: at[0], pos: typeof at[1] === 'string' ? P.marker(at[1]).pos.clone() : new Vector3(...at[1]), kind, label, use, show, gap, track, ride, /** The bay whose yield plate this is (part six). */ roof, /** The gas cell whose rip panel this is (part seven). `ride` may be {skiff, on, off} there: the landings where one steps on (null: one is on her already) and off. */ cell, /** The gate whose paddle plate this is (part eight). `ride` may be {barge, on, off} there. */ gate, /** The cold plate, or the hopper, whose plate this is (part nine). `ride` may be {run, on, off} there: a run of ice to go down sitting. */ cold, salt }; track?.(this.goal.pos); } else this.goal = null; this._shown = undefined;
   }
   /** Objective: get on a mounted gun. The marker follows the gun, wherever it was left. */
   aimGun(text, id) { const T = this.ctx.turrets.get?.(id), P = { battery: 'gundeck', lance: 'gundeck', harpoon: 'outrider_c' }[id]; this.aim(text, [P, id], { kind: 'use', use: () => T?.use?.(), track: T?.local ? (o) => { o.copy(T.local); o.y += id === 'battery' ? 1.05 : 0.9; } : null }); }
@@ -151,7 +162,7 @@ export class Mission {
   sound(name, o) { return this._try(() => this.ctx.audio.play?.(name, o), `sound ${name}`); }
   weather(name, seconds) { this._try(() => this.ctx.environment.setWeather?.(name, seconds), 'weather'); }
   grade(name, seconds) { this._try(() => this.ctx.render.setGrade?.(name, seconds), 'grade'); }
-  /** The ground the trains run on: 'salt' (part one), 'char' (part two), 'yard' (part three), 'town' (part four), 'office' (part five), 'pit' (part six), 'pithead' (what stands over it), 'air' (part seven), 'flats' (the salt beyond the last house), 'cut' or 'harbour' (part eight). */
+  /** The ground the trains run on: 'salt' (part one), 'char' (part two), 'yard' (part three), 'town' (part four), 'office' (part five), 'pit' (part six), 'pithead' (what stands over it), 'air' (part seven), 'flats' (the salt beyond the last house), 'cut' or 'harbour' (part eight), 'mole' or 'pond' (part nine). */
   biome(name, seconds = 0) { const E = this.ctx.environment; if ((E.biome ?? 'salt') !== name || seconds > 0) this._try(() => E.setBiome?.(name, seconds), 'biome'); }
   ladles(platform, on) { this._try(() => this.ctx.convoyArt.ladles?.setActive?.(platform, on), 'ladles'); }
   /** One ladle over one `pour` marker, now. */
@@ -238,6 +249,30 @@ export class Mission {
   backPumps(on) { this._try(() => this.ctx.convoyArt.pumps?.setActive?.(on), 'back-pumps'); }
   /** The sea outside the last gate: 1 high, 0 low. */
   tide(k, seconds = 0) { this._try(() => this.ctx.environment.tide?.(k, seconds), 'tide'); }
+  // The ice works (part nine). The same again.
+  /** The entry of one sheet: {id, state, held, holes, grit, def}, or null. */
+  sheet(platform, id) { return this._try(() => this.ctx.convoyArt.sheets?.get?.(platform, id), 'sheet') ?? null; }
+  /** Send a sheet to 'ice' or 'water'. */
+  sheetTo(platform, id, to, seconds) { this._try(() => this.ctx.convoyArt.sheets?.set?.(platform, id, to, { ...(seconds === undefined ? {} : { seconds }), by: 'script' }), 'sheet'); }
+  /** A sheet stays as it is, or goes back to its rest by itself again. */
+  holdSheet(platform, id, on = true, o) { this._try(() => this.ctx.convoyArt.sheets?.hold?.(platform, id, on, o), 'sheet'); }
+  /** The entry of one cold plate: {id, sheet, state, locked, dead}, or null. */
+  cold(platform, id) { return this._try(() => this.ctx.convoyArt.colds?.get?.(platform, id), 'cold plate') ?? null; }
+  /** The entry of one hopper: {id, state, locked, fall, moving, panels}, or null. */
+  hopper(platform, id) { return this._try(() => this.ctx.convoyArt.hoppers?.get?.(platform, id), 'hopper') ?? null; }
+  /** Let the load of a hopper go. Returns whether it did. */
+  dropSalt(platform, id, by = 'script', o) { return this._try(() => this.ctx.convoyArt.hoppers?.drop?.(platform, id, by, o), 'hopper') ?? false; }
+  lockHopper(platform, id, on = true) { this._try(() => this.ctx.convoyArt.hoppers?.lock?.(platform, id, on), 'hopper'); }
+  /** Let a hopper of the pond go round its chain, or stop it. */
+  runHopper(platform, id, on = true) { this._try(() => this.ctx.convoyArt.hoppers?.move?.(platform, id, on), 'hopper'); }
+  /** How far up the Cut the frost stands, 0..1. It is a dial and no countdown. */
+  chill(level, seconds = 0) { this._try(() => this.ctx.convoyArt.plant?.setCold?.(level, seconds), 'cold dial'); }
+  /** The compressors in the engine house. */
+  compressors(on) { this._try(() => this.ctx.convoyArt.plant?.setActive?.(on), 'compressors'); }
+  /** How much rime lies on Basin Nine, 0..1. */
+  rime(level, seconds = 0) { this._try(() => this.ctx.convoyArt.frost?.(level, seconds), 'rime'); }
+  /** How far up the Cut the white has got, seen from the mole. */
+  frostline(level, seconds = 0) { this._try(() => this.ctx.environment.frostline?.(level, seconds), 'frost line'); }
   /** Do something that moves a vehicle in one go (a hidden switch) and take the player along if they are standing on it. */
   carry(platform, fn) { const P = this.ctx.convoy.get(platform), p = this.ctx.player, l = this.on(platform)() ? P.toLocal(p.body.pos, new Vector3()) : null; fn(); if (l) { const yaw = p.yaw, pitch = p.pitch; p.teleport(P.toWorld(l, new Vector3()), yaw, pitch); } }
   door(platform, name, open, seconds = 2) { this._try(() => this.ctx.convoyArt.door?.(platform, name, open, seconds), 'door'); }

@@ -1,7 +1,7 @@
 // Turns body state into the gameplay camera: eye height, head bob, leans, landing dips, field of view, death.
 import { Vector3, Quaternion, Euler } from 'three';
 import { CONFIG } from '../core/config.js';
-import { Spring, clamp, clamp01, damp, ease, lerp, noise1 } from '../core/math.js';
+import { TUNE } from './tuning.js'; import { Spring, clamp, clamp01, damp, ease, lerp, noise1 } from '../core/math.js';
 
 const _e = new Euler(0, 0, 0, 'YXZ'), _u = new Vector3(), _q = new Quaternion();
 
@@ -33,12 +33,12 @@ export class CameraFeel {
 
   update(dt) {
     const { ctx, p, move } = this, b = p.body, S = ctx.settings, base = ctx.cameraRig.base, bobK = S.headBob ?? 1, shake = S.shake ?? 1; this.t += dt;
-    const ads = ctx.weapons?.current?.ads ?? 0, sp = Math.hypot(b.vel.x, b.vel.z), ground = b.grounded && !p.sliding && !p.dashing && !p.mounted; const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw), right = b.vel.x * cy - b.vel.z * sy;
+    const ads = ctx.weapons?.current?.ads ?? 0, sp = Math.hypot(b.vel.x, b.vel.z), ground = b.grounded && !p.sliding && !p.dashing && !p.mounted; const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw), right = b.vel.x * cy - b.vel.z * sy; /* On ice the head follows a little later, and nobody's bobs who only glides. */ const ice = p.onIce, slow = ice ? TUNE.ice.settle : 1;
     // Head bob follows the footsteps: down on each footfall, side to side over two.
-    this.bob = damp(this.bob, ground && p.alive ? clamp01(sp / 8.2) : 0, 9, dt); const ph = move.phase, amp = this.bob * bobK * (1 - 0.72 * ads); this.bobY = -Math.abs(Math.cos(ph)) * 0.052 * amp + 0.026 * amp; this.bobX = Math.sin(ph) * 0.03 * amp;
+    this.bob = damp(this.bob, ground && p.alive ? clamp01(sp / 8.2) * (ice ? move.wishLen : 1) : 0, 9 * slow, dt); const ph = move.phase, amp = this.bob * bobK * (1 - 0.72 * ads); this.bobY = -Math.abs(Math.cos(ph)) * 0.052 * amp + 0.026 * amp; this.bobX = Math.sin(ph) * 0.03 * amp;
     // Leans
     let lean = 0; if (p.sliding) { if (move.slideT < 0.05) this.slideSide = Math.abs(right) > 1.5 ? Math.sign(right) : ctx.input.move.x ? Math.sign(ctx.input.move.x) : -1; lean = 0.062 * this.slideSide; } else if (p.mantling) lean = -0.05; else if (p.dashing) lean = clamp(-right * 0.004, -0.06, 0.06); else lean = clamp(-right * 0.0026, -0.022, 0.022) * (1 - 0.6 * ads);
-    this.lean = damp(this.lean, lean * shake, p.sliding || p.dashing ? 12 : 8, dt); if (b.platform) { _u.set(0, 1, 0).applyQuaternion(b.platform.quaternion); this.sway = damp(this.sway, -Math.asin(clamp(_u.x * cy - _u.z * sy, -1, 1)) * 0.65, 6, dt); } else this.sway = damp(this.sway, 0, 3, dt);
+    this.lean = damp(this.lean, lean * shake, (p.sliding || p.dashing ? 12 : 8) * slow, dt); if (b.platform) { _u.set(0, 1, 0).applyQuaternion(b.platform.quaternion); this.sway = damp(this.sway, -Math.asin(clamp(_u.x * cy - _u.z * sy, -1, 1)) * 0.65, 6, dt); } else this.sway = damp(this.sway, 0, 3, dt);
     let roll = this.lean + this.sway + Math.sin(ph) * 0.0042 * amp, pitchAdd = this.landPitch.x * shake;
     // Field of view kicks
     const want = (p.dashing ? 8 : p.sliding ? 7.5 : p.sprinting && sp > 6 ? 4.5 : 0) + (!b.grounded && sp > 8.6 ? 2.5 : 0); this.fov = damp(this.fov, want * clamp(shake, 0, 1) * (1 - ads), p.dashing ? 26 : want > this.fov ? 9 : 6, dt);

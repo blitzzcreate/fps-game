@@ -13,7 +13,7 @@ const SURF = {
   glass: [0x05080a, 0.06, 0.1, 0.0, 0.0], eye: [0x120201, 0.25, 0.0, 0.0, 0.0], lamp: [0x2a2620, 0.25, 0.0, 0.0, 0.0], core: [0x1a0a02, 0.4, 0.0, 0.0, 0.0], heat: [0x5a4a40, 0.42, 0.9, 0.2, 0.55], blade: [0xa8a6a0, 0.24, 1.0, 0.25, 0.12], hull: [0xc4beb0, 0.52, 0.0, 0.8, 0.45], warn: [0x7d1a12, 0.48, 0.0, 0.85, 0.35],
 };
 /** Paint schemes. Each cast member has its own colour so types can be told apart before the shape is readable. */
-export const SCHEMES = { // core: colour of the glowing core, orange unless given; own: other surfaces in a colour of their own
+export const SCHEMES = { // core: colour of the glowing core, orange unless given; own: other surfaces in a colour of their own; skin: or with their own rough, metal, chips, rust
   drudge: { paint: 0xc65a0e, dark: 0x23272a, accent: 0xcf9712, wear: 0.95, grime: 0.8, dust: 0.3 },
   skitter: { paint: 0xd39a10, dark: 0x1c1e20, accent: 0xc4500f, wear: 1.1, grime: 0.85, dust: 0.28 },
   bulwark: { paint: 0x74261a, dark: 0x23272a, accent: 0xcf9712, wear: 1.0, grime: 0.85, dust: 0.35 },
@@ -44,6 +44,10 @@ export const SCHEMES = { // core: colour of the glowing core, orange unless give
   // with verdigris at its seams, lead on its chest and tarred canvas at its joints; its lamp is a working lamp, warm.
   legger: { paint: 0xcdc3a6, dark: 0x14171a, accent: 0x8c2c18, own: { hull: 0xeae4d4, warn: 0x8c2c18 }, wear: 0.85, grime: 0.6, dust: 0.05 },
   diver: { paint: 0x4d7264, dark: 0x191a1b, accent: 0x5a5d62, own: { heat: 0x8e4a28, hull: 0x7d6b49, warn: 0xb0200f }, wear: 0.7, grime: 0.8, dust: 0.03, core: new Color(1.0, 0.72, 0.4) },
+  // The ice works', seen against white ice in full sun, so dark and warm, with hazard paint. The packer in red oxide over tarred steel, the bands on it yellow. The sealer in the black green of an ammonia plant with bone-white seals on it, its tank in signal orange, since that is where to shoot;
+  // its coat (surface hull) is rime.
+  packer: { paint: 0x9c2f12, dark: 0x15181a, accent: 0xe0a010, own: { hull: 0xd9d2be, warn: 0x7d1a12 }, wear: 0.9, grime: 0.6, dust: 0.0 },
+  sealer: { paint: 0x1f3a34, dark: 0x121516, accent: 0xd8a010, own: { hull: 0xd6e4ee, warn: 0xc23a0a }, skin: { hull: [0.72, 0, 0, 0] }, wear: 0.85, grime: 0.6, dust: 0.0, core: new Color(1.0, 0.45, 0.06) },
 };
 const _c = new Color(), EYE = new Color(1.0, 0.045, 0.004), LAMP = new Color(1.0, 0.76, 0.48), CORE = new Color(1.0, 0.3, 0.03);
 
@@ -54,7 +58,7 @@ const FRAG = /* glsl */`
 varying vec4 vMasks; varying vec2 vWearUv; varying vec3 vWearWorld; varying vec3 vRest;
 uniform sampler2D tDetail, tMicro, tRustA, tRustNR; uniform vec3 uSaltColor; uniform float uDustBoost, uWet;
 uniform vec3 uPalC[16]; uniform vec4 uPalP[16]; uniform vec4 uAge; // wear, grime, dust, texture offset
-uniform vec4 uState; uniform float uFade; // soot, eye, lamp, core
+uniform vec4 uState; uniform float uFade, uHoar; // soot, eye, lamp, core
 uniform vec3 uEyeC, uLampC, uCoreC; uniform vec4 uBoreP, uBoreD; uniform vec4 uMark[${MARKS}]; uniform float uHeat[${MARKS}];
 float wRough, wMetal, wAO; vec2 wN; vec3 wEmit;
 `;
@@ -80,6 +84,10 @@ const MAP = /* glsl */`
   vec3 wn = inverseTransformDirection(normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0), viewMatrix); float up = smoothstep(0.35, 0.95, wn.y), low = smoothstep(0.42, 0.0, vRest.y);
   float dc = clamp((uAge.z + uDustBoost * 0.35) * (0.5 * up + 0.5 * low + 0.3 * cav * up), 0.0, 0.95) * matte, dn = clamp(d2.b * 0.42 + d1.r * 0.26 + d1.g * 0.20 + (mic.z - 0.5) * 0.9 + 0.06, 0.0, 1.0), du = smoothstep(1.0 - dc - 0.10, 1.0 - dc + 0.16, dn) * step(0.01, dc);
   col = mix(col, uSaltColor * (0.8 + 0.2 * d1.r), du * 0.85); wRough = mix(wRough, 0.93, du); wMetal *= 1.0 - du; wN *= 1.0 - 0.5 * du;
+  // Rime (the ice works): on what looks up, in feathers from the edges, thin enough for the paint to show. Never on glass, eyes, lamps, cores or a weak point.
+  if (uHoar > 0.0 && pi != 8 && pi != 9 && pi != 10 && pi != 11 && pi != 15) {
+    float fc = clamp(uHoar * (0.55 * smoothstep(0.15, 0.95, wn.y) + 0.3 * M.g + 0.22 * low + 0.12 * cav), 0.0, 0.8), fn = clamp(d1.g * 0.34 + d2.b * 0.3 + mic.z * 0.36, 0.0, 1.0), fr = smoothstep(1.0 - fc - 0.12, 1.0 - fc + 0.14, fn + 0.12) * step(0.01, fc);
+    col = mix(col, vec3(0.70, 0.79, 0.88) * (0.82 + 0.3 * d1.r), fr * 0.8); wRough = mix(wRough, 0.62, fr); wMetal *= 1.0 - fr; }
   // Damage: soot creeping over the body, and scorched bullet marks.
   float so = uState.x * (0.35 + 0.9 * d2.g + 0.35 * cav), sk = smoothstep(0.55, 0.95, so) * matte; col = mix(col, vec3(0.018, 0.016, 0.015), sk * 0.88); wRough = mix(wRough, 0.92, sk * 0.8); wMetal *= 1.0 - 0.7 * sk;
   for (int i = 0; i < ${MARKS}; i++) { vec4 q = uMark[i]; if (q.w <= 0.0) continue; float r = distance(vRest, q.xyz) / q.w * (0.82 + 0.5 * d1.g); if (r > 1.6) continue; float burn = smoothstep(1.5, 0.35, r), pit = smoothstep(0.42, 0.24, r); col = mix(col, vec3(0.014, 0.012, 0.011), burn * 0.9); wRough = mix(wRough, 0.9, burn); wMetal *= 1.0 - burn; col = mix(col, vec3(0.3, 0.28, 0.26), pit * 0.75); wMetal = mix(wMetal, 0.9, pit); wRough = mix(wRough, 0.35, pit); wEmit += vec3(1.0, 0.24, 0.03) * (uHeat[i] * (exp(-r * r * 7.0) * 9.0)); }
@@ -98,8 +106,9 @@ const NORMAL = /* glsl */`
 
 /** Live state of one robot's paint. */
 class Look {
-  constructor() { this.state = new Vector4(0, 5, 0.55, 2); this.marks = Array.from({ length: MARKS }, () => new Vector4(0, 0, 0, 0)); this.heat = new Float32Array(MARKS); this.next = 0; /** Hole through the body: point and radius, direction and heat. */ this.boreP = new Vector4(0, 0, 0, 0); this.boreD = new Vector4(0, 0, 1, 0); }
-  reset() { this.state.set(0, 5, 0.55, 2); for (const m of this.marks) m.set(0, 0, 0, 0); this.heat.fill(0); this.next = 0; this.boreP.set(0, 0, 0, 0); this.boreD.set(0, 0, 1, 0); }
+  constructor() { this.state = new Vector4(0, 5, 0.55, 2); this.marks = Array.from({ length: MARKS }, () => new Vector4(0, 0, 0, 0)); this.heat = new Float32Array(MARKS); this.next = 0; /** Hole through the body: point and radius, direction and heat. */ this.boreP = new Vector4(0, 0, 0, 0); this.boreD = new Vector4(0, 0, 1, 0); /** Frosting, 0..1. */ this.frost = { value: 0 }; }
+  get rime() { return this.frost.value; } set rime(v) { this.frost.value = v; }
+  reset() { this.frost.value = 0; this.state.set(0, 5, 0.55, 2); for (const m of this.marks) m.set(0, 0, 0, 0); this.heat.fill(0); this.next = 0; this.boreP.set(0, 0, 0, 0); this.boreD.set(0, 0, 1, 0); }
   get soot() { return this.state.x; } set soot(v) { this.state.x = v; } get eye() { return this.state.y; } set eye(v) { this.state.y = v; } get lamp() { return this.state.z; } set lamp(v) { this.state.z = v; } get core() { return this.state.w; } set core(v) { this.state.w = v; }
   /** Burn a mark at a point of the undeformed model. */
   mark(p, radius = 0.05, heat = 1) { const i = this.next; this.next = (i + 1) % MARKS; this.marks[i].set(p.x, p.y, p.z, radius); this.heat[i] = heat; }
@@ -111,8 +120,8 @@ class Look {
 export class RobotMaterial extends MeshStandardMaterial {
   constructor(type, scheme = SCHEMES[type]) {
     super({ color: 0xffffff, roughness: 1, metalness: 1 }); this.isWearMaterial = true; this.isRobotMaterial = true; this.robot = type; this.scheme = scheme; this.look = new Look();
-    const own = { dark: scheme.dark, paint: scheme.paint, accent: scheme.accent, ...scheme.own }, c = [], p = []; for (const s of PAL.surfaces) { const d = SURF[s]; c.push(new Color(own[s] ?? d[0])); p.push(new Vector4(d[1], d[2], d[3], d[4])); }
-    this.uniforms_ = { tDetail: { value: sharedTexture('wear_detail') }, tMicro: { value: sharedTexture('micro_nr') }, tRustA: { value: sharedTexture('rust_a', true) }, tRustNR: { value: sharedTexture('rust_nr') }, uPalC: { value: c.map((x) => new Vector3(x.r, x.g, x.b)) }, uPalP: { value: p }, uAge: { value: new Vector4(scheme.wear, scheme.grime, scheme.dust, 0) }, uState: { value: this.look.state }, uFade: { value: 0 }, uMark: { value: this.look.marks }, uBoreP: { value: this.look.boreP }, uBoreD: { value: this.look.boreD }, uHeat: { value: this.look.heat }, uEyeC: { value: EYE }, uLampC: { value: LAMP }, uCoreC: { value: scheme.core ?? CORE }, ...wearGlobals };
+    const own = { dark: scheme.dark, paint: scheme.paint, accent: scheme.accent, ...scheme.own }, c = [], p = []; for (const s of PAL.surfaces) { const d = SURF[s], q = scheme.skin?.[s] ?? d.slice(1); c.push(new Color(own[s] ?? d[0])); p.push(new Vector4(...q)); }
+    this.uniforms_ = { tDetail: { value: sharedTexture('wear_detail') }, tMicro: { value: sharedTexture('micro_nr') }, tRustA: { value: sharedTexture('rust_a', true) }, tRustNR: { value: sharedTexture('rust_nr') }, uPalC: { value: c.map((x) => new Vector3(x.r, x.g, x.b)) }, uPalP: { value: p }, uAge: { value: new Vector4(scheme.wear, scheme.grime, scheme.dust, 0) }, uState: { value: this.look.state }, uFade: { value: 0 }, uHoar: this.look.frost, uMark: { value: this.look.marks }, uBoreP: { value: this.look.boreP }, uBoreD: { value: this.look.boreD }, uHeat: { value: this.look.heat }, uEyeC: { value: EYE }, uLampC: { value: LAMP }, uCoreC: { value: scheme.core ?? CORE }, ...wearGlobals };
   }
   /** Own copy for one robot: no two have aged in quite the same way. */
   instance() { const m = new RobotMaterial(this.robot, this.scheme); m.name = this.name; m.vary(); return m; }

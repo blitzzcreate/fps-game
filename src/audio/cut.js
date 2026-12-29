@@ -12,6 +12,7 @@ const _p = new Vector3(), _q = new Vector3(), _l = new Vector3(), _d = new Vecto
 
 export function wireCut({ ctx, eng, music, S, on, play, put, fill, drain, heard, later, near, plat, nodeOf, cam, now }) {
   const art = () => ctx.convoyArt ?? {}, quiet = (n, sec) => now() - (eng.last.get(n) ?? -99) > sec, still = (h) => !h || h.state === 'done' || h.state === 'end', kill = (o, k, fade = 0.3) => { o[k]?.stop?.(fade); o[k] = null; };
+  /** Is there water about? The ice works have it as well, and one swims in it the same way. */ const damp_ = () => ctx.convoy.train === 8 || ctx.convoy.train === 9;
   const here = () => ctx.convoy.train === 8, keep = (o, k, n, opts) => { if (still(o[k])) { const h = play(n, { loop: true, fade: 0.2, ...opts }); o[k] = h.state ? h : null; } return o[k]; }, fine = (v) => !!v && Number.isFinite(v.x + v.y + v.z), idOf = (p) => (typeof p === 'string' ? p : p?.id) ?? null;
   /** The nearest point to the listener of a rectangle on a platform, at height y. */
   const over = (P, r, y, out) => { P.toLocal(cam(), _l); return P.toWorld(out.set(clamp(_l.x, r[0], r[2]), y, clamp(_l.z, r[1], r[3])), out); };
@@ -67,10 +68,10 @@ export function wireCut({ ctx, eng, music, S, on, play, put, fill, drain, heard,
   on('player:washed', ({ on: o } = {}) => { if (o === false) return; play('washed'); music.stir(0.12); });
   on('player:overboard', () => { if (!here()) return; if (quiet('washed', 2.5)) play('washed', { rate: 0.94 }); music.stir(0.1); }); on('player:caught', () => { if (!here()) return; play('boathook'); eng.deafen(0.15); }); on('player:aboard', () => { if (here()) play('water_out', { volume: 0.7, rate: 0.95 }); });
   /** A dash in the water is a stroke, and one lands in it instead of on the ground. Returns true when that was all there is to hear. */
-  const dashed = () => { if (!ctx.player?.swimming) return false; arm = 0.9; play('swim_stroke', { volume: 1.35, rate: 0.92 }); return true; }, landed = (speed) => { if (depth() < 0.25 || !here()) return false; if (quiet('water_in', 0.5) && quiet('washed', 1)) play(speed > 5 ? 'water_in' : 'step_water', { volume: speed > 5 ? clamp(speed / 12, 0.4, 1.1) : 1.3 }); return true; };
-  const stepped = (speed) => { if (depth() < 0.12 || !here()) return false; play('step_water', { volume: clamp(0.5 + speed / 9, 0.5, 1.2) * (ctx.player?.wading ? 0.6 : 1), rate: ctx.player?.wading ? 0.85 : 1 }); return true; };
+  const dashed = () => { if (!ctx.player?.swimming) return false; arm = 0.9; play('swim_stroke', { volume: 1.35, rate: 0.92 }); return true; }, landed = (speed) => { if (depth() < 0.25 || !damp_()) return false; if (quiet('water_in', 0.5) && quiet('washed', 1)) play(speed > 5 ? 'water_in' : 'step_water', { volume: speed > 5 ? clamp(speed / 12, 0.4, 1.1) : 1.3 }); return true; };
+  const stepped = (speed) => { if (depth() < 0.12 || !damp_()) return false; play('step_water', { volume: clamp(0.5 + speed / 9, 0.5, 1.2) * (ctx.player?.wading ? 0.6 : 1), rate: ctx.player?.wading ? 0.85 : 1 }); return true; };
   const bathing = (dt) => {
-    const P = ctx.player, b = P?.body, v = b ? Math.hypot(b.vel.x, b.vel.z) : 0, live = here() && !!P?.alive && !ctx.game.cinematic, swim = live && P.swimming, wade = live && P.wading;
+    const P = ctx.player, b = P?.body, v = b ? Math.hypot(b.vel.x, b.vel.z) : 0, live = damp_() && !!P?.alive && !ctx.game.cinematic, swim = live && P.swimming, wade = live && P.wading;
     if (wade) keep(own, 'wade', 'wade_loop', { volume: 0, flat: true })?.set?.({ volume: clamp(v / 3.2, 0, 1.15), rate: 0.85 + 0.09 * v }, 0.15); else if (own.wade) kill(own, 'wade', 0.25);
     if (swim) { keep(own, 'swim', 'swim_loop', { volume: 0, flat: true })?.set?.({ volume: (0.35 + clamp(v / 4.5, 0, 1) * 0.75) * (P.under ? 0.3 : 1), rate: 0.9 + 0.05 * v }, 0.2); if (v > 1.2 && !P.washed && (arm -= dt * clamp(v / 4, 0.5, 1.4)) <= 0) { arm = 0.95; side = 1 - side; play('swim_stroke', { volume: 0.7, rate: side ? 1.03 : 0.95 }); } } else if (own.swim) kill(own, 'swim', 0.25);
     if (live && P.under) { keep(own, 'under', 'under_loop', { flat: true, fade: 0.08 }); eng.deafen(0.55); } else if (own.under) kill(own, 'under', 0.15);
@@ -85,7 +86,7 @@ export function wireCut({ ctx, eng, music, S, on, play, put, fill, drain, heard,
   on('enemy:dive', ({ enemy: e, stage, pos }) => { if (!e) return; const at = (n, o = {}) => (pos ? put(n, pos, o) : play(n, { node: nodeOf(e), ...o })); if (stage === 'down') { if (!pos || near(pos, 45)) at('water_in', { volume: 0.9, rate: 0.78, bus: 'sfx' }); } else if (stage === 'bubbles') { /* they stop, and boil */ breath.get(e)?.set?.({ volume: 1.9, rate: 1.35 }, 0.12); } else if (stage === 'up') { breath.get(e)?.stop?.(0.15); breath.delete(e); at('diver_surface'); music.stir(0.06); } });
   const breathing = () => {
     for (const [e, h] of breath) if (!e.alive || !e.under || still(h)) { if (!e.under || !e.alive) h?.stop?.(0.4); breath.delete(e); }
-    if (here()) for (const e of ctx.enemies?.list ?? []) { if (e.type !== 'diver' || !e.alive || !e.under || breath.has(e) || breath.size >= 3 || e.air === 'gone') continue; const n = airOf(e); if (!n) continue; const h = play('diver_bubbles_loop', { node: n, loop: true, fade: 0.5 }); if (h.state) breath.set(e, h); }
+    if (damp_()) for (const e of ctx.enemies?.list ?? []) { if (e.type !== 'diver' || !e.alive || !e.under || breath.has(e) || breath.size >= 3 || e.air === 'gone') continue; const n = airOf(e); if (!n) continue; const h = play('diver_bubbles_loop', { node: n, loop: true, fade: 0.5 }); if (h.state) breath.set(e, h); }
   };
   on('enemy:hook', ({ enemy: e, stage, pos }) => { if (!e) return; const k = `grapnel ${e.id ?? ''}`; if (stage === 'throw') { S.grapnel = e; pos ? put('diver_heave', pos) : play('diver_heave', { node: nodeOf(e) }); } else if (stage === 'haul') { S.grapnel = e; play('diver_hook', { volume: 0.8, rate: 1.1 }); fill(k, 'diver_chain_loop', { node: nodeOf(e) }); music.stir(0.12); } else if (stage === 'snap') { drain(k, 0.05); if (S.grapnel === e) S.grapnel = null; pos ? put('diver_chain_snap', pos) : play('diver_chain_snap', { node: nodeOf(e) }); } });
   /** The chain that holds the player is a diver's: the coupler's sounds (yard.js) keep out of it. */ S.byGrapnel = (by) => by?.type === 'diver' || (!!S.grapnel && (by === S.grapnel || nodeOf(by) === nodeOf(S.grapnel)));
@@ -137,7 +138,7 @@ export function wireCut({ ctx, eng, music, S, on, play, put, fill, drain, heard,
 
   return {
     telegraph, fired, gone, footing, stepped, landed, dashed,
-    update(dt) { score(dt); if (!here() && !races.size && !ponds.size && !breath.size && !turning && !Object.values(own).some(Boolean)) return; run(); fills(dt); trickle(dt); pumping(); bathing(dt); breathing(); standing(); homeward(dt); },
+    update(dt) { score(dt); if (!damp_() && !races.size && !ponds.size && !breath.size && !turning && !Object.values(own).some(Boolean)) return; run(); fills(dt); trickle(dt); pumping(); bathing(dt); breathing(); standing(); homeward(dt); },
     reset() { for (const s of races.values()) { s.rattle?.stop?.(0.05); kill(s, 'race', 0.1); } races.clear(); for (const s of ponds.values()) s.h?.stop?.(0.1); ponds.clear(); for (const h of breath.values()) h?.stop?.(0.1); breath.clear(); for (const k of Object.keys(own)) kill(own, k, 0.2); for (let i = 0; i < 3; i++) { pumps[i]?.stop?.(0.2); pumps[i] = null; } turning = false; weirAt = leakAt = null; look = home = arm = 0; wet = 'dry'; full = 1; S.grapnel = null; },
   };
 }

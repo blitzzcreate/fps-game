@@ -18,6 +18,8 @@ export const TUNE = {
 
   /** accel: m/s² along the surface; dash: share of a dash's speed that is left in water; push: seconds against an edge until one pulls out over it unasked; climb: m/s up rungs. */ swim: { accel: 16, dash: 0.62, push: 0.3, climb: 3.4 },
 
+  /** On ice, as shares of the same on stone: accel, stop (also shedding speed), steer (of a slide), and how much longer a dash lasts; top: m/s, nothing carries a body faster; settle: how fast the head follows. A slide keeps its speed for as long as it is held, a jump keeps everything. */ ice: { accel: 0.22, stop: 0.06, steer: 0.5, dash: 2, top: 17, settle: 0.6 },
+
   segments: 4, regenDelay: 5, regenRate: 15,
   salt: { damage: 30, tumble: 0.95, fadeAt: 0.42 },
   safeEvery: 0.12,

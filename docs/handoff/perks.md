@@ -65,6 +65,9 @@ A line in `DEFS` (`mods(n)` for numbers, `gun` or `needs` for when it is worth o
 ## Tests
 `npx vitest run tests/perks.test.js`: every upgrade against the same scene without it, plus stacking, offers, reset, campaign, limits, all of them at once on eight real robots, and stubs.
 
+## Part nine
+No upgrade knows about ice and none was added. The run mode's note is in `mission.md`, under Night Shift.
+
 ## Balance
 Tried with the campaign's test pilot (`tests/mission.pilot.js`, skill 1.8) in the real run mode, one run each, health topped up below 45%. It does not aim for heads, slide to reload or fight in the air, so this only finds builds that are far too strong; one run each is noisy.
 - Ten-pick builds held from round 1. Average seconds / damage taken per shift from round 9 to 12: none 85 / 349, carbine 65 / 245, fire 92 / 310, tank 113 / 398 (300 health and shield), coil 106 / 541 and blast 100 / 541 (coil and none died in rounds 11 and 12). Nobody stopped taking damage or cleared a car without shooting. Rounds 5 to 8 are clearly easier with carbine, fire, coil and tank.

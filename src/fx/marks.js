@@ -1,7 +1,7 @@
 // Things painted on surfaces: bullet holes and scorch marks (lit, in the world layer) and attack telegraphs (glowing, in the FX layer).
 import { AddEquation, BufferAttribute, Color, CustomBlending, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, InstancedInterleavedBuffer, InstancedMesh, InterleavedBufferAttribute, Matrix4, Mesh, MeshStandardMaterial, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, ShaderMaterial, Vector3 } from 'three';
 import { DEPTH, SLAG_RAMP } from './shaders.js';
-import { perp, rnd } from './util.js'; import { FOAM_GLSL, WATER_MARKS } from './watergl.js';
+import { perp, rnd } from './util.js'; import { FOAM_GLSL, WATER_MARKS } from './watergl.js'; import { ICE_HEAD, ICE_MARKS } from './icegl.js';
 
 const _m = new Matrix4(), _x = new Vector3(), _y = new Vector3(), _z = new Vector3(), _p = new Vector3(), _s = new Vector3();
 /** Atlas cells, 4 x 4. */
@@ -37,6 +37,8 @@ export class Decals {
   }
   /** Take away every mark on a platform: a bucket that comes round again is another bucket. */
   forget(P, sl = this.riders.slot(P)) { if (sl <= 0) return; for (let i = 0; i < this.used; i++) if (this.slotA.array[i] === sl && this.dies[i] > 0) { this.dies[i] = 0; this.born.array[i * 2 + 1] = 0; if (i < this.from) this.from = i; if (i > this.to) this.to = i; } }
+  /** Take away the marks at the places of a platform (local x, y, z) that go: ice that melts, a hole. */
+  wipe(P, gone) { const sl = this.riders.slot(P), m = this.mesh.instanceMatrix.array; if (sl <= 0) return; for (let i = 0; i < this.used; i++) if (this.slotA.array[i] === sl && this.dies[i] > 0 && gone(m[i * 16 + 12], m[i * 16 + 13], m[i * 16 + 14])) { this.dies[i] = 0; this.born.array[i * 2 + 1] = 0; if (i < this.from) this.from = i; if (i > this.to) this.to = i; } }
   /** Costs nothing unless marks were added. */
   update() {
     const m = this.mesh; if (this.to >= 0) { const f = this.from, n = this.to - f + 1; for (const [a, k] of (this.attrs ??= [[m.instanceMatrix, 16], [this.uv, 4], [this.born, 2], [this.slotA, 1], [m.instanceColor, 3]])) { a.clearUpdateRanges(); a.addUpdateRange(f * k, n * k); a.needsUpdate = true; } this.from = 1e9; this.to = -1; }
@@ -52,10 +54,10 @@ void main() { vec3 w = iA.xyz + iB.xyz * (position.x * iA.w) + iC.xyz * (positio
     float u = position.y * 0.5 + 0.5, h = u < 0.5 ? iC.x : iC.y; vec3 d = iB.xyz - iA.xyz, m = vec3(cos(h), 0.0, sin(h)); float L = max(length(d), 1e-4), k = 1.0 / max(0.4, dot(m, normalize(vec3(-d.z, 0.0, d.x)))); w = iA.xyz + d * u + m * (position.x * iA.w * k); vP = vec2(position.x, iB.w + u * L); vS = vec3(iA.w, iC.z, 4.0); } vec4 mv = viewMatrix * vec4(w, 1.0); gl_Position = projectionMatrix * mv; gl_Position.z -= 0.0006 * gl_Position.w * (1.0 / max(1.0, -mv.z * 0.2)); vZ = -mv.z; vHaze = fxHaze(w, cameraPosition); vW = w; }`;
 const TFRAG = SLAG_RAMP + FOAM_GLSL + /* glsl */`uniform vec4 uLP[4]; uniform vec3 uLC[4];
 uniform float uTime, uHot; uniform vec3 uSunDir, uSunCol, uAmbM; uniform sampler2D tNoise; varying vec3 vW; varying vec2 vP; varying float vZ; flat varying vec4 vC; flat varying vec3 vS; varying vec4 vHaze;
-float band(float x, float w, float aa) { return 1.0 - smoothstep(w - aa, w + aa, abs(x)); }
+${ICE_HEAD}float band(float x, float w, float aa) { return 1.0 - smoothstep(w - aa, w + aa, abs(x)); }
 void main() {
   float t = clamp(vC.w, 0.0, 1.0), a = 0.0, e = 0.0; // a darkens the floor, e glows
-${WATER_MARKS}  if (vS.z > 9.5) { // sealing wax. 10: a puddle, 11: the stamp of the Underwriter, a ring with his scales in it. vC: opacity, seed, heat. It has a thickness and a gloss: that is what tells it from blood and from slag
+${ICE_MARKS}${WATER_MARKS}  if (vS.z > 9.5) { // sealing wax. 10: a puddle, 11: the stamp of the Underwriter, a ring with his scales in it. vC: opacity, seed, heat. It has a thickness and a gloss: that is what tells it from blood and from slag
     vec2 m = vP * vS.xy; float R = min(vS.x, vS.y), vis = uHasDepth > 0.5 ? smoothstep(-0.45, -0.25, sceneZ() - vZ) : 1.0, heat = vC.z, al, rim, H; vec4 n1 = texture2D(tNoise, m * 0.21 + vC.y * 3.1), n2 = texture2D(tNoise, m * 0.8 - vC.y * 5.3);
     if (vS.z < 10.5) { vec2 q = abs(m) - (vS.xy - R); float r = (length(max(q, 0.0)) + min(max(q.x, q.y), 0.0)) / R, rag = r + (n1.r - 0.5) * 0.55 + (n2.g - 0.5) * 0.12; al = 1.0 - smoothstep(0.72, 0.75, rag); rim = smoothstep(0.50, 0.72, rag); H = 0.10 * (1.0 - pow(clamp(rag / 0.75, 0.0, 1.0), 5.0)) + 0.030 * n1.g; }
     else {
@@ -130,7 +132,7 @@ ${WATER_MARKS}  if (vS.z > 9.5) { // sealing wax. 10: a puddle, 11: the stamp of
   }
   float vis = uHasDepth > 0.5 ? smoothstep(-0.45, -0.25, sceneZ() - vZ) : 1.0; float in_ = smoothstep(0.0, 0.08, t + 0.02); a *= vis * in_; e *= vis * in_ * blink * mix(uHot, 1.0, 0.35);
   vec2 nu = vP * vS.xy; float grit = texture2D(tNoise, nu * 0.21).g * 0.6 + texture2D(tNoise, nu * 0.83).b * 0.4; e *= 0.62 + 0.62 * grit; // looks painted on by light, not printed
-  float hot = smoothstep(0.55, 1.1, e) * (vS.z > 3.5 ? 0.25 : 1.0); float ink = smoothstep(0.34, 0.22, max(vC.r, vC.g) / max(vC.b, 1e-4)); float wax = step(vC.g, vC.r * 0.05) * step(vC.r * 0.08, vC.b) * (1.0 - ink); /* the Underwriter's crimson stays crimson where it is brightest */ float star = step(vC.r, vC.g * 0.06) * step(vC.g * 0.25, vC.b) * step(vC.b, vC.g * 0.6); /* starboard green too */ vec3 c = (vC.rgb * e * 2.3 + mix(mix(mix(vec3(1.0, 0.42, 0.10), vec3(0.10, 0.24, 1.0), ink), vec3(1.0, 0.10, 0.28), wax), vec3(0.06, 1.0, 0.46), star) * hot * e * 1.5 * max(vC.r, max(vC.g, vC.b))) + vC.rgb * vec3(0.04) * a; c *= mix(1.0, 0.4, star); c = mix(c, vHaze.rgb * a, vHaze.a * 0.4); gl_FragColor = vec4(c, clamp(a, 0.0, 0.92));
+  float hot = smoothstep(0.55, 1.1, e) * (vS.z > 3.5 ? 0.25 : 1.0); float ink = smoothstep(0.34, 0.22, max(vC.r, vC.g) / max(vC.b, 1e-4)); float wax = step(vC.g, vC.r * 0.05) * step(vC.r * 0.08, vC.b) * (1.0 - ink); /* the Underwriter's crimson stays crimson where it is brightest */ float star = step(vC.r, vC.g * 0.06) * step(vC.g * 0.25, vC.b) * step(vC.b, vC.g * 0.6); /* starboard green too */ float pen = step(vC.g, vC.b * 0.13) * step(vC.b * 0.3, vC.r) * step(vC.r, vC.b * 0.6); /* and stamp purple */ vec3 c = (vC.rgb * e * 2.3 + mix(mix(mix(vec3(1.0, 0.42, 0.10), vec3(0.10, 0.24, 1.0), ink), vec3(1.0, 0.10, 0.28), wax), vec3(0.06, 1.0, 0.46), star) * (1.0 - pen) * hot * e * 1.5 * max(vC.r, max(vC.g, vC.b))) + vC.rgb * vec3(0.04) * a; c *= mix(1.0, 0.4, max(star, pen)); a = max(a, pen * clamp(e, 0.0, 0.9)); c = mix(c, vHaze.rgb * a, vHaze.a * 0.4); gl_FragColor = vec4(c, clamp(a, 0.0, 0.92));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;

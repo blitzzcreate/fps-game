@@ -64,7 +64,7 @@ describe('lightning', () => {
 
 describe('things on the salt', () => {
   it('nothing stands where the outriders drive', () => { const s = new Scatter({ camera: new PerspectiveCamera() }, new Group()); for (const k of s.kinds) for (const o of k.items) if (k.name !== 'sleeper') expect(Math.abs(o.x)).toBeGreaterThan(30.9); let n = 0; s.update(12345.6, new Vector3(0, 9, 0), 1080); n = s.count; s.update(12345.6 + 4200, new Vector3(0, 9, 0), 1080); expect(s.count).toBe(n); });
-  it('casts the big shapes of every vehicle as boxes', async () => { const g = await bootHeadless('', { models: false }), all = [...g.ctx.convoy.vehicles.values()]; for (let n = 1; n <= 8; n++) { /* one train is on stage at a time, with the outriders */ const on = all.filter((v) => !v.isCar || v.def.train === n), b = shadowBoxes(on); expect(b.length).toBeLessThanOrEqual(NBOX); expect(new Set(b.map((x) => x.v.id)).size, `train ${n}`).toBe(on.length); for (const x of b) expect(new Vector4(...x.h, 1).lengthSq()).toBeGreaterThan(1); } });
+  it('casts the big shapes of every vehicle as boxes', async () => { const g = await bootHeadless('', { models: false }), all = [...g.ctx.convoy.vehicles.values()]; for (let n = 1; n <= 9; n++) { /* one train is on stage at a time, with the outriders */ const on = all.filter((v) => !v.isCar || v.def.train === n), b = shadowBoxes(on); expect(b.length).toBeLessThanOrEqual(NBOX); expect(new Set(b.map((x) => x.v.id)).size, `train ${n}`).toBe(on.length); for (const x of b) expect(new Vector4(...x.h, 1).lengthSq()).toBeGreaterThan(1); } });
 });
 
 describe('indoors, in Head Office', () => {

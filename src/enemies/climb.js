@@ -12,7 +12,7 @@ export class Climb {
    * the way, and is not right next to the player or another climber. Markers in the middle of the deck are fine.
    */
   site(r) {
-    if (r.nav.cut) return this._coping(r); if (r.nav.indoor) return this._hall(r); if (r.nav.shapes.some((s) => s.kind === 'front')) return this._roofs(r);
+    if (r.nav.cut) return this._coping(r); if (r.nav.works) return r.sys.works.site(r); if (r.nav.indoor) return this._hall(r); if (r.nav.shapes.some((s) => s.kind === 'front')) return this._roofs(r);
     const nav = r.nav, p = r.pos, W = nav.W / 2, deck = nav.P.size[1], key = r.cls, exact = Math.abs(p.x) > W - 0.3, near = nav.nearest(key, clamp(p.x, 1 - W, W - 1), deck, p.z, 3.5), comp = near >= 0 ? nav.comp[key][near] : 0, f = r.T.feet, yard = nav.shapes.some((s) => s.kind === 'yardwall'); let best = null, bs = 1e9;
     for (const side of [1, -1]) {
       if (exact && Math.sign(p.x) !== side) continue; for (let k = 0; k <= 18; k++) {
@@ -87,7 +87,7 @@ export class Climb {
   }
   step(r, dt) {
     const s = r.site; if (r.hop) { r._hopping(dt); s.grab = Math.max(0, 1 - r.hop?.t * 2.6 || 0); if (!r.hop) { s.grab = 0; return true; } return false; }
-    if (s.foot != null && r.pos.y < s.base) { s.grab = 1; r.pos.y = Math.min(s.base, r.pos.y + 3.4 * dt); r.vy = 3.4; return false; } /* rung by rung */ s.t += dt / s.k; const hang = s.rail - 2.42 * (r.def.height / 1.9), top = s.rail - 1.02 * (r.def.height / 1.9), a = clamp(s.t / 0.42, 0, 1), b = clamp((s.t - 0.55) / 0.36, 0, 1), c = clamp((s.t - 0.98) / 0.34, 0, 1), e = (u) => u * u * (3 - 2 * u); s.grab = clamp((s.t - 0.12) / 0.2, 0, 1);
+    if (s.foot != null && r.pos.y < s.base) { s.grab = 1; r.pos.y = Math.min(s.base, r.pos.y + 3.4 * dt); r.vy = 3.4; return false; } /* rung by rung */ s.t += dt / s.k; const hang = Math.max(s.ground ? s.base : -99, s.rail - 2.42 * (r.def.height / 1.9)), top = s.rail - 1.02 * (r.def.height / 1.9), a = clamp(s.t / 0.42, 0, 1), b = clamp((s.t - 0.55) / 0.36, 0, 1), c = clamp((s.t - 0.98) / 0.34, 0, 1), e = (u) => u * u * (3 - 2 * u); s.grab = clamp((s.t - 0.12) / 0.2, 0, 1);
     r.pos.y = s.base + (hang - s.base) * e(a) + (top - hang) * (0.55 * e(b) + 0.45 * e(c)); r.pos.x = s.ex + s.ox * (0.52 - 0.12 * e(c)); r.pos.z = s.ez + s.oz * (0.52 - 0.12 * e(c)); if (!s.clang && s.t > 0.3) { s.clang = 1; this.hands(r, 1, _v); this.sys.step(r, _v, 0.6); }
     if (s.t > 1.36) { r.startHop(s.land.x, s.land.y, s.land.z); r.hop.pre = 0; r.hop.T = 0.58 * Math.sqrt(s.k); r.hop.h = s.rail > s.deck + 0.3 ? 0.62 : 0.36; if (s.wall) { const more = Math.max(0, s.rail - s.land.y - 4.5); r.hop.T += 0.4 + 0.05 * more; r.hop.h = 2.85 + 0.4 * more; /* over the top of the wall with the feet clear of it, then a long way down */ } } return false;
   }

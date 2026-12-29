@@ -1,4 +1,4 @@
-// Radio, Foreman, the Auditor, Dispatch, Head Office, the Chairman, the Underwriter, the Receiver, deck announcements and the shaft bell: one line at a time, everything else steps back while someone talks.
+// Radio, Foreman, the Auditor, Dispatch, Head Office, the Chairman, the Underwriter, the Receiver, the Trustee, deck announcements and the shaft bell: one line at a time, everything else steps back while someone talks.
 import { Vector3 } from 'three';
 import durations from './voice-durations.json';
 const ORDER = Object.keys(durations), _m = new Vector3(), _f = new Vector3();
@@ -11,7 +11,7 @@ export class Speech {
   /** Have the lines of the Night Shift ready. */
   prefetchRun() { for (const id of ORDER) if (/_shift(_|$)|^lark_(requisition|mastery_)|^pa_scrip/.test(id)) { const f = this.file(id); if (f) this.bank.load(f, 45); } }
   /** The company store is on the title screen: its lines must not wait for a download. */
-  prefetchStore() { for (const id of ORDER) if (/^lark_(store_|loadout)/.test(id)) { const f = this.file(id); if (f) this.bank.load(f, 40); } }
+  prefetchStore() { for (const id of ORDER) if (/^lark_(store_(1|buy|poor)|loadout)/.test(id)) { const f = this.file(id); if (f) this.bank.load(f, 40); } }
   /** Things Lark says in the yard when something has just gone wrong. */
   prefetchYard() { for (const id of ORDER) if (/^lark_(hurt_wagon|hurt_live|hooked|respawn_4|points_hit|wagons|points)$/.test(id)) { const f = this.file(id); if (f) this.bank.load(f, 42); } }
   /** The same for the town. */
@@ -24,6 +24,8 @@ export class Speech {
   prefetchAir() { for (const id of ORDER) if (/^(writer_|lark_(skiff_|over_|hurt_ballast|hurt_wind|respawn_7|stern_|keel_(net|riser|riggers)|back|writer_)|office_writer)/.test(id)) for (const k of [id, id + LIVE]) { const f = this.file(k); if (f) this.bank.load(f, 42); } }
   /** The Cut: what Lark says when something happens, and everything the Receiver may have to say, since nobody knows when a cock goes. */
   prefetchCut() { for (const id of ORDER) if (/^(receiver_|lark_(fished_|hurt_race|hurt_tag|respawn_8|wharf_|flight|dock_|receiver_)|office_receiver)/.test(id)) { const f = this.file(id); if (f) this.bank.load(f, 42); } }
+  /** The ice works: what Lark says when something happens, and everything the Trustee may have to say, since nobody knows when a box goes. */
+  prefetchWorks() { for (const id of ORDER) if (/^(trustee_|lark_(held_|hurt_hopper|hurt_seal|respawn_9|mole|tank_|store_(sealers|sump|lid)|trustee_)|office_trustee)/.test(id)) { const f = this.file(id); if (f) this.bank.load(f, 42); } }
   /** Is Lark three metres away rather than on the set? A jump on her deck does not put her back on the radio. */
   aboard() { const K = this.eng.ctx.convoy?.skiff; if (!K || this.eng.ctx.convoy.train !== 7) return false; const t = this.eng.now; if (K.aboard) this.seen = t; return K.state !== 'hidden' && K.state !== 'catching' && t - (this.seen ?? -9) < 1.2; }
   /** Her mouth: at the controls, in front; for a camera that is somewhere else, just ahead of it. */
@@ -40,4 +42,4 @@ export class Speech {
   pause(on) { const c = this.cur; if (c?.src) c.src.playbackRate.setValueAtTime(on ? 0 : 1, this.eng.now); if (c?.g) { if (on) c.lvl = c.g.gain.value; c.g.gain.setTargetAtTime(on ? 0 : c.lvl, this.eng.now, 0.015); } this.held = on; }
   update(dt, realDt) { const c = this.cur; if (this.eng.live) this.aboard(); if (c?.p) this._face(c.p); if (c && !this.held) { c.left -= realDt; if (c.left <= 0) this.cur = null; } this.eng.speaking = !!this.cur; }
 }
-const LEVEL = { lark: -12.5, foreman: -12, auditor: -12.5, dispatch: -12.5, pa: -14, office: -12.5, chair: -12.5, /* always near */ writer: -12, receiver: -12.5, /* not a voice but a bell: it may be louder than one, and rings in the room */ pit: -11.5 }, LEVEL_VERB = { office: 0.06, foreman: 0.05, auditor: 0.06, dispatch: 0.05, pa: 0.10, chair: 0.05, pit: 0.12, writer: 0.03, receiver: 0.05 };
+const LEVEL = { lark: -12.5, foreman: -12, auditor: -12.5, dispatch: -12.5, pa: -14, office: -12.5, chair: -12.5, /* always near */ writer: -12, receiver: -12.5, trustee: -12.5, /* not a voice but a bell: it may be louder than one, and rings in the room */ pit: -11.5 }, LEVEL_VERB = { office: 0.06, foreman: 0.05, auditor: 0.06, dispatch: 0.05, pa: 0.10, chair: 0.05, pit: 0.12, writer: 0.03, receiver: 0.05, trustee: 0.04 };

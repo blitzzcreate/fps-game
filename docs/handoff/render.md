@@ -131,3 +131,27 @@ Draw calls at `high`, all modules real, both shadow tiles every frame: tail 158,
 - The stand-in renderer calls `water.update()`. Lantern and diver's lamp hang on `canal.add()`; the Receiver and the floats say `hpLampsBaked`, because they work the lamps out themselves.
 - Under the dock's roof the water mirrored nothing but the lamps and was a black hole in the picture. It has a dim warm band low down now, for the lit walls.
 - New: grade `breakfast` (the last two shots), `wearGlobals.uDeep` (1 while `canal` is on: no salt on what stands far below the street).
+
+## Part nine: the ice works
+- **`ice.js`**, `ctx.render.ice`: `material({tint, glaze})`, one shared material a kind. A standard material with a surface of its own, so sun, shadows, sky, flashes and haze are everybody's. Dark clear ice: cracks looked up at four depths along the bent line of sight, bubbles, a little of what is really below shines through. `glaze`: milky, for solid ground.
+  - Geometry: `position`, `normal`, `ice` vec4 (x 1 ice .. 0 open water, y dark and wet, z grit, w metres to the bank / 4), as the hazards write it. Everything but `position` may be missing. The edge of a hole is where x is 0.5. The pattern lies in world metres on the plane a face looks along, so the sides of a block and a slope work too, but it swims on things that move.
+  - What is dark mirrors less than it should (`iDull`), or it would be as bright as the sky at a flat angle. In the cold store the ten nearest lamps stand in it.
+- **`rime.js`**: `wearGlobals.uFrost`, 0..1. Every `WearMaterial` has rime; its parameter `frost` scales it (1, 0 for never), and whatever is `emissive` has none, nor has what is in the player's hands. It grows on what looks up or into the wind (`RIME_WIND`: from the right, a little from behind) and on worn edges (`masks.g`). Blue-white, in feathers, with facets that glitter up to about 40 m.
+  - `withRime(material, k, metres)` for other lit materials with a uv; `RIME_PARS` with `hpRime()`, `hpRimeColor()`, `hpSparkle()` for shaders, `rimeUniforms` go with it. `frostTexture()`: r cracks, g clouds, b bubbles, a feathers; worked out at the first use, half a second on a slow core.
+  - `ctx.render.rime.set(v, seconds)`. It goes to 1 with train 9, down to `THAW.left` in `THAW.seconds` after `stopvalve:turn`, to 0 on any other train. In between it writes nothing, so `convoyArt.frost` may write `uFrost` itself.
+- **Grades** `frost`, `coldroom`, `thaw`. Under the roof of the cold store the renderer changes `frost` and `thaw` to `coldroom` by itself, and back. Any other grade is left alone.
+- **`canal.js`** now has two sites: `render.canal.site` is `SITES[9]` on train 9, `SITES[8]` else; the renderer sets it. The field covers the cold store only, `canal.share` need not be set. `inStore(p, margin)`, `COLDSTORE`, `lampsOf(COLDSTORE)`. Baked materials say `hpLampsBaked = 1.0;` as before; hanging lamps count 2.2 (`lampPower()`).
+- **Stamp purple** (`#b041ff`): keep it at a radiance of 0.5 to 1. At 2 it still holds in `frost`, in `coldroom` it burns to near white.
+- **Testing**: `tests/render.works.test.js`.
+- **Seen** on `mole`, `pond` and in `coldstore` with real environment, section art, hazards and robots, 960x540, `high`, and `thaw` once on the pond.
+- **Older parts**: the shared chunks changed (the field's z range is a uniform now, rime behind a uniform). Wharf `midnight` and Tail `clear` were drawn with the old and the new code: nothing differs but film grain and the sway of the gun.
+- **Known gaps**: never on a real GPU or in motion, no frame rate measured; `low`, `medium` and `ultra` not looked at. Ice mirrors sky and lamps, no walls or robots. Grit in the mask (`z`) was only looked at as the hazards draw it on glaze. Glitter on rime in the shade is a little too lively close by.
+
+**Requests, part nine**
+- **section art / convoy** (`src/convoy/vehicle.js`, `_buildLods`): train 9 needs `{ shadowError: 0.02, strict: true }`, as train 6 has. The simplified shadow casters of `mole` have long false triangles (one of 276 m2 across the channel, one of 64 m2 from the sea gate to the first trestle): a false shadow with a straight edge right of `cp_mole`.
+- **section art**: `M_works_hoar` stays white in the thaw; scale it with `uFrost`.
+- **hazards**: a cold plate that is spent gets rime over its face: give plates `frost: 0`. The rime on the headers has a hard edge, black against white; `hpRime()` has a grey veil round its patches now.
+- **enemies**: a light frosting is `hpRime(n, uv, open, edge, 0.3, bump, rough)` in `RobotMaterial`, before the emissive parts, never on eyes, lamps, plates.
+- **mission**: `setGrade('coldroom')` is not needed. A scene in the store that wants another look sets any grade but `frost` and `thaw`.
+
+- **After integration.** All four requests are done. The grey veil at the edge of rime is made of small crystals close together: single needles on bare stone looked like scratches from close by. Nobody saw black wear materials again in some eighty stills with every module real; the cause of the one early picture is not known.

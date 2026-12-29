@@ -18,6 +18,8 @@ Then the cage comes up into the sunset, and Lark is at last going to get breakfa
 
 Supper is on the table when it strikes twelve. That is the end of the company's day, and the books have to balance. They are short by three trains, a yard, a tower, a pit and an insurer, so the company is insolvent, and the bank appoints a Receiver on the stroke. It has been in the harbour for sixty years. Everybody took it for a crane. The order says the company is to go into liquidation, and the Receiver reads things one way: the asset is salt, salt is made liquid with water, and the sea is at the bottom of the canal. It turns out there are eight more basins below Basin Nine. It is running their pumps backwards, bringing the sea up the hill lock by lock and tipping it down the shaft of Number One Pit, where the pillars are also salt. Lark has the supper put in the oven. You walk down the canal in the dark, past the wharf, the flight and the graving dock, to Basin One, where the Receiver stands on four legs in the water. Every gate on the way has an amber plate, and behind every gate there is a good deal of water that would rather be lower down. If it all goes well there will be breakfast. It will even be morning.
 
+It is morning, breakfast is on the table, and Lark pours the coffee. It does not come out of the pot. The Receiver is wound up, so there is nobody left to carry out its order, and in the meantime the bank has gone back to the court for a freezing order: nothing belonging to the company is to be moved, sold or otherwise dealt with until the hearing. A Trustee is appointed to hold it all as it stands. It has been at the end of the harbour mole for sixty years, in the company's ice works, keeping the floors glazed so the blocks would run. Everybody took it for part of the plant. It has only ever read things one way. An ice works is the one place where the company's salt makes cold, so the Trustee is running the compressors flat out and sending the brine up the mains of the canal, and the frost is walking up the hill: the sea gate, the dock, the flight, the coffee. The order says persons too. The skiff is frozen to its mooring, and Lark's chair is frozen to the street with Lark in it. You go down the canal the quick way, sitting down, and out along the mole on foot, over the fish quay, through the tank room and the cold store, to the pond behind the engine house, where the Trustee goes round and round on four runners to see that nothing moves. There are two kinds of amber plate out there. One makes ice and one lets it go, and it is worth looking what stands where before you shoot. When it is over you shut a valve by hand. Breakfast goes back on the stove.
+
 ![The engine of the Meridian pushing through the salt](docs/images/engine.jpg)
 
 | | |
@@ -36,7 +38,7 @@ npm install
 npm run dev
 ```
 
-Then open http://127.0.0.1:5173. A first run takes about two and three quarter hours, and progress is saved at every checkpoint.
+Then open http://127.0.0.1:5173. A first run takes a little over three hours, and progress is saved at every checkpoint.
 
 | | Keyboard and mouse | Gamepad |
 |---|---|---|
@@ -53,7 +55,7 @@ Then open http://127.0.0.1:5173. A first run takes about two and three quarter h
 | Cap lamp on and off, in the pit | T | d-pad down |
 | Pause | Esc or P | Start |
 
-**Night Shift**, on the title screen, is the other way to play: no story, one life. You clear a car, pick one of three upgrades, and get moved to the next car, which has more robots on it than the last one did. There are nineteen places it can send you. The yard, the town, two halls of Head Office, two districts of the pit, two sections of the airship and two stretches of the canal count as cars here, so some nights you end up in the rows or at the brine works, some nights you are filed under Records, some nights you are down on the belt road or in the old rooms with a lamp on your head, some nights you are four hundred metres up, in the keel or out on the back in the wind, and some nights you are beside the water, on the lower locks of the flight or on the floor of the graving dock, which does not stay a floor. Every fifth car is an inspection, which is what the company calls sending the heavy machines. It goes on until you die. Your best round and score are kept, and the campaign's progress is not touched.
+**Night Shift**, on the title screen, is the other way to play: no story, one life. You clear a car, pick one of three upgrades, and get moved to the next car, which has more robots on it than the last one did. There are twenty-one places it can send you. The yard, the town, two halls of Head Office, two districts of the pit, two sections of the airship, two stretches of the canal and two rooms of the ice works count as cars here, so some nights you end up in the rows or at the brine works, some nights you are filed under Records, some nights you are down on the belt road or in the old rooms with a lamp on your head, some nights you are four hundred metres up, in the keel or out on the back in the wind, some nights you are beside the water, on the lower locks of the flight or on the floor of the graving dock, which does not stay a floor, and some nights you are in the tank room or the cold store, where the floor is only a floor for as long as nobody salts it. Every fifth car is an inspection, which is what the company calls sending the heavy machines. It goes on until you die. Your best round and score are kept, and the campaign's progress is not touched.
 
 You go in with one gun. More turn up in crates along the way, up to three. The company pays in scrip, more for a longer run, and scrip buys four more guns at the company store on the title screen. Every gun also keeps count of what it has destroyed: use one long enough and it gets better parts, and in the end a paint job. Those parts work in the campaign too.
 
@@ -110,6 +112,16 @@ A few things worth knowing:
 - Divers walk along the bottom. Follow the bubbles. The little float going about above one is its air: shoot it, and the diver has to come up at once and needs a moment. When it throws its chain, dash, or shoot the winch on its chest.
 - The dial beside the objective is the water in the pit. That is not a countdown either.
 - The Receiver tags what it means to take. A green circle is where the next thing comes down, and green that is already burning is worth leaving. What it cares about it keeps below the waterline, so move the waterline.
+- On ice you go where you were going. A slide does not slow down for as long as you hold it, a dash goes twice as far, and a run of ice with a lip at the end throws you over a gap that no slide on stone would clear. The brown-pink grit is footing. Stand on it to fight.
+- In the ice works there are two amber plates, and they undo each other. The round one sits on a brine main and freezes the water beside it in about a second. The square one hangs on a hopper overhead and drops two tonnes of salt, and where that lands on ice there is a hole.
+- Freeze a channel and it is a road. Freeze it with somebody wading in it and they are held fast for a few seconds, and brittle. Salt the ice and whoever stands in the circle goes through it. Freeze it again and the lid is shut. A tick beside the crosshair means somebody would be caught, and a cross means it is you.
+- Salt on ice that lies on solid ground, or over shallow water, makes no hole. It makes grit, for a while. Everything goes back to how it was, given time.
+- If the ice closes round your feet, dash. Nobody gets under it: a hole with you in it puts you back on top.
+- A robot that is hit on ice slides until something stops it. A wall will do, and so will a hole.
+- Packers are the fastest things you will meet, on ice, and next to helpless off it. Put grit or a hole in front of one, or fight it from a floor.
+- A sealer wears a coat of rime, and most of what you fire stays in the coat. Salt takes it off. The tank on its back is worth shooting, because a sealer that has lost it freezes itself. It also goes round shutting your holes.
+- The dial beside the objective is how far up the hill the cold has got. You will have guessed that it is not a countdown.
+- What the Trustee means to keep it stamps, in purple. Keep moving and the stamps miss. It weighs sixty tonnes and it stops no better on ice than you do, so put a hole in its way, or stand where there is a bank behind you and then do not stand there. When the dial jumps, get something solid between you and it.
 - Reset game, on the title and pause screens, erases your progress and settings after asking once.
 - If it runs badly, lower the quality in the settings. On automatic it adjusts the resolution by itself.
 
@@ -122,13 +134,14 @@ src/core       physics on moving vehicles, combat, camera, input, game loop
 src/world      the layout of the train and how it moves
 src/render     lighting, post-processing, worn-metal materials
 src/environment  salt flats, the Char, the yard, the town, the view from Head Office, the pit, the town
-               from four hundred metres up, the way down to the sea, sky, weather
+               from four hundred metres up, the way down to the sea, the frozen sea, sky, weather
 src/convoy     the train itself: tracks, doors, gantry, steam, barrels, slag, hammers, wagons, ropeway,
                and Head Office: hoists, rolling stacks, a floor that moves; and the pit: props and falls,
                belts, lighting mains, the cage; and the airship: gas cells, gusts, ballast, gun
-               blisters, the deck of the skiff; and the canal: locks, races, barges, pumps, the sea gate
+               blisters, the deck of the skiff; and the canal: locks, races, barges, pumps, the sea gate;
+               and the ice works: sheets of ice, cold plates, salt hoppers, frost
 src/player, src/weapons, src/enemies, src/turrets, src/boss, src/auditor, src/dispatch, src/paymaster,
-src/chairman, src/numberone, src/underwriter, src/receiver
+src/chairman, src/numberone, src/underwriter, src/receiver, src/trustee
 src/fx, src/audio, src/ui, src/mission
 tools          Blender, texture and sound scripts, screenshot and test tools
 docs           architecture, notes per module, credits
@@ -142,7 +155,7 @@ docs           architecture, notes per module, credits
 npm test
 ```
 
-The tests boot the real game without a screen. One of them walks every route through the level, one mashes random buttons to look for places to get stuck, and one plays the campaign. For a full campaign with every module on every difficulty (allow three hours):
+The tests boot the real game without a screen. One of them walks every route through the level, one mashes random buttons to look for places to get stuck, and one plays the campaign. For a full campaign with every module on every difficulty (allow three and a half hours):
 
 ```bash
 HP_FULL=1 npx vitest run tests/mission.test.js

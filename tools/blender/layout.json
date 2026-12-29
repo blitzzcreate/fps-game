@@ -71361,6 +71361,11170 @@
    ]
   }
  ],
+ "worksY": 6,
+ "icework": {
+  "y": -24.9,
+  "ground": -45,
+  "sea": -20.5
+ },
+ "ice": {
+  "thick": 0.35,
+  "quay": 1.6,
+  "free": 0.4,
+  "deep": 4,
+  "shallow": 0.6,
+  "warn": 0.35,
+  "warnBy": 1.2,
+  "set": 0.6,
+  "hold": 6,
+  "holdHeavy": 2.5,
+  "hurt": 3,
+  "hurtHeavy": 1.5,
+  "grip": 2.5,
+  "melt": 0.8,
+  "open": 12,
+  "skin": 1,
+  "grit": 20,
+  "rest": 18,
+  "thaw": 2,
+  "valve": 6
+ },
+ "hopper": {
+  "r": 2.4,
+  "warn": 0.35,
+  "warnBy": 1.2,
+  "fall": 0.5,
+  "again": 10,
+  "robots": 260,
+  "player": 35,
+  "stagger": 2,
+  "speed": 3,
+  "door": 4
+ },
+ "cars9": [
+  {
+   "id": "mole",
+   "name": "The Mole",
+   "size": [
+    48,
+    6,
+    72
+   ],
+   "entry": null,
+   "exit": [
+    4,
+    6
+   ],
+   "sheets": [
+    {
+     "id": "m1",
+     "box": [
+      -3,
+      12,
+      7,
+      22
+     ],
+     "bed": 1.6,
+     "level": 5.6,
+     "rest": "ice"
+    },
+    {
+     "id": "m2",
+     "box": [
+      -14,
+      -6,
+      24,
+      5
+     ],
+     "bed": 0.4,
+     "level": 4.4,
+     "rest": "water"
+    }
+   ],
+   "colds": [
+    {
+     "id": "c_m1",
+     "sheet": "m1",
+     "panels": [
+      "c_m1",
+      "c_m1_2"
+     ]
+    },
+    {
+     "id": "c_m2",
+     "sheet": "m2",
+     "panels": [
+      "c_m2",
+      "c_m2_2"
+     ]
+    }
+   ],
+   "hoppers": [
+    {
+     "id": "s_m1",
+     "box": "hopper_s_m1",
+     "y": 10,
+     "panels": [
+      "s_m1",
+      "s_m1_2"
+     ],
+     "fall": [
+      2,
+      17,
+      2.4
+     ]
+    },
+    {
+     "id": "s_m2",
+     "box": "hopper_s_m2",
+     "y": 10,
+     "panels": [
+      "s_m2",
+      "s_m2_2"
+     ],
+     "fall": [
+      2,
+      -0.4,
+      2.4
+     ]
+    }
+   ],
+   "runs": [
+    {
+     "id": "run_in",
+     "from": "run_in",
+     "to": [
+      2,
+      24
+     ],
+     "glaze": [
+      "glaze_in"
+     ]
+    },
+    {
+     "id": "run_lip",
+     "from": "run_lip",
+     "to": [
+      10.5,
+      -31.5
+     ],
+     "glaze": [
+      "glaze_loft",
+      "slip_run",
+      "glaze_flat",
+      "lip"
+     ]
+    }
+   ],
+   "colliders": [
+    {
+     "name": "bed_m1",
+     "type": "box",
+     "kind": "bed",
+     "c": [
+      2,
+      0.5,
+      17
+     ],
+     "s": [
+      10,
+      2.2,
+      10
+     ],
+     "surface": "stone",
+     "sheet": "m1"
+    },
+    {
+     "name": "ice_m1",
+     "type": "box",
+     "kind": "ice",
+     "c": [
+      2,
+      5.425,
+      17
+     ],
+     "s": [
+      10,
+      0.35,
+      10
+     ],
+     "surface": "ice",
+     "sheet": "m1",
+     "bed": 1.6,
+     "enabled": true,
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "bed_m2",
+     "type": "box",
+     "kind": "bed",
+     "c": [
+      5,
+      -0.1,
+      -0.5
+     ],
+     "s": [
+      38,
+      1,
+      11
+     ],
+     "surface": "stone",
+     "sheet": "m2"
+    },
+    {
+     "name": "ice_m2",
+     "type": "box",
+     "kind": "ice",
+     "c": [
+      5,
+      4.225,
+      -0.5
+     ],
+     "s": [
+      38,
+      0.35,
+      11
+     ],
+     "surface": "ice",
+     "sheet": "m2",
+     "bed": 0.4,
+     "enabled": false,
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "sea_l",
+     "type": "box",
+     "kind": "glaze",
+     "c": [
+      -18.5,
+      1.9,
+      0
+     ],
+     "s": [
+      9,
+      5,
+      70.8
+     ],
+     "surface": "ice",
+     "sea": true
+    },
+    {
+     "name": "sea_gap",
+     "type": "box",
+     "kind": "glaze",
+     "c": [
+      5,
+      1.9,
+      -24.5
+     ],
+     "s": [
+      38,
+      5,
+      9
+     ],
+     "surface": "ice",
+     "sea": true
+    },
+    {
+     "name": "ridge_l",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -23.5,
+      3.5,
+      0
+     ],
+     "s": [
+      1,
+      8.2,
+      72
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "ridge_gap",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      23.7,
+      6,
+      -24.5
+     ],
+     "s": [
+      0.6,
+      3.2,
+      9
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "wall_channel",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      23.7,
+      6,
+      -0.5
+     ],
+     "s": [
+      0.6,
+      3.2,
+      11
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_back",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      5,
+      2.7,
+      28.7
+     ],
+     "s": [
+      38,
+      6.6,
+      13.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_l",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      -8.5,
+      2.7,
+      17
+     ],
+     "s": [
+      11,
+      6.6,
+      10
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_r",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      15.5,
+      2.7,
+      17
+     ],
+     "s": [
+      17,
+      6.6,
+      10
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_front",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      5,
+      2.7,
+      8.5
+     ],
+     "s": [
+      38,
+      6.6,
+      7
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "breakwater",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      5,
+      2.7,
+      -13
+     ],
+     "s": [
+      38,
+      6.6,
+      14
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "head",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      5,
+      2.7,
+      -32.2
+     ],
+     "s": [
+      38,
+      6.6,
+      6.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "step_n_1",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      5.1,
+      2.5,
+      4.7
+     ],
+     "s": [
+      3.8,
+      6.2,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "step_n_2",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      5.1,
+      2.3,
+      4.1
+     ],
+     "s": [
+      3.8,
+      5.8,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "step_n_3",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      5.1,
+      2.1,
+      3.5
+     ],
+     "s": [
+      3.8,
+      5.4,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "step_f_1",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      5.1,
+      2.5,
+      -5.7
+     ],
+     "s": [
+      3.8,
+      6.2,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "step_f_2",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      5.1,
+      2.3,
+      -5.1
+     ],
+     "s": [
+      3.8,
+      5.8,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "step_f_3",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      5.1,
+      2.1,
+      -4.5
+     ],
+     "s": [
+      3.8,
+      5.4,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "step_nr_1",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      16.5,
+      2.5,
+      4.7
+     ],
+     "s": [
+      3,
+      6.2,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "step_nr_2",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      16.5,
+      2.3,
+      4.1
+     ],
+     "s": [
+      3,
+      5.8,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "step_nr_3",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      16.5,
+      2.1,
+      3.5
+     ],
+     "s": [
+      3,
+      5.4,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "step_fl_1",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      -8.5,
+      2.5,
+      -5.7
+     ],
+     "s": [
+      3,
+      6.2,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "step_fl_2",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      -8.5,
+      2.3,
+      -5.1
+     ],
+     "s": [
+      3,
+      5.8,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "step_fl_3",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      -8.5,
+      2.1,
+      -4.5
+     ],
+     "s": [
+      3,
+      5.4,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "step_fr_1",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      16.5,
+      2.5,
+      -5.7
+     ],
+     "s": [
+      3,
+      6.2,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "step_fr_2",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      16.5,
+      2.3,
+      -5.1
+     ],
+     "s": [
+      3,
+      5.8,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "step_fr_3",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      16.5,
+      2.1,
+      -4.5
+     ],
+     "s": [
+      3,
+      5.4,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "sea_gate_l",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -13.2,
+      5.7,
+      35.7
+     ],
+     "s": [
+      21.6,
+      12.6,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "sea_gate_r",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      15.2,
+      5.7,
+      35.7
+     ],
+     "s": [
+      17.6,
+      12.6,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "sea_gate_t",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      2,
+      11.2,
+      35.7
+     ],
+     "s": [
+      8.8,
+      1.6,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "sea_gate",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      2,
+      4.9,
+      35.7
+     ],
+     "s": [
+      8.8,
+      11,
+      0.4
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "wall_front_l",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -11.1,
+      5.2,
+      -35.7
+     ],
+     "s": [
+      25.8,
+      11.6,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_front_r",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      15.1,
+      5.2,
+      -35.7
+     ],
+     "s": [
+      17.8,
+      11.6,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_front_top",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      4,
+      10.1,
+      -35.7
+     ],
+     "s": [
+      4.4,
+      1.8,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_front_sill",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      4,
+      2.7,
+      -35.7
+     ],
+     "s": [
+      4.4,
+      6.6,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "gate",
+     "type": "box",
+     "kind": "door",
+     "c": [
+      4,
+      7.6,
+      -35.75
+     ],
+     "s": [
+      4.4,
+      3.2,
+      0.3
+     ],
+     "surface": "timber",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "wall_r1",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      23.7,
+      6.8,
+      20.2
+     ],
+     "s": [
+      0.6,
+      1.6,
+      30.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_r2",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      23.7,
+      6.8,
+      -13
+     ],
+     "s": [
+      0.6,
+      1.6,
+      14
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_r3",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      23.7,
+      6.8,
+      -32.2
+     ],
+     "s": [
+      0.6,
+      1.6,
+      6.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "glaze_in",
+     "type": "box",
+     "kind": "glaze",
+     "c": [
+      2,
+      5.91,
+      29.2
+     ],
+     "s": [
+      6,
+      0.22,
+      12.4
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "glaze_quay",
+     "type": "box",
+     "kind": "glaze",
+     "c": [
+      13.2,
+      5.91,
+      13.3
+     ],
+     "s": [
+      5.2,
+      0.22,
+      13.4
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "loft_a",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      10.5,
+      4.2,
+      -8.5
+     ],
+     "s": [
+      5,
+      9.6,
+      3
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "loft_b",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      14.3,
+      4.2,
+      -8
+     ],
+     "s": [
+      2.6,
+      9.6,
+      2
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "stairs_loft",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      14.4,
+      7.409,
+      -12.259
+     ],
+     "s": [
+      2.4,
+      0.2,
+      7.25
+     ],
+     "rx": -0.427,
+     "run": [
+      -15.6,
+      6,
+      -9,
+      9
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "rail_loft_l",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      8.05,
+      9.5,
+      -8.5
+     ],
+     "s": [
+      0.1,
+      1,
+      3
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "rail_loft_b",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      11.85,
+      9.5,
+      -7.05
+     ],
+     "s": [
+      7.5,
+      1,
+      0.1
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "glaze_loft",
+     "type": "box",
+     "kind": "glaze",
+     "c": [
+      10.5,
+      8.91,
+      -8.8
+     ],
+     "s": [
+      4.2,
+      0.22,
+      2.4
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "slip_run",
+     "type": "box",
+     "kind": "slip",
+     "c": [
+      10.5,
+      7.431,
+      -12.955
+     ],
+     "s": [
+      4.2,
+      0.2,
+      6.708
+     ],
+     "rx": -0.464,
+     "run": [
+      -10,
+      9.02,
+      -16,
+      6.02
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "glaze_flat",
+     "type": "box",
+     "kind": "glaze",
+     "c": [
+      10.5,
+      5.91,
+      -17
+     ],
+     "s": [
+      4.2,
+      0.22,
+      2
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "lip",
+     "type": "box",
+     "kind": "slip",
+     "c": [
+      10.5,
+      6.265,
+      -19.032
+     ],
+     "s": [
+      4.2,
+      0.2,
+      2.112
+     ],
+     "rx": 0.328,
+     "run": [
+      -18,
+      6.02,
+      -20,
+      6.7
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "glaze_head",
+     "type": "box",
+     "kind": "glaze",
+     "c": [
+      10.5,
+      5.91,
+      -30.5
+     ],
+     "s": [
+      4.2,
+      0.22,
+      3
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "conveyor",
+     "type": "box",
+     "kind": "trestle",
+     "c": [
+      2,
+      12.5,
+      5.8
+     ],
+     "s": [
+      2.4,
+      1,
+      50.4
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "trestle_1",
+     "type": "box",
+     "kind": "trestle",
+     "c": [
+      -1.8,
+      9,
+      22.7
+     ],
+     "s": [
+      0.5,
+      6,
+      0.5
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "trestle_2",
+     "type": "box",
+     "kind": "trestle",
+     "c": [
+      5.8,
+      9,
+      22.7
+     ],
+     "s": [
+      0.5,
+      6,
+      0.5
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "trestle_3",
+     "type": "box",
+     "kind": "trestle",
+     "c": [
+      -1.8,
+      9,
+      10.6
+     ],
+     "s": [
+      0.5,
+      6,
+      0.5
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "trestle_4",
+     "type": "box",
+     "kind": "trestle",
+     "c": [
+      5.8,
+      9,
+      10.6
+     ],
+     "s": [
+      0.5,
+      6,
+      0.5
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "trestle_5",
+     "type": "box",
+     "kind": "trestle",
+     "c": [
+      -0.4,
+      9,
+      -8.4
+     ],
+     "s": [
+      0.5,
+      6,
+      0.5
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "trestle_6",
+     "type": "box",
+     "kind": "trestle",
+     "c": [
+      4.4,
+      9,
+      -8.4
+     ],
+     "s": [
+      0.5,
+      6,
+      0.5
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "trestle_7",
+     "type": "box",
+     "kind": "trestle",
+     "c": [
+      -0.4,
+      9,
+      -18.6
+     ],
+     "s": [
+      0.5,
+      6,
+      0.5
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "trestle_8",
+     "type": "box",
+     "kind": "trestle",
+     "c": [
+      4.4,
+      9,
+      -18.6
+     ],
+     "s": [
+      0.5,
+      6,
+      0.5
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "hopper_s_m1",
+     "type": "box",
+     "kind": "hopper",
+     "c": [
+      2,
+      11,
+      17
+     ],
+     "s": [
+      2.2,
+      2,
+      2.2
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "hopper_s_m2",
+     "type": "box",
+     "kind": "hopper",
+     "c": [
+      2,
+      11,
+      -0.4
+     ],
+     "s": [
+      2.2,
+      2,
+      2.2
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "header_m1_1",
+     "type": "box",
+     "kind": "header",
+     "c": [
+      -3.6,
+      6.45,
+      16.7
+     ],
+     "s": [
+      0.6,
+      0.9,
+      7.4
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "post_c_m1_1",
+     "type": "box",
+     "kind": "header",
+     "c": [
+      -3.6,
+      6.85,
+      21.2
+     ],
+     "s": [
+      0.5,
+      1.7,
+      0.5
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "post_c_m1_2",
+     "type": "box",
+     "kind": "header",
+     "c": [
+      -3.6,
+      6.85,
+      12.2
+     ],
+     "s": [
+      0.5,
+      1.7,
+      0.5
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "header_m2_1",
+     "type": "box",
+     "kind": "header",
+     "c": [
+      -6.5,
+      6.45,
+      5.4
+     ],
+     "s": [
+      11,
+      0.9,
+      0.6
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "header_m2_2",
+     "type": "box",
+     "kind": "header",
+     "c": [
+      10.5,
+      6.45,
+      5.4
+     ],
+     "s": [
+      4.2,
+      0.9,
+      0.6
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "post_c_m2_1",
+     "type": "box",
+     "kind": "header",
+     "c": [
+      7.8,
+      6.85,
+      5.5
+     ],
+     "s": [
+      0.5,
+      1.7,
+      0.5
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "post_c_m2_2",
+     "type": "box",
+     "kind": "header",
+     "c": [
+      -1.4,
+      6.85,
+      -6.6
+     ],
+     "s": [
+      0.5,
+      1.7,
+      0.5
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "shed_1",
+     "type": "box",
+     "kind": "cabin",
+     "c": [
+      20.2,
+      8.2,
+      28.7
+     ],
+     "s": [
+      6.4,
+      4.4,
+      9.4
+     ],
+     "surface": "plaster"
+    },
+    {
+     "name": "shed_2",
+     "type": "box",
+     "kind": "cabin",
+     "c": [
+      20.5,
+      8.2,
+      13.5
+     ],
+     "s": [
+      5.8,
+      4.4,
+      11.8
+     ],
+     "surface": "plaster"
+    },
+    {
+     "name": "shed_3",
+     "type": "box",
+     "kind": "cabin",
+     "c": [
+      20.4,
+      8,
+      -15.7
+     ],
+     "s": [
+      6,
+      4,
+      7.4
+     ],
+     "surface": "plaster"
+    },
+    {
+     "name": "boat_1",
+     "type": "box",
+     "kind": "boat",
+     "c": [
+      -17,
+      4.65,
+      18.5
+     ],
+     "s": [
+      4,
+      1.3,
+      13
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "boat_1_house",
+     "type": "box",
+     "kind": "cabin",
+     "c": [
+      -17,
+      6.4,
+      22.5
+     ],
+     "s": [
+      2.4,
+      2.2,
+      3
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "boat_2",
+     "type": "box",
+     "kind": "boat",
+     "c": [
+      -19,
+      4.65,
+      -13.5
+     ],
+     "s": [
+      4,
+      1.3,
+      11
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "boat_2_house",
+     "type": "box",
+     "kind": "cabin",
+     "c": [
+      -19,
+      6.4,
+      -16.5
+     ],
+     "s": [
+      2.4,
+      2.2,
+      3
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "bollard_1",
+     "type": "cyl",
+     "kind": "bollard",
+     "c": [
+      -13.2,
+      6.45,
+      14.4
+     ],
+     "r": 0.35,
+     "h": 0.9,
+     "surface": "metal"
+    },
+    {
+     "name": "bollard_2",
+     "type": "cyl",
+     "kind": "bollard",
+     "c": [
+      -13.2,
+      6.45,
+      24.6
+     ],
+     "r": 0.35,
+     "h": 0.9,
+     "surface": "metal"
+    },
+    {
+     "name": "bollard_3",
+     "type": "cyl",
+     "kind": "bollard",
+     "c": [
+      -13.2,
+      6.45,
+      -10
+     ],
+     "r": 0.35,
+     "h": 0.9,
+     "surface": "metal"
+    },
+    {
+     "name": "bollard_4",
+     "type": "cyl",
+     "kind": "bollard",
+     "c": [
+      -13.2,
+      6.45,
+      -18
+     ],
+     "r": 0.35,
+     "h": 0.9,
+     "surface": "metal"
+    },
+    {
+     "name": "bollard_5",
+     "type": "cyl",
+     "kind": "bollard",
+     "c": [
+      8.2,
+      6.45,
+      23
+     ],
+     "r": 0.35,
+     "h": 0.9,
+     "surface": "metal"
+    },
+    {
+     "name": "box_1",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -7,
+      6.575,
+      26.6
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "box_2",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      9.8,
+      6.575,
+      27
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "box_3",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -9,
+      6.575,
+      18
+     ],
+     "s": [
+      1.2,
+      1.15,
+      2.4
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "block_1",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      12.4,
+      6.7,
+      21.2
+     ],
+     "s": [
+      1.6,
+      1.4,
+      1
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "box_4",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -8.4,
+      6.575,
+      9
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "block_2",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      1.8,
+      6.7,
+      8.2
+     ],
+     "s": [
+      1.6,
+      1.4,
+      1
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "box_5",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      13.4,
+      6.575,
+      10.2
+     ],
+     "s": [
+      1.2,
+      1.15,
+      2.4
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "block_3",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      -4.4,
+      6.7,
+      -10.4
+     ],
+     "s": [
+      1.6,
+      1.4,
+      1
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "box_6",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      1.6,
+      6.575,
+      -12.4
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "box_7",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -9.6,
+      6.575,
+      -14.4
+     ],
+     "s": [
+      1.2,
+      1.15,
+      2.4
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "block_4",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      19.8,
+      6.7,
+      -9.2
+     ],
+     "s": [
+      1,
+      1.4,
+      1.6
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "box_8",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -3.4,
+      6.575,
+      -18
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "stack_1",
+     "type": "box",
+     "kind": "blockstack",
+     "c": [
+      -9.6,
+      7.4,
+      32.4
+     ],
+     "s": [
+      2.8,
+      2.8,
+      2
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "box_9",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -2.2,
+      6.575,
+      -32.6
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "block_5",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      15.4,
+      6.7,
+      -32.8
+     ],
+     "s": [
+      1.6,
+      1.4,
+      1
+     ],
+     "surface": "ice"
+    }
+   ],
+   "markers": [
+    {
+     "name": "mole_start",
+     "type": "spawn",
+     "p": [
+      2,
+      6.02,
+      34
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_mole",
+     "type": "checkpoint",
+     "p": [
+      2,
+      6.02,
+      31.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_mole_mid",
+     "type": "checkpoint",
+     "p": [
+      9.6,
+      6,
+      8.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_mole_lip",
+     "type": "checkpoint",
+     "p": [
+      4,
+      6,
+      -14.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "gate_mole",
+     "type": "objective",
+     "p": [
+      4,
+      6,
+      -33.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "sea_gate",
+     "type": "fx",
+     "p": [
+      2,
+      6,
+      35.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "run_in",
+     "type": "run",
+     "p": [
+      2,
+      6.02,
+      34
+     ],
+     "ry": 0,
+     "to": [
+      2,
+      24
+     ]
+    },
+    {
+     "name": "run_lip",
+     "type": "run",
+     "p": [
+      10.5,
+      9.02,
+      -8.4
+     ],
+     "ry": 0,
+     "to": [
+      10.5,
+      -31.5
+     ]
+    },
+    {
+     "name": "lip_end",
+     "type": "fx",
+     "p": [
+      10.5,
+      6.7,
+      -19.9
+     ],
+     "ry": 0
+    },
+    {
+     "name": "c_m1",
+     "type": "cold",
+     "p": [
+      -3.6,
+      7.3,
+      21.5
+     ],
+     "ry": 3.142,
+     "sheet": "m1",
+     "cold": "c_m1"
+    },
+    {
+     "name": "c_m1_2",
+     "type": "cold",
+     "p": [
+      -3.6,
+      7.3,
+      11.9
+     ],
+     "ry": 0,
+     "sheet": "m1",
+     "cold": "c_m1"
+    },
+    {
+     "name": "c_m2",
+     "type": "cold",
+     "p": [
+      7.8,
+      7.3,
+      5.8
+     ],
+     "ry": 3.142,
+     "sheet": "m2",
+     "cold": "c_m2"
+    },
+    {
+     "name": "c_m2_2",
+     "type": "cold",
+     "p": [
+      -1.4,
+      7.3,
+      -6.9
+     ],
+     "ry": 0,
+     "sheet": "m2",
+     "cold": "c_m2"
+    },
+    {
+     "name": "s_m1",
+     "type": "salt",
+     "p": [
+      2,
+      10.6,
+      18.16
+     ],
+     "ry": 3.142,
+     "hopper": "s_m1"
+    },
+    {
+     "name": "s_m1_2",
+     "type": "salt",
+     "p": [
+      2,
+      10.6,
+      15.84
+     ],
+     "ry": 0,
+     "hopper": "s_m1"
+    },
+    {
+     "name": "fall_s_m1",
+     "type": "fall",
+     "p": [
+      2,
+      6,
+      17
+     ],
+     "ry": 0,
+     "hopper": "s_m1"
+    },
+    {
+     "name": "s_m2",
+     "type": "salt",
+     "p": [
+      2,
+      10.6,
+      0.76
+     ],
+     "ry": 3.142,
+     "hopper": "s_m2"
+    },
+    {
+     "name": "s_m2_2",
+     "type": "salt",
+     "p": [
+      2,
+      10.6,
+      -1.56
+     ],
+     "ry": 0,
+     "hopper": "s_m2"
+    },
+    {
+     "name": "fall_s_m2",
+     "type": "fall",
+     "p": [
+      2,
+      6,
+      -0.4
+     ],
+     "ry": 0,
+     "hopper": "s_m2"
+    },
+    {
+     "name": "rung_sea_1",
+     "type": "rung",
+     "p": [
+      -14.4,
+      4.4,
+      27.4
+     ],
+     "ry": -1.571,
+     "top": 6,
+     "sheet": "sea"
+    },
+    {
+     "name": "rung_sea_2",
+     "type": "rung",
+     "p": [
+      -14.4,
+      4.4,
+      8.4
+     ],
+     "ry": -1.571,
+     "top": 6,
+     "sheet": "sea"
+    },
+    {
+     "name": "rung_sea_3",
+     "type": "rung",
+     "p": [
+      -14.4,
+      4.4,
+      -13
+     ],
+     "ry": -1.571,
+     "top": 6,
+     "sheet": "sea"
+    },
+    {
+     "name": "rung_sea_4",
+     "type": "rung",
+     "p": [
+      0,
+      4.4,
+      -28.6
+     ],
+     "ry": 0,
+     "top": 6,
+     "sheet": "sea"
+    },
+    {
+     "name": "rung_sea_5",
+     "type": "rung",
+     "p": [
+      18,
+      4.4,
+      -28.6
+     ],
+     "ry": 0,
+     "top": 6,
+     "sheet": "sea"
+    },
+    {
+     "name": "rung_sea_6",
+     "type": "rung",
+     "p": [
+      -6,
+      4.4,
+      -20.4
+     ],
+     "ry": 3.142,
+     "top": 6,
+     "sheet": "sea"
+    },
+    {
+     "name": "rung_sea_7",
+     "type": "rung",
+     "p": [
+      16,
+      4.4,
+      -20.4
+     ],
+     "ry": 3.142,
+     "top": 6,
+     "sheet": "sea"
+    },
+    {
+     "name": "rung_sea_8",
+     "type": "rung",
+     "p": [
+      -14.4,
+      4.4,
+      -33
+     ],
+     "ry": -1.571,
+     "top": 6,
+     "sheet": "sea"
+    },
+    {
+     "name": "rung_m1_1",
+     "type": "rung",
+     "p": [
+      6.6,
+      1.6,
+      14.6
+     ],
+     "ry": -1.571,
+     "top": 6,
+     "sheet": "m1"
+    },
+    {
+     "name": "rung_m1_2",
+     "type": "rung",
+     "p": [
+      0,
+      1.6,
+      21.6
+     ],
+     "ry": 3.142,
+     "top": 6,
+     "sheet": "m1"
+    },
+    {
+     "name": "rung_m2_1",
+     "type": "rung",
+     "p": [
+      13.8,
+      0.4,
+      4.6
+     ],
+     "ry": 3.142,
+     "top": 6,
+     "sheet": "m2"
+    },
+    {
+     "name": "rung_m2_2",
+     "type": "rung",
+     "p": [
+      1.2,
+      0.4,
+      -5.6
+     ],
+     "ry": 0,
+     "top": 6,
+     "sheet": "m2"
+    },
+    {
+     "name": "rung_m2_3",
+     "type": "rung",
+     "p": [
+      21,
+      0.4,
+      4.6
+     ],
+     "ry": 3.142,
+     "top": 6,
+     "sheet": "m2"
+    },
+    {
+     "name": "rung_m2_4",
+     "type": "rung",
+     "p": [
+      -12,
+      0.4,
+      -5.6
+     ],
+     "ry": 0,
+     "top": 6,
+     "sheet": "m2"
+    },
+    {
+     "name": "mole_1",
+     "type": "enemy",
+     "p": [
+      -6,
+      6,
+      23.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_2",
+     "type": "enemy",
+     "p": [
+      9.4,
+      6,
+      24.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_3",
+     "type": "enemy",
+     "p": [
+      14.6,
+      6,
+      17.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_4",
+     "type": "enemy",
+     "p": [
+      -10.6,
+      6,
+      21
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_5",
+     "type": "enemy",
+     "p": [
+      -8,
+      6,
+      13.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_6",
+     "type": "enemy",
+     "p": [
+      12.4,
+      6,
+      13.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_7",
+     "type": "enemy",
+     "p": [
+      -10.4,
+      6,
+      6.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_8",
+     "type": "enemy",
+     "p": [
+      15.8,
+      6,
+      6.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_9",
+     "type": "enemy",
+     "p": [
+      4.6,
+      6,
+      7
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_10",
+     "type": "enemy",
+     "p": [
+      -5,
+      6,
+      10.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_sheet_1",
+     "type": "enemy",
+     "p": [
+      1,
+      5.6,
+      16
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_sheet_2",
+     "type": "enemy",
+     "p": [
+      3.2,
+      5.6,
+      16.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_sheet_3",
+     "type": "enemy",
+     "p": [
+      1.3,
+      5.6,
+      18.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_sheet_4",
+     "type": "enemy",
+     "p": [
+      3,
+      5.6,
+      18.2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_far_1",
+     "type": "enemy",
+     "p": [
+      1.6,
+      6,
+      -8.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_far_2",
+     "type": "enemy",
+     "p": [
+      -6.4,
+      6,
+      -8.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_far_3",
+     "type": "enemy",
+     "p": [
+      17,
+      6,
+      -11
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_far_4",
+     "type": "enemy",
+     "p": [
+      -11,
+      6,
+      -8.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_far_5",
+     "type": "enemy",
+     "p": [
+      20.8,
+      6,
+      -7.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_far_6",
+     "type": "enemy",
+     "p": [
+      6.2,
+      6,
+      -11.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_far_7",
+     "type": "enemy",
+     "p": [
+      -7,
+      6,
+      -16.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_far_8",
+     "type": "enemy",
+     "p": [
+      6.6,
+      6,
+      -18.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_head_1",
+     "type": "enemy",
+     "p": [
+      4,
+      6,
+      -32.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_head_2",
+     "type": "enemy",
+     "p": [
+      -7,
+      6,
+      -32
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_head_3",
+     "type": "enemy",
+     "p": [
+      13.4,
+      6,
+      -34.2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_head_4",
+     "type": "enemy",
+     "p": [
+      19.6,
+      6,
+      -32.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_loft_1",
+     "type": "enemy",
+     "p": [
+      9.4,
+      9.02,
+      -9.2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_loft_2",
+     "type": "enemy",
+     "p": [
+      14.2,
+      9,
+      -8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_heavy",
+     "type": "enemy",
+     "p": [
+      -8.6,
+      6,
+      15.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_heavy_2",
+     "type": "enemy",
+     "p": [
+      0.6,
+      6,
+      -15.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_heavy_3",
+     "type": "enemy",
+     "p": [
+      7,
+      6,
+      -32.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_skate_1",
+     "type": "skate",
+     "p": [
+      -20.6,
+      4.4,
+      30
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_skate_2",
+     "type": "skate",
+     "p": [
+      -21,
+      4.4,
+      3
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_skate_3",
+     "type": "skate",
+     "p": [
+      -15.6,
+      4.4,
+      -3
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_skate_4",
+     "type": "skate",
+     "p": [
+      -19,
+      4.4,
+      -26
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_skate_5",
+     "type": "skate",
+     "p": [
+      20,
+      4.4,
+      -26
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "mole_skate_6",
+     "type": "skate",
+     "p": [
+      5.4,
+      5.6,
+      13.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_hatch_1",
+     "type": "climb",
+     "p": [
+      -13.3,
+      6,
+      16.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "mole_hatch_2",
+     "type": "climb",
+     "p": [
+      -13.3,
+      6,
+      6.6
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "mole_hatch_3",
+     "type": "climb",
+     "p": [
+      -13.3,
+      6,
+      -8.6
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "mole_hatch_4",
+     "type": "climb",
+     "p": [
+      -13.3,
+      6,
+      -15.6
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "mole_hatch_5",
+     "type": "climb",
+     "p": [
+      -13.3,
+      6,
+      -31.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "mole_hatch_6",
+     "type": "climb",
+     "p": [
+      21,
+      6,
+      -29.7
+     ],
+     "ry": 0
+    },
+    {
+     "name": "mole_hatch_7",
+     "type": "climb",
+     "p": [
+      -9.6,
+      6,
+      -19.3
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_drop_1",
+     "type": "drop",
+     "p": [
+      16.2,
+      6,
+      28
+     ],
+     "ry": 3.142,
+     "from": 10
+    },
+    {
+     "name": "mole_drop_2",
+     "type": "drop",
+     "p": [
+      16.7,
+      6,
+      14.6
+     ],
+     "ry": 3.142,
+     "from": 10
+    },
+    {
+     "name": "mole_drop_3",
+     "type": "drop",
+     "p": [
+      16.6,
+      6,
+      -17.4
+     ],
+     "ry": 3.142,
+     "from": 10
+    },
+    {
+     "name": "mole_drop_4",
+     "type": "drop",
+     "p": [
+      -10.6,
+      6,
+      29.4
+     ],
+     "ry": 3.142,
+     "from": 10
+    },
+    {
+     "name": "mole_air_1",
+     "type": "air",
+     "p": [
+      -18,
+      11,
+      4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_air_2",
+     "type": "air",
+     "p": [
+      18,
+      12,
+      0
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "mole_air_3",
+     "type": "air",
+     "p": [
+      0,
+      13,
+      -27
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "ammo_mo1",
+     "type": "ammo",
+     "p": [
+      -12.6,
+      6,
+      28.6
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_mo2",
+     "type": "ammo",
+     "p": [
+      21,
+      6,
+      21
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_mo3",
+     "type": "ammo",
+     "p": [
+      21.6,
+      6,
+      5.9
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_mo4",
+     "type": "ammo",
+     "p": [
+      -12.4,
+      6,
+      -18.8
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_mo5",
+     "type": "ammo",
+     "p": [
+      22,
+      6,
+      -10.6
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_mo6",
+     "type": "ammo",
+     "p": [
+      -12,
+      6,
+      -34
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "health_mo1",
+     "type": "health",
+     "p": [
+      -12.6,
+      6,
+      19.6
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "health_mo2",
+     "type": "health",
+     "p": [
+      15.8,
+      6,
+      34
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_mo3",
+     "type": "health",
+     "p": [
+      -12.6,
+      6,
+      11
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "health_mo4",
+     "type": "health",
+     "p": [
+      22,
+      6,
+      -7
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_mo5",
+     "type": "health",
+     "p": [
+      21.6,
+      6,
+      -34
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "barrel_mo1",
+     "type": "barrel",
+     "p": [
+      8.4,
+      6,
+      20.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_mo2",
+     "type": "barrel",
+     "p": [
+      -11,
+      6,
+      24
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_mo3",
+     "type": "barrel",
+     "p": [
+      -1.8,
+      6,
+      -15.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_mo4",
+     "type": "barrel",
+     "p": [
+      10.6,
+      6,
+      -34.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_1",
+     "type": "light",
+     "p": [
+      -1.4,
+      9.6,
+      35.1
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_2",
+     "type": "light",
+     "p": [
+      5.4,
+      9.6,
+      35.1
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_3",
+     "type": "light",
+     "p": [
+      -1.8,
+      10,
+      22.3
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_4",
+     "type": "light",
+     "p": [
+      5.8,
+      10,
+      22.3
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_5",
+     "type": "light",
+     "p": [
+      16.8,
+      9.4,
+      22
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_6",
+     "type": "light",
+     "p": [
+      -1.8,
+      10,
+      10.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_7",
+     "type": "light",
+     "p": [
+      5.8,
+      10,
+      10.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_8",
+     "type": "light",
+     "p": [
+      -0.4,
+      10,
+      -8.9
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_9",
+     "type": "light",
+     "p": [
+      4.4,
+      10,
+      -8.9
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_10",
+     "type": "light",
+     "p": [
+      17.2,
+      9.4,
+      -12.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_11",
+     "type": "light",
+     "p": [
+      -13.2,
+      9.6,
+      18
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_12",
+     "type": "light",
+     "p": [
+      1.6,
+      9.4,
+      -35.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_13",
+     "type": "light",
+     "p": [
+      6.4,
+      9.4,
+      -35.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cam_mole",
+     "type": "camera",
+     "p": [
+      -10,
+      10,
+      34
+     ],
+     "ry": -0.528,
+     "look": [
+      4,
+      6,
+      10
+     ]
+    },
+    {
+     "name": "cam_mole_2",
+     "type": "camera",
+     "p": [
+      16,
+      10,
+      -4
+     ],
+     "ry": 0.343,
+     "look": [
+      6,
+      6,
+      -32
+     ]
+    }
+   ],
+   "train": 9,
+   "at": [
+    0,
+    -24.9,
+    68
+   ]
+  },
+  {
+   "id": "tankroom",
+   "name": "The Tank Room",
+   "size": [
+    44,
+    6,
+    64
+   ],
+   "entry": [
+    4,
+    6
+   ],
+   "exit": [
+    14,
+    6
+   ],
+   "sheets": [
+    {
+     "id": "t1",
+     "box": [
+      -16,
+      12,
+      2,
+      22
+     ],
+     "bed": 5,
+     "level": 5.6,
+     "rest": "water",
+     "shallow": true
+    },
+    {
+     "id": "t2",
+     "box": [
+      9,
+      2,
+      19,
+      11
+     ],
+     "bed": 5,
+     "level": 5.6,
+     "rest": "water",
+     "shallow": true
+    }
+   ],
+   "colds": [
+    {
+     "id": "c_t1",
+     "sheet": "t1",
+     "panels": [
+      "c_t1",
+      "c_t1_2"
+     ]
+    },
+    {
+     "id": "c_t2",
+     "sheet": "t2",
+     "panels": [
+      "c_t2",
+      "c_t2_2"
+     ]
+    }
+   ],
+   "hoppers": [
+    {
+     "id": "s_t1",
+     "box": "hopper_s_t1",
+     "y": 10,
+     "panels": [
+      "s_t1",
+      "s_t1_2"
+     ],
+     "fall": [
+      -7,
+      7.2,
+      2.4
+     ]
+    }
+   ],
+   "runs": [
+    {
+     "id": "run_slip",
+     "from": "run_slip",
+     "to": [
+      14,
+      -31
+     ],
+     "glaze": [
+      "glaze_tip",
+      "slip"
+     ]
+    }
+   ],
+   "colliders": [
+    {
+     "name": "bed_t1",
+     "type": "box",
+     "kind": "bed",
+     "c": [
+      -7,
+      2.2,
+      17
+     ],
+     "s": [
+      18,
+      5.6,
+      10
+     ],
+     "surface": "brick",
+     "sheet": "t1"
+    },
+    {
+     "name": "ice_t1",
+     "type": "box",
+     "kind": "ice",
+     "c": [
+      -7,
+      5.425,
+      17
+     ],
+     "s": [
+      18,
+      0.35,
+      10
+     ],
+     "surface": "ice",
+     "sheet": "t1",
+     "bed": 5,
+     "enabled": false,
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "bed_t2",
+     "type": "box",
+     "kind": "bed",
+     "c": [
+      14,
+      2.2,
+      6.5
+     ],
+     "s": [
+      10,
+      5.6,
+      9
+     ],
+     "surface": "brick",
+     "sheet": "t2"
+    },
+    {
+     "name": "ice_t2",
+     "type": "box",
+     "kind": "ice",
+     "c": [
+      14,
+      5.425,
+      6.5
+     ],
+     "s": [
+      10,
+      0.35,
+      9
+     ],
+     "surface": "ice",
+     "sheet": "t2",
+     "bed": 5,
+     "enabled": false,
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "wall_rear_l",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -10.1,
+      6.7,
+      31.7
+     ],
+     "s": [
+      23.8,
+      14.6,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_rear_r",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      14.1,
+      6.7,
+      31.7
+     ],
+     "s": [
+      15.8,
+      14.6,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_rear_top",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      4,
+      11.6,
+      31.7
+     ],
+     "s": [
+      4.4,
+      4.8,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_rear_sill",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      4,
+      2.7,
+      31.7
+     ],
+     "s": [
+      4.4,
+      6.6,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_l",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -21.7,
+      10,
+      5.7
+     ],
+     "s": [
+      0.6,
+      8,
+      51.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_r",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      21.7,
+      10,
+      0
+     ],
+     "s": [
+      0.6,
+      8,
+      62.8
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "floor_in",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      2.7,
+      26.7
+     ],
+     "s": [
+      44,
+      6.6,
+      9.4
+     ],
+     "surface": "brick"
+    },
+    {
+     "name": "floor_l",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      -19,
+      2.7,
+      17
+     ],
+     "s": [
+      6,
+      6.6,
+      10
+     ],
+     "surface": "brick"
+    },
+    {
+     "name": "floor_m",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      12,
+      2.7,
+      17
+     ],
+     "s": [
+      20,
+      6.6,
+      10
+     ],
+     "surface": "brick"
+    },
+    {
+     "name": "floor_n",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      15.5,
+      2.7,
+      11.5
+     ],
+     "s": [
+      13,
+      6.6,
+      1
+     ],
+     "surface": "brick"
+    },
+    {
+     "name": "floor_p",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      -6.5,
+      2.7,
+      7
+     ],
+     "s": [
+      31,
+      6.6,
+      10
+     ],
+     "surface": "brick"
+    },
+    {
+     "name": "floor_r",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      20.5,
+      2.7,
+      6.5
+     ],
+     "s": [
+      3,
+      6.6,
+      9
+     ],
+     "surface": "brick"
+    },
+    {
+     "name": "floor_s",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      15.5,
+      2.7,
+      -9
+     ],
+     "s": [
+      13,
+      6.6,
+      22
+     ],
+     "surface": "brick"
+    },
+    {
+     "name": "glaze_mid",
+     "type": "box",
+     "kind": "glaze",
+     "c": [
+      -7,
+      5.91,
+      6.9
+     ],
+     "s": [
+      11.2,
+      0.22,
+      7
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "glaze_r",
+     "type": "box",
+     "kind": "glaze",
+     "c": [
+      13.5,
+      5.91,
+      -0.9
+     ],
+     "s": [
+      7,
+      0.22,
+      4.2
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "lids",
+     "type": "box",
+     "kind": "lid",
+     "c": [
+      -6.2,
+      3.1,
+      -9.3
+     ],
+     "s": [
+      30.4,
+      7.4,
+      21.4
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "lidstep",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      -6.2,
+      6.2,
+      1.7
+     ],
+     "s": [
+      30.4,
+      0.4,
+      0.6
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "lidstep_r",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      9.3,
+      6.2,
+      -4
+     ],
+     "s": [
+      0.6,
+      0.4,
+      10.8
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "glaze_lid_1",
+     "type": "box",
+     "kind": "glaze",
+     "c": [
+      -11.8,
+      6.71,
+      -9.2
+     ],
+     "s": [
+      2,
+      0.22,
+      19.6
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "glaze_lid_2",
+     "type": "box",
+     "kind": "glaze",
+     "c": [
+      -6.3,
+      6.71,
+      -10.5
+     ],
+     "s": [
+      28.6,
+      0.22,
+      1.8
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "block_1",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      -17,
+      7.5,
+      -4
+     ],
+     "s": [
+      1.6,
+      1.4,
+      1
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "block_2",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      -9.4,
+      7.5,
+      -7.4
+     ],
+     "s": [
+      1,
+      1.4,
+      1.6
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "block_3",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      -3,
+      7.5,
+      -3.4
+     ],
+     "s": [
+      1.6,
+      1.4,
+      1
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "block_4",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      4.4,
+      7.5,
+      -8.4
+     ],
+     "s": [
+      1,
+      1.4,
+      1.6
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "block_5",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      -14.6,
+      7.5,
+      -12.8
+     ],
+     "s": [
+      1.6,
+      1.4,
+      1
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "block_6",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      -5.4,
+      7.5,
+      -14.8
+     ],
+     "s": [
+      1,
+      1.4,
+      1.6
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "block_7",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      3.4,
+      7.5,
+      -15.6
+     ],
+     "s": [
+      1.6,
+      1.4,
+      1
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "tip",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      15.2,
+      3.9,
+      -15
+     ],
+     "s": [
+      12.4,
+      9,
+      10
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "stairs_tip",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      19.6,
+      7.107,
+      -7.037
+     ],
+     "s": [
+      3.2,
+      0.2,
+      6.462
+     ],
+     "rx": 0.381,
+     "run": [
+      -4,
+      6,
+      -10,
+      8.4
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "glaze_tip",
+     "type": "box",
+     "kind": "glaze",
+     "c": [
+      14,
+      8.31,
+      -16.8
+     ],
+     "s": [
+      4.4,
+      0.22,
+      7.6
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "wall_tip_l",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -5.1,
+      6.7,
+      -20.3
+     ],
+     "s": [
+      33.8,
+      14.6,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_tip_r",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      19.1,
+      6.7,
+      -20.3
+     ],
+     "s": [
+      5.8,
+      14.6,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_tip_top",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      14,
+      12.8,
+      -20.3
+     ],
+     "s": [
+      4.4,
+      2.4,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_tip_sill",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      14,
+      3.9,
+      -20.3
+     ],
+     "s": [
+      4.4,
+      9,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "gate",
+     "type": "box",
+     "kind": "door",
+     "c": [
+      14,
+      10,
+      -20.35
+     ],
+     "s": [
+      4.4,
+      3.2,
+      0.3
+     ],
+     "surface": "timber",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "store_l",
+     "type": "box",
+     "kind": "coldwall",
+     "c": [
+      -5.4,
+      6.7,
+      -26
+     ],
+     "s": [
+      33.2,
+      14.6,
+      10.8
+     ],
+     "surface": "cork"
+    },
+    {
+     "name": "store_r",
+     "type": "box",
+     "kind": "coldwall",
+     "c": [
+      19.7,
+      6.7,
+      -26
+     ],
+     "s": [
+      3.4,
+      14.6,
+      10.8
+     ],
+     "surface": "cork"
+    },
+    {
+     "name": "slip_wall_l",
+     "type": "box",
+     "kind": "coldwall",
+     "c": [
+      11.5,
+      6.7,
+      -26
+     ],
+     "s": [
+      0.6,
+      14.6,
+      10.8
+     ],
+     "surface": "cork"
+    },
+    {
+     "name": "slip_wall_r",
+     "type": "box",
+     "kind": "coldwall",
+     "c": [
+      17.7,
+      6.7,
+      -26
+     ],
+     "s": [
+      0.6,
+      14.6,
+      10.8
+     ],
+     "surface": "cork"
+    },
+    {
+     "name": "slip",
+     "type": "box",
+     "kind": "slip",
+     "c": [
+      14,
+      7.123,
+      -25.376
+     ],
+     "s": [
+      4.4,
+      0.2,
+      9.895
+     ],
+     "rx": -0.245,
+     "run": [
+      -20.6,
+      8.42,
+      -30.2,
+      6.02
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "slip_walk",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      16.8,
+      7.103,
+      -25.376
+     ],
+     "s": [
+      1.2,
+      0.2,
+      9.895
+     ],
+     "rx": -0.245,
+     "run": [
+      -20.6,
+      8.4,
+      -30.2,
+      6
+     ],
+     "surface": "rime"
+    },
+    {
+     "name": "floor_out",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      14.6,
+      2.7,
+      -26
+     ],
+     "s": [
+      5.6,
+      6.599,
+      10.8
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "glaze_out",
+     "type": "box",
+     "kind": "glaze",
+     "c": [
+      14,
+      5.91,
+      -31.1
+     ],
+     "s": [
+      4.4,
+      0.22,
+      1.8
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "wall_front_l",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -5.1,
+      6.7,
+      -31.7
+     ],
+     "s": [
+      33.8,
+      14.6,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_front_r",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      19.1,
+      6.7,
+      -31.7
+     ],
+     "s": [
+      5.8,
+      14.6,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_front_top",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      14,
+      11.6,
+      -31.7
+     ],
+     "s": [
+      4.4,
+      4.8,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_front_sill",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      14,
+      2.7,
+      -31.7
+     ],
+     "s": [
+      4.4,
+      6.6,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "conveyor",
+     "type": "box",
+     "kind": "trestle",
+     "c": [
+      0,
+      12.5,
+      7.2
+     ],
+     "s": [
+      42.8,
+      1,
+      2.4
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "trestle_1",
+     "type": "box",
+     "kind": "trestle",
+     "c": [
+      -15.6,
+      9,
+      4.6
+     ],
+     "s": [
+      0.5,
+      6,
+      0.5
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "trestle_2",
+     "type": "box",
+     "kind": "trestle",
+     "c": [
+      -15.6,
+      9,
+      9.8
+     ],
+     "s": [
+      0.5,
+      6,
+      0.5
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "trestle_3",
+     "type": "box",
+     "kind": "trestle",
+     "c": [
+      5.4,
+      9,
+      4.6
+     ],
+     "s": [
+      0.5,
+      6,
+      0.5
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "trestle_4",
+     "type": "box",
+     "kind": "trestle",
+     "c": [
+      5.4,
+      9,
+      9.8
+     ],
+     "s": [
+      0.5,
+      6,
+      0.5
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "trestle_5",
+     "type": "box",
+     "kind": "trestle",
+     "c": [
+      20.6,
+      9,
+      7.2
+     ],
+     "s": [
+      0.5,
+      6,
+      0.5
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "crane",
+     "type": "box",
+     "kind": "trestle",
+     "c": [
+      -6.2,
+      11.8,
+      -5.3
+     ],
+     "s": [
+      30.4,
+      0.8,
+      1.4
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "hopper_s_t1",
+     "type": "box",
+     "kind": "hopper",
+     "c": [
+      -7,
+      11,
+      7.2
+     ],
+     "s": [
+      2.2,
+      2,
+      2.2
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "header_t1_1",
+     "type": "box",
+     "kind": "header",
+     "c": [
+      -10,
+      6.45,
+      22.4
+     ],
+     "s": [
+      8,
+      0.9,
+      0.6
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "header_t1_2",
+     "type": "box",
+     "kind": "header",
+     "c": [
+      -10.5,
+      6.45,
+      11.6
+     ],
+     "s": [
+      5,
+      0.9,
+      0.6
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "post_c_t1_1",
+     "type": "box",
+     "kind": "header",
+     "c": [
+      1,
+      6.85,
+      22.5
+     ],
+     "s": [
+      0.5,
+      1.7,
+      0.5
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "post_c_t1_2",
+     "type": "box",
+     "kind": "header",
+     "c": [
+      -4,
+      6.85,
+      11.5
+     ],
+     "s": [
+      0.5,
+      1.7,
+      0.5
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "header_t2_1",
+     "type": "box",
+     "kind": "header",
+     "c": [
+      11.8,
+      6.45,
+      11.4
+     ],
+     "s": [
+      2.4,
+      0.9,
+      0.6
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "header_t2_2",
+     "type": "box",
+     "kind": "header",
+     "c": [
+      19.4,
+      6.45,
+      6.2
+     ],
+     "s": [
+      0.6,
+      0.9,
+      5.6
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "post_c_t2_1",
+     "type": "box",
+     "kind": "header",
+     "c": [
+      14.4,
+      6.85,
+      11.5
+     ],
+     "s": [
+      0.5,
+      1.7,
+      0.5
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "post_c_t2_2",
+     "type": "box",
+     "kind": "header",
+     "c": [
+      8.4,
+      6.85,
+      4
+     ],
+     "s": [
+      0.5,
+      1.7,
+      0.5
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "box_1",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -3.4,
+      6.575,
+      27
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "box_2",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      11.6,
+      6.575,
+      27
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "block_8",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      -12,
+      6.7,
+      26.4
+     ],
+     "s": [
+      1,
+      1.4,
+      1.6
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "block_9",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      17.6,
+      6.7,
+      23
+     ],
+     "s": [
+      1.6,
+      1.4,
+      1
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "box_3",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      6.6,
+      6.575,
+      19
+     ],
+     "s": [
+      1.2,
+      1.15,
+      2.4
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "box_4",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      12.6,
+      6.575,
+      15
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "block_10",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      -18.6,
+      6.7,
+      17.6
+     ],
+     "s": [
+      1,
+      1.4,
+      1.6
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "box_5",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      3.4,
+      6.575,
+      9.6
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "box_6",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -18.6,
+      6.575,
+      6
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "block_11",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      14.4,
+      6.7,
+      -5.4
+     ],
+     "s": [
+      1.6,
+      1.4,
+      1
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "box_7",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      18.4,
+      8.975,
+      -13
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    }
+   ],
+   "markers": [
+    {
+     "name": "cp_tankroom",
+     "type": "checkpoint",
+     "p": [
+      4,
+      6,
+      28.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_tankroom_mid",
+     "type": "checkpoint",
+     "p": [
+      17,
+      6,
+      14.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_tankroom_big",
+     "type": "checkpoint",
+     "p": [
+      12.8,
+      6,
+      -8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "gate_tankroom",
+     "type": "objective",
+     "p": [
+      14,
+      8.42,
+      -18.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "run_slip",
+     "type": "run",
+     "p": [
+      14,
+      8.42,
+      -14
+     ],
+     "ry": 0,
+     "to": [
+      14,
+      -31
+     ]
+    },
+    {
+     "name": "slip_end",
+     "type": "fx",
+     "p": [
+      14,
+      6,
+      -31.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "c_t1",
+     "type": "cold",
+     "p": [
+      1,
+      7.3,
+      22.8
+     ],
+     "ry": 3.142,
+     "sheet": "t1",
+     "cold": "c_t1"
+    },
+    {
+     "name": "c_t1_2",
+     "type": "cold",
+     "p": [
+      -4,
+      7.3,
+      11.2
+     ],
+     "ry": 0,
+     "sheet": "t1",
+     "cold": "c_t1"
+    },
+    {
+     "name": "c_t2",
+     "type": "cold",
+     "p": [
+      14.4,
+      7.3,
+      11.8
+     ],
+     "ry": 3.142,
+     "sheet": "t2",
+     "cold": "c_t2"
+    },
+    {
+     "name": "c_t2_2",
+     "type": "cold",
+     "p": [
+      8.1,
+      7.3,
+      4
+     ],
+     "ry": 1.571,
+     "sheet": "t2",
+     "cold": "c_t2"
+    },
+    {
+     "name": "s_t1",
+     "type": "salt",
+     "p": [
+      -7,
+      10.6,
+      8.36
+     ],
+     "ry": 3.142,
+     "hopper": "s_t1"
+    },
+    {
+     "name": "s_t1_2",
+     "type": "salt",
+     "p": [
+      -7,
+      10.6,
+      6.04
+     ],
+     "ry": 0,
+     "hopper": "s_t1"
+    },
+    {
+     "name": "fall_s_t1",
+     "type": "fall",
+     "p": [
+      -7,
+      6,
+      7.2
+     ],
+     "ry": 0,
+     "hopper": "s_t1"
+    },
+    {
+     "name": "tankroom_1",
+     "type": "enemy",
+     "p": [
+      -4,
+      6,
+      24
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_2",
+     "type": "enemy",
+     "p": [
+      8.4,
+      6,
+      24.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_3",
+     "type": "enemy",
+     "p": [
+      -10,
+      6,
+      28.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_4",
+     "type": "enemy",
+     "p": [
+      15,
+      6,
+      20
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_5",
+     "type": "enemy",
+     "p": [
+      -18.8,
+      6,
+      21
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_6",
+     "type": "enemy",
+     "p": [
+      5.4,
+      6,
+      13.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_7",
+     "type": "enemy",
+     "p": [
+      -19.6,
+      6,
+      10
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_8",
+     "type": "enemy",
+     "p": [
+      -1,
+      6,
+      8.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_9",
+     "type": "enemy",
+     "p": [
+      6.8,
+      6,
+      4.2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_10",
+     "type": "enemy",
+     "p": [
+      20.4,
+      6,
+      9.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_pit_1",
+     "type": "enemy",
+     "p": [
+      -12.4,
+      5,
+      19.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_pit_2",
+     "type": "enemy",
+     "p": [
+      -8.4,
+      5,
+      15
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_pit_3",
+     "type": "enemy",
+     "p": [
+      -5,
+      5,
+      19
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_pit_4",
+     "type": "enemy",
+     "p": [
+      -1.4,
+      5,
+      14.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_pit_5",
+     "type": "enemy",
+     "p": [
+      -10,
+      5,
+      13.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_pit_6",
+     "type": "enemy",
+     "p": [
+      -14,
+      5,
+      15.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_dip_1",
+     "type": "enemy",
+     "p": [
+      11.4,
+      5,
+      8.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_dip_2",
+     "type": "enemy",
+     "p": [
+      15.4,
+      5,
+      5
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_dip_3",
+     "type": "enemy",
+     "p": [
+      13,
+      5,
+      3.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_dip_4",
+     "type": "enemy",
+     "p": [
+      17,
+      5,
+      8.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_ice_1",
+     "type": "enemy",
+     "p": [
+      -8.4,
+      6.02,
+      6.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_ice_2",
+     "type": "enemy",
+     "p": [
+      -5.8,
+      6.02,
+      6.2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_ice_3",
+     "type": "enemy",
+     "p": [
+      -8,
+      6.02,
+      8.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_ice_4",
+     "type": "enemy",
+     "p": [
+      -5.6,
+      6.02,
+      8.2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_big_1",
+     "type": "enemy",
+     "p": [
+      -15,
+      6.8,
+      -1.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_big_2",
+     "type": "enemy",
+     "p": [
+      -6.6,
+      6.8,
+      -0.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_big_3",
+     "type": "enemy",
+     "p": [
+      1.4,
+      6.8,
+      -2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_big_4",
+     "type": "enemy",
+     "p": [
+      6.4,
+      6.8,
+      -5.2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_big_5",
+     "type": "enemy",
+     "p": [
+      -19,
+      6.8,
+      -7.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_big_6",
+     "type": "enemy",
+     "p": [
+      -6.4,
+      6.8,
+      -6.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_big_7",
+     "type": "enemy",
+     "p": [
+      0.4,
+      6.8,
+      -12.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_big_8",
+     "type": "enemy",
+     "p": [
+      -17.6,
+      6.8,
+      -16
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_big_9",
+     "type": "enemy",
+     "p": [
+      -9,
+      6.8,
+      -17.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_big_10",
+     "type": "enemy",
+     "p": [
+      6.4,
+      6.8,
+      -17.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_tip_1",
+     "type": "enemy",
+     "p": [
+      10.4,
+      8.4,
+      -12
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_tip_2",
+     "type": "enemy",
+     "p": [
+      18.4,
+      8.4,
+      -17
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_tip_3",
+     "type": "enemy",
+     "p": [
+      10.4,
+      8.4,
+      -18
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_heavy",
+     "type": "enemy",
+     "p": [
+      -4.4,
+      6,
+      30
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_heavy_2",
+     "type": "enemy",
+     "p": [
+      -1.6,
+      6.8,
+      -9
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_heavy_3",
+     "type": "enemy",
+     "p": [
+      -16.4,
+      6.8,
+      -18
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_skate_1",
+     "type": "skate",
+     "p": [
+      -4,
+      6.02,
+      4.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_skate_2",
+     "type": "skate",
+     "p": [
+      -11,
+      6.02,
+      9
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_skate_3",
+     "type": "skate",
+     "p": [
+      -11.8,
+      6.82,
+      -17.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_skate_4",
+     "type": "skate",
+     "p": [
+      6.8,
+      6.82,
+      -10.5
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "tankroom_skate_5",
+     "type": "skate",
+     "p": [
+      -19.6,
+      6.82,
+      -10.5
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "tankroom_skate_6",
+     "type": "skate",
+     "p": [
+      16,
+      6.02,
+      0
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "tankroom_hatch_1",
+     "type": "climb",
+     "p": [
+      -20.6,
+      6,
+      25.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "tankroom_hatch_2",
+     "type": "climb",
+     "p": [
+      -20.6,
+      6,
+      14.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "tankroom_hatch_3",
+     "type": "climb",
+     "p": [
+      20.6,
+      6,
+      17.4
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "tankroom_hatch_4",
+     "type": "climb",
+     "p": [
+      -20.4,
+      6.8,
+      -13.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "tankroom_hatch_5",
+     "type": "climb",
+     "p": [
+      -20.4,
+      6.8,
+      -1.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "tankroom_drop_1",
+     "type": "drop",
+     "p": [
+      -16,
+      6,
+      30
+     ],
+     "ry": 3.142,
+     "from": 13
+    },
+    {
+     "name": "tankroom_drop_2",
+     "type": "drop",
+     "p": [
+      18.6,
+      6,
+      29.6
+     ],
+     "ry": 3.142,
+     "from": 13
+    },
+    {
+     "name": "tankroom_drop_3",
+     "type": "drop",
+     "p": [
+      20.2,
+      6,
+      5.4
+     ],
+     "ry": 3.142,
+     "from": 13
+    },
+    {
+     "name": "tankroom_drop_4",
+     "type": "drop",
+     "p": [
+      -13.4,
+      6.8,
+      -3
+     ],
+     "ry": 3.142,
+     "from": 13
+    },
+    {
+     "name": "tankroom_drop_5",
+     "type": "drop",
+     "p": [
+      2.6,
+      6.8,
+      -18.4
+     ],
+     "ry": 3.142,
+     "from": 13
+    },
+    {
+     "name": "tankroom_drop_6",
+     "type": "drop",
+     "p": [
+      12.4,
+      6,
+      21
+     ],
+     "ry": 3.142,
+     "from": 13
+    },
+    {
+     "name": "tankroom_air_1",
+     "type": "air",
+     "p": [
+      -8,
+      11,
+      16
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_air_2",
+     "type": "air",
+     "p": [
+      4,
+      12,
+      -14
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tankroom_air_3",
+     "type": "air",
+     "p": [
+      14,
+      12,
+      26
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "ammo_ta1",
+     "type": "ammo",
+     "p": [
+      -20.4,
+      6,
+      29.8
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_ta2",
+     "type": "ammo",
+     "p": [
+      20.4,
+      6,
+      26
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_ta3",
+     "type": "ammo",
+     "p": [
+      20.6,
+      6,
+      13
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_ta4",
+     "type": "ammo",
+     "p": [
+      -20.6,
+      6,
+      3.4
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_ta5",
+     "type": "ammo",
+     "p": [
+      20.6,
+      6,
+      1
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_ta6",
+     "type": "ammo",
+     "p": [
+      -20.4,
+      6.8,
+      -18.8
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_ta7",
+     "type": "ammo",
+     "p": [
+      20.4,
+      8.4,
+      -18.8
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_ta1",
+     "type": "health",
+     "p": [
+      20.4,
+      6,
+      30.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_ta2",
+     "type": "health",
+     "p": [
+      -20.4,
+      6,
+      8
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "health_ta3",
+     "type": "health",
+     "p": [
+      8,
+      6.8,
+      -19
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_ta4",
+     "type": "health",
+     "p": [
+      -20.4,
+      6.8,
+      -5
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "barrel_ta1",
+     "type": "barrel",
+     "p": [
+      9,
+      6,
+      29.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_ta2",
+     "type": "barrel",
+     "p": [
+      -17.4,
+      6,
+      24.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_ta3",
+     "type": "barrel",
+     "p": [
+      7.4,
+      6,
+      11.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_ta4",
+     "type": "barrel",
+     "p": [
+      -1.4,
+      6.8,
+      -17
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_ta5",
+     "type": "barrel",
+     "p": [
+      20.6,
+      6,
+      -1.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_1",
+     "type": "light",
+     "p": [
+      1.6,
+      9,
+      31.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_2",
+     "type": "light",
+     "p": [
+      6.4,
+      9,
+      31.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_3",
+     "type": "light",
+     "p": [
+      -10,
+      11,
+      24
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_4",
+     "type": "light",
+     "p": [
+      12,
+      11,
+      24
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_5",
+     "type": "light",
+     "p": [
+      -21,
+      11,
+      17
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_6",
+     "type": "light",
+     "p": [
+      21,
+      11,
+      14
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_7",
+     "type": "light",
+     "p": [
+      -8,
+      11.6,
+      4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_8",
+     "type": "light",
+     "p": [
+      8,
+      11.6,
+      4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_9",
+     "type": "light",
+     "p": [
+      -14,
+      11.4,
+      -9
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_10",
+     "type": "light",
+     "p": [
+      2,
+      11.4,
+      -9
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_11",
+     "type": "light",
+     "p": [
+      -21,
+      11,
+      -16
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_12",
+     "type": "light",
+     "p": [
+      11.4,
+      11.4,
+      -19.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_13",
+     "type": "light",
+     "p": [
+      16.6,
+      11.4,
+      -19.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_14",
+     "type": "light",
+     "p": [
+      14,
+      11,
+      -26
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cam_tankroom",
+     "type": "camera",
+     "p": [
+      -14,
+      11,
+      29.6
+     ],
+     "ry": -0.596,
+     "look": [
+      2,
+      6,
+      6
+     ]
+    },
+    {
+     "name": "cam_tankroom_2",
+     "type": "camera",
+     "p": [
+      8,
+      11,
+      -2
+     ],
+     "ry": 0.927,
+     "look": [
+      -8,
+      6,
+      -14
+     ]
+    },
+    {
+     "name": "cam_slip",
+     "type": "camera",
+     "p": [
+      14,
+      10.4,
+      -15
+     ],
+     "ry": 0,
+     "look": [
+      14,
+      6,
+      -30
+     ]
+    }
+   ],
+   "train": 9,
+   "at": [
+    0,
+    -24.9,
+    0
+   ]
+  },
+  {
+   "id": "coldstore",
+   "name": "The Cold Store",
+   "size": [
+    52,
+    6,
+    72
+   ],
+   "entry": [
+    14,
+    6
+   ],
+   "exit": [
+    0,
+    6
+   ],
+   "roofed": true,
+   "sheets": [
+    {
+     "id": "k1",
+     "box": [
+      -14,
+      -21,
+      14,
+      -4
+     ],
+     "bed": 1.6,
+     "level": 5.6,
+     "rest": "ice",
+     "big": true
+    }
+   ],
+   "colds": [
+    {
+     "id": "c_k1",
+     "sheet": "k1",
+     "panels": [
+      "c_k1",
+      "c_k1_2",
+      "c_k1_3",
+      "c_k1_4"
+     ]
+    }
+   ],
+   "hoppers": [
+    {
+     "id": "s_k1",
+     "box": "hopper_s_k1",
+     "y": 10,
+     "panels": [
+      "s_k1",
+      "s_k1_2"
+     ],
+     "fall": [
+      -6.4,
+      -12.5,
+      2.4
+     ]
+    },
+    {
+     "id": "s_k2",
+     "box": "hopper_s_k2",
+     "y": 10,
+     "panels": [
+      "s_k2",
+      "s_k2_2"
+     ],
+     "fall": [
+      6.4,
+      -12.5,
+      2.4
+     ]
+    }
+   ],
+   "runs": [
+    {
+     "id": "run_tunnel",
+     "from": "run_tunnel",
+     "to": [
+      -15,
+      5.9
+     ],
+     "glaze": [
+      "glaze_tunnel"
+     ]
+    }
+   ],
+   "colliders": [
+    {
+     "name": "bed_k1",
+     "type": "box",
+     "kind": "bed",
+     "c": [
+      0,
+      0.5,
+      -12.5
+     ],
+     "s": [
+      28,
+      2.2,
+      17
+     ],
+     "surface": "stone",
+     "sheet": "k1"
+    },
+    {
+     "name": "ice_k1",
+     "type": "box",
+     "kind": "ice",
+     "c": [
+      0,
+      5.425,
+      -12.5
+     ],
+     "s": [
+      28,
+      0.35,
+      17
+     ],
+     "surface": "ice",
+     "sheet": "k1",
+     "bed": 1.6,
+     "enabled": true,
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "wall_rear_l",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -7.1,
+      6.2,
+      35.7
+     ],
+     "s": [
+      37.8,
+      13.6,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_rear_r",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      21.1,
+      6.2,
+      35.7
+     ],
+     "s": [
+      9.8,
+      13.6,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_rear_top",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      14,
+      11.1,
+      35.7
+     ],
+     "s": [
+      4.4,
+      3.8,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_rear_sill",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      14,
+      2.7,
+      35.7
+     ],
+     "s": [
+      4.4,
+      6.6,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "roof",
+     "type": "box",
+     "kind": "roof",
+     "c": [
+      0,
+      13.3,
+      0
+     ],
+     "s": [
+      52,
+      0.6,
+      72
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "wall_l",
+     "type": "box",
+     "kind": "coldwall",
+     "c": [
+      -25.7,
+      9.5,
+      0
+     ],
+     "s": [
+      0.6,
+      7,
+      70.8
+     ],
+     "surface": "cork"
+    },
+    {
+     "name": "wall_r",
+     "type": "box",
+     "kind": "coldwall",
+     "c": [
+      25.7,
+      9.5,
+      0
+     ],
+     "s": [
+      0.6,
+      7,
+      70.8
+     ],
+     "surface": "cork"
+    },
+    {
+     "name": "floor_a",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      2.7,
+      18.2
+     ],
+     "s": [
+      52,
+      6.6,
+      34.4
+     ],
+     "surface": "cork"
+    },
+    {
+     "name": "floor_kb",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      2.7,
+      -1.5
+     ],
+     "s": [
+      52,
+      6.6,
+      5
+     ],
+     "surface": "cork"
+    },
+    {
+     "name": "floor_kl",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      -20,
+      2.7,
+      -12.5
+     ],
+     "s": [
+      12,
+      6.6,
+      17
+     ],
+     "surface": "cork"
+    },
+    {
+     "name": "floor_kr",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      20,
+      2.7,
+      -12.5
+     ],
+     "s": [
+      12,
+      6.6,
+      17
+     ],
+     "surface": "cork"
+    },
+    {
+     "name": "floor_kf",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      2.7,
+      -28.2
+     ],
+     "s": [
+      52,
+      6.6,
+      14.4
+     ],
+     "surface": "brick"
+    },
+    {
+     "name": "glaze_in",
+     "type": "box",
+     "kind": "glaze",
+     "c": [
+      14,
+      5.91,
+      29.2
+     ],
+     "s": [
+      4.4,
+      0.22,
+      12.4
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "glaze_1",
+     "type": "box",
+     "kind": "glaze",
+     "c": [
+      -7,
+      5.91,
+      30
+     ],
+     "s": [
+      30,
+      0.22,
+      6
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "glaze_2",
+     "type": "box",
+     "kind": "glaze",
+     "c": [
+      0,
+      5.91,
+      12.8
+     ],
+     "s": [
+      44,
+      0.22,
+      6.4
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "way_1",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      5.91,
+      20.9
+     ],
+     "s": [
+      44,
+      0.22,
+      3
+     ],
+     "surface": "grit",
+     "way": true
+    },
+    {
+     "name": "way_2",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      -23.7,
+      5.91,
+      21.3
+     ],
+     "s": [
+      2.6,
+      0.22,
+      23.4
+     ],
+     "surface": "grit",
+     "way": true
+    },
+    {
+     "name": "way_3",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      23.7,
+      5.91,
+      16
+     ],
+     "s": [
+      2.6,
+      0.22,
+      12.8
+     ],
+     "surface": "grit",
+     "way": true
+    },
+    {
+     "name": "stack_1",
+     "type": "box",
+     "kind": "blockstack",
+     "c": [
+      -18.4,
+      7.4,
+      24.7
+     ],
+     "s": [
+      2.8,
+      2.8,
+      2
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "stack_2",
+     "type": "box",
+     "kind": "blockstack",
+     "c": [
+      -12,
+      7.4,
+      24.7
+     ],
+     "s": [
+      2.8,
+      2.8,
+      2
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "stack_3",
+     "type": "box",
+     "kind": "blockstack",
+     "c": [
+      -5.6,
+      7.4,
+      24.7
+     ],
+     "s": [
+      2.8,
+      2.8,
+      2
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "stack_4",
+     "type": "box",
+     "kind": "blockstack",
+     "c": [
+      0.8,
+      7.4,
+      24.7
+     ],
+     "s": [
+      2.8,
+      2.8,
+      2
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "stack_5",
+     "type": "box",
+     "kind": "blockstack",
+     "c": [
+      7.2,
+      7.4,
+      24.7
+     ],
+     "s": [
+      2.8,
+      2.8,
+      2
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "stack_6",
+     "type": "box",
+     "kind": "blockstack",
+     "c": [
+      20,
+      7.4,
+      24.7
+     ],
+     "s": [
+      2.8,
+      2.8,
+      2
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "stack_7",
+     "type": "box",
+     "kind": "blockstack",
+     "c": [
+      -15.2,
+      7.4,
+      17.7
+     ],
+     "s": [
+      2.8,
+      2.8,
+      2
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "stack_8",
+     "type": "box",
+     "kind": "blockstack",
+     "c": [
+      -8.8,
+      7.4,
+      17.7
+     ],
+     "s": [
+      2.8,
+      2.8,
+      2
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "stack_9",
+     "type": "box",
+     "kind": "blockstack",
+     "c": [
+      -2.4,
+      7.4,
+      17.7
+     ],
+     "s": [
+      2.8,
+      2.8,
+      2
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "stack_10",
+     "type": "box",
+     "kind": "blockstack",
+     "c": [
+      4,
+      7.4,
+      17.7
+     ],
+     "s": [
+      2.8,
+      2.8,
+      2
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "stack_11",
+     "type": "box",
+     "kind": "blockstack",
+     "c": [
+      10.4,
+      7.4,
+      17.7
+     ],
+     "s": [
+      2.8,
+      2.8,
+      2
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "stack_12",
+     "type": "box",
+     "kind": "blockstack",
+     "c": [
+      16.6,
+      7.4,
+      17.7
+     ],
+     "s": [
+      2.8,
+      2.8,
+      2
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "stack_13",
+     "type": "box",
+     "kind": "blockstack",
+     "c": [
+      20.4,
+      7.4,
+      31
+     ],
+     "s": [
+      2,
+      2.8,
+      2.8
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "block_1",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      -14,
+      6.7,
+      30
+     ],
+     "s": [
+      1.6,
+      1.4,
+      1
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "block_2",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      -4,
+      6.7,
+      29.4
+     ],
+     "s": [
+      1,
+      1.4,
+      1.6
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "block_3",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      3.6,
+      6.7,
+      31.4
+     ],
+     "s": [
+      1.6,
+      1.4,
+      1
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "block_4",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      -11,
+      6.7,
+      12.4
+     ],
+     "s": [
+      1,
+      1.4,
+      1.6
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "block_5",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      -1,
+      6.7,
+      13.4
+     ],
+     "s": [
+      1.6,
+      1.4,
+      1
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "block_6",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      10,
+      6.7,
+      12
+     ],
+     "s": [
+      1,
+      1.4,
+      1.6
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "wall_a_l",
+     "type": "box",
+     "kind": "coldwall",
+     "c": [
+      -4.3,
+      9.5,
+      7.7
+     ],
+     "s": [
+      42.2,
+      7,
+      0.6
+     ],
+     "surface": "cork"
+    },
+    {
+     "name": "wall_a_r",
+     "type": "box",
+     "kind": "coldwall",
+     "c": [
+      23.3,
+      9.5,
+      7.7
+     ],
+     "s": [
+      4.2,
+      7,
+      0.6
+     ],
+     "surface": "cork"
+    },
+    {
+     "name": "wall_a_t",
+     "type": "box",
+     "kind": "coldwall",
+     "c": [
+      19,
+      11.1,
+      7.7
+     ],
+     "s": [
+      4.4,
+      3.8,
+      0.6
+     ],
+     "surface": "cork"
+    },
+    {
+     "name": "door_tunnel",
+     "type": "box",
+     "kind": "colddoor",
+     "c": [
+      19,
+      7.6,
+      7.7
+     ],
+     "s": [
+      4.4,
+      3.2,
+      0.4
+     ],
+     "surface": "cork",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "tunnel_top",
+     "type": "box",
+     "kind": "coldwall",
+     "c": [
+      0,
+      11.6,
+      4.5
+     ],
+     "s": [
+      50.8,
+      2.8,
+      5.8
+     ],
+     "surface": "cork"
+    },
+    {
+     "name": "wall_b_l",
+     "type": "box",
+     "kind": "coldwall",
+     "c": [
+      -23.3,
+      9.5,
+      1.3
+     ],
+     "s": [
+      4.2,
+      7,
+      0.6
+     ],
+     "surface": "cork"
+    },
+    {
+     "name": "wall_b_r",
+     "type": "box",
+     "kind": "coldwall",
+     "c": [
+      4.3,
+      9.5,
+      1.3
+     ],
+     "s": [
+      42.2,
+      7,
+      0.6
+     ],
+     "surface": "cork"
+    },
+    {
+     "name": "wall_b_t",
+     "type": "box",
+     "kind": "coldwall",
+     "c": [
+      -19,
+      11.1,
+      1.3
+     ],
+     "s": [
+      4.4,
+      3.8,
+      0.6
+     ],
+     "surface": "cork"
+    },
+    {
+     "name": "glaze_tunnel",
+     "type": "box",
+     "kind": "glaze",
+     "c": [
+      0,
+      5.91,
+      5.9
+     ],
+     "s": [
+      32,
+      0.22,
+      2.6
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "way_tunnel",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      5.91,
+      3
+     ],
+     "s": [
+      44,
+      0.22,
+      2.4
+     ],
+     "surface": "grit",
+     "way": true
+    },
+    {
+     "name": "block_7",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      9,
+      6.7,
+      2.6
+     ],
+     "s": [
+      1,
+      1.4,
+      1.6
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "block_8",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      -1.6,
+      6.7,
+      2.6
+     ],
+     "s": [
+      1,
+      1.4,
+      1.6
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "block_9",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      -11.6,
+      6.7,
+      2.6
+     ],
+     "s": [
+      1,
+      1.4,
+      1.6
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "block_10",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      3.6,
+      6.7,
+      6.4
+     ],
+     "s": [
+      1,
+      1.4,
+      1.6
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "pier_1",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      0,
+      6.2,
+      -8.6
+     ],
+     "s": [
+      1.6,
+      13.6,
+      1.6
+     ],
+     "surface": "cork"
+    },
+    {
+     "name": "pier_2",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      0,
+      6.2,
+      -16.4
+     ],
+     "s": [
+      1.6,
+      13.6,
+      1.6
+     ],
+     "surface": "cork"
+    },
+    {
+     "name": "conveyor",
+     "type": "box",
+     "kind": "trestle",
+     "c": [
+      0,
+      12.5,
+      -12.5
+     ],
+     "s": [
+      50.8,
+      1,
+      2.4
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "hopper_s_k1",
+     "type": "box",
+     "kind": "hopper",
+     "c": [
+      -6.4,
+      11,
+      -12.5
+     ],
+     "s": [
+      2.2,
+      2,
+      2.2
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "hopper_s_k2",
+     "type": "box",
+     "kind": "hopper",
+     "c": [
+      6.4,
+      11,
+      -12.5
+     ],
+     "s": [
+      2.2,
+      2,
+      2.2
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "header_k1_1",
+     "type": "box",
+     "kind": "header",
+     "c": [
+      -14.4,
+      6.45,
+      -12.5
+     ],
+     "s": [
+      0.6,
+      0.9,
+      11
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "header_k1_2",
+     "type": "box",
+     "kind": "header",
+     "c": [
+      14.4,
+      6.45,
+      -12.5
+     ],
+     "s": [
+      0.6,
+      0.9,
+      11
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "header_k1_3",
+     "type": "box",
+     "kind": "header",
+     "c": [
+      -8.5,
+      6.45,
+      -3.6
+     ],
+     "s": [
+      7,
+      0.9,
+      0.6
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "post_c_k1_1",
+     "type": "box",
+     "kind": "header",
+     "c": [
+      0,
+      6.85,
+      -3.5
+     ],
+     "s": [
+      0.5,
+      1.7,
+      0.5
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "post_c_k1_2",
+     "type": "box",
+     "kind": "header",
+     "c": [
+      0,
+      6.85,
+      -21.5
+     ],
+     "s": [
+      0.5,
+      1.7,
+      0.5
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "post_c_k1_3",
+     "type": "box",
+     "kind": "header",
+     "c": [
+      -14.5,
+      6.85,
+      -4.6
+     ],
+     "s": [
+      0.5,
+      1.7,
+      0.5
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "post_c_k1_4",
+     "type": "box",
+     "kind": "header",
+     "c": [
+      14.5,
+      6.85,
+      -20.4
+     ],
+     "s": [
+      0.5,
+      1.7,
+      0.5
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "block_11",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      -19.4,
+      6.7,
+      -8
+     ],
+     "s": [
+      1.6,
+      1.4,
+      1
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "block_12",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      -19,
+      6.7,
+      -17
+     ],
+     "s": [
+      1,
+      1.4,
+      1.6
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "block_13",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      19.6,
+      6.7,
+      -7.4
+     ],
+     "s": [
+      1,
+      1.4,
+      1.6
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "block_14",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      19.4,
+      6.7,
+      -16.4
+     ],
+     "s": [
+      1.6,
+      1.4,
+      1
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "box_1",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -9,
+      6.575,
+      -23.4
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "box_2",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      8,
+      6.575,
+      -23.4
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "box_3",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      7.6,
+      6.575,
+      -1.4
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "wall_c_l",
+     "type": "box",
+     "kind": "coldwall",
+     "c": [
+      -3.8,
+      9.5,
+      -25.7
+     ],
+     "s": [
+      43.2,
+      7,
+      0.6
+     ],
+     "surface": "cork"
+    },
+    {
+     "name": "wall_c_r",
+     "type": "box",
+     "kind": "coldwall",
+     "c": [
+      23.8,
+      9.5,
+      -25.7
+     ],
+     "s": [
+      3.2,
+      7,
+      0.6
+     ],
+     "surface": "cork"
+    },
+    {
+     "name": "wall_c_t",
+     "type": "box",
+     "kind": "coldwall",
+     "c": [
+      20,
+      11.1,
+      -25.7
+     ],
+     "s": [
+      4.4,
+      3.8,
+      0.6
+     ],
+     "surface": "cork"
+    },
+    {
+     "name": "door_plant",
+     "type": "box",
+     "kind": "colddoor",
+     "c": [
+      20,
+      7.6,
+      -25.7
+     ],
+     "s": [
+      4.4,
+      3.2,
+      0.4
+     ],
+     "surface": "cork",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "glass",
+     "type": "box",
+     "kind": "window",
+     "c": [
+      -6.1,
+      9.5,
+      -30.7
+     ],
+     "s": [
+      0.2,
+      7,
+      9.4
+     ],
+     "surface": "glass"
+    },
+    {
+     "name": "compressor_1",
+     "type": "cyl",
+     "kind": "pumpcase",
+     "c": [
+      -20,
+      7.8,
+      -30.7
+     ],
+     "r": 2.4,
+     "h": 3.6,
+     "surface": "metal"
+    },
+    {
+     "name": "compressor_2",
+     "type": "cyl",
+     "kind": "pumpcase",
+     "c": [
+      -12.4,
+      7.8,
+      -30.7
+     ],
+     "r": 2.4,
+     "h": 3.6,
+     "surface": "metal"
+    },
+    {
+     "name": "box_4",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      12,
+      6.575,
+      -28
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "box_5",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      4.4,
+      6.575,
+      -33.6
+     ],
+     "s": [
+      1.2,
+      1.15,
+      2.4
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "wall_front_l",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -14.1,
+      6.2,
+      -35.7
+     ],
+     "s": [
+      23.8,
+      13.6,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_front_r",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      14.1,
+      6.2,
+      -35.7
+     ],
+     "s": [
+      23.8,
+      13.6,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_front_top",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      0,
+      11.1,
+      -35.7
+     ],
+     "s": [
+      4.4,
+      3.8,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_front_sill",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      2.7,
+      -35.7
+     ],
+     "s": [
+      4.4,
+      6.6,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "gate",
+     "type": "box",
+     "kind": "door",
+     "c": [
+      0,
+      7.6,
+      -35.75
+     ],
+     "s": [
+      4.4,
+      3.2,
+      0.3
+     ],
+     "surface": "timber",
+     "tags": [
+      "dynamic"
+     ]
+    }
+   ],
+   "markers": [
+    {
+     "name": "cp_coldstore",
+     "type": "checkpoint",
+     "p": [
+      14,
+      6.02,
+      28
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_coldstore_mid",
+     "type": "checkpoint",
+     "p": [
+      19,
+      6.02,
+      11.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_coldstore_big",
+     "type": "checkpoint",
+     "p": [
+      -19,
+      6,
+      -1.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_plant",
+     "type": "checkpoint",
+     "p": [
+      20,
+      6,
+      -30.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "gate_coldstore",
+     "type": "objective",
+     "p": [
+      0,
+      6,
+      -33.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "way_tunnel",
+     "type": "objective",
+     "p": [
+      19,
+      6,
+      8.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "way_sump",
+     "type": "objective",
+     "p": [
+      -19,
+      6,
+      1.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "way_plant",
+     "type": "objective",
+     "p": [
+      20,
+      6,
+      -24.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "run_tunnel",
+     "type": "run",
+     "p": [
+      15.4,
+      6.02,
+      5.9
+     ],
+     "ry": 1.571,
+     "to": [
+      -15,
+      5.9
+     ]
+    },
+    {
+     "name": "dial_cold",
+     "type": "dial",
+     "p": [
+      6.2,
+      7.8,
+      -35.3
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "c_k1",
+     "type": "cold",
+     "p": [
+      0,
+      7.3,
+      -3.2
+     ],
+     "ry": 3.142,
+     "sheet": "k1",
+     "cold": "c_k1"
+    },
+    {
+     "name": "c_k1_2",
+     "type": "cold",
+     "p": [
+      0,
+      7.3,
+      -21.8
+     ],
+     "ry": 0,
+     "sheet": "k1",
+     "cold": "c_k1"
+    },
+    {
+     "name": "c_k1_3",
+     "type": "cold",
+     "p": [
+      -14.8,
+      7.3,
+      -4.6
+     ],
+     "ry": 1.571,
+     "sheet": "k1",
+     "cold": "c_k1"
+    },
+    {
+     "name": "c_k1_4",
+     "type": "cold",
+     "p": [
+      14.8,
+      7.3,
+      -20.4
+     ],
+     "ry": -1.571,
+     "sheet": "k1",
+     "cold": "c_k1"
+    },
+    {
+     "name": "s_k1",
+     "type": "salt",
+     "p": [
+      -6.4,
+      10.6,
+      -11.34
+     ],
+     "ry": 3.142,
+     "hopper": "s_k1"
+    },
+    {
+     "name": "s_k1_2",
+     "type": "salt",
+     "p": [
+      -6.4,
+      10.6,
+      -13.66
+     ],
+     "ry": 0,
+     "hopper": "s_k1"
+    },
+    {
+     "name": "fall_s_k1",
+     "type": "fall",
+     "p": [
+      -6.4,
+      6,
+      -12.5
+     ],
+     "ry": 0,
+     "hopper": "s_k1"
+    },
+    {
+     "name": "s_k2",
+     "type": "salt",
+     "p": [
+      6.4,
+      10.6,
+      -11.34
+     ],
+     "ry": 3.142,
+     "hopper": "s_k2"
+    },
+    {
+     "name": "s_k2_2",
+     "type": "salt",
+     "p": [
+      6.4,
+      10.6,
+      -13.66
+     ],
+     "ry": 0,
+     "hopper": "s_k2"
+    },
+    {
+     "name": "fall_s_k2",
+     "type": "fall",
+     "p": [
+      6.4,
+      6,
+      -12.5
+     ],
+     "ry": 0,
+     "hopper": "s_k2"
+    },
+    {
+     "name": "rung_k1_1",
+     "type": "rung",
+     "p": [
+      -13.6,
+      1.6,
+      -19.4
+     ],
+     "ry": 1.571,
+     "top": 6,
+     "sheet": "k1"
+    },
+    {
+     "name": "rung_k1_2",
+     "type": "rung",
+     "p": [
+      13.6,
+      1.6,
+      -5.4
+     ],
+     "ry": -1.571,
+     "top": 6,
+     "sheet": "k1"
+    },
+    {
+     "name": "rung_k1_3",
+     "type": "rung",
+     "p": [
+      -7,
+      1.6,
+      -20.6
+     ],
+     "ry": 0,
+     "top": 6,
+     "sheet": "k1"
+    },
+    {
+     "name": "rung_k1_4",
+     "type": "rung",
+     "p": [
+      8,
+      1.6,
+      -4.4
+     ],
+     "ry": 3.142,
+     "top": 6,
+     "sheet": "k1"
+    },
+    {
+     "name": "coldstore_1",
+     "type": "enemy",
+     "p": [
+      -10,
+      6.02,
+      31.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_2",
+     "type": "enemy",
+     "p": [
+      0,
+      6.02,
+      28.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_3",
+     "type": "enemy",
+     "p": [
+      6,
+      6.02,
+      29
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_4",
+     "type": "enemy",
+     "p": [
+      -19,
+      6.02,
+      28.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_5",
+     "type": "enemy",
+     "p": [
+      -23.6,
+      6.02,
+      24
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_6",
+     "type": "enemy",
+     "p": [
+      -12,
+      6.02,
+      20.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_7",
+     "type": "enemy",
+     "p": [
+      -3,
+      6.02,
+      21
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_8",
+     "type": "enemy",
+     "p": [
+      6.4,
+      6.02,
+      20.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_9",
+     "type": "enemy",
+     "p": [
+      18,
+      6.02,
+      20.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_10",
+     "type": "enemy",
+     "p": [
+      -17,
+      6.02,
+      13
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_11",
+     "type": "enemy",
+     "p": [
+      -6,
+      6.02,
+      11.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_12",
+     "type": "enemy",
+     "p": [
+      3.6,
+      6.02,
+      14.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_tunnel_1",
+     "type": "enemy",
+     "p": [
+      6,
+      6.02,
+      3.2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_tunnel_2",
+     "type": "enemy",
+     "p": [
+      -6,
+      6.02,
+      3.2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_tunnel_3",
+     "type": "enemy",
+     "p": [
+      -15,
+      6.02,
+      3
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_tunnel_4",
+     "type": "enemy",
+     "p": [
+      0.8,
+      6.02,
+      6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_tunnel_5",
+     "type": "enemy",
+     "p": [
+      -9,
+      6.02,
+      6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_tunnel_6",
+     "type": "enemy",
+     "p": [
+      12.4,
+      6.02,
+      3
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_sheet_1",
+     "type": "enemy",
+     "p": [
+      -7.4,
+      5.6,
+      -11.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_sheet_2",
+     "type": "enemy",
+     "p": [
+      -5.4,
+      5.6,
+      -12
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_sheet_3",
+     "type": "enemy",
+     "p": [
+      -7,
+      5.6,
+      -13.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_sheet_4",
+     "type": "enemy",
+     "p": [
+      -5.2,
+      5.6,
+      -13.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_sheet_5",
+     "type": "enemy",
+     "p": [
+      5.4,
+      5.6,
+      -11.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_sheet_6",
+     "type": "enemy",
+     "p": [
+      7.4,
+      5.6,
+      -12.2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_sheet_7",
+     "type": "enemy",
+     "p": [
+      5.8,
+      5.6,
+      -13.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_sheet_8",
+     "type": "enemy",
+     "p": [
+      7.6,
+      5.6,
+      -13.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_sheet_9",
+     "type": "enemy",
+     "p": [
+      -1.8,
+      5.6,
+      -12
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_sheet_10",
+     "type": "enemy",
+     "p": [
+      2,
+      5.6,
+      -13.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_sheet_11",
+     "type": "enemy",
+     "p": [
+      10.8,
+      5.6,
+      -17.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_sheet_12",
+     "type": "enemy",
+     "p": [
+      -10.8,
+      5.6,
+      -7
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_big_1",
+     "type": "enemy",
+     "p": [
+      -17,
+      6,
+      -23
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_big_2",
+     "type": "enemy",
+     "p": [
+      -3.6,
+      6,
+      -23.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_big_3",
+     "type": "enemy",
+     "p": [
+      3,
+      6,
+      -24
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_big_4",
+     "type": "enemy",
+     "p": [
+      16.4,
+      6,
+      -23.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_big_5",
+     "type": "enemy",
+     "p": [
+      22.6,
+      6,
+      -12
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_big_6",
+     "type": "enemy",
+     "p": [
+      17,
+      6,
+      -11
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_big_7",
+     "type": "enemy",
+     "p": [
+      16.4,
+      6,
+      -2.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_big_8",
+     "type": "enemy",
+     "p": [
+      3.4,
+      6,
+      -2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_big_9",
+     "type": "enemy",
+     "p": [
+      -22.4,
+      6,
+      -13.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_big_10",
+     "type": "enemy",
+     "p": [
+      -16.8,
+      6,
+      -12
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_plant_1",
+     "type": "enemy",
+     "p": [
+      8,
+      6,
+      -28
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_plant_2",
+     "type": "enemy",
+     "p": [
+      14.6,
+      6,
+      -33
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_plant_3",
+     "type": "enemy",
+     "p": [
+      -3,
+      6,
+      -28.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_plant_4",
+     "type": "enemy",
+     "p": [
+      2,
+      6,
+      -30.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_heavy",
+     "type": "enemy",
+     "p": [
+      1,
+      6.02,
+      20.9
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_heavy_2",
+     "type": "enemy",
+     "p": [
+      22,
+      6,
+      -20.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_heavy_3",
+     "type": "enemy",
+     "p": [
+      -22.6,
+      6,
+      -21.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_heavy_4",
+     "type": "enemy",
+     "p": [
+      9,
+      6,
+      -30.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_skate_1",
+     "type": "skate",
+     "p": [
+      -20,
+      6.02,
+      30.6
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "coldstore_skate_2",
+     "type": "skate",
+     "p": [
+      6,
+      6.02,
+      31.8
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "coldstore_skate_3",
+     "type": "skate",
+     "p": [
+      -20.6,
+      6.02,
+      11
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "coldstore_skate_4",
+     "type": "skate",
+     "p": [
+      20.6,
+      6.02,
+      14.4
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "coldstore_skate_5",
+     "type": "skate",
+     "p": [
+      -14.6,
+      6.02,
+      6
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "coldstore_skate_6",
+     "type": "skate",
+     "p": [
+      -12.4,
+      5.6,
+      -19.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "coldstore_skate_7",
+     "type": "skate",
+     "p": [
+      12.4,
+      5.6,
+      -6
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "coldstore_skate_8",
+     "type": "skate",
+     "p": [
+      -12.6,
+      5.6,
+      -5.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "coldstore_hatch_1",
+     "type": "climb",
+     "p": [
+      -24.6,
+      6,
+      34.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "coldstore_hatch_2",
+     "type": "climb",
+     "p": [
+      -24.6,
+      6.02,
+      14
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "coldstore_hatch_3",
+     "type": "climb",
+     "p": [
+      24.6,
+      6.02,
+      18.4
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "coldstore_hatch_4",
+     "type": "climb",
+     "p": [
+      -24.6,
+      6,
+      -10
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "coldstore_hatch_5",
+     "type": "climb",
+     "p": [
+      24.6,
+      6,
+      -9
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "coldstore_hatch_6",
+     "type": "climb",
+     "p": [
+      24.6,
+      6,
+      -18.6
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "coldstore_hatch_7",
+     "type": "climb",
+     "p": [
+      -12,
+      6,
+      -24.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_drop_1",
+     "type": "drop",
+     "p": [
+      -22.8,
+      6,
+      -4
+     ],
+     "ry": 3.142,
+     "from": 12.4
+    },
+    {
+     "name": "coldstore_drop_2",
+     "type": "drop",
+     "p": [
+      20,
+      6,
+      -2.6
+     ],
+     "ry": 3.142,
+     "from": 12.4
+    },
+    {
+     "name": "coldstore_drop_3",
+     "type": "drop",
+     "p": [
+      -20.4,
+      6,
+      -23.6
+     ],
+     "ry": 3.142,
+     "from": 12.4
+    },
+    {
+     "name": "coldstore_drop_4",
+     "type": "drop",
+     "p": [
+      12,
+      6,
+      -24.2
+     ],
+     "ry": 3.142,
+     "from": 12.4
+    },
+    {
+     "name": "coldstore_drop_5",
+     "type": "drop",
+     "p": [
+      24,
+      6.02,
+      13
+     ],
+     "ry": 3.142,
+     "from": 12.4
+    },
+    {
+     "name": "coldstore_air_1",
+     "type": "air",
+     "p": [
+      -10,
+      11,
+      13
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_air_2",
+     "type": "air",
+     "p": [
+      10,
+      10.4,
+      -7
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "coldstore_air_3",
+     "type": "air",
+     "p": [
+      -10,
+      10.4,
+      -18
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "ammo_co1",
+     "type": "ammo",
+     "p": [
+      24.4,
+      6,
+      34
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_co2",
+     "type": "ammo",
+     "p": [
+      -24.4,
+      6,
+      8.8
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_co3",
+     "type": "ammo",
+     "p": [
+      24.4,
+      6,
+      2.6
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_co4",
+     "type": "ammo",
+     "p": [
+      -24.4,
+      6,
+      5.8
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_co5",
+     "type": "ammo",
+     "p": [
+      24.4,
+      6,
+      -1
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_co6",
+     "type": "ammo",
+     "p": [
+      -24.4,
+      6,
+      -24
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_co7",
+     "type": "ammo",
+     "p": [
+      -24.4,
+      6,
+      -6
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_co8",
+     "type": "ammo",
+     "p": [
+      24.4,
+      6,
+      -34.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_co1",
+     "type": "health",
+     "p": [
+      24.4,
+      6,
+      25
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_co2",
+     "type": "health",
+     "p": [
+      -24.4,
+      6,
+      2.4
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "health_co3",
+     "type": "health",
+     "p": [
+      24.4,
+      6,
+      -23.8
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_co4",
+     "type": "health",
+     "p": [
+      -24.4,
+      6,
+      -18.6
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "health_co5",
+     "type": "health",
+     "p": [
+      -4.6,
+      6,
+      -34.4
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "barrel_co1",
+     "type": "barrel",
+     "p": [
+      -23.6,
+      6.02,
+      18
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_co2",
+     "type": "barrel",
+     "p": [
+      13.4,
+      6,
+      18
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_co3",
+     "type": "barrel",
+     "p": [
+      15.6,
+      6,
+      2.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_co4",
+     "type": "barrel",
+     "p": [
+      17.4,
+      6,
+      -13.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_co5",
+     "type": "barrel",
+     "p": [
+      -16.6,
+      6,
+      -20
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_1",
+     "type": "light",
+     "p": [
+      11.4,
+      9,
+      35.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_2",
+     "type": "light",
+     "p": [
+      16.6,
+      9,
+      35.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_3",
+     "type": "light",
+     "p": [
+      -15,
+      12.2,
+      30
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_4",
+     "type": "light",
+     "p": [
+      0,
+      12.2,
+      30
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_5",
+     "type": "light",
+     "p": [
+      -15,
+      12.2,
+      21
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_6",
+     "type": "light",
+     "p": [
+      0,
+      12.2,
+      21
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_7",
+     "type": "light",
+     "p": [
+      15,
+      12.2,
+      21
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_8",
+     "type": "light",
+     "p": [
+      -8,
+      12.2,
+      13
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_9",
+     "type": "light",
+     "p": [
+      8,
+      12.2,
+      13
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_10",
+     "type": "light",
+     "p": [
+      19,
+      9.6,
+      8.3
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_11",
+     "type": "light",
+     "p": [
+      14,
+      10,
+      4.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_12",
+     "type": "light",
+     "p": [
+      2,
+      10,
+      4.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_13",
+     "type": "light",
+     "p": [
+      -10,
+      10,
+      4.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_14",
+     "type": "light",
+     "p": [
+      -19,
+      10,
+      4.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_15",
+     "type": "light",
+     "p": [
+      -10,
+      12.2,
+      -7
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_16",
+     "type": "light",
+     "p": [
+      10,
+      12.2,
+      -7
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_17",
+     "type": "light",
+     "p": [
+      -10,
+      12.2,
+      -18
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_18",
+     "type": "light",
+     "p": [
+      10,
+      12.2,
+      -18
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_19",
+     "type": "light",
+     "p": [
+      -20,
+      12.2,
+      -12
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_20",
+     "type": "light",
+     "p": [
+      20,
+      12.2,
+      -12
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_21",
+     "type": "light",
+     "p": [
+      20,
+      9.6,
+      -25.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_22",
+     "type": "light",
+     "p": [
+      12,
+      12,
+      -31
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_23",
+     "type": "light",
+     "p": [
+      2,
+      12,
+      -31
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_24",
+     "type": "light",
+     "p": [
+      -16,
+      12,
+      -31
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cam_coldstore",
+     "type": "camera",
+     "p": [
+      20,
+      10.6,
+      34
+     ],
+     "ry": 0.983,
+     "look": [
+      -4,
+      6,
+      18
+     ]
+    },
+    {
+     "name": "cam_coldstore_2",
+     "type": "camera",
+     "p": [
+      -22,
+      11,
+      -2
+     ],
+     "ry": -1.107,
+     "look": [
+      6,
+      6,
+      -16
+     ]
+    },
+    {
+     "name": "cam_plant",
+     "type": "camera",
+     "p": [
+      16,
+      8.6,
+      -34
+     ],
+     "ry": 1.703,
+     "look": [
+      -14,
+      8,
+      -30
+     ]
+    }
+   ],
+   "train": 9,
+   "at": [
+    0,
+    -24.9,
+    -68
+   ]
+  },
+  {
+   "id": "pond",
+   "name": "The Spray Pond",
+   "size": [
+    64,
+    6,
+    80
+   ],
+   "entry": [
+    0,
+    6
+   ],
+   "exit": null,
+   "sheets": [
+    {
+     "id": "p1",
+     "box": [
+      -23,
+      -27,
+      23,
+      27
+     ],
+     "bed": 1.6,
+     "level": 5.6,
+     "rest": "ice",
+     "big": true,
+     "floes": [
+      4,
+      5
+     ]
+    }
+   ],
+   "colds": [
+    {
+     "id": "c_p1",
+     "sheet": "p1",
+     "panels": [
+      "c_p1",
+      "c_p1_2",
+      "c_p1_3",
+      "c_p1_4"
+     ]
+    }
+   ],
+   "hoppers": [
+    {
+     "id": "s_p1",
+     "box": "hopper_s_p1",
+     "y": 11,
+     "panels": [
+      "s_p1",
+      "s_p1_2"
+     ],
+     "fall": [
+      -16.5,
+      1,
+      2.4
+     ],
+     "rail": [
+      [
+       -20,
+       1
+      ],
+      [
+       20,
+       1
+      ],
+      [
+       20,
+       -1
+      ],
+      [
+       -20,
+       -1
+      ]
+     ],
+     "seconds": 28
+    },
+    {
+     "id": "s_p2",
+     "box": "hopper_s_p2",
+     "y": 11,
+     "panels": [
+      "s_p2",
+      "s_p2_2"
+     ],
+     "fall": [
+      -5.5,
+      1,
+      2.4
+     ],
+     "rail": [
+      [
+       -20,
+       1
+      ],
+      [
+       20,
+       1
+      ],
+      [
+       20,
+       -1
+      ],
+      [
+       -20,
+       -1
+      ]
+     ],
+     "seconds": 28
+    },
+    {
+     "id": "s_p3",
+     "box": "hopper_s_p3",
+     "y": 11,
+     "panels": [
+      "s_p3",
+      "s_p3_2"
+     ],
+     "fall": [
+      5.5,
+      1,
+      2.4
+     ],
+     "rail": [
+      [
+       -20,
+       1
+      ],
+      [
+       20,
+       1
+      ],
+      [
+       20,
+       -1
+      ],
+      [
+       -20,
+       -1
+      ]
+     ],
+     "seconds": 28
+    },
+    {
+     "id": "s_p4",
+     "box": "hopper_s_p4",
+     "y": 11,
+     "panels": [
+      "s_p4",
+      "s_p4_2"
+     ],
+     "fall": [
+      16.5,
+      1,
+      2.4
+     ],
+     "rail": [
+      [
+       -20,
+       1
+      ],
+      [
+       20,
+       1
+      ],
+      [
+       20,
+       -1
+      ],
+      [
+       -20,
+       -1
+      ]
+     ],
+     "seconds": 28
+    }
+   ],
+   "runs": [],
+   "trustee": {
+    "home": [
+     0,
+     0
+    ],
+    "ry": 90,
+    "size": [
+     12,
+     4
+    ],
+    "kiosks": [
+     "kiosk_1",
+     "kiosk_2",
+     "kiosk_3",
+     "kiosk_4"
+    ]
+   },
+   "colliders": [
+    {
+     "name": "bed_p1",
+     "type": "box",
+     "kind": "bed",
+     "c": [
+      0,
+      0.5,
+      0
+     ],
+     "s": [
+      46,
+      2.2,
+      54
+     ],
+     "surface": "stone",
+     "sheet": "p1"
+    },
+    {
+     "name": "ice_p1",
+     "type": "box",
+     "kind": "ice",
+     "c": [
+      0,
+      5.425,
+      0
+     ],
+     "s": [
+      46,
+      0.35,
+      54
+     ],
+     "surface": "ice",
+     "sheet": "p1",
+     "bed": 1.6,
+     "enabled": true,
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "bank_rear",
+     "type": "box",
+     "kind": "bank",
+     "c": [
+      0,
+      2.7,
+      33.2
+     ],
+     "s": [
+      64,
+      6.6,
+      12.4
+     ],
+     "surface": "rime"
+    },
+    {
+     "name": "bank_l",
+     "type": "box",
+     "kind": "bank",
+     "c": [
+      -27.5,
+      2.7,
+      0
+     ],
+     "s": [
+      9,
+      6.6,
+      54
+     ],
+     "surface": "rime"
+    },
+    {
+     "name": "bank_r",
+     "type": "box",
+     "kind": "bank",
+     "c": [
+      27.5,
+      2.7,
+      0
+     ],
+     "s": [
+      9,
+      6.6,
+      54
+     ],
+     "surface": "rime"
+    },
+    {
+     "name": "bank_front",
+     "type": "box",
+     "kind": "bank",
+     "c": [
+      0,
+      2.7,
+      -33.2
+     ],
+     "s": [
+      64,
+      6.6,
+      12.4
+     ],
+     "surface": "rime"
+    },
+    {
+     "name": "wall_rear_l",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -17.1,
+      5.7,
+      39.7
+     ],
+     "s": [
+      29.8,
+      12.6,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_rear_r",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      17.1,
+      5.7,
+      39.7
+     ],
+     "s": [
+      29.8,
+      12.6,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_rear_top",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      0,
+      10.6,
+      39.7
+     ],
+     "s": [
+      4.4,
+      2.8,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_rear_sill",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      2.7,
+      39.7
+     ],
+     "s": [
+      4.4,
+      6.6,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "engine_house",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      0,
+      7.2,
+      -39.7
+     ],
+     "s": [
+      64,
+      15.6,
+      0.6
+     ],
+     "surface": "brick"
+    },
+    {
+     "name": "wall_l",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -31.7,
+      6.55,
+      0
+     ],
+     "s": [
+      0.6,
+      1.1,
+      78.8
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_r",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      31.7,
+      6.55,
+      0
+     ],
+     "s": [
+      0.6,
+      1.1,
+      78.8
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "bars_l",
+     "type": "box",
+     "kind": "bars",
+     "c": [
+      -31.7,
+      8.35,
+      0
+     ],
+     "s": [
+      0.2,
+      2.5,
+      78.8
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "bars_r",
+     "type": "box",
+     "kind": "bars",
+     "c": [
+      31.7,
+      8.35,
+      0
+     ],
+     "s": [
+      0.2,
+      2.5,
+      78.8
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "plinth_1",
+     "type": "box",
+     "kind": "bank",
+     "c": [
+      -12,
+      2.7,
+      13.5
+     ],
+     "s": [
+      5.2,
+      6.6,
+      5.2
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "kiosk_1",
+     "type": "box",
+     "kind": "kiosk",
+     "c": [
+      -12,
+      7.6,
+      13.5
+     ],
+     "s": [
+      2.8,
+      3.2,
+      2.8
+     ],
+     "surface": "brick"
+    },
+    {
+     "name": "plinth_2",
+     "type": "box",
+     "kind": "bank",
+     "c": [
+      12,
+      2.7,
+      13.5
+     ],
+     "s": [
+      5.2,
+      6.6,
+      5.2
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "kiosk_2",
+     "type": "box",
+     "kind": "kiosk",
+     "c": [
+      12,
+      7.6,
+      13.5
+     ],
+     "s": [
+      2.8,
+      3.2,
+      2.8
+     ],
+     "surface": "brick"
+    },
+    {
+     "name": "plinth_3",
+     "type": "box",
+     "kind": "bank",
+     "c": [
+      -12,
+      2.7,
+      -13.5
+     ],
+     "s": [
+      5.2,
+      6.6,
+      5.2
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "kiosk_3",
+     "type": "box",
+     "kind": "kiosk",
+     "c": [
+      -12,
+      7.6,
+      -13.5
+     ],
+     "s": [
+      2.8,
+      3.2,
+      2.8
+     ],
+     "surface": "brick"
+    },
+    {
+     "name": "plinth_4",
+     "type": "box",
+     "kind": "bank",
+     "c": [
+      12,
+      2.7,
+      -13.5
+     ],
+     "s": [
+      5.2,
+      6.6,
+      5.2
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "kiosk_4",
+     "type": "box",
+     "kind": "kiosk",
+     "c": [
+      12,
+      7.6,
+      -13.5
+     ],
+     "s": [
+      2.8,
+      3.2,
+      2.8
+     ],
+     "surface": "brick"
+    },
+    {
+     "name": "conveyor",
+     "type": "box",
+     "kind": "trestle",
+     "c": [
+      0,
+      13.5,
+      0
+     ],
+     "s": [
+      62.8,
+      1,
+      4.4
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "trestle_1",
+     "type": "box",
+     "kind": "trestle",
+     "c": [
+      -24.4,
+      9.5,
+      2.6
+     ],
+     "s": [
+      0.5,
+      7,
+      0.5
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "trestle_2",
+     "type": "box",
+     "kind": "trestle",
+     "c": [
+      -24.4,
+      9.5,
+      -2.6
+     ],
+     "s": [
+      0.5,
+      7,
+      0.5
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "trestle_3",
+     "type": "box",
+     "kind": "trestle",
+     "c": [
+      24.4,
+      9.5,
+      2.6
+     ],
+     "s": [
+      0.5,
+      7,
+      0.5
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "trestle_4",
+     "type": "box",
+     "kind": "trestle",
+     "c": [
+      24.4,
+      9.5,
+      -2.6
+     ],
+     "s": [
+      0.5,
+      7,
+      0.5
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "trestle_5",
+     "type": "box",
+     "kind": "trestle",
+     "c": [
+      -30.8,
+      9.5,
+      2.6
+     ],
+     "s": [
+      0.5,
+      7,
+      0.5
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "trestle_6",
+     "type": "box",
+     "kind": "trestle",
+     "c": [
+      -30.8,
+      9.5,
+      -2.6
+     ],
+     "s": [
+      0.5,
+      7,
+      0.5
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "trestle_7",
+     "type": "box",
+     "kind": "trestle",
+     "c": [
+      30.8,
+      9.5,
+      2.6
+     ],
+     "s": [
+      0.5,
+      7,
+      0.5
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "trestle_8",
+     "type": "box",
+     "kind": "trestle",
+     "c": [
+      30.8,
+      9.5,
+      -2.6
+     ],
+     "s": [
+      0.5,
+      7,
+      0.5
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "hopper_s_p1",
+     "type": "box",
+     "kind": "hopper",
+     "c": [
+      -16.5,
+      12,
+      1
+     ],
+     "s": [
+      2.2,
+      2,
+      2.2
+     ],
+     "surface": "metal",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "hopper_s_p2",
+     "type": "box",
+     "kind": "hopper",
+     "c": [
+      -5.5,
+      12,
+      1
+     ],
+     "s": [
+      2.2,
+      2,
+      2.2
+     ],
+     "surface": "metal",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "hopper_s_p3",
+     "type": "box",
+     "kind": "hopper",
+     "c": [
+      5.5,
+      12,
+      1
+     ],
+     "s": [
+      2.2,
+      2,
+      2.2
+     ],
+     "surface": "metal",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "hopper_s_p4",
+     "type": "box",
+     "kind": "hopper",
+     "c": [
+      16.5,
+      12,
+      1
+     ],
+     "s": [
+      2.2,
+      2,
+      2.2
+     ],
+     "surface": "metal",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "header_p1_1",
+     "type": "box",
+     "kind": "header",
+     "c": [
+      -23.4,
+      6.45,
+      6.5
+     ],
+     "s": [
+      0.6,
+      0.9,
+      5
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "header_p1_2",
+     "type": "box",
+     "kind": "header",
+     "c": [
+      -23.4,
+      6.45,
+      16.5
+     ],
+     "s": [
+      0.6,
+      0.9,
+      7
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "header_p1_3",
+     "type": "box",
+     "kind": "header",
+     "c": [
+      -23.4,
+      6.45,
+      -14
+     ],
+     "s": [
+      0.6,
+      0.9,
+      12
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "header_p1_4",
+     "type": "box",
+     "kind": "header",
+     "c": [
+      23.4,
+      6.45,
+      -6.5
+     ],
+     "s": [
+      0.6,
+      0.9,
+      5
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "header_p1_5",
+     "type": "box",
+     "kind": "header",
+     "c": [
+      23.4,
+      6.45,
+      -16.5
+     ],
+     "s": [
+      0.6,
+      0.9,
+      7
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "header_p1_6",
+     "type": "box",
+     "kind": "header",
+     "c": [
+      23.4,
+      6.45,
+      14
+     ],
+     "s": [
+      0.6,
+      0.9,
+      12
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "header_p1_7",
+     "type": "box",
+     "kind": "header",
+     "c": [
+      -12.5,
+      6.45,
+      27.4
+     ],
+     "s": [
+      11,
+      0.9,
+      0.6
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "header_p1_8",
+     "type": "box",
+     "kind": "header",
+     "c": [
+      14,
+      6.45,
+      27.4
+     ],
+     "s": [
+      8,
+      0.9,
+      0.6
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "header_p1_9",
+     "type": "box",
+     "kind": "header",
+     "c": [
+      12.5,
+      6.45,
+      -27.4
+     ],
+     "s": [
+      11,
+      0.9,
+      0.6
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "header_p1_10",
+     "type": "box",
+     "kind": "header",
+     "c": [
+      -14,
+      6.45,
+      -27.4
+     ],
+     "s": [
+      8,
+      0.9,
+      0.6
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "post_c_p1_1",
+     "type": "box",
+     "kind": "header",
+     "c": [
+      -23.5,
+      6.85,
+      11
+     ],
+     "s": [
+      0.5,
+      1.7,
+      0.5
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "post_c_p1_2",
+     "type": "box",
+     "kind": "header",
+     "c": [
+      23.5,
+      6.85,
+      -11
+     ],
+     "s": [
+      0.5,
+      1.7,
+      0.5
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "post_c_p1_3",
+     "type": "box",
+     "kind": "header",
+     "c": [
+      8,
+      6.85,
+      27.5
+     ],
+     "s": [
+      0.5,
+      1.7,
+      0.5
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "post_c_p1_4",
+     "type": "box",
+     "kind": "header",
+     "c": [
+      -8,
+      6.85,
+      -27.5
+     ],
+     "s": [
+      0.5,
+      1.7,
+      0.5
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "stage_l",
+     "type": "box",
+     "kind": "stage",
+     "c": [
+      -27.7,
+      8,
+      0
+     ],
+     "s": [
+      3,
+      4,
+      6
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "stairs_l",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      -27.7,
+      7.907,
+      7.963
+     ],
+     "s": [
+      2.4,
+      0.2,
+      10.77
+     ],
+     "rx": 0.381,
+     "run": [
+      13,
+      6,
+      3,
+      10
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "stage_rail_l",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      -27.7,
+      10.5,
+      -2.95
+     ],
+     "s": [
+      3,
+      1,
+      0.1
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "stage_r",
+     "type": "box",
+     "kind": "stage",
+     "c": [
+      27.7,
+      8,
+      0
+     ],
+     "s": [
+      3,
+      4,
+      6
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "stairs_r",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      27.7,
+      7.907,
+      7.963
+     ],
+     "s": [
+      2.4,
+      0.2,
+      10.77
+     ],
+     "rx": 0.381,
+     "run": [
+      13,
+      6,
+      3,
+      10
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "stage_rail_r",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      27.7,
+      10.5,
+      -2.95
+     ],
+     "s": [
+      3,
+      1,
+      0.1
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "stop_wheel",
+     "type": "cyl",
+     "kind": "pumpcase",
+     "c": [
+      0,
+      6.55,
+      -38.8
+     ],
+     "r": 0.6,
+     "h": 1.1,
+     "surface": "metal"
+    },
+    {
+     "name": "stack_1",
+     "type": "box",
+     "kind": "blockstack",
+     "c": [
+      -10,
+      7.4,
+      33.6
+     ],
+     "s": [
+      2.8,
+      2.8,
+      2
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "stack_2",
+     "type": "box",
+     "kind": "blockstack",
+     "c": [
+      10,
+      7.4,
+      33.6
+     ],
+     "s": [
+      2.8,
+      2.8,
+      2
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "stack_3",
+     "type": "box",
+     "kind": "blockstack",
+     "c": [
+      -27.4,
+      7.4,
+      24
+     ],
+     "s": [
+      2,
+      2.8,
+      2.8
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "stack_4",
+     "type": "box",
+     "kind": "blockstack",
+     "c": [
+      27.4,
+      7.4,
+      20
+     ],
+     "s": [
+      2,
+      2.8,
+      2.8
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "stack_5",
+     "type": "box",
+     "kind": "blockstack",
+     "c": [
+      -27.6,
+      7.4,
+      -19
+     ],
+     "s": [
+      2,
+      2.8,
+      2.8
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "stack_6",
+     "type": "box",
+     "kind": "blockstack",
+     "c": [
+      27.6,
+      7.4,
+      -24
+     ],
+     "s": [
+      2,
+      2.8,
+      2.8
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "block_1",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      -4.6,
+      6.7,
+      30.4
+     ],
+     "s": [
+      1.6,
+      1.4,
+      1
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "block_2",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      4.6,
+      6.7,
+      30.4
+     ],
+     "s": [
+      1.6,
+      1.4,
+      1
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "block_3",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      -28,
+      6.7,
+      -8.6
+     ],
+     "s": [
+      1,
+      1.4,
+      1.6
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "block_4",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      28,
+      6.7,
+      -8.6
+     ],
+     "s": [
+      1,
+      1.4,
+      1.6
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "block_5",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      -14,
+      6.7,
+      -31.6
+     ],
+     "s": [
+      1.6,
+      1.4,
+      1
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "block_6",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      14,
+      6.7,
+      -31.6
+     ],
+     "s": [
+      1.6,
+      1.4,
+      1
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "block_7",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      -5,
+      6.7,
+      -34.4
+     ],
+     "s": [
+      1.6,
+      1.4,
+      1
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "block_8",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      5.4,
+      6.7,
+      -31
+     ],
+     "s": [
+      1.6,
+      1.4,
+      1
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "block_9",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      -19.6,
+      6.7,
+      31.4
+     ],
+     "s": [
+      1,
+      1.4,
+      1.6
+     ],
+     "surface": "ice"
+    },
+    {
+     "name": "block_10",
+     "type": "box",
+     "kind": "block",
+     "c": [
+      19.6,
+      6.7,
+      31.4
+     ],
+     "s": [
+      1,
+      1.4,
+      1.6
+     ],
+     "surface": "ice"
+    }
+   ],
+   "markers": [
+    {
+     "name": "cp_pond",
+     "type": "checkpoint",
+     "p": [
+      0,
+      6,
+      36.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_trustee",
+     "type": "checkpoint",
+     "p": [
+      0,
+      6,
+      32.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_trustee_2",
+     "type": "checkpoint",
+     "p": [
+      -28.6,
+      6,
+      17.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "cp_trustee_3",
+     "type": "checkpoint",
+     "p": [
+      28.6,
+      6,
+      -15.6
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "stop_valve",
+     "type": "objective",
+     "p": [
+      0,
+      6,
+      -37
+     ],
+     "ry": 0
+    },
+    {
+     "name": "valve_wheel",
+     "type": "valve",
+     "p": [
+      0,
+      7.2,
+      -38.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "c_p1",
+     "type": "cold",
+     "p": [
+      -23.8,
+      7.3,
+      11
+     ],
+     "ry": 1.571,
+     "sheet": "p1",
+     "cold": "c_p1"
+    },
+    {
+     "name": "c_p1_2",
+     "type": "cold",
+     "p": [
+      23.8,
+      7.3,
+      -11
+     ],
+     "ry": -1.571,
+     "sheet": "p1",
+     "cold": "c_p1"
+    },
+    {
+     "name": "c_p1_3",
+     "type": "cold",
+     "p": [
+      8,
+      7.3,
+      27.8
+     ],
+     "ry": 3.142,
+     "sheet": "p1",
+     "cold": "c_p1"
+    },
+    {
+     "name": "c_p1_4",
+     "type": "cold",
+     "p": [
+      -8,
+      7.3,
+      -27.8
+     ],
+     "ry": 0,
+     "sheet": "p1",
+     "cold": "c_p1"
+    },
+    {
+     "name": "s_p1",
+     "type": "salt",
+     "p": [
+      -16.5,
+      11.6,
+      2.16
+     ],
+     "ry": 3.142,
+     "hopper": "s_p1"
+    },
+    {
+     "name": "s_p1_2",
+     "type": "salt",
+     "p": [
+      -16.5,
+      11.6,
+      -0.16
+     ],
+     "ry": 0,
+     "hopper": "s_p1"
+    },
+    {
+     "name": "fall_s_p1",
+     "type": "fall",
+     "p": [
+      -16.5,
+      6,
+      1
+     ],
+     "ry": 0,
+     "hopper": "s_p1"
+    },
+    {
+     "name": "s_p2",
+     "type": "salt",
+     "p": [
+      -5.5,
+      11.6,
+      2.16
+     ],
+     "ry": 3.142,
+     "hopper": "s_p2"
+    },
+    {
+     "name": "s_p2_2",
+     "type": "salt",
+     "p": [
+      -5.5,
+      11.6,
+      -0.16
+     ],
+     "ry": 0,
+     "hopper": "s_p2"
+    },
+    {
+     "name": "fall_s_p2",
+     "type": "fall",
+     "p": [
+      -5.5,
+      6,
+      1
+     ],
+     "ry": 0,
+     "hopper": "s_p2"
+    },
+    {
+     "name": "s_p3",
+     "type": "salt",
+     "p": [
+      5.5,
+      11.6,
+      2.16
+     ],
+     "ry": 3.142,
+     "hopper": "s_p3"
+    },
+    {
+     "name": "s_p3_2",
+     "type": "salt",
+     "p": [
+      5.5,
+      11.6,
+      -0.16
+     ],
+     "ry": 0,
+     "hopper": "s_p3"
+    },
+    {
+     "name": "fall_s_p3",
+     "type": "fall",
+     "p": [
+      5.5,
+      6,
+      1
+     ],
+     "ry": 0,
+     "hopper": "s_p3"
+    },
+    {
+     "name": "s_p4",
+     "type": "salt",
+     "p": [
+      16.5,
+      11.6,
+      2.16
+     ],
+     "ry": 3.142,
+     "hopper": "s_p4"
+    },
+    {
+     "name": "s_p4_2",
+     "type": "salt",
+     "p": [
+      16.5,
+      11.6,
+      -0.16
+     ],
+     "ry": 0,
+     "hopper": "s_p4"
+    },
+    {
+     "name": "fall_s_p4",
+     "type": "fall",
+     "p": [
+      16.5,
+      6,
+      1
+     ],
+     "ry": 0,
+     "hopper": "s_p4"
+    },
+    {
+     "name": "rung_p1_1",
+     "type": "rung",
+     "p": [
+      -22.6,
+      1.6,
+      2
+     ],
+     "ry": 1.571,
+     "top": 6,
+     "sheet": "p1"
+    },
+    {
+     "name": "rung_p1_2",
+     "type": "rung",
+     "p": [
+      22.6,
+      1.6,
+      2
+     ],
+     "ry": -1.571,
+     "top": 6,
+     "sheet": "p1"
+    },
+    {
+     "name": "rung_p1_3",
+     "type": "rung",
+     "p": [
+      0,
+      1.6,
+      26.6
+     ],
+     "ry": 3.142,
+     "top": 6,
+     "sheet": "p1"
+    },
+    {
+     "name": "rung_p1_4",
+     "type": "rung",
+     "p": [
+      0,
+      1.6,
+      -26.6
+     ],
+     "ry": 0,
+     "top": 6,
+     "sheet": "p1"
+    },
+    {
+     "name": "rung_p1_5",
+     "type": "rung",
+     "p": [
+      -9,
+      1.6,
+      13.5
+     ],
+     "ry": 1.571,
+     "top": 6,
+     "sheet": "p1"
+    },
+    {
+     "name": "rung_p1_6",
+     "type": "rung",
+     "p": [
+      9,
+      1.6,
+      13.5
+     ],
+     "ry": -1.571,
+     "top": 6,
+     "sheet": "p1"
+    },
+    {
+     "name": "rung_p1_7",
+     "type": "rung",
+     "p": [
+      -9,
+      1.6,
+      -13.5
+     ],
+     "ry": 1.571,
+     "top": 6,
+     "sheet": "p1"
+    },
+    {
+     "name": "rung_p1_8",
+     "type": "rung",
+     "p": [
+      9,
+      1.6,
+      -13.5
+     ],
+     "ry": -1.571,
+     "top": 6,
+     "sheet": "p1"
+    },
+    {
+     "name": "trustee_home",
+     "type": "rail",
+     "p": [
+      0,
+      5.6,
+      0
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "trustee_in",
+     "type": "rail",
+     "p": [
+      0,
+      5.6,
+      -22
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "trustee_eye",
+     "type": "camera",
+     "p": [
+      -4.8,
+      10.2,
+      0
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "press",
+     "type": "governor",
+     "p": [
+      -4.8,
+      9.4,
+      0
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "trustee_lamp",
+     "type": "fx",
+     "p": [
+      -4.8,
+      10.6,
+      0
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "runner_1",
+     "type": "governor",
+     "p": [
+      -3.6,
+      6.4,
+      2.1
+     ],
+     "ry": 3.142,
+     "side": 1
+    },
+    {
+     "name": "runner_2",
+     "type": "governor",
+     "p": [
+      -3.6,
+      6.4,
+      -2.1
+     ],
+     "ry": 0,
+     "side": -1
+    },
+    {
+     "name": "runner_3",
+     "type": "governor",
+     "p": [
+      3.6,
+      6.4,
+      2.1
+     ],
+     "ry": 3.142,
+     "side": 1
+    },
+    {
+     "name": "runner_4",
+     "type": "governor",
+     "p": [
+      3.6,
+      6.4,
+      -2.1
+     ],
+     "ry": 0,
+     "side": -1
+    },
+    {
+     "name": "coil_1",
+     "type": "governor",
+     "p": [
+      -2.6,
+      9.6,
+      0
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "coil_2",
+     "type": "governor",
+     "p": [
+      0,
+      9.6,
+      0
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "coil_3",
+     "type": "governor",
+     "p": [
+      2.6,
+      9.6,
+      0
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "drum",
+     "type": "governor",
+     "p": [
+      5.6,
+      7.5,
+      0
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "defrost",
+     "type": "governor",
+     "p": [
+      0.8,
+      7.3,
+      2.1
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "plough",
+     "type": "fx",
+     "p": [
+      -6.4,
+      6.2,
+      0
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "spray",
+     "type": "fx",
+     "p": [
+      6.4,
+      6.1,
+      0
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "pond_1",
+     "type": "enemy",
+     "p": [
+      -7,
+      6,
+      29.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "pond_2",
+     "type": "enemy",
+     "p": [
+      7.4,
+      6,
+      29.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "pond_3",
+     "type": "enemy",
+     "p": [
+      -15.6,
+      6,
+      34
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "pond_4",
+     "type": "enemy",
+     "p": [
+      15.6,
+      6,
+      34
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "pond_5",
+     "type": "enemy",
+     "p": [
+      -25.4,
+      6,
+      7.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "pond_6",
+     "type": "enemy",
+     "p": [
+      25.6,
+      6,
+      6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "pond_7",
+     "type": "enemy",
+     "p": [
+      -25.4,
+      6,
+      -12
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "pond_8",
+     "type": "enemy",
+     "p": [
+      25.4,
+      6,
+      -17
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "pond_9",
+     "type": "enemy",
+     "p": [
+      -20,
+      6,
+      -31.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "pond_10",
+     "type": "enemy",
+     "p": [
+      20.4,
+      6,
+      -34
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "pond_11",
+     "type": "enemy",
+     "p": [
+      -9.6,
+      6,
+      -30.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "pond_12",
+     "type": "enemy",
+     "p": [
+      9.4,
+      6,
+      -34.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "pond_ice_1",
+     "type": "enemy",
+     "p": [
+      -4,
+      5.6,
+      21
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "pond_ice_2",
+     "type": "enemy",
+     "p": [
+      4,
+      5.6,
+      20.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "pond_ice_3",
+     "type": "enemy",
+     "p": [
+      -17.4,
+      5.6,
+      5
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "pond_ice_4",
+     "type": "enemy",
+     "p": [
+      17.6,
+      5.6,
+      6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "pond_ice_5",
+     "type": "enemy",
+     "p": [
+      -5,
+      5.6,
+      -9
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "pond_ice_6",
+     "type": "enemy",
+     "p": [
+      5.4,
+      5.6,
+      -10
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "pond_ice_7",
+     "type": "enemy",
+     "p": [
+      0,
+      5.6,
+      -20
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "pond_ice_8",
+     "type": "enemy",
+     "p": [
+      -18.6,
+      5.6,
+      -21
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "pond_heavy",
+     "type": "enemy",
+     "p": [
+      -26.6,
+      6,
+      -30.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "pond_heavy_2",
+     "type": "enemy",
+     "p": [
+      26.6,
+      6,
+      28.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "pond_heavy_3",
+     "type": "enemy",
+     "p": [
+      -26,
+      6,
+      30
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "pond_heavy_4",
+     "type": "enemy",
+     "p": [
+      26.4,
+      6,
+      -31
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "pond_skate_1",
+     "type": "skate",
+     "p": [
+      -19,
+      5.6,
+      23
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "pond_skate_2",
+     "type": "skate",
+     "p": [
+      19,
+      5.6,
+      23
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "pond_skate_3",
+     "type": "skate",
+     "p": [
+      -20,
+      5.6,
+      -4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "pond_skate_4",
+     "type": "skate",
+     "p": [
+      20,
+      5.6,
+      -5
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "pond_skate_5",
+     "type": "skate",
+     "p": [
+      -6,
+      5.6,
+      -24
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "pond_skate_6",
+     "type": "skate",
+     "p": [
+      7,
+      5.6,
+      -24
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "pond_skate_7",
+     "type": "skate",
+     "p": [
+      0,
+      5.6,
+      9
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "pond_skate_8",
+     "type": "skate",
+     "p": [
+      20,
+      5.6,
+      14
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "pond_hatch_1",
+     "type": "climb",
+     "p": [
+      -30.6,
+      6,
+      11
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "pond_hatch_2",
+     "type": "climb",
+     "p": [
+      -30.6,
+      6,
+      -14
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "pond_hatch_3",
+     "type": "climb",
+     "p": [
+      30.6,
+      6,
+      15
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "pond_hatch_4",
+     "type": "climb",
+     "p": [
+      30.6,
+      6,
+      -12
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "pond_hatch_5",
+     "type": "climb",
+     "p": [
+      -14,
+      6,
+      38.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "pond_hatch_6",
+     "type": "climb",
+     "p": [
+      14,
+      6,
+      38.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "pond_hatch_7",
+     "type": "climb",
+     "p": [
+      -20,
+      6,
+      -38.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "pond_hatch_8",
+     "type": "climb",
+     "p": [
+      20,
+      6,
+      -38.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "pond_drop_1",
+     "type": "drop",
+     "p": [
+      -25.2,
+      6,
+      14.6
+     ],
+     "ry": 3.142,
+     "from": 11
+    },
+    {
+     "name": "pond_drop_2",
+     "type": "drop",
+     "p": [
+      26.4,
+      6,
+      14.6
+     ],
+     "ry": 3.142,
+     "from": 11
+    },
+    {
+     "name": "pond_drop_3",
+     "type": "drop",
+     "p": [
+      -29,
+      6,
+      -24.6
+     ],
+     "ry": 3.142,
+     "from": 11
+    },
+    {
+     "name": "pond_drop_4",
+     "type": "drop",
+     "p": [
+      29.4,
+      6,
+      -19.6
+     ],
+     "ry": 3.142,
+     "from": 11
+    },
+    {
+     "name": "pond_air_1",
+     "type": "air",
+     "p": [
+      -18,
+      14,
+      16
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "pond_air_2",
+     "type": "air",
+     "p": [
+      18,
+      14,
+      -16
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "pond_air_3",
+     "type": "air",
+     "p": [
+      0,
+      15,
+      -30
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "ammo_po1",
+     "type": "ammo",
+     "p": [
+      -20,
+      6,
+      37.6
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_po2",
+     "type": "ammo",
+     "p": [
+      20,
+      6,
+      37.6
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_po3",
+     "type": "ammo",
+     "p": [
+      -30.4,
+      6,
+      6
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_po4",
+     "type": "ammo",
+     "p": [
+      30.4,
+      6,
+      -2
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_po5",
+     "type": "ammo",
+     "p": [
+      -30.4,
+      6,
+      -33
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_po6",
+     "type": "ammo",
+     "p": [
+      30.4,
+      6,
+      -36
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_po7",
+     "type": "ammo",
+     "p": [
+      30.4,
+      6,
+      25
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_po8",
+     "type": "ammo",
+     "p": [
+      -30.4,
+      6,
+      28
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "health_po1",
+     "type": "health",
+     "p": [
+      -25,
+      6,
+      37.6
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "health_po2",
+     "type": "health",
+     "p": [
+      25,
+      6,
+      37.6
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_po3",
+     "type": "health",
+     "p": [
+      -30.4,
+      6,
+      -4
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "health_po4",
+     "type": "health",
+     "p": [
+      30.4,
+      6,
+      7
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_po5",
+     "type": "health",
+     "p": [
+      -12,
+      6,
+      -37.6
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "health_po6",
+     "type": "health",
+     "p": [
+      12,
+      6,
+      -37.6
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "barrel_po1",
+     "type": "barrel",
+     "p": [
+      -22,
+      6,
+      29.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_po2",
+     "type": "barrel",
+     "p": [
+      29.4,
+      6,
+      11.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_po3",
+     "type": "barrel",
+     "p": [
+      -29.4,
+      6,
+      -11.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_po4",
+     "type": "barrel",
+     "p": [
+      23,
+      6,
+      -36
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_1",
+     "type": "light",
+     "p": [
+      -2.4,
+      9.4,
+      39.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_2",
+     "type": "light",
+     "p": [
+      2.4,
+      9.4,
+      39.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_3",
+     "type": "light",
+     "p": [
+      -24.4,
+      11,
+      3
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_4",
+     "type": "light",
+     "p": [
+      24.4,
+      11,
+      3
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_5",
+     "type": "light",
+     "p": [
+      -24.4,
+      11,
+      -3
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_6",
+     "type": "light",
+     "p": [
+      24.4,
+      11,
+      -3
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_7",
+     "type": "light",
+     "p": [
+      -12,
+      9.5,
+      13.5
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_8",
+     "type": "light",
+     "p": [
+      12,
+      9.5,
+      13.5
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_9",
+     "type": "light",
+     "p": [
+      -12,
+      9.5,
+      -13.5
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_10",
+     "type": "light",
+     "p": [
+      12,
+      9.5,
+      -13.5
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_11",
+     "type": "light",
+     "p": [
+      -3,
+      10.4,
+      -39.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_12",
+     "type": "light",
+     "p": [
+      3,
+      10.4,
+      -39.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_13",
+     "type": "light",
+     "p": [
+      -16,
+      10.4,
+      -39.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_14",
+     "type": "light",
+     "p": [
+      16,
+      10.4,
+      -39.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cam_pond",
+     "type": "camera",
+     "p": [
+      14,
+      12,
+      37
+     ],
+     "ry": 0.385,
+     "look": [
+      -1,
+      8,
+      0
+     ]
+    },
+    {
+     "name": "cam_pond_2",
+     "type": "camera",
+     "p": [
+      -18,
+      9,
+      30
+     ],
+     "ry": -0.54,
+     "look": [
+      0,
+      8,
+      0
+     ]
+    },
+    {
+     "name": "cam_valve",
+     "type": "camera",
+     "p": [
+      7,
+      8.4,
+      -32
+     ],
+     "ry": 0.785,
+     "look": [
+      0,
+      7,
+      -39
+     ]
+    }
+   ],
+   "train": 9,
+   "at": [
+    0,
+    -24.9,
+    -144
+   ]
+  }
+ ],
  "buckets": [
   {
    "id": "bucket_1",
