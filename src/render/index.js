@@ -87,11 +87,31 @@ export async function create(ctx) {
   /** Every light must also be on the FX layer, or three.js sees a different light set in that pass and rechecks every material twice a frame. */
   const lightLayers = (o) => { if (o.isLight) o.layers.enable(LAYERS.FX); };
 
-  // Shaders compile in the background before the first picture, so the page never freezes; the menu is already up by then.
+  // Shaders compile before the first picture, a few at a time and only for what is on stage. All of them at once is over 200 programs and 17 MB of source:
+  // the graphics process of a browser can hang on that, and is then killed. The rest follows through compileThings (core/prewarm.js).
   let warm = shot && !ctx.params.has('prewarm') ? 2 : 0; const passes = [copy, over, bloom.first, bloom.down, bloom.up, grade.pass, final, eye.shrink, eye.follow, ...beams.passes, dust.pass, shafts.mask, shafts.b1, shafts.b2, shafts.tint, dof.d, dof.g, dof.m];
-  function warmUp() {
-    warm = 1; ctx.environment?.beforeDraw?.(); scene.traverse(lightLayers); r.setRenderTarget(rtMain); const jobs = [r.compileAsync(scene, camera), r.compileAsync(viewScene, viewCamera), ...passes.map((p) => r.compileAsync(p.mesh, camera))];
-    Promise.race([Promise.all(jobs), new Promise((ok) => setTimeout(ok, 12000))]).catch((e) => console.error('[render] warm-up', e)).finally(() => { warm = 2; events.emit('render:ready', {}); });
+  const known = new Set(), drawn = (o) => (o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material;
+  /** What decides the shader of a thing, near enough: things with the same key are compiled once. */ const kind = (o) => [[].concat(o.material).map((m) => m.uuid), o.isSkinnedMesh, o.isInstancedMesh, !!o.instanceColor, o.receiveShadow, Object.keys(o.geometry?.attributes ?? {}), Object.keys(o.geometry?.morphAttributes ?? {})].join();
+  /**
+   * Compile the shaders of these things for `root` (the scene or the first-person layer), `size` new programs at a time, each lot finished before the next.
+   * onStep(done, total, name); going() false stops it.
+   */
+  api.compileThings = async (things, root = scene, { size = 4, onStep = () => {}, going = () => true } = {}) => {
+    const cam = root === viewScene ? viewCamera : camera, todo = things.filter((o) => { const k = drawn(o) && kind(o); return k && !known.has(k) && known.add(k); }), count = () => r.info.programs?.length ?? 0; let lot = [];
+    for (let i = 0; i < todo.length; ) {
+      if (lost || gl.isContextLost() || !going()) { for (const o of todo.slice(i)) known.delete(kind(o)); return false; }
+      const from = count(), was = r.getRenderTarget(); lot = []; r.setRenderTarget(rtMain); onStep(i, todo.length, [].concat(todo[i].material)[0].name || todo[i].name || todo[i].material.type);
+      // compile() wants a scene; this one holds a single thing and no lights of its own.
+      while (i < todo.length && count() - from < size && lot.length < 40) { const o = todo[i++]; lot.push(r.compileAsync({ traverseVisible() {}, traverse: (f) => f(o) }, cam, root)); }
+      r.setRenderTarget(was); await Promise.race([Promise.all(lot), new Promise((ok) => setTimeout(ok, 20000))]); if (count() > from) await new Promise((ok) => setTimeout(ok, 0));
+    }
+    onStep(todo.length, todo.length, ''); return true;
+  };
+  /** Everything drawn under `root` that is visible now. */ api.onStage = (root) => { const out = []; root.traverseVisible((o) => { if (drawn(o)) out.push(o); }); return out; };
+  async function warmUp() {
+    warm = 1; ctx.environment?.beforeDraw?.(); scene.traverse(lightLayers); const step = (what) => (i, n, name) => events.emit('render:compiling', { what, i, n, name });
+    try { await api.compileThings(passes.map((p) => p.mesh), scene, { onStep: step('passes') }); await api.compileThings(api.onStage(scene), scene, { onStep: step('world') }); await api.compileThings(api.onStage(viewScene), viewScene, { onStep: step('hands') }); } catch (e) { console.error('[render] warm-up', e); }
+    warm = 2; events.emit('render:ready', {});
   }
 
   api.draw = (realDt = 1 / 60) => {
