@@ -4,7 +4,15 @@ window.__booting = true; install(ImageLoader);
 const canvas = document.getElementById('game'), uiRoot = document.getElementById('ui'), bar = document.getElementById('boot-bar'), boot = document.getElementById('boot');
 /** Say what is wrong instead of leaving a frozen loading screen. */
 const fail = (title, text) => { if (!boot) return; boot.classList.remove('done'); boot.replaceChildren(Object.assign(document.createElement('b'), { textContent: title }), Object.assign(document.createElement('p'), { textContent: text, className: 'fail' })); throw new Error(`${title}: ${text}`); };
-if (!shot && !document.createElement('canvas').getContext('webgl2')) fail('No WebGL 2', 'HARDPAN needs a desktop browser with WebGL 2 and hardware acceleration switched on. A current Chrome, Edge or Firefox will do.');
+if (!shot && !document.createElement('canvas').getContext('webgl2')) fail('No WebGL 2', 'HARDPAN needs a desktop browser with WebGL 2 and hardware acceleration switched on. A current Chrome, Edge or Firefox will do. If the game ran here a moment ago, the browser has blocked graphics after a crash: restart the browser.');
+// The browser takes the graphics context away when the card runs out of memory or is busy for too long; what is left is a white page with a sad face.
+// The first time, start again by itself on low quality. After that, say so.
+const SAFE = 'hardpan.safe', stored = (f) => { try { return f(sessionStorage); } catch { return null; } }, safe = !shot && !params.has('q') && stored((s) => s.getItem(SAFE)) === '1'; if (safe) params.set('q', 'low');
+canvas.addEventListener('webglcontextlost', () => setTimeout(() => {
+  if (shot) return; if (!safe && stored((s) => { s.setItem(SAFE, '1'); return s.getItem(SAFE); }) === '1') return location.reload();
+  game.pause(); const b = Object.assign(document.createElement('div'), { id: 'boot', style: 'cursor:default' }), again = Object.assign(document.createElement('button'), { textContent: 'Reload', onclick: () => location.reload() }); document.exitPointerLock?.(); boot?.remove(); document.getElementById('boot')?.remove();
+  b.append(Object.assign(document.createElement('b'), { textContent: 'Picture lost' }), Object.assign(document.createElement('p'), { className: 'fail', textContent: 'The graphics card stopped drawing the game. Close other tabs and games that use it, then reload. If it keeps happening, update the graphics driver, check that hardware acceleration is on in the browser settings, and restart the browser. Your last save is kept.' }), again); document.body.append(b);
+}, 0));
 const game = (window.__game = new Game({ canvas, uiRoot, params })); game.ctx.input.attach(canvas);
 const note = document.getElementById('boot-note'), telling = setInterval(() => { if (!note?.isConnected) return clearInterval(telling); const mb = `${Math.round(net.bytes / 1e6)} MB loaded`; note.textContent = !net.waiting ? 'Getting ready' : performance.now() - net.last > 5000 ? `${mb}. The connection has gone quiet, still trying` : mb; }, 500);
 const show = (f) => { if (bar) bar.style.transform = `scaleX(${f})`; };
