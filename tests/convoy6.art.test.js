@@ -1,5 +1,5 @@
 // Number One Pit as a place: models of the four districts and of what moves in them, whether what one sees is what one stands on, and whether the art does what the hazards say.
-import { describe, it, expect, beforeAll } from 'vitest'; import { Box3, DoubleSide, Raycaster, Vector3 } from 'three'; import { bootHeadless, errorsDuring } from './helpers.js'; import { BELT, CAGE, CARS6, PD, ROOF, ST } from '../src/world/layout.js'; import { mainAt, pitGlobals } from '../src/convoy/pitmat.js';
+import { describe, it, expect, beforeAll } from 'vitest'; import { Box3, DoubleSide, Raycaster, Vector3 } from 'three'; import { bootHeadless, errorsDuring } from './helpers.js'; import { BELT, CAGE, CARS6, PD, ROOF, ST } from '../src/world/layout.js'; import { mainAt, pitGlobals } from '../src/convoy/pitmat.js'; import { getMaterial } from '../src/render/materials.js';
 let g, errs; const V = (x, y, z) => new Vector3(x, y, z), DOWN = V(0, -1, 0), art = (id) => g.ctx.convoyArt.arts.find((a) => a.id === id), tris = (root) => { let n = 0; root.traverse((o) => { if (o.isMesh && o.name !== 'shadowCaster') n += o.geometry.index.count / 3; }); return n; };
 /** A ray in the frame of a district: against the models (visual) or the colliders. */
 const ray = (P, from, dir, far, visual) => g.ctx.physics.raycast(P.toWorld(from.clone()), dir, far, { visual, platforms: [P], salt: false });
@@ -68,4 +68,5 @@ describe('Number One Pit', () => {
       const d = to.clone().sub(from).add(V(Math.sin(i * 2.4) * i * 0.07, Math.cos(i * 2.4) * i * 0.035, Math.sin(i * 2.4 + 1) * i * 0.07)), far = d.length(); d.normalize(); const seen = ray(P, from, d, far, true); R.set(P.toWorld(from.clone(), V(0, 0, 0)), d); R.near = 1.6; R.far = 40; const h = R.intersectObjects(L, false)[0]; n++; if (h && h.distance < (seen?.distance ?? far) - 0.45) bad.push(`${i} ${h.distance.toFixed(1)} before ${(seen?.distance ?? far).toFixed(1)}`);
     } } finally { L[0].material.side = side; } expect(n).toBe(160); expect(bad).toEqual([]);
   }, 60000);
+  it('the timber is timber: no other part of the game has taken the name of a paint of the pit', () => { for (const n of ['M_p_wood', 'M_p_salt', 'M_p_iron', 'M_p_dark']) expect(getMaterial(n).isWearMaterial, n).toBe(true); expect(getMaterial('M_p_wood').constructor).not.toBe(getMaterial('M_p_iron').constructor); });
 });

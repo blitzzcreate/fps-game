@@ -1,6 +1,6 @@
 # Audio: handoff
 
-Everything the player hears: 469 effects, 260 lines, 118 music stems and cues, 9 reverbs, and the runtime that mixes them. 96.3 MB (1690 files), all rendered by scripts in `tools/audio`; no samples used. The second train, Night Shift, the armoury, the Terminus, Basin Nine (part four), Head Office (part five) and Number One Pit (part six) have their own sections at the end.
+Everything the player hears: 548 effects, 312 lines (15 of them a second time without the radio), 139 music stems and cues, 10 reverbs, and the runtime that mixes them. 114.9 MB (1983 files), all rendered by scripts in `tools/audio`; no samples used. The second train, Night Shift, the armoury, the Terminus, Basin Nine (part four), Head Office (part five), Number One Pit (part six) and the Underwriter (part seven) have their own sections at the end.
 
 **Requests to the lead:** none that block. See "For others" in the Terminus section and "Requests" in part six.
 
@@ -296,4 +296,4 @@ Played by `src/underwriter`: `writer_loop, _servo, _wax_hiss, _pan_slam, _pan_fa
 
 **Known gaps.** Nobody has listened to it and it was not captured in Chrome, so the mix of jet, wind and speech is judged by numbers only. Start with `gas_whistle` against `gust_warn`, `gas_jet_loop`, `ballast_land_far` over the wind, `writer_notice`, `writer_boss_1`, `lark_skiff_1` on the deck, `writer1_top` for a minute, `supper_amb_loop` (its murmurs are synthetic). The mission's cutscenes were not run with sound.
 
-**Requests.** Mission: nothing to do for sound; if a line that is not in `DECK` is moved on to the skiff, tell audio. Skiff art: `supper` could carry `on`, then the street would not have to be guessed from the weather. Lead: the counts at the head of this note are those of part six.
+**Requests.** Mission: nothing to do for sound; if a line that is not in `DECK` is moved on to the skiff, tell audio. `convoyArt.supper.on` is there now; the weather still counts as well.

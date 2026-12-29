@@ -18,7 +18,7 @@ export function addOverboard(ctx, p, { back, hurt }) {
   const place = () => {
     const s = p.lastSafe, P = s?.platform; if (P?.enabled && (P.def.train === 7 || P.def.skiff)) return { P, local: s.local, yaw: s.yaw }; const Q = p.lastDeck?.def?.train === 7 && !p.lastDeck.def.skiff ? p.lastDeck : section(p.overboard.at) ?? ctx.convoy.trainCars(7)[0], z = Q.toLocal(p.overboard.at, _l).z, all = Q.markersOf('checkpoint'), m = all.filter((k) => k.pos.z > z - 1).sort((a, b) => a.pos.z - b.pos.z)[0] ?? all[0]; /* never on ahead */ return { P: Q, local: m.pos, yaw: m.ry };
   };
-  p.overboardDrop = () => { if (!p.overboard) return; p.overboard = null; p.tumbling = false; S()?.endCatch(); };
+  p.overboardDrop = () => { p.lastDeck = null; /* whoever is put somewhere else has not stepped off the deck they were on */ if (!p.overboard) return; p.overboard = null; p.tumbling = false; S()?.endCatch(); };
   p.overboardTick = (dt) => {
     const b = p.body; if (!p.overboard) {
       if (b.grounded && b.platform) p.lastDeck = b.platform; if (ctx.convoy.train !== 7 || !p.alive || p.mounted || p.mantling || ctx.game.cinematic || ctx.game.state !== 'playing' || dt <= 0 || b.pos.y >= p.fallLine()) return false;

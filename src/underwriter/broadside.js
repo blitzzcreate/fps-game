@@ -30,24 +30,24 @@ export function* broadside(b, { shots = 3 } = {}) {
 
 /** The beam is run out over the side, and what hangs from its end is raked across her deck: the fore half or the aft half, whichever the player is in. */
 export function* deckBeam(b, { half = null } = {}) {
-  const { rig, arena: A, ctx } = b, S = A.skiff; if (gone(b)) { yield 0.3; return; } const K = S.platform, l = local(b), n = half ?? (l.z < 0.5 ? 'fore' : 'aft'), zc = HALVES[n], T = b.windup(1.8), RUN = 0.45, c = A.G.toLocal(K.position, new Vector3()), s = c.x > 0 === Math.cos(rig.slew.x) > 0 ? 'r' : 'l', h = rig.arms[s], q = Math.sign(c.x) || 1; let mark = null, hum = null, hit = false;
+  const { rig, arena: A, ctx } = b, S = A.skiff; if (gone(b)) { yield 0.3; return; } const K = S.platform, l = local(b), n = half ?? (l.z < 0.5 ? 'fore' : 'aft'), zc = HALVES[n], T = b.windup(1.8), RUN = 0.45, c = A.G.toLocal(K.position, new Vector3()), s = c.x > 0 === Math.cos(rig.slew.x) > 0 ? 'r' : 'l', h = rig.arms[s], q = Math.sign(c.x) || 1; let mark = null, hum = null, trail = null, hit = false;
   const at = (x, y) => A.G.toLocal(K.toWorld(_u.set(x, y, zc), _u), _u);
   try {
     mark = A.strip(-1.9, zc, 1.9, zc, 0, HALFW, T + RUN, K); const pos = K.toWorld(new Vector3(0, 0, zc)); b.tell('beam', 'telegraph', T, pos, { skiff: true, half: n, side: s }); b.sound('writer_servo', { node: rig.get(`yoke_${s}`), volume: 1 }); rig.slide.target = 1; h.own = true; const p0 = h.p.clone();
     for (let t = 0; t < T; ) { t += yield; if (gone(b)) return; const k = ease.inOutQuad(clamp(t / (T - 0.2), 0, 1)); A.G.toLocal(K.position, c); rig.face(s, c.x, c.z, 2.4); rig.tilt.goal = h.q * 0.42; h.p.lerpVectors(p0, at(-q * 4.2, 3 - 2.7 * k * k), k); }
-    b.tell('beam', 'start', RUN, K.toWorld(_w.set(0, 0, zc), _w), { skiff: true, half: n, side: s }); hum = b.hum('writer_beam_loop', { node: rig.get(`yoke_${s}`), volume: 1 });
-    for (let t = 0; t < RUN; ) { t += yield; if (gone(b)) return; const x = lerp(-q * 4.2, q * 4.2, Math.min(1, t / RUN)); h.p.copy(at(x, 0.3)); local(b, l); if (!hit && Math.abs(l.z - zc) < HALFW / 2 + 0.1 && Math.abs(l.x - x) < 1 && l.y < 2 && l.y > -0.3) { hit = A.strike(24, { dir: _w.set(q, 0.2, 0), push: new Vector3(q * 1.5, 2.5, n === 'fore' ? 2 : -2), weapon: 'underwriter_beam' }); } }
+    b.tell('beam', 'start', RUN, K.toWorld(_w.set(0, 0, zc), _w), { skiff: true, half: n, side: s }); hum = b.hum('writer_beam_loop', { node: rig.get(`yoke_${s}`), volume: 1 }); trail = b.loop('beam_wake', { pos: A.world(h.p.x, h.p.y, h.p.z), dir: new Vector3(q, 0, 0), width: HALFW, scale: 1 });
+    for (let t = 0; t < RUN; ) { t += yield; if (gone(b)) return; const x = lerp(-q * 4.2, q * 4.2, Math.min(1, t / RUN)); h.p.copy(at(x, 0.3)); trail?.set?.({ pos: A.world(h.p.x, h.p.y, h.p.z) }); local(b, l); if (!hit && Math.abs(l.z - zc) < HALFW / 2 + 0.1 && Math.abs(l.x - x) < 1 && l.y < 2 && l.y > -0.3) { hit = A.strike(24, { dir: _w.set(q, 0.2, 0), push: new Vector3(q * 1.5, 2.5, n === 'fore' ? 2 : -2), weapon: 'underwriter_beam' }); } }
     b.fx('sparks', { pos: K.toWorld(_w.set(q * 1.9, 0.9, zc), _w), scale: 1.4 }); ctx.cameraRig.shake(0.35); b.tell('beam', 'end', 0, K.position, { skiff: true, half: n, side: s }); h.vel.set(q * 8, 4, 0); h.own = false; h.home(); yield 0.5;
-  } finally { A.drop(mark); b.end(hum); h.own = false; h.home(); rig.tilt.goal = 0; }
+  } finally { A.drop(mark); b.end(trail); b.end(hum); h.own = false; h.home(); rig.tilt.goal = 0; }
 }
 
 /** Nobody has got on for a while: the beam goes right across the deck, end to end. The safe place is with Lark. */
 export function* rake(b, { warn = 3 } = {}) {
-  const { rig, arena: A, ctx } = b, T = b.windup(warn), marks = [], s = b.lastArm === 'l' ? 'r' : 'l', h = rig.arms[s], RUN = 1.3; let hum = null, hit = false; b.lastArm = s; const mid = A.world(0, FLOOR, 4);
+  const { rig, arena: A, ctx } = b, T = b.windup(warn), marks = [], s = b.lastArm === 'l' ? 'r' : 'l', h = rig.arms[s], RUN = 1.3; let hum = null, trail = null, hit = false; b.lastArm = s; const mid = A.world(0, FLOOR, 4);
   try {
     for (let i = -2; i <= 2; i++) marks.push(A.strip(i * 7, 30, i * 7, -26, FLOOR, 6.4, T + RUN)); b.tell('beam', 'telegraph', T, mid, { rake: true, side: s }); b.sound('writer_servo', { node: rig.get('beam'), volume: 1 }); rig.slide.target = 1; rig.slew.goal = rig.slew.x + 0.6; yield T; if (A.where() === 'skiff') return;
-    b.tell('beam', 'start', RUN, mid, { rake: true, side: s }); hum = b.hum('writer_beam_loop', { node: rig.get('beam'), volume: 1 }); h.own = true; const p0 = h.p.clone(), l = A.player().clone();
-    for (let t = 0; t < RUN; ) { t += yield; const k = Math.min(1, t / RUN); rig.slew.goal = rig.slew.x + 2.2; rig.slew.max = 3; h.p.set(lerp(p0.x, l.x, clamp(k * 2, 0, 1)), lerp(p0.y, FLOOR + 0.9, clamp(k * 2.2, 0, 1)), lerp(p0.z, l.z, clamp(k * 2, 0, 1))); if (!hit && k > 0.5 && ['deck', 'gallery', 'ledge'].includes(A.where())) hit = A.strike(30, { dir: _w.set(1, 0.2, 0), push: new Vector3(7, 4, 0), weapon: 'underwriter_beam' }); }
+    b.tell('beam', 'start', RUN, mid, { rake: true, side: s }); hum = b.hum('writer_beam_loop', { node: rig.get('beam'), volume: 1 }); h.own = true; const p0 = h.p.clone(), l = A.player().clone(); trail = b.loop('beam_wake', { pos: A.world(p0.x, p0.y, p0.z), dir: new Vector3(1, 0, 0), width: 3, scale: 1 });
+    for (let t = 0; t < RUN; ) { t += yield; const k = Math.min(1, t / RUN); rig.slew.goal = rig.slew.x + 2.2; rig.slew.max = 3; h.p.set(lerp(p0.x, l.x, clamp(k * 2, 0, 1)), lerp(p0.y, FLOOR + 0.9, clamp(k * 2.2, 0, 1)), lerp(p0.z, l.z, clamp(k * 2, 0, 1))); trail?.set?.({ pos: A.world(h.p.x, h.p.y, h.p.z) }); if (!hit && k > 0.5 && ['deck', 'gallery', 'ledge'].includes(A.where())) hit = A.strike(30, { dir: _w.set(1, 0.2, 0), push: new Vector3(7, 4, 0), weapon: 'underwriter_beam' }); }
     ctx.cameraRig.shake(0.5);
-  } finally { for (const m of marks) A.drop(m); b.end(hum); h.own = false; h.home(); rig.square(1); b.tell('beam', 'end', 0, mid, { rake: true, side: s }); }
+  } finally { for (const m of marks) A.drop(m); b.end(trail); b.end(hum); h.own = false; h.home(); rig.square(1); b.tell('beam', 'end', 0, mid, { rake: true, side: s }); }
 }

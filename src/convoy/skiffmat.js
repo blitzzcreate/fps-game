@@ -71,7 +71,7 @@ export class SpillMaterial extends MeshBasicMaterial {
 export class BulbMaterial extends MeshBasicMaterial { constructor() { super({ color: new Color(1, 0.62, 0.3).multiplyScalar(5) }); this.name = 'supper_bulb'; } }
 
 /** The people come with names for parts only; skiffart.js reads them and gives everybody their own colours. */
-for (const n of ['skin', 'face', 'hair', 'top', 'coat', 'legs', 'shoes', 'hat', 'scarf', 'white', 'wood', 'tin']) defineMaterial(`M_p_${n}`, () => new MeshStandardMaterial({ color: 0x8a8478, roughness: 0.9 }));
+/* Only names. The wood of what they carry is called M_p_wood, which is the timber of the pit: leave that one alone. */ for (const n of ['skin', 'face', 'hair', 'top', 'coat', 'legs', 'shoes', 'hat', 'scarf', 'white', 'tin']) defineMaterial(`M_p_${n}`, () => new MeshStandardMaterial({ color: 0x8a8478, roughness: 0.9 }));
 
 // ── People. color: what this part of them is dyed. uv: metres; on the front of a head (aBody.y 1) metres from the middle of the chin.
 // aPivot: joint of the neck in the space of the mesh, and a phase. aBody: how much a point belongs to the head, face or not, height above the feet as a share of their size, how lively they are. aWarm: the way to the lamps round them, and how much of it.

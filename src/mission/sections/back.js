@@ -12,7 +12,7 @@ export const back = {
   id: 'back', chapter: 29, name: 'The Back of the Ship', line: 'We accept no liability for weather', biome: 'air', weapons: GUNS,
   setup(m) { inShip(m, 'back', { weather: 'nightfall' }); m.put('back', 'cp_back'); boat(m).serve('keel_out', 'back_in'); },
   *play(m, how) {
-    if (!how.respawn) crewDown = false; m.door('keel', 'side_door', false, 1); wind(m); m.music('air_explore', 2); m.townLights(0.7, 30); if (!how.respawn) { m.ctx.ui?.caption?.('THE BACK OF THE SHIP', 'Four hundred and forty metres', 3.4, true); m.say('writer_back', { delay: 0.3 }); } m.say('lark_back', { delay: 0.8, wait: 30, once: how.respawn }); m.hints.offer('gust', { seconds: 20 });
+    if (!how.respawn) crewDown = false; m.door('keel', 'side_door', false, 1); wind(m); m.music('air_explore', 2); m.townLights(0.7, 75); if (!how.respawn) { m.ctx.ui?.caption?.('THE BACK OF THE SHIP', 'Four hundred and forty metres', 3.4, true); m.say('writer_back', { delay: 0.3 }); } m.say('lark_back', { delay: 0.8, wait: 30, once: how.respawn }); m.hints.offer('gust', { seconds: 20 });
     // Whoever has gone back to the keel by the skiff finds the door shut and her waiting.
     const away = { is: () => !lost(m) && (m.on('keel')() || onBoat(m)), back: () => board(m, 'keel_out', 'back_in', { ride: 'Hold on' }) }, thru = () => !lost(m) && m.past('back', 1.6)(), done = (...t) => () => thru() || t.every((x) => m.cleared(x)());
     m.go(function* () { // She goes round to the other landing once nobody can see either of them: the cell stands between, and the player looks at it.

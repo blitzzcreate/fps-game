@@ -219,7 +219,7 @@ export class Pilot {
     if (goal.kind === 'mark' && goal.cell) return this._rip(P, goal.cell, goal.pos, dt);
     if (ride?.skiff && ride.on && P.markers.has(ride.on)) { const A = P.marker(ride.on).pos, d = Math.hypot(l.x - A.x, l.z - A.z), here = S.state === 'docked' && S.station === ride.on.slice(5); if (d > (here ? 0.9 : 0.5) && !(this.onto > 0)) { this.onto = 0; if (Math.abs(l.y - A.y) > 1.5) return false; this._walk(P, A, { run: d > 3, near: 0.45 }); return true; } if (here) { this.onto = 1.2; to(K, new Vector3(0, 0, 0)); } return true; }
     if (ride?.net) { const [fx, fy, fz] = ride.on, up = l.y > fy + 0.3, d = Math.hypot(l.x - fx, l.z - fz); if (!up && d > 0.6 && !(Math.abs(l.x - fx) < 0.6 && l.z < fz)) this._walk(P, new Vector3(fx, fy, fz), { run: true, near: 0.5 }); else to(P, new Vector3(...ride.to)); return true; }
-    if (ride?.riser) { if (l.y > ride.to[1] - 0.4) { to(P, new Vector3(...ride.to)); return true; } const [x, y, z] = ride.on, d = Math.hypot(l.x - x, l.z - z); if (d > 0.8) this._walk(P, new Vector3(x, y, z), { run: d > 4, near: 0.4 }); else if (d > 0.3) to(P, new Vector3(x, y, z)); return true; }
+    if (ride?.riser) { if (l.y > ride.to[1] - 0.4 && Math.hypot(l.x - ride.to[0], l.z - ride.to[2]) < 8) { /* up already, and not on some other gallery */ to(P, new Vector3(...ride.to)); return true; } const [x, y, z] = ride.on, d = Math.hypot(l.x - x, l.z - z); if (d > 0.8) this._walk(P, new Vector3(x, y, z), { run: d > 4, near: 0.4 }); else if (d > 0.3) to(P, new Vector3(x, y, z)); return true; }
     return false;
   }
   _lively() { return !this.leaping || this.leaping <= 0; }

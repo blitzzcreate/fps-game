@@ -59,7 +59,7 @@ export const keelBig = {
       yield* m.until(() => wake() && m.local('keel').y < lv(1) - 1, 6); yield* fight(m, 'keel', text, ['kf'], m.cleared('kf', few(m)), { away }); firstDown = true; supplies(m, 'keel', 0, [['ammo', -8, -32], ['health', -6.8, -32]]);
     }
     if (!secondDown) {
-      m.music('air_combat_high', 1.6); if (hard) yield 1.4; m.wave('kg', 'keel', hard ? [['bulwark', 'keel_heavy', { delay: 0.8 }], ['skitter', 'keel_hatch_5', { delay: 9 }]] /* the big one comes nearly alone: this floor is twenty metres by eleven */ : [['stoker', 'keel_heavy', { delay: 0.8 }], ['rigger', 'keel_big_3', { delay: 3 }], ['drudge', 'keel_big_5', { delay: 7 }], ['skitter', 'keel_hatch_5', { delay: 11 }], ['wasp', 'keel_air_2', { delay: 14, min: 1 }]]);
+      m.music('air_combat_high', 1.6); if (hard) yield 1.4; /* No bulwark, not even on hard: this floor is twenty metres by eleven, and nobody gets round a shield on it. */ m.wave('kg', 'keel', [['stoker', 'keel_heavy', { delay: 0.8 }], ['rigger', 'keel_big_3', { delay: 3 }], ['drudge', 'keel_big_5', { delay: 7 }], ['skitter', 'keel_hatch_5', { delay: 11 }], ['wasp', 'keel_air_2', { delay: 14, min: 1 }]]);
       yield* fight(m, 'keel', text, ['kf', 'kg'], () => m.cleared('kf')() && m.cleared('kg')(), { away }); secondDown = true; m.music('air_explore', 3); supplies(m, 'keel', 0, [['ammo', 2.6, -30], ['health', 1.4, -29.4]]); yield 0.9;
     } else m.music('air_explore', 2);
     // Up in the order she says it in. She is outside by then: the door is shut, and nobody sees her come.

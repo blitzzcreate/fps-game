@@ -59,7 +59,9 @@ Model: `tools/blender/run.sh tools/blender/underwriter/underwriter.py` (`--fast`
 - The crimson was looked at beside a drudge at about 20 m in `nightfall` only, where the two are easy to tell apart; not in `dusk`.
 - `writer_open` for the shutter in phase 3, and what fx does with a `wax` projectile of `data.blob`, were not looked at.
 
+## After integration
+`beam_wake` hangs on the bare hook in `deckBeam` and `rake` too. The interface's bar was run against the real module: links, doors, seal, the lean on `tip` and the amber while open are right. Crimson beside drudges was looked at in `dusk` and `nightfall`, at 7 and at 25 m: clearly apart. `h2` reads the right way round.
+
 ## Requests
-- **ship art**: the letters beside the flank panel `h2` read backwards from the skiff when I looked (yours may have changed since).
 - **lead**: a way for `fly()` to start from a landing without a jump would let `ferry.js` shrink.
 - **mission**: `start(phase)` after `run:respawn`, not `run:start`. For `underwriter_2` either put the player on the skiff first (any landing) or on the deck; both work. Do not give the skiff orders during phase 2.

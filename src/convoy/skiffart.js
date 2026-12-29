@@ -15,7 +15,7 @@ const FAN = 46 /* rad/s in the hover */, OPEN = 0.5, SHUT = 0.16 /* seconds the 
 export class SkiffArt {
   constructor(ctx) {
     this.ctx = ctx; this.gates = []; this.hull = null; this.supper = new Supper(ctx); ctx.assets?.loadModel?.('convoy/skiff_deck'); ctx.assets?.loadModel?.('convoy/people');
-    /** supper(on, seconds) -> seconds: the lamps in the windows and the people in the streets of the town (train 4), for the ending. */ this.api = { supper: (on = true, seconds = 12) => this.supper.set(on, seconds) };
+    /** supper(on, seconds) -> seconds: the lamps in the windows and the people in the streets of the town (train 4), for the ending. */ this.api = { supper: (on = true, seconds = 12) => this.supper.set(on, seconds) }; Object.defineProperty(this.api.supper, 'on', { get: () => this.supper.on }); // supper.on: is it being served?
     ctx.events.on('ballast:hit', (e) => { if (e?.what === 'skiff') this.shake = 1; }); ctx.events.on('player:caught', () => { this.heaveV -= 0.42; this.shake = Math.max(this.shake, 0.3); this.glance = 1.6; }); ctx.events.on('convoy:train', () => this.supper.off()); this._zero();
   }
   _zero() { this.t = 0; this.v = new Vector3(); this.a = new Vector3(); this.heel = 0; this.pitch = 0; this.limit = LOOSE.docked; this.heave = 0; this.heaveV = 0; this.shake = 0; this.spin = 0; this.fresh = true; this.look = { yaw: 0, pitch: 0, to: 0, next: 1 }; this.glance = 0; }

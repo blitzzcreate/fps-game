@@ -14,5 +14,5 @@ export function facade(ctx) {
 export function outside(ctx, shell, on) {
   if (!shell || shell.visible === on) return; shell.visible = on; const s = ctx.environment?.sun?.shadow, keep = shell.userData;
   if (on) { keep.halls = CARS5.map((c) => ctx.convoy.get(c.id)?.object3D).filter((o) => o?.visible); for (const o of keep.halls) o.visible = false; } else { for (const o of keep.halls) o.visible = ctx.convoy.train === 5; keep.halls = []; }
-  if (!s?.isSunShadow) return; if (on) { keep.wide = s.wide; s.focus = MIDDLE; s.focusWeight = 1; s.wide = WIDE; } else { s.focus = null; s.focusWeight = 0; s.wide = keep.wide; }
+  if (!s?.isSunShadow) return; if (on) { keep.wide = s.wide; s.focus = MIDDLE; s.focusWeight = 1; s.wide = WIDE; } else { s.focus = null; s.focusWeight = 0; s.wide = keep.wide ?? 1; /* the tower may have come on before the sun had its own shadow map: undefined here ends all drawing */ }
 }

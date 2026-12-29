@@ -52,6 +52,8 @@ Exported at full detail, without what moves: stern 48k, keel 89k, back 56k, bow 
 - Walls end where the hull ends. The colliders of the bow's end walls are full rectangles, so in their upper corners a bullet flies through what a body does not.
 - A cell without a box (`k4`, `b2`, flank cells) shows only its panel, its valve and the jet.
 
+**After integration.** Views of all six older trains were drawn with the code from before part seven and with this one: they differ by nothing but film grain and moving steam, once the pit had its timber back (see the note on the skiff). The lettering at `h2` and at the belly doors reads the right way round. The seal painted on the trim deck is duller now (`WORN` in `shipmat.js`: red paint on anything one walks on), so it is not taken for a stamp of the boss. `M_glow_wax` is at 2.2, a radiance of 1.45.
+
 **Known gaps**
 - Judged in software-rendered stills only: never on a real GPU, never in motion. That goes for the breathing cloth, the streamers, the flutter of a cell while it blows, the bars of the grating (they may shimmer) and the rags in the gap.
 - Light is per vertex, about a metre apart: no crisp shadows from lamps. Cells throw no lamp shadow, and those of stern and keel no sun shadow either.

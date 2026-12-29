@@ -21,7 +21,7 @@ All third-party assets are CC0 (public domain) unless noted.
 | wood_shutter, concrete_wall_006, dark_wood, linoleum_brown, dirty_carpet | Poly Haven textures, CC0 | board-marked concrete, oiled wood, linoleum and carpet of Head Office (models/convoy/office_*) |
 | Saira Stencil One, Barlow Condensed, Share Tech Mono | Google Fonts, SIL Open Font License 1.1 | stencils and labels in the decal atlas; the interface (`public/assets/fonts`, latin subsets from Fontsource 6.0.0, licence texts beside them) |
 | Barrel_02, barrel_03, propane_tank, metal_toolbox, metal_tool_chest, tool_cart, portable_generator, old_military_compressor, utility_box_01, utility_box_02, korean_fire_extinguisher_01, hand_truck, metal_jerrycan, portable_welding_cart, worn_metal_rack, wooden_military_crate | Poly Haven models, CC0 | clutter on the hauler cars (simplified, one shared atlas: models/props/clutter.glb) |
-| Kokoro 82M speech model (kokoro-onnx), voices af_heart, bf_emma, bm_george, am_onyx, bf_isabella, af_kore, bm_fable, bm_daniel, bm_lewis | hexgrad/Kokoro-82M, Apache-2.0 | speaking the dialogue offline; only the processed recordings ship |
+| Kokoro 82M speech model (kokoro-onnx), voices af_heart, bf_emma, bm_george, am_onyx, bf_isabella, af_kore, bm_fable, bm_daniel, bm_lewis, am_michael, am_echo | hexgrad/Kokoro-82M, Apache-2.0 | speaking the dialogue offline; only the processed recordings ship |
 | All sound effects, music, reverbs and voice processing | made for this game by `tools/audio`, no samples used | `public/assets/audio` |
 
 Built with three.js (MIT), postprocessing (Zlib), n8ao (CC0), three-mesh-bvh (MIT), meshoptimizer (MIT).

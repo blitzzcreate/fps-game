@@ -147,5 +147,5 @@ Part one (sky, storm, salt, ruts, far haulers) is described in `render.md`.
 **Known gaps**: the middle of the town is plain blocks with lamps when train 4 is hidden. The ship throws no shadow on the ground. Ten-tonne blocks that land leave no mark in the town.
 
 **Requests**
-- Mission: cut into `air` and `flats`; bring `townLights` up slowly (60 s and more) during `back`.
+- Mission: cut into `air` and `flats`; bring `townLights` up slowly (60 s and more) during `back`. (Both done, and `evening` to `dusk` is a cut.)
 - Skiff art: light `supper` with `LAMP_WARM` and `WINDOW_GLOW`.

@@ -25,6 +25,8 @@ What the ground job left for the modules: layout, core, stand-ins, lines, tests.
 
 **Known gaps.** Never played by hand: a scripted walker with the real player module goes from the skiff to the valve. The skiff passes the hull at 6 m or more, checked against boxes and the round body, not against art. `body.push` moves only the player.
 
+**After integration.** A teleport forgets `lastDeck`, so whoever is put off the skiff while she is hidden in the same tick is not overboard. `fly()` still puts her at the beginning of the route at once; the boss's way round that (`ferry.js`, writing `skiff.pos` while she is `holding`) was measured with the real player on her: carried without a gap, 0.36 m a tick at most. The requests below have been met.
+
 **Requests**
 - **hazards**: replace what is behind `Air` shape for shape; keep the rule that a cell never fills where the player stands, and its tests. Do not touch robots when `ctx.enemies.drifts`.
 - **ship art**: delete the train 7 line in `tests/convoy.test.js`. Leave cells, nets, panels, blisters, doors and gates out of the static mesh. The boxes `hull_*` only stop bullets; the hull one sees is yours, out to tail and nose.

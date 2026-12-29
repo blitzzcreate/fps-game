@@ -14,6 +14,8 @@ Lunch is short. The chime goes again, and Head Office gives notice of an extraor
 
 So the meeting is closed, no train leaves, and the buckets on the ropeway are still running. They are full. Nobody has asked for any salt since lunch. It is coming from Number One Pit, straight down under the tower, where the first machine the company ever bought was once given a tonnage with no upper limit and has never been told to stop. It ran out of salt it was allowed to cut some hours ago, so now it is taking the pillars, and the pillars are what the town is standing on. You ride the cage down with a borrowed lamp and go through the landing, the belt road and the old rooms to the working face. Number One has never had a voice. It rings bells, and Lark has the card that says what they mean.
 
+Then the cage comes up into the sunset, and Lark is at last going to get breakfast, as supper. A shadow crosses the town. When Head Office wrote Basin Nine off at noon it filed a claim, because that is what one does, and the insurer has come to assess it: the Underwriter, four hundred and thirty metres of airship, very sorry for your loss. The claim says total. The town is still there. So the ship is dropping salt on it, ten tonnes a block, until the loss and the claim agree. Lark has taken the doors off the skiff. You fight from its deck while she flies, and then you go aboard: in at the freight mouth, along the keel, out onto the back of the ship in the wind, and down to the trim deck, where everything it weighs hangs from one pair of scales. Nothing up there stands on anything. It all hangs from gas, and the gas has valves.
+
 ![The engine of the Meridian pushing through the salt](docs/images/engine.jpg)
 
 | | |
@@ -32,7 +34,7 @@ npm install
 npm run dev
 ```
 
-Then open http://127.0.0.1:5173. A first run takes about two hours, and progress is saved at every checkpoint.
+Then open http://127.0.0.1:5173. A first run takes about two and a half hours, and progress is saved at every checkpoint.
 
 | | Keyboard and mouse | Gamepad |
 |---|---|---|
@@ -49,7 +51,7 @@ Then open http://127.0.0.1:5173. A first run takes about two hours, and progress
 | Cap lamp on and off, in the pit | T | d-pad down |
 | Pause | Esc or P | Start |
 
-**Night Shift**, on the title screen, is the other way to play: no story, one life. You clear a car, pick one of three upgrades, and get moved to the next car, which has more robots on it than the last one did. There are fifteen places it can send you. The yard, the town, two halls of Head Office and two districts of the pit count as cars here, so some nights you end up in the rows or at the brine works, some nights you are filed under Records, and some nights you are down on the belt road or in the old rooms with a lamp on your head. Every fifth car is an inspection, which is what the company calls sending the heavy machines. It goes on until you die. Your best round and score are kept, and the campaign's progress is not touched.
+**Night Shift**, on the title screen, is the other way to play: no story, one life. You clear a car, pick one of three upgrades, and get moved to the next car, which has more robots on it than the last one did. There are seventeen places it can send you. The yard, the town, two halls of Head Office, two districts of the pit and two sections of the airship count as cars here, so some nights you end up in the rows or at the brine works, some nights you are filed under Records, some nights you are down on the belt road or in the old rooms with a lamp on your head, and some nights you are four hundred metres up, in the keel or out on the back in the wind. Every fifth car is an inspection, which is what the company calls sending the heavy machines. It goes on until you die. Your best round and score are kept, and the campaign's progress is not touched.
 
 You go in with one gun. More turn up in crates along the way, up to three. The company pays in scrip, more for a longer run, and scrip buys four more guns at the company store on the title screen. Every gun also keeps count of what it has destroyed: use one long enough and it gets better parts, and in the end a paint job. Those parts work in the campaign too.
 
@@ -88,6 +90,13 @@ A few things worth knowing:
 - The belts go through the air doors and you do not, so step on and stand still. Get off before the end. There is a breaker at the end.
 - Some machines come in riding on a belt. Shoot the amber plate on its switch, or use the switch, and the belt runs the other way, into the breaker, with them on it.
 - Number One's lamps are the only white light down there. What they light, it is about to hit.
+- On the airship an amber panel lets the gas out of a cell, and the gas comes out of the valve hard enough to throw whoever stands there over the edge. Look where the valve points before you shoot. The arrow beside the crosshair shows which way it blows. A tick means somebody is standing in the way, and a cross means it is you.
+- A cell with no gas in it hangs slack for a quarter of a minute. Where it filled the passage you can now walk under it or over it, and where it had netting you can climb. Then it fills up again.
+- A valve under a grating points up. Stand on it first, then shoot the panel.
+- Up here a fall does hurt. Lark catches you and puts you back where you last stood safely, and it costs a quarter of your health, but never the last of it.
+- On the skiff, crouch behind the plates when a gun opens on you. The panel just aft of the gun blows it off. When the doors overhead open, go to the other end of the deck.
+- On the back of the ship the streamers stand up before a gust comes, and the dial beside the objective climbs. Get behind something, or crouch.
+- Nothing shifts a rigger while it is clipped to its line. Shoot the line, or the reel on its back. The same goes for an adjuster and the block it carries: break the block, or wait until it throws it, and it weighs nothing.
 - Reset game, on the title and pause screens, erases your progress and settings after asking once.
 - If it runs badly, lower the quality in the settings. On automatic it adjusts the resolution by itself.
 
@@ -99,13 +108,14 @@ Everything is made for this project: the vehicles, robots and guns are modelled 
 src/core       physics on moving vehicles, combat, camera, input, game loop
 src/world      the layout of the train and how it moves
 src/render     lighting, post-processing, worn-metal materials
-src/environment  salt flats, the Char, the yard, the town, the view from Head Office, the pit, sky,
-               weather
+src/environment  salt flats, the Char, the yard, the town, the view from Head Office, the pit, the town
+               from four hundred metres up, sky, weather
 src/convoy     the train itself: tracks, doors, gantry, steam, barrels, slag, hammers, wagons, ropeway,
                and Head Office: hoists, rolling stacks, a floor that moves; and the pit: props and falls,
-               belts, lighting mains, the cage
+               belts, lighting mains, the cage; and the airship: gas cells, gusts, ballast, gun
+               blisters, the deck of the skiff
 src/player, src/weapons, src/enemies, src/turrets, src/boss, src/auditor, src/dispatch, src/paymaster,
-src/chairman, src/numberone
+src/chairman, src/numberone, src/underwriter
 src/fx, src/audio, src/ui, src/mission
 tools          Blender, texture and sound scripts, screenshot and test tools
 docs           architecture, notes per module, credits
@@ -119,7 +129,7 @@ docs           architecture, notes per module, credits
 npm test
 ```
 
-The tests boot the real game without a screen. One of them walks every route through the level, one mashes random buttons to look for places to get stuck, and one plays the campaign. For a full campaign with every module on every difficulty (allow a bit over two hours):
+The tests boot the real game without a screen. One of them walks every route through the level, one mashes random buttons to look for places to get stuck, and one plays the campaign. For a full campaign with every module on every difficulty (allow two and a half hours):
 
 ```bash
 HP_FULL=1 npx vitest run tests/mission.test.js

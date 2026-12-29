@@ -20,7 +20,7 @@ const opens = (m, id) => m.say(id, { priority: 'key', beat: null, once: true });
 /** What was broken before a death stays broken, and nobody mentions it again. Whatever shape the module keeps its links and doors in: an object or a list of things with `alive`. */
 const broken = (m, kind) => { const B = m.ctx.underwriter, list = B?.active ? B[kind] : null; return list ? Object.entries(list).filter(([, q]) => q?.alive === false).map(([k, q]) => q.name ?? q.id ?? k) : []; };
 /** Fresh start in the middle of the fight. */
-const inFight = (m) => { inShip(m, 'bow', { weather: 'nightfall', mast: true }); m.put('bow', 'cp_underwriter', 0, 8); };
+const inFight = (m) => { m.cine.wantFar(); inShip(m, 'bow', { weather: 'nightfall', mast: true }); m.put('bow', 'cp_underwriter', 0, 8); };
 /** Marker on something in the world that is open: platform-local on the bow. */
 const at = (m, pos) => ['bow', m.ctx.convoy.get('bow').toLocal(pos, new Vector3()).toArray()];
 
@@ -28,7 +28,7 @@ export const bow = {
   id: 'bow', chapter: 30, name: 'The Underwriter', line: 'On the one hand, the claim', biome: 'air', weapons: GUNS,
   setup(m) { inShip(m, 'bow', { weather: 'nightfall', mast: true }); m.put('bow', 'cp_bow'); },
   *play(m) {
-    m.cine.wantFar(); m.gusts('back', false); shutUp(m, 'back', 'bow'); m.music('air_explore', 3); m.townLights(1, 20); m.aim('Drop down to the trim deck', ['bow', [0, lv(3), 31.4]]); yield () => !lost(m) && m.on('bow')() && (m.local('bow').z < 33 || m.local('bow').y < lv(3) - 1); yield 0.2; boat(m).hide(); m.aim('', null); yield* m.cine.writerArrives();
+    m.cine.wantFar(); m.gusts('back', false); shutUp(m, 'back', 'bow'); m.music('air_explore', 3); m.townLights(1, 60); m.aim('Drop down to the trim deck', ['bow', [0, lv(3), 31.4]]); yield () => !lost(m) && m.on('bow')() && (m.local('bow').z < 33 || m.local('bow').y < lv(3) - 1); yield 0.2; boat(m).hide(); m.aim('', null); yield* m.cine.writerArrives();
   },
 };
 
@@ -56,7 +56,7 @@ export const underwriter = {
 
 export const underwriter2 = {
   id: 'underwriter_2', chapter: 30, name: 'Deductions', biome: 'air', weapons: GUNS,
-  setup(m) { inShip(m, 'bow', { weather: 'nightfall', mast: true, lie: 'bow_r' }); m.put('skiff', 'skiff_start'); },
+  setup(m) { m.cine.wantFar(); inShip(m, 'bow', { weather: 'nightfall', mast: true, lie: 'bow_r' }); m.put('skiff', 'skiff_start'); },
   *play(m, how) {
     const sig = signals(2);
     yield* listen(m, sig, function* () {
@@ -90,7 +90,7 @@ export const underwriter3 = {
 
 export const settlement = {
   id: 'settlement', chapter: 30, name: 'The settling valve', biome: 'air', weapons: GUNS,
-  setup(m) { inShip(m, 'bow', { weather: 'nightfall', mast: true }); m._try(() => m.ctx.underwriter?.wreck?.(), 'wreck'); m.put('bow', 'cp_underwriter'); },
+  setup(m) { m.cine.wantFar(); /* she is seen from the salt in a minute */ inShip(m, 'bow', { weather: 'nightfall', mast: true }); m._try(() => m.ctx.underwriter?.wreck?.(), 'wreck'); m.put('bow', 'cp_underwriter'); },
   *play(m, how) {
     const { ctx } = m; m.aim('', null); ctx.ui?.bossBar?.({ show: false }); m.spawns.reset(); m._try(() => ctx.enemies.killAll?.()); yield () => !lost(m);
     if (!how.fresh) { m.dialogue.clear(); opens(m, 'writer_die'); m.music('none', 3); yield* m.cine.writerFalls(); yield* m.until(() => !ctx.underwriter?.dying, 14); /* after a skip the beam is still swinging */ }

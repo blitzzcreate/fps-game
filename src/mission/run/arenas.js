@@ -66,9 +66,9 @@ export const ARENAS = {
     name: 'old rooms', train: 6, start: 'cp_rooms_mid', weather: ['underground'], pit: true, main: false, belts: { c: 0 },
     ground: names('rooms_', 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 'big_1', 'big_2', 'big_3', 'big_4', 'big_5', 'big_6', 'big_7', 'big_10', 'big_11', 'big_12'), high: names('rooms_up_', 1, 2, 3, 4, 6, 7, 8), heavy: names('rooms_', 'heavy', 'heavy_2', 6, 7), climb: names('rooms_hatch_', 1, 2, 3, 4, 5, 7), drop: names('rooms_drop_', 1, 2, 3, 4, 5, 6), air: ['rooms_air_1', 'rooms_air_2'],
   },
-  keel: { // the last floor, below the gallery one starts on. The two other chambers are used if somebody goes back through the cell; they come by the netting then
+  keel: { // the last floor, below the gallery one starts on. The two other chambers are used if somebody goes back through the cell; they come by the netting then. No snipers on the right gallery: only the riser goes up there, and whoever makes for them goes over the side
     name: 'keel', train: 7, start: 'cp_keel_big', weather: ['dusk', 'nightfall'], ship: true, closed: true, chambers: [7, -14],
-    ground: names('keel_', 1, 4, 5, 6, 7, 8, 'big_1', 'big_2', 'big_3', 'big_4', 'big_5', 'big_6', 'big_7'), high: names('keel_', 'up_5', 'up_6', 6, 7, 4), heavy: names('keel_', 'heavy', 'heavy_2', 'heavy_3', 'big_6', 4), climb: names('keel_hatch_', 1, 2, 3, 4, 5, 6), drop: names('keel_drop_', 1, 2, 3, 4, 5), air: names('keel_air_', 1, 2, 3),
+    ground: names('keel_', 1, 4, 5, 6, 7, 8, 'big_1', 'big_2', 'big_3', 'big_4', 'big_5', 'big_6', 'big_7'), high: names('keel_', 'up_3', 'up_4', 'big_4', 'big_5', 6, 7, 4), heavy: names('keel_', 'heavy', 'heavy_2', 'heavy_3', 'big_6', 4), climb: names('keel_hatch_', 1, 2, 3, 4, 5, 6), drop: names('keel_drop_', 1, 2, 3, 4, 5), air: names('keel_air_', 1, 2, 3),
   },
   back: { // the spine and, over the cell, the wings. Nobody is sent across the gap, and the skiff only comes for whoever falls
     name: 'back of the ship', train: 7, start: [0.6, AD, 30.4], weather: ['nightfall', 'dusk'], ship: true, gusts: true, narrow: 'adjuster', chambers: [4.5],
