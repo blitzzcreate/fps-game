@@ -6,7 +6,7 @@
 // visual triangle mesh of a platform when one has been supplied with platform.setVisualMesh().
 import { Vector3, Matrix4, Quaternion, Box3, Group, Ray, Euler, DoubleSide } from 'three';
 
-import { clamp } from './math.js'; import { Draughts } from './draught.js'; import { Waters } from './water.js';
+import { clamp } from './math.js'; import { Draughts } from './draught.js'; import { Waters } from './water.js'; import { Ice, Lid } from './ice.js';
 
 const _a = new Vector3(), _b = new Vector3(), _c = new Vector3(), _d = new Vector3(), _n = new Vector3(), _o = new Vector3(), _p = new Vector3();
 const _r1 = new Vector3(), _r2 = new Vector3(), _w = new Vector3(), _segBox = new Box3(), _m = new Matrix4();
@@ -88,7 +88,7 @@ export class Platform {
     /** Add visuals here. Do not set its transform directly: ConvoySim owns it. */
     this.object3D = new Group(); this.object3D.name = `platform:${def.id}`; this.object3D.matrixAutoUpdate = false;
     this.position = this.object3D.position; this.quaternion = this.object3D.quaternion;
-    this.colliders = (def.colliders ?? []).map((c) => new Collider(c)); /** The conveyor belts among them. */ this.belts = this.colliders.filter((c) => c.along);
+    this.colliders = (def.colliders ?? []).map((c) => (c.kind === 'ice' ? new Lid(c) : new Collider(c))); /** The conveyor belts among them. */ this.belts = this.colliders.filter((c) => c.along);
     this.markers = new Map(); for (const m of def.markers ?? []) this.markers.set(m.name, { ...m, pos: new Vector3(...m.p), ry: m.ry ?? 0 });
     this.matrix = new Matrix4(); this.prev = new Matrix4(); this.inv = new Matrix4(); this.delta = new Matrix4(); this.yawDelta = 0; this.dt = 1 / 60;
     this.enabled = true; this.visualBVH = null; this.bounds = new Box3(); this.refreshBounds();
@@ -133,8 +133,8 @@ export const makeBody = (o = {}) => ({
 });
 
 export class Physics {
-  constructor(events) { /** Metres a body has been pushed out from under a car this tick. */ this._slid = 0; this.events = events; this.platforms = []; this.byId = new Map(); this.groundY = 0; this.time = 0; /** Moving air: gusts, jets, risers. */ this.draughts = new Draughts(this); /** Pounds and races. */ this.waters = new Waters(this); }
-  addPlatform(p) { this.platforms.push(p); this.byId.set(p.id, p); return p; }
+  constructor(events) { /** Metres a body has been pushed out from under a car this tick. */ this._slid = 0; this.events = events; this.platforms = []; this.byId = new Map(); this.groundY = 0; this.time = 0; /** Moving air: gusts, jets, risers. */ this.draughts = new Draughts(this); /** Pounds and races. */ this.waters = new Waters(this); /** Sheets of ice on them, glaze, grit. */ this.ice = new Ice(this); }
+  addPlatform(p) { this.platforms.push(p); this.byId.set(p.id, p); if (p.def?.sheets) this.ice.section(p); return p; }
   removePlatform(p) { this.platforms = this.platforms.filter((x) => x !== p); this.byId.delete(p.id); }
   platform(id) { return this.byId.get(id); }
 

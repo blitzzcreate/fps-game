@@ -17,13 +17,13 @@ export class Races extends Draughts {
 }
 
 export class Waters {
-  constructor(physics) { this.physics = physics; /** [{name, pound, platform, rects: [[x0, z0, x1, z1]], bed, level}], heights on the platform. */ this.list = []; this.races = new Races(physics); }
+  constructor(physics) { this.physics = physics; /** [{name, pound, platform, rects: [[x0, z0, x1, z1]], bed, level, lid?}], heights on the platform. lid: ice over it (ice.js): where that lies there is no water to be in. */ this.list = []; this.races = new Races(physics); }
   /** o: {name, platform (Platform), pound (id or whatever its owner wants back from at()), rects, bed, level}. Returns the water; write its `level`. */
   add({ name = '', platform, pound = name, rects, bed, level = bed }) { const w = { name, platform, pound, rects, bed, level }; this.list.push(w); return w; }
   remove(w) { const i = this.list.indexOf(w); if (i >= 0) this.list.splice(i, 1); }
   /** Nothing runs any more (a reset, a change of train). */
   still() { this.races.still(); }
-  _over(w, l) { for (const [x0, z0, x1, z1] of w.rects) if (l.x > x0 && l.x < x1 && l.z > z0 && l.z < z1) return true; return false; }
+  _over(w, l) { if (w.lid?.covers(l.x, l.z)) return false; for (const [x0, z0, x1, z1] of w.rects) if (l.x > x0 && l.x < x1 && l.z > z0 && l.z < z1) return true; return false; }
   /** The water a body with its feet at p (world) stands in, or null: {depth, level (world y of the surface), flow (world, m/s), by (who let the race loose), pound, water}. Without `out` the answer is overwritten by the next one. */
   at(p, out = _r) {
     for (const w of this.list) {

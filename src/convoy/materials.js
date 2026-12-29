@@ -88,3 +88,5 @@ import './skiffmat.js';
 // ── The Cut.
 import './canalmat.js';
 import './bargemat.js';
+// ── The ice works.
+import './worksmat.js';

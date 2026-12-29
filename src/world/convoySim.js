@@ -3,7 +3,7 @@ import { Vector3, Euler } from 'three';
 import { CONFIG } from '../core/config.js';
 import { Platform } from '../core/physics.js';
 import { Spring, clamp, damp, noise1 } from '../core/math.js';
-import { CARS, CARS2, CARS3, CARS4, CARS5, CARS6, CARS7, CARS8, BARGES, BUCKETS, CUT, LIFT, LIFTS, OUTRIDERS, SKIFF_DEF } from './layout.js'; import { Skiff } from './skiff.js';
+import { CARS, CARS2, CARS3, CARS4, CARS5, CARS6, CARS7, CARS8, CARS9, BARGES, BUCKETS, CUT, LIFT, LIFTS, OUTRIDERS, SKIFF_DEF, WORKS } from './layout.js'; import { Skiff } from './skiff.js';
 
 const _e = new Euler(0, 0, 0, 'YXZ');
 
@@ -27,22 +27,23 @@ export class ConvoySim {
     /** Lark's skiff (train 7): a platform handled like the buckets, get('skiff'), and Lark herself, who flies it: world/skiff.js. */ const sk = new Vehicle(SKIFF_DEF, false, 62); sk.isSkiff = true; this._pool.set(sk.id, sk); this.pooled.push(sk); this.ctx.physics.addPlatform(sk.platform); this.ctx.scene?.add(sk.platform.object3D); this.skiff = new Skiff(this, sk);
     CARS8.forEach((d, i) => this._add(new Vehicle(d, true, i + 63))); /* the Cut, after everything that was there before it */
     /** The barges of the Cut (train 8): handled like the buckets. get('barge_4'). Whoever runs the locks puts them on their pounds. */ this.barges = BARGES.map((d, i) => { const v = new Vehicle(d, false, i + 67); v.isBarge = true; this._pool.set(v.id, v); this.pooled.push(v); this.ctx.physics.addPlatform(v.platform); this.ctx.scene?.add(v.platform.object3D); return v; });
+    CARS9.forEach((d, i) => this._add(new Vehicle(d, true, i + 67 + BARGES.length))); /* the ice works, last again */
     this._tick = new Set();
-    /** Which train is on stage: 1 the Meridian, 2 the Vesper, 3 the Terminus (the yard), 4 Basin Nine (the town), 5 Head Office (the tower), 6 Number One Pit, 7 the Underwriter (the airship), 8 the Cut (the canal); all from 3 on stand still. They share one stretch of the world; the others are hidden and have no collision. */ this.train = 1; this.setTrain(1, true);
+    /** Which train is on stage: 1 the Meridian, 2 the Vesper, 3 the Terminus (the yard), 4 Basin Nine (the town), 5 Head Office (the tower), 6 Number One Pit, 7 the Underwriter (the airship), 8 the Cut (the canal), 9 the ice works on the mole; all from 3 on stand still. They share one stretch of the world; the others are hidden and have no collision. */ this.train = 1; this.setTrain(1, true);
   }
   /** Put a train on stage and take the other one off (hidden, no collision). Outriders are not touched. Emits `convoy:train {train}`. reset() goes back to train 1. */
   setTrain(n, quiet = false) {
-    this.train = n; /** True in the yard, in the town, in the tower, in the pit, on the canal and on the airship (which holds its place over the town): nothing moves, the ground does not scroll. */ const was = this.still; this.still = n >= 3; if (this.still) this.speed = this.targetSpeed = 0; else if (was) this.speed = this.targetSpeed = CONFIG.speed; // back on a train: they run again
+    this.train = n; /** True in the yard, in the town, in the tower, in the pit, on the canal, on the mole and on the airship (which holds its place over the town): nothing moves, the ground does not scroll. */ const was = this.still; this.still = n >= 3; if (this.still) this.speed = this.targetSpeed = 0; else if (was) this.speed = this.targetSpeed = CONFIG.speed; // back on a train: they run again
     for (const v of this.vehicles.values()) { if (!v.isCar) continue; if (v.def.train === n) this.place(v.id, v.home.x, v.home.z); else this.hide(v.id); }
     if (this.still) for (const v of this.vehicles.values()) if (!v.isCar) this.hide(v.id); // no trucks beside a yard
-    this.skiff.reset(); for (const v of this.pooled) this.hide(v.id); this.ctx.physics.draughts?.still(); this.ctx.physics.waters?.still(); this.ctx.physics.groundY = n === 8 ? CUT.ground : 0; /* the Cut lies below the street */ // whoever runs the ropeway or the hoists puts them out again
+    this.skiff.reset(); for (const v of this.pooled) this.hide(v.id); this.ctx.physics.draughts?.still(); this.ctx.physics.waters?.still(); this.ctx.physics.ice?.still(); this.ctx.physics.groundY = n === 8 ? CUT.ground : n === 9 ? WORKS.ground : 0; /* the Cut and the mole lie below the street */ // whoever runs the ropeway or the hoists puts them out again
     if (!quiet) this.ctx.events.emit('convoy:train', { train: n });
   }
   /** Cars of one train, rear to front (default: the one on stage). `cars` lists all of them. */
   trainCars(n = this.train) { return [...this.vehicles.values()].filter((v) => v.isCar && v.def.train === n).map((v) => v.platform); }
   _add(v) { this.vehicles.set(v.id, v); this.ctx.physics.addPlatform(v.platform); this.ctx.scene?.add(v.platform.object3D); }
   vehicle(id) { return this.vehicles.get(id) ?? this._pool.get(id); }
-  /** Platform by id: 'tail','refinery','crane','gundeck','engine','outrider_a','outrider_b','outrider_c', train 2: 'slagcar','foundry','casthouse','vesper', train 3: 'throat','sorting','depot','tower', train 4: 'halt','rows','works','square' and the buckets 'bucket_1'..'bucket_12', train 5: 'lobby','records','counting','boardroom' and 'lift_1'..'lift_12', 'weight_1'..'weight_6', train 6: 'landing','beltroad','rooms','face' (its cage is 'lift_1'), train 7: 'stern','keel','back','bow' and 'skiff', train 8: 'wharf','flight','dock','harbour' and 'barge_1'..'barge_10'. */
+  /** Platform by id: 'tail','refinery','crane','gundeck','engine','outrider_a','outrider_b','outrider_c', train 2: 'slagcar','foundry','casthouse','vesper', train 3: 'throat','sorting','depot','tower', train 4: 'halt','rows','works','square' and the buckets 'bucket_1'..'bucket_12', train 5: 'lobby','records','counting','boardroom' and 'lift_1'..'lift_12', 'weight_1'..'weight_6', train 6: 'landing','beltroad','rooms','face' (its cage is 'lift_1'), train 7: 'stern','keel','back','bow' and 'skiff', train 8: 'wharf','flight','dock','harbour' and 'barge_1'..'barge_10', train 9: 'mole','tankroom','coldstore','pond'. */
   get(id) { return this.vehicle(id)?.platform; }
   get cars() { return [...this.vehicles.values()].filter((v) => v.isCar).map((v) => v.platform); }
   get outriders() { return [...this.vehicles.values()].filter((v) => !v.isCar).map((v) => v.platform); }
