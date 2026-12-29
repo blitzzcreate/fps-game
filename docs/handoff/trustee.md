@@ -62,3 +62,5 @@ Model: `tools/blender/run.sh tools/blender/trustee/trustee.py` (`--fast` skips t
 
 ## Requests to the lead
 None.
+
+**After integration.** Its purple keeps to a radiance of about 1 (lens, die, small lamps, open boxes, coils, drum); only a hit goes over that. Seen with every module real in all three phases, in its death and in both cutscenes. In the campaign it takes the pilot 25 to 80 s a phase, with a death in about every second run on hard and hardly ever on normal.

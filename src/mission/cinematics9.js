@@ -17,6 +17,12 @@ const town = (m, { weather, rime }) => { onTown(m, null, { pressure: 0, weather 
 const FALLS = [[-6, 6, 30, 12.7, 16.2, 12.7], [-6, 6, 15.1, 13.4, 10.6, 9.62], [-6, 6, 9, 8.7, -10, 8.7], [-6, 6, -16.7, 10.4, -19.4, 4.7], [-8, 8, -17, 4.7, -31.6, 4.7]];
 
 export const partNineScenes = {
+  /** Noon in the street: water off the edge of every awning that hangs over it, and down the fronts of the two low houses. */
+  _drips(on) {
+    for (const h of this.wet ?? []) h?.stop?.(); this.wet = []; const { fx, convoy, headless } = this.ctx; if (!on || headless || !fx?.spawn) return; const P = convoy.get('halt'), Z = new Vector3(0, 0, 1);
+    const hang = (name, x, y, z0, z1, wall) => { const side = Math.sign(-x) || 1, pos = P.toWorld(new Vector3(x + side * 0.04, y, (z0 + z1) / 2)), o = { pos, platform: P, width: (z1 - z0) * 0.94, along: Z, dir: new Vector3(side, 0, 0), normal: new Vector3(side, 0, 0) }; if (!wall) o.height = y; this.m._try(() => this.wet.push(fx.spawn(name, o)), 'drips'); };
+    for (const c of P.colliders) { const b = c.aabb, z = [b.min.z, b.max.z]; if (c.kind === 'awning') { hang('thaw_drip', b.max.x < 0 ? b.max.x : b.min.x, b.min.y, ...z); } } for (const id of ['house_l1', 'house_r1']) { const w = P.colliders.filter((c) => c.name.startsWith(id)); if (!w.length) continue; const x = id === 'house_l1' ? Math.max(...w.map((c) => c.aabb.max.x)) : Math.min(...w.map((c) => c.aabb.min.x)), y = Math.max(...w.map((c) => c.aabb.max.y)), z0 = Math.min(...w.map((c) => c.aabb.min.z)); for (let i = 0; i < 3; i++) hang('thaw_run', x, y, z0 + 0.6 + i * 4, z0 + 3.8 + i * 4, true); }
+  },
   /** Ice on the flight for one shot, or away with it. There is nothing to stand on: only the camera goes down there. */
   _frozenFlight(on) {
     if (!on) { if (this.slide) this.slide.visible = false; return; } if (this.ctx.headless) return; if (!this.slide) { const mat = this.m._try(() => this.ctx.render.ice?.material?.({ glaze: false }), 'ice'); if (!mat) return; this.slide = new Group(); this.slide.name = 'frozen_flight'; for (const [x0, x1, z0, y0, z1, y1] of FALLS) { const l = Math.hypot(z1 - z0, y1 - y0), p = new Mesh(new PlaneGeometry(x1 - x0, l), mat); p.position.set((x0 + x1) / 2, (y0 + y1) / 2 + 0.06, (z0 + z1) / 2); p.rotation.x = -Math.PI / 2 - Math.atan2(y0 - y1, z0 - z1); p.receiveShadow = true; this.slide.add(p); } this.ctx.convoy.get('flight').object3D.add(this.slide); }
@@ -32,15 +38,15 @@ export const partNineScenes = {
     try {
       yield* dir.play([
         // The table. This is breakfast.
-        { dur: 5.4, frame: 'halt', cam: [[-5.7, 1.95, 26.4], [-5.5, 1.86, 26.1]], look: [[-4.9, 1.2, 23.4], [-4.9, 1.2, 23.3]], fov: [50, 45], hand: 0.3, dof: { focus: [1.8, 1.6], aperture: 0.6 }, start: () => home('firstlight', 0), wait: spoken('table'), cues: [[0.5, say('table', 'lark_win8_2')]] },
+        { dur: 5.4, frame: 'halt', cam: [[-5.7, 1.95, 26.4], [-5.5, 1.86, 26.1]], look: [[-4.9, 1.2, 23.4], [-4.9, 1.2, 23.3]], fov: [50, 45], hand: 0.3, dof: { focus: [1.8, 1.6], aperture: 0.6 }, start: () => { home('firstlight', 0); m.grade('breakfast', 0); m.frostline(0, 0); }, wait: spoken('table'), cues: [[0.5, say('table', 'lark_win8_2')]] },
         // The pot, from close by. It goes white from the handle on.
         { dur: 5, frame: 'halt', cam: [[-5.3, 1.62, 25.9], [-5.15, 1.55, 25.7]], look: [[-5, 1.3, 24.82], [-4.98, 1.32, 24.82]], fov: [36, 30], hand: 0.25, dof: { focus: [1.1, 0.95], aperture: 0.7 }, wait: spoken('pot'), cues: [[0.3, say('pot', 'lark_frost_1')], [1.2, () => { m.rime(0.4, 5); m.sound('frost_creep', { volume: 0.8 }); }]] },
         // Behind the works: the top pound, and that is how it has come.
-        { dur: 7.6, cam: [[-57.5, 5.2, -53.2], [-58.6, 5, -53.5]], look: [[-92, 0, -62.5], [-92, 0, -62.5]], fov: [60, 52], hand: 0.2, wait: spoken('order'), cues: [[0.3, say('order', 'office_frost')], [0.6, () => m.rime(0.75, 7)]] },
+        { dur: 7.6, cam: [[-57.5, 5.2, -53.2], [-58.6, 5, -53.5]], look: [[-92, 0, -62.5], [-92, 0, -62.5]], fov: [60, 52], hand: 0.2, start: () => m.grade('firstlight', 0), wait: spoken('order'), cues: [[0.3, say('order', 'office_frost')], [0.6, () => m.rime(0.75, 7)]] },
         // From over the roofs, to where the tannoy is speaking from. It is morning by now, and quite white.
-        { dur: 8, cam: [[-16, 22, 118], [-15, 25, 106]], look: [[14, 8, -30], [8, 5, -80]], fov: [50, 42], hand: 0.2, start: () => { home('frost', 0.85); m.sound('trustee_horn', { volume: 0.7 }); }, wait: spoken('notice'), cues: [[1.2, say('notice', 'trustee_notice')], [2.4, () => ctx.ui.banner?.(...TITLE, 4)]] },
+        { dur: 8, cam: [[-16, 22, 118], [-15, 25, 106]], look: [[14, 8, -30], [8, 5, -80]], fov: [50, 42], hand: 0.2, start: () => { home('frost', 0.85); m.frostline(0.85, 0); m.sound('trustee_horn', { volume: 0.7 }); }, wait: spoken('notice'), cues: [[1.2, say('notice', 'trustee_notice')], [2.4, () => ctx.ui.banner?.(...TITLE, 4)]] },
         // The one window in the tower. She is reading it, and she is sitting down.
-        { dur: 5.6, cam: [[-9, 17, 62], [-8.6, 17.6, 61]], look: [[269, 64, -231], [269, 70, -231]], fov: [26, 20], hand: 0.2, start: () => m.rime(1, 6), wait: spoken('chair'), cues: [[0.3, say('chair', 'office_frost_2')]] },
+        { dur: 5.6, cam: [[-9, 17, 62], [-8.6, 17.6, 61]], look: [[269, 64, -231], [269, 70, -231]], fov: [26, 20], hand: 0.2, start: () => { m.rime(1, 6); m.frostline(1, 5); }, wait: spoken('chair'), cues: [[0.3, say('chair', 'office_frost_2')]] },
         // The end of the mole: a pond, and something on it that everybody took for part of the building.
         from(ctx, 'pond', 'cam_pond', { dur: 6.4, fov: [52, 40], hand: 0.25, start: () => { works('pond'); m._try(() => ctx.trustee?.park?.(), 'park'); }, on: () => ctx.cameraRig.setRumble(0.05), wait: spoken('keep'), cues: [[0.4, say('keep', 'trustee_notice_2')], [1.4, () => m.sound('trustee_stamp', { volume: 0.7 })]] }),
         // Back along it from over the ice: the sea gate, the Cut behind it, and the white going up from step to step.
@@ -74,7 +80,7 @@ export const partNineScenes = {
     try {
       yield* dir.play([
         // The press, once more.
-        { dur: 3.6, frame: 'pond', lookFrame: 'convoy', cam: [[-24.6, 11.4, -28.6], [-23.8, 11.2, -28]], look: (u, t, o) => { eye(o); o.y -= 0.6; }, fov: [30, 22], hand: 0.5, on: () => ctx.cameraRig.setRumble(0.12), cues: [[1.5, () => { if (R?.standin) m.sound('trustee_stamp'); }]] },
+        { dur: 3.6, frame: 'pond', lookFrame: 'convoy', cam: [[2.4, 12.6, -22.5], [1.6, 12.2, -21.6]] /* between the kiosks, wherever it has turned its head */, look: (u, t, o) => { eye(o); o.y -= 0.6; }, fov: [38, 27], hand: 0.5, on: () => ctx.cameraRig.setRumble(0.12), cues: [[1.5, () => { if (R?.standin) m.sound('trustee_stamp'); }]] },
         // From over the bank: one crack, from side to side, and down it goes.
         from(ctx, 'pond', 'cam_pond', { dur: 4.6, lookFrame: 'convoy', look: (u, t, o) => { mid(o); o.y -= lerp(0, 1.6, smoothstep(1, 4, t)); }, fov: [58, 50], on: (t) => ctx.cameraRig.setRumble(0.3 * clamp01(1.3 - Math.abs(t - 2) / 2)), cues: [[1.4, () => { if (R && !R.standin) return; /* it takes the pond with it by itself */ m.sound('pond_let_go'); m.sheetTo('pond', 'p1', 'water', 2.4); }]] }),
         // The lamp, going out. Behind it, on the wall, a wheel.
@@ -112,7 +118,7 @@ export const partNineScenes = {
     try {
       yield* dir.play([
         // Back the way we came: over the wall of the town to the yard, and to a train on the horizon that ought not to be there.
-        { dur: 8.4, cam: [[-9, 17, 62], [-8, 21, 70]], look: [[4, 12, 240], [6, 13, 500]], fov: [46, 34], hand: 0.25, start: () => { street(); wreck(); m.rime(0, 24); }, wait: () => !lines.end?.done, cues: [[0.8, () => { lines.end = m.say('lark_end'); }]] },
+        { dur: 8.4, cam: [[-9, 17, 62], [-8, 21, 70]], look: [[4, 12, 240], [6, 13, 500]], fov: [46, 34], hand: 0.25, start: () => { street(); wreck(); m.rime(0, 24); this._drips(true); }, wait: () => !lines.end?.done, cues: [[0.8, () => { lines.end = m.say('lark_end'); }]] },
         // The whole town at noon, and an announcement that nobody has switched off.
         { dur: 8.4, cam: [[-16, 22, 118], [-20, 34, 150]], look: [[27, 14, 4], [44, 19, -53]] /* Head Office on the right, all of it */, fov: [50, 42], hand: 0.2, cues: [[1.4, () => { lines.all = m.say('pa_terminus'); }]] },
         // Behind the works: the top pound, and it is water.
@@ -120,7 +126,7 @@ export const partNineScenes = {
         // The street with its shutters up. Water off every edge.
         { dur: 6, frame: 'halt', cam: [[1.75, 1.66, 7.8], [1.6, 1.8, 5.8]], look: [[4.2, 1.6, 17], [3.6, 1.8, 17]], fov: [46, 50], hand: 0.25, wait: () => !lines.all?.done },
         // The table. We kept your place.
-        { dur: 9.4, frame: 'halt', cam: [[-5.7, 1.95, 26.4], [-5.2, 1.76, 25.8]], look: [[-4.9, 1.2, 23.4], [-4.9, 1.1, 23.2]], fov: [54, 49], hand: 0.3, dof: { focus: [1.8, 1.6], aperture: 0.6 }, start: () => m.rime(0, 0.1), wait: () => !lines.last?.done, cues: [[0.5, () => { lines.last = m.say('lark_win9_2', { priority: 'key' }); }]] },
+        { dur: 9.4, frame: 'halt', cam: [[-5.7, 1.95, 26.4], [-5.2, 1.76, 25.8]], look: [[-4.9, 1.2, 23.4], [-4.9, 1.1, 23.2]], fov: [54, 49], hand: 0.3, dof: { focus: [1.62, 1.36], aperture: 0.5 }, start: () => m.rime(0, 0.1), wait: () => !lines.last?.done, cues: [[0.5, () => { lines.last = m.say('lark_win9_2', { priority: 'key' }); }]] },
       ]);
       street(); if (dir.skipped) m.dialogue.clear();
     } finally { ctx.ui.letterbox?.(false); ctx.ui.skippable?.(false); }

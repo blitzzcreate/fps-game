@@ -161,3 +161,5 @@ The campaign's interface is described in `mission.md`. This is what the run mode
 - **Gaps**: judged from still pictures, never played by hand. Sign, frame, frost, purple edge and dial were seen once against the real works, environment and Trustee (`mole`, `pond`); not in `coldroom` or `thaw`, the thermometer only on black. Phase one's tick is tested with a made-up course, not against the real Trustee's figure of eight. The coat hint and the coat on the sign were tested with a stand-in robot. Chromium only, simulated gamepad.
 
 **Requests to the lead**: none.
+
+**After integration.** Nothing had to change. The two plates can be told apart at 30 m by shape alone, in the sun and in the cold store. Stamp purple, the green of a med kit and the amber of the plates were seen together on the pond.

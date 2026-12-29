@@ -19,6 +19,7 @@ def('M_tr_steel', { paint: 0x63676a, paint2: 0x23272a, rough: 0.36, metal: 0.85,
 
 /** uLens: the lamp of the press; uDie: the die under it; uBox (1..4), uCoil (1..3), uDrum: what glows when it lies open, above 1 a hit; uPlate: the defrost valve, amber; uSeal: the seals on the floor, four to a vector; uSmall: every little lamp. */
 export const lamps = { uClock: { value: 0 }, uLens: { value: 0 }, uDie: { value: 0 }, uBox: { value: new Vector4() }, uCoil: { value: new Vector3() }, uDrum: { value: 0 }, uPlate: { value: 0 }, uSealA: { value: new Vector4() }, uSealB: { value: new Vector4() }, uSmall: { value: 0 } };
+/** INK keeps to a radiance of 0.5 to 1 while a thing only shines (render.md): over that it burns to white in the shade and is no longer purple. Only a hit goes over it, for an instant. */
 defineMaterial('M_tr_lamp', () => {
   const m = new MeshStandardMaterial({ color: 0x0c0a12, roughness: 0.3, metalness: 0, emissive: new Color(1, 1, 1), emissiveIntensity: 1 }); m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, lamps); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;');
@@ -29,9 +30,9 @@ defineMaterial('M_tr_lamp', () => {
       else if (p.z > 4.9 && p.y < 3.3) { g = uDrum * (0.78 + 0.22 * sin(atan(p.x, p.y - 1.9) * 6.0 + uClock * 9.0)); c = mix(INK, HOT, clamp(g * 0.6 - 0.85, 0.0, 1.0)) * (0.006 + 0.95 * g); }
       else if (p.y > 3.2 && abs(p.z) < 3.9 && abs(p.x) < 1.3) { g = p.z < -1.3 ? uCoil.x : (p.z < 1.3 ? uCoil.y : uCoil.z); g *= 0.82 + 0.18 * sin(uClock * 21.0 + p.x * 12.0); c = mix(INK, HOT, clamp(g - 1.25, 0.0, 1.0)) * (0.01 + 1.05 * g); }
       else if (abs(p.x) > 1.5 && p.y > 1.2 && p.y < 2.3 && p.z > 0.2 && p.z < 1.4) c = vec3(1.0, 0.42, 0.035) * (0.05 + uPlate * (1.5 + 0.35 * sin(uClock * 5.0)));
-      else if (p.z < -4.0 && p.y > 4.62) { /* the lens: rings round a bull's eye that looks ahead */ vec2 q = vec2(atan(p.x, -p.z - 4.8), (p.y - 4.95) / 0.3); float d = length(vec2(q.x * 0.9, q.y)), eye = exp(-d * d * 4.0), rings = 0.6 + 0.4 * smoothstep(-0.2, 0.7, sin(d * 20.0)); g = uLens * (0.4 * rings + 0.4 * rings * exp(-d) + 1.3 * eye); c = mix(INK, HOT, clamp(eye * 0.8 * uLens - 0.45, 0.0, 1.0)) * (0.006 + g); }
-      else if (p.z < -4.9 && p.y < 3.75 && p.y > 3.0) c = mix(INK, HOT, clamp(uDie - 1.0, 0.0, 1.0)) * (0.01 + 1.7 * uDie);
-      else c = INK * (0.02 + 1.8 * uSmall);
+      else if (p.z < -4.0 && p.y > 4.62) { /* the lens: rings round a bull's eye that looks ahead */ vec2 q = vec2(atan(p.x, -p.z - 4.8), (p.y - 4.95) / 0.3); float d = length(vec2(q.x * 0.9, q.y)), eye = exp(-d * d * 4.0), rings = 0.6 + 0.4 * smoothstep(-0.2, 0.7, sin(d * 20.0)); g = uLens * (0.34 * rings + 0.30 * rings * exp(-d) + 0.5 * eye); c = mix(INK, HOT, clamp(eye * 0.8 * uLens - 0.45, 0.0, 1.0)) * (0.006 + g); }
+      else if (p.z < -4.9 && p.y < 3.75 && p.y > 3.0) c = mix(INK, HOT, clamp(uDie - 1.0, 0.0, 1.0)) * (0.01 + 1.1 * uDie);
+      else c = INK * (0.02 + 1.0 * uSmall);
       totalEmissiveRadiance = c;
     }`);
   }; m.customProgramCacheKey = () => 'tr_lamp'; return m;

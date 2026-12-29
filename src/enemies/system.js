@@ -131,7 +131,7 @@ export class System {
     const c = this.ctx, g = c.game; if (g.state !== 'playing' || g.cinematic || !this.player.alive || c.time.now - this.since < 1.2) return false; const cam = c.camera; r.platform.toWorld(_a.set(r.pos.x, r.pos.y + 1, r.pos.z), _a); _d.subVectors(_a, this.player.eye); const l = _d.length(); if (l > 48 || _d.dot(this.player.fwd) < l * 0.35) return false; void cam; return this.sight.clear(this.player.eye, _a) || this.sight.clear(this.player.eye, _b.set(_a.x, _a.y + 0.8, _a.z));
   }
   /** A better way in than simply being there: from the sky if it is open, else over the side. */
-  entrance(r) { if (r.nav.indoor) return this._hatch(r); const p = r.pos, open = !r.nav.shapes.some((s) => s.on && s.solid && s.y0 > p.y + 1.5 && s.y0 < p.y + 22 && s.dist(p.x, p.z) < 0.9); return open ? 'drop' : 'climb'; }
+  entrance(r) { if (r.nav.works) { /* nobody comes up through ice or cement: out of a hatch, or down from the sky or from between the pipes */ const how = r.nav.indoor ? this._hatch(r) : 'drop'; return how === 'climb' && r.marker?.type !== 'climb' ? 'drop' : how; } if (r.nav.indoor) return this._hatch(r); const p = r.pos, open = !r.nav.shapes.some((s) => s.on && s.solid && s.y0 > p.y + 1.5 && s.y0 < p.y + 22 && s.dist(p.x, p.z) < 0.9); return open ? 'drop' : 'climb'; }
 
   /** In the tower and the pit: out of the nearest hatch of the hall, in the floor or in the ceiling, on the same storey; without one, down from the ceiling if there is nothing between, else over the balustrade. */
   _hatch(r) {

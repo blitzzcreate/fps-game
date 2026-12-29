@@ -181,6 +181,8 @@ Triangles: usher 7,961, registrar 14,745; 2 draws each. Tests: `npx vitest run t
 **Gaps.** Balance not played by hand; try first: `packer.burst.rest`, `packer.ring`, `sealer.coat.through`, `sealer.spray.rest`, `SKID.push`. Looked at on the pond in full sun in stills only (readable at 26 m); not in motion, and not in the finished cold store. A hole that opens or shuts costs a few milliseconds a tick for five ticks on the pond. A drowning light one shows little more than its shoulders. Beside the real Trustee a scripted run only: 40 s of each phase with four packers and two sealers, no errors, nobody off the floor.
 **Requests.** mission: packers on `skate` markers, sealers on `_heavy`, `_hatch` or `_drop`; crews for the lesson of the hopper on `mole_sheet_*`. audio: `sealer_tank_burst` is played here, everything else follows from events. fx: `rime_puff` at `enemy:spawn` when `enemy.introKind` is `skate` would hide the fading in; the plates of `rime_shed` are half as big as the sealer.
 
+**After integration.** The campaign's packers skate in (`DEFAULT_INTRO` in `encounters.js` had left it out). Whoever would appear before the player's eyes no longer climbs up through solid ice or cement: on train 9 they come out of a hatch or drop in (`entrance()` in `system.js`). Both were seen from close by in the sun and in the store: the sealer with and without its coat, and neither is lost on the white.
+
 ## Testing
 
 `npx vitest run tests/enemies.yard.test.js` (24, part three), `tests/enemies.test.js` (39: every marker, a minute of 14 robots on every car and yard section, tokens, intros, damage, grids, cost about 0.6 ms a tick), `enemies.vesper`, `enemies.charge`, `enemies.parts`.

@@ -209,3 +209,5 @@ Part one (sky, storm, salt, ruts, far haulers) is described in `render.md`.
 - Render: in `harbour` with `frost` the sun makes a very bright patch on the water of the basin (`water.js`).
 
 **Requests to the lead**: none.
+
+**After integration.** The mission calls `frostline(0, 0)` before the first shot, 0.85 when it goes over the roofs in `frost`, so the far houses and Head Office are white there too, then from 0 to 1 over the Cut and back to 0 at noon. On train 8 only `frostline` writes `uFrost`. The bright patch on the basin in `harbour` with `frost` is left: no shot goes there.

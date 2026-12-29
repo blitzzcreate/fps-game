@@ -2,8 +2,10 @@
 // Two rules hold everywhere. The marker sits on a plate only while the player is not where it would hurt or hold them. And a sheet that somebody has frozen to get over is held as it is until they are over.
 import { Vector3 } from 'three';
 import { HOPPER, WD, WORKS } from '../../world/layout.js';
-import { at, crewIn, goThrough, here, keep, lost, spread, supplies } from './cut.js';
-export { at, crewIn, goThrough, here, keep, lost, spread, supplies, WD };
+import { at, crewIn, goThrough, here, keep, lost, supplies } from './cut.js';
+export { at, crewIn, goThrough, here, keep, lost, supplies, WD };
+/** More air between the arrivals of a wave: all of it on hard, half on normal, none on story. */
+export const spread = (m, k, list) => { const f = m.spawns.level < 1 ? 1 : m.spawns.level < 2 ? 1 + (k - 1) / 2 : k; return list.map(([type, marker, o]) => [type, marker, { ...o, delay: (o.delay ?? 0) * f }]); };
 /** The four sections, in the order one goes through them. */ export const ICEWORKS = ['mole', 'tankroom', 'coldstore', 'pond'];
 /** Everything that opens and shuts. */ const DOORS = [['mole', 'gate'], ['tankroom', 'gate'], ['coldstore', 'door_tunnel'], ['coldstore', 'door_plant'], ['coldstore', 'gate']];
 /** How far up the Cut the frost stands by now, 0..1. It is a dial and no countdown. */ export const COLD = { mole: 0.5, tankroom: 0.6, coldstore: 0.7, plant: 0.78, trustee: 0.84, trustee_2: 0.92, trustee_3: 1 };

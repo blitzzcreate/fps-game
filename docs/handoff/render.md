@@ -150,3 +150,5 @@ Draw calls at `high`, all modules real, both shadow tiles every frame: tail 158,
 - **hazards**: a cold plate that is spent gets rime over its face: give plates `frost: 0`. The rime on the headers has a hard edge, black against white; `hpRime()` has a grey veil round its patches now.
 - **enemies**: a light frosting is `hpRime(n, uv, open, edge, 0.3, bump, rough)` in `RobotMaterial`, before the emissive parts, never on eyes, lamps, plates.
 - **mission**: `setGrade('coldroom')` is not needed. A scene in the store that wants another look sets any grade but `frost` and `thaw`.
+
+- **After integration.** All four requests are done. The grey veil at the edge of rime is made of small crystals close together: single needles on bare stone looked like scratches from close by. Nobody saw black wear materials again in some eighty stills with every module real; the cause of the one early picture is not known.

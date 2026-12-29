@@ -11,20 +11,20 @@ import { PINK, down, drop, flakes, own, score, shards, shave, went } from './fro
 
 const UP = new Vector3(0, 1, 0), DOWN = new Vector3(0, -1, 0), FWD = new Vector3(0, 0, -1), _v = new Vector3(), _w = new Vector3(), _d = new Vector3(), _p = new Vector3(), _q = new Vector3(), _x = new Vector3(), _n = new Vector3();
 /** #b041ff, brightest channel 1. */
-export const PURPLE = [0.434, 0.053, 1];
+/** Everything below keeps it at a radiance of 0.5 to 1: over that it burns to white in the cold store and drowns in the snow. */ export const PURPLE = [0.434, 0.053, 1];
 const LIGHT = [0.52, 0.09, 1], COLD = [0.72, 0.9, 1], BRONZE = [[0.42, 0.27, 0.10], [0.16, 0.17, 0.18], [0.34, 0.33, 0.31]], COPPER = [[0.46, 0.19, 0.08], [0.30, 0.13, 0.06], [0.52, 0.55, 0.58]];
 /** Behind a seal in flight: a thread of its own ink, dark on white. */ export const STAMP_TRAIL = { life: 0.5, step: 0.4, w0: 0.05, w1: 0.2, alpha: 0.55, hot: 0, color: [0.15, 0.035, 0.36] };
 
 Object.assign(T, {
-  penBurst: { sheet: S.glow, cell: C.burst, cells: 4, size: 0.4, grow: 1.25, life: [0.07, 0.13], alpha: 0.85, tint: PURPLE, emit: 2, drag: 0, wind: 0, floor: false, soft: 0.05, out: 0.2, ride: 1, pop: 0.2 },
+  penBurst: { sheet: S.glow, cell: C.burst, cells: 4, size: 0.4, grow: 1.25, life: [0.07, 0.13], alpha: 0.85, tint: PURPLE, emit: 1, drag: 0, wind: 0, floor: false, soft: 0.05, out: 0.2, ride: 1, pop: 0.2 },
   /** Ink that flies: drops, dark, with a shine of their own. */
   penDrop: { sheet: S.solid, cell: C.drops, cells: 4, size: [0.06, 0.12], grow: [1.5, 2.2], life: [0.3, 0.6], alpha: 1, out: 0.5, tint: PURPLE, vary: 0.1, emit: 0.2, drag: 1.2, rise: -13, wind: 0, floor: false, soft: 0.06 },
   penFume: { sheet: S.smoke, size: [0.12, 0.2], grow: [2.8, 3.8], ease: 2, life: [0.5, 0.95], alpha: 0.5, in: 0.05, out: 0.25, outPow: 1.4, tint: [0.34, 0.05, 0.85], vary: 0.12, drag: 2.6, rise: 0.4, wind: 0.5, turb: 1, erode: 0.8, spin: 0.8, soft: 0.6, frame0: [8, 18], frames: 42 },
 });
-K.pen = { life: [0.2, 0.6], color: [1.3, 0.16, 3], power: [0.5, 1.4], width: 0.012, drag: 1.5, gravity: 10, bounce: 0.3 };
+K.pen = { life: [0.2, 0.6], color: [0.65, 0.08, 1.5], power: [0.5, 1.4], width: 0.012, drag: 1.5, gravity: 10, bounce: 0.3 };
 
 const P0 = (fx, s) => s.platform ?? fx.E.ground, wood = (e, d) => { _v.copy(e.dir).setY(0); return _v.lengthSq() < 0.05 ? _v.copy(d) : _v.normalize(); };
-/** A purple flash of the lamp. */ const wink = (fx, p, k, light = 26) => { glow(fx, T.penBurst, p, 0.7 * k, 1.2, 0.12, PURPLE); glow(fx, T.glow, p, 1.0 * k, 0.45, 0.16, PURPLE); fx.light(p, { color: LIGHT, peak: light * k, radius: 8, life: 0.18 }); };
+/** A purple flash of the lamp. */ const wink = (fx, p, k, light = 26) => { glow(fx, T.penBurst, p, 0.7 * k, 0.95, 0.12, PURPLE); glow(fx, T.glow, p, 1.0 * k, 0.45, 0.16, PURPLE); fx.light(p, { color: LIGHT, peak: light * k, radius: 8, life: 0.18 }); };
 /** Things along an edge from a to b: fn(point, how far along 0..1). */ const edge = (a, b, n, fn) => { for (let i = 0; i < n; i++) { const u = (i + rnd()) / n; fn(_p.lerpVectors(a, b, u), u); } };
 /** The four sides of a rectangle round p, hw by hl: n places, with the way out of it in _n. */ const round = (p, hw, hl, n, fn) => { const per = 4 * (hw + hl); for (let i = 0; i < n; i++) { let u = ((i + rnd()) / n) * per; if (u < 4 * hl) { const q = u < 2 * hl ? 1 : -1; _p.set(p.x + q * hw, p.y, p.z + (u % (2 * hl)) - hl); _n.set(q, 0, 0); } else { u -= 4 * hl; const q = u < 2 * hw ? 1 : -1; _p.set(p.x + (u % (2 * hw)) - hw, p.y, p.z + q * hl); _n.set(0, 0, q); } fn(_p, _n, i); } };
 
@@ -33,7 +33,7 @@ Object.assign(FX, {
   /** The press spits one out. */
   muzzle_stamp: (fx, s) => { const k = s.k; wink(fx, s.pos, 1.3 * k, 30); sparks(fx, K.pen, 8, s.pos, s.d, 0.35, 3, 11, k); burst(fx, T.penFume, 3, s.pos, s.d, 0.4, 1, 4, 1.4 * k); flakes(fx, s.pos, 3, 0.9 * k, 0.2, s.d, 0.7); },
   /** One seal on its way, for whoever wants to see it without a projectile. dir, length 16. */
-  stamp_slug: (fx, s) => { _p.copy(s.pos).addScaledVector(s.d, s.o?.length ?? 16); fx.lines.tracer(s.pos, _p, { speed: 32, tail: 1.8, width: 0.10, color: [0.6, 0.073, 1.38] }); },
+  stamp_slug: (fx, s) => { _p.copy(s.pos).addScaledVector(s.d, s.o?.length ?? 16); fx.lines.tracer(s.pos, _p, { speed: 32, tail: 1.8, width: 0.10, color: [0.434, 0.053, 1] }); },
   /** Where one landed: FROZEN, in a ring as big as a dinner table, and the frost it brings. radius 0.95; seconds 12; normal. */
   stamp_mark: (fx, s) => {
     const k = s.k, r = s.o?.radius ?? 0.95 * k, p = s.pos.clone(), wall = Math.abs(s.n.y) < 0.7; if (!wall) down(fx, p); const dir = wall ? UP : _v.subVectors(p, fx.ctx.camera.position).setY(0).lengthSq() > 0.05 ? _v.normalize() : FWD; const m = fx.frost.lay(28, p, { P: P0(fx, s), n: s.n, dir, r: r * 1.35, life: s.o?.seconds ?? s.o?.life ?? 12, grow: 0.4, out: 1.2, lift: 0.03 });

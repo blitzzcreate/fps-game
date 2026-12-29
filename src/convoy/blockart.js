@@ -1,7 +1,7 @@
 // The things of the ice works that are not the sections themselves (train 9): what the Trustee holds, in blocks of clear ice, and the drifters frozen in at the mole.
 // It only looks; the layout says what is solid (colliders of kind block, blockstack, boat). Models: blocks.glb, boats.glb, frost.glb (worksart.js: frost), mole_far.glb. Handoff: docs/handoff/blockart.md.
 import { BufferAttribute, BufferGeometry, Group, Matrix4, Mesh, PlaneGeometry, Vector3 } from 'three';
-import { buildBulletMesh, mergeStatic } from '../core/geometry.js'; import { getMaterial, wearGlobals } from '../render/materials.js'; import { palettize } from './palette.js'; import { frostGlobals } from './blockmat.js'; import { WHARF } from './bargeart.js';
+import { buildBulletMesh, mergeStatic } from '../core/geometry.js'; import { getMaterial, wearGlobals } from '../render/materials.js'; import { palettize } from './palette.js'; import { blockGlobals, frostGlobals } from './blockmat.js'; import { WHARF } from './bargeart.js';
 
 const TRAIN = 9, BLOCKS = 'convoy/blocks', BOATS = 'convoy/boats', FROST = 'convoy/frost', TOWN = 4, _v = new Vector3(), KINDS = new Set(['block', 'blockstack', 'boat']);
 /** What lies in the single blocks, section by section in the order of the layout, and in the piles: names of nodes in blocks.glb. Two that stand together never hold the same. */
@@ -49,7 +49,7 @@ export class BlockArt {
   }
   /** A missing or odd model costs its own things and nothing else. */
   _soft(what, make) { try { make(); } catch (e) { console.warn('[convoy] block art:', what, e); } }
-  update(dt) { this.frost.update(dt); }
+  update(dt) { this.frost.update(dt); const { ctx } = this; if (ctx.convoy.train === TRAIN) { const w = blockGlobals.uBlockWet, to = ctx.convoyArt?.stopvalve?.turned ? 1 : 0; /* with the rime: render/rime.js */ w.value = to ? Math.min(1, w.value + dt / 26) : 0; } }
   reset() { this.frost.off(); }
   /** While a section has no model yet, vehicle.js puts boxes for all that is solid: take ours away. */
   _clear(a, done) { a.platform.object3D.traverse((o) => { if (o.name !== 'blockout') return; for (const m of [...o.children]) if (done.some((c) => c.center.distanceTo(m.position) < 1e-4)) m.removeFromParent(); }); }
@@ -62,7 +62,7 @@ export class BlockArt {
 
 // ── Frost on Basin Nine ─────────────────────────────────────────────────────────────────────────
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-/** What frost(v, seconds) does (convoyArt.frost, worksart.js): Basin Nine under rime on top of breakfast(true), train 4 on stage. v 0..1; from 0.35 the coffee no longer steams, the pound behind the works freezes from its head gate to the town, at 1 all is white. It is seen only while breakfast is, and gone after frost(0), a reset or another train. */
+/** What frost(v, seconds) does (convoyArt.frost, worksart.js): Basin Nine under rime on top of breakfast(true), train 4 on stage. v 0..1; from 0.03 on the coffee steams less, from 0.22 not at all, the pound behind the works freezes from its head gate to the town, at 1 all is white. It is seen only while breakfast is, and gone after frost(0), a reset or another train. */
 export class Frost {
   constructor(ctx) { this.ctx = ctx; this.v = this.from = this.to = 0; this.t = this.dur = 0; this.on = false; this.root = null; ctx.assets?.loadModel?.(FROST); ctx.events.on('convoy:train', () => this.off()); }
   build() {
@@ -71,12 +71,12 @@ export class Frost {
     const mat = ctx.render?.ice?.material?.({}); if (!mat) return; const [x, z] = WHARF.half, p = new PlaneGeometry(2 * x, 2 * z, 48, 6).rotateX(-Math.PI / 2), n = p.attributes.position.count; this.sheet = new BufferAttribute(new Float32Array(n * 4), 4); p.setAttribute('ice', this.sheet); for (let i = 0; i < n; i++) this.sheet.setW(i, (z - Math.abs(p.attributes.position.getZ(i))) / 4); const m = (this.pound = new Mesh(p, mat)); m.name = 'pound'; m.position.y = WHARF.water + 0.03; m.renderOrder = 2; m.receiveShadow = true; wharf.add(m);
   }
   set(v = 0, seconds = 0) { const to = Math.min(1, Math.max(0, v)); if (this.ctx.convoy.train !== TOWN) { if (to === 0) this.off(); return 0; } this.from = this.v; this.to = to; this.t = 0; this.dur = Math.max(0, seconds); this.on = true; if (!this.dur) this._show(to); return this.dur; }
-  off() { if (!this.on && this.v === 0) return; this.on = false; this.to = this.from = 0; this._show(0); if (this.root) this.root.visible = false; this._steam(true); }
+  off() { if (!this.on && this.v === 0) return; this.on = false; this.to = this.from = 0; this._show(0); if (this.root) this.root.visible = false; this._steam(1); }
   _show(v) {
-    this.v = v; frostGlobals.uGrown.value = v; if (this.ctx.convoy.train === TOWN) wearGlobals.uFrost.value = v * 0.92; /* on any other train that is render/rime.js's */ this._steam(v < 0.35);
+    this.v = v; frostGlobals.uGrown.value = v; if (this.ctx.convoy.train === TOWN) wearGlobals.uFrost.value = v * 0.92; /* on any other train that is render/rime.js's */ this._steam(1 - smooth(0.03, 0.22, v));
     if (this.sheet) { const s = this.sheet, p = this.pound.geometry.attributes.position, x = WHARF.half[0], at = -x - 6 + smooth(0.12, 0.8, v) * (2 * x + 12); for (let i = 0; i < s.count; i++) s.setX(i, 1 - smooth(at - 5, at + 1, p.getX(i) + 0.8 * Math.sin(p.getZ(i) * 1.3))); s.needsUpdate = true; this.pound.visible = v > 0.12; }
   }
-  _steam(on) { if (this.warm === on) return; this.warm = on; this.steam ??= (() => { const l = []; this.ctx.scene?.getObjectByName?.('breakfast')?.traverse?.((o) => { if (o.name === 'steam') l.push(o); }); return l; })(); for (const m of this.steam) m.visible = on; }
+  /** k: how much of the coffee's steam there is. A pot that will not pour does not steam. */ _steam(k) { if (this.warm === k) return; this.warm = k; this.steam ??= (() => { const l = []; this.ctx.scene?.getObjectByName?.('breakfast')?.traverse?.((o) => { if (o.name === 'steam') l.push(o); }); return l; })(); for (const m of this.steam) { m.visible = k > 0.02; m.scale.set(0.4 + 0.6 * k, Math.max(k, 0.02), 1); } }
   update(dt) {
     if (!this.on) return; if (this.ctx.convoy.train !== TOWN) return this.off(); if (this.v !== this.to) { this.t += dt; const k = this.dur > 0 ? Math.min(1, this.t / this.dur) : 1; this._show(k >= 1 ? this.to : this.from + (this.to - this.from) * k); }
     if (!this.root) return; const seen = this.v > 0 && !!this.ctx.convoyArt?.breakfast?.on; if (seen && !this.root.visible) { const P = this.ctx.convoy.get('halt'); P.object3D.updateWorldMatrix(true, false); this.street.matrixAutoUpdate = false; this.street.matrix.copy(P.object3D.matrixWorld); this.street.matrixWorldNeedsUpdate = true; } this.root.visible = seen; if (this.v === 0 && this.to === 0) this.off();

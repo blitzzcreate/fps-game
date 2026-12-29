@@ -32,11 +32,12 @@ export class Hoppers {
   }
   _hush(h) { h.mark?.stop?.(); h.mark = null; }
 
-  step(dt) { for (const h of this.list) this._hopper(h, dt); this.heaps.update(dt); }
+  step(dt) { if (!this.placed) { this.placed = true; this._settle(); } for (const h of this.list) this._hopper(h, dt); this.heaps.update(dt); }
   _hopper(h, dt) {
     if (h.moving && h.state !== 'falling') { h.s += HOPPER.speed * dt; const [x, z] = along(h.def.rail, h.s); this._put(h, x, z); if (h.state === 'warn') { h.y = this._below(h).y; h.mark?.set?.({ pos: this.place.world(h.P, x, h.y, z) }); } }
     if (h.t <= 0 || (h.t -= dt) > 0) return; h.t = 0; if (h.state === 'warn') { h.state = 'falling'; h.t = HOPPER.fall; } else if (h.state === 'falling') this._land(h); else h.state = 'full';
   }
+  /** The sections get their places after this is built, and again with every change of trains. */ _settle() { for (const h of this.list) h.P.toWorld(h.pos.set(h.fall[0], h.def.y, h.fall[1])); }
   /** Hopper, door, collider and plates, all by as much as the circle has moved. */
   _put(h, x, z) { const dx = x - h.def.fall[0], dz = z - h.def.fall[1]; h.fall[0] = x; h.fall[1] = z; h.P.toWorld(h.pos.set(x, h.def.y, z)); h.c.center.set(h.home.x + dx, h.home.y, h.home.z + dz); h.c.refresh(); for (const t of h.panels) { t.root.position.set(t.marker.pos.x + dx, t.marker.pos.y, t.marker.pos.z + dz); t.root.updateWorldMatrix(true, false); } }
   _land(h) {
@@ -45,5 +46,5 @@ export class Hoppers {
     else if (hit && this.ctx.physics.ice.footing(hit.point)) { on = 'glaze'; sheets.lay(P, { x, z, r }, ICE.grit); } else if (hit) heap = P.toLocal(hit.point, new Vector3());
     this.crew.strike(P, x, y, z, r, h.by); place.emit('hopper:drop', { platform: h.platform, hopper: h.id, by: h.by, pos: place.world(P, x, y, z), fall: [x, z, r], on }); if (heap) this.heaps.add(P, heap, HEAP.life); h.state = 'empty'; h.t = HOPPER.again; sheets.changed();
   }
-  clear() { this.heaps.clear(); for (const h of this.list) { this._hush(h); h.state = 'full'; h.t = 0; h.by = null; h.locked = h.moving = false; if (h.def.rail) { h.s = h.s0; this._put(h, h.def.fall[0], h.def.fall[1]); } } }
+  clear() { this.heaps.clear(); for (const h of this.list) { this._hush(h); h.state = 'full'; h.t = 0; h.by = null; h.locked = h.moving = false; if (h.def.rail) { h.s = h.s0; this._put(h, h.def.fall[0], h.def.fall[1]); } } this._settle(); this.placed = false; }
 }

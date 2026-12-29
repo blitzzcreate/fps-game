@@ -8,8 +8,8 @@ const TAG = 'shift', FALL = 25, HEAL = 25, MAX_MULT = 5, STEP = 0.25, CHAIN = 5 
 /** Seconds without a single hit after which whatever is left is taken away, so that a shift always ends. */ const GIVE_UP = 100;
 /** Seconds that a robot may be shut off from the player by an air door of the pit before it comes round, and that the player has to stand behind one before it counts. */ const ROUND = 7, SETTLE = 1;
 /** Where they like to arrive: metres from the player, at least and ideally. */
-const RANGE = { drudge: [10, 17], stoker: [11, 17], bulwark: [11, 18], lancer: [14, 32], thumper: [13, 30], skitter: [5, 11], wasp: [8, 18], mender: [8, 20], pointsman: [8, 18], coupler: [12, 20], bailiff: [8, 16], usher: [8, 16], registrar: [11, 18], shotfirer: [9, 16], hewer: [11, 20], rigger: [9, 17], adjuster: [10, 20], legger: [9, 18], diver: [6, 16] };
-const POOL = { skitter: 'climb', wasp: 'air', mender: 'air', bulwark: 'heavy', lancer: 'high', thumper: 'high', pointsman: 'climb', coupler: 'heavy', bailiff: 'breach', registrar: 'heavy', hewer: 'heavy', adjuster: 'heavy', legger: 'surface', diver: 'dive' };
+const RANGE = { drudge: [10, 17], stoker: [11, 17], bulwark: [11, 18], lancer: [14, 32], thumper: [13, 30], skitter: [5, 11], wasp: [8, 18], mender: [8, 20], pointsman: [8, 18], coupler: [12, 20], bailiff: [8, 16], usher: [8, 16], registrar: [11, 18], shotfirer: [9, 16], hewer: [11, 20], rigger: [9, 17], adjuster: [10, 20], legger: [9, 18], diver: [6, 16], packer: [9, 18], sealer: [10, 20] };
+const POOL = { skitter: 'climb', wasp: 'air', mender: 'air', bulwark: 'heavy', lancer: 'high', thumper: 'high', pointsman: 'climb', coupler: 'heavy', bailiff: 'breach', registrar: 'heavy', hewer: 'heavy', adjuster: 'heavy', legger: 'surface', diver: 'dive', packer: 'skate', sealer: 'heavy' };
 const _p = new Vector3(), _q = new Vector3();
 
 export class NightShift {
@@ -59,7 +59,7 @@ export class NightShift {
     const { m, ctx, run } = this, A = ARENAS[car], T = (fn, what) => m._try(fn, what); run.car = car; this.recent.length = 0; this.fighting = false;
     m.spawns.reset(); T(() => (ctx.enemies.reset ? ctx.enemies.reset() : ctx.enemies.clear()), 'enemies'); ctx.combat.reset(); ctx.convoy.setTrain(A.train); m.stage.hide('outrider_a', 'outrider_b', 'outrider_c');
     T(() => ctx.convoyArt.reset?.(), 'convoy reset'); /* doors, drums and every hazard as at the start of a game */ hazards(m, car);
-    if (A.train === 3) m.matins('show', true); m.biome(BIOME[A.train], 0); m.weather(ctx.rng.pick(A.weather), 0); this._stock(car); m.put(car, A.start, A.yaw); this.room = chamber(A, this.ctx.convoy.get(car).toLocal(ctx.player.body.pos, _p).z); this.roomT = 0; this.shut = new Map(); this.filled = -99; this._turn(); ctx.enemies.ease = Math.max(0, 1 - 0.11 * (run.round - 1)); /* how gently they attack: from round 10 on nothing is held back */ m.aim(`Clear the ${A.name}`);
+    if (A.train === 3) m.matins('show', true); m.biome(BIOME[A.train], 0); m.weather(ctx.rng.pick(A.weather), 0); if (A.indoors) m.grade('coldroom', 0); /* the weather does not know that there is a roof */ this._stock(car); m.put(car, A.start, A.yaw); this.room = chamber(A, this.ctx.convoy.get(car).toLocal(ctx.player.body.pos, _p).z); this.roomT = 0; this.shut = new Map(); this.filled = -99; this._turn(); ctx.enemies.ease = Math.max(0, 1 - 0.11 * (run.round - 1)); /* how gently they attack: from round 10 on nothing is held back */ m.aim(`Clear the ${A.name}`);
   }
   /** New boxes and kits on this car, none on its neighbours. */
   _stock(car) { const P = this.ctx.weapons.pickups; this.m._try(() => { P?.reset?.(); for (const b of P?.placed ?? []) if (b.platform.id !== car) { b.taken = true; b.cool = 0; } }, 'pickups'); }
@@ -70,7 +70,7 @@ export class NightShift {
     else if (run.kind === 'inspection') m.say('lark_shift_inspection', { delay: 0.5 });
     else if (this.prior?.round > 2 && round === this.prior.round + 1) m.say('lark_shift_record', { delay: 0.6 }); else if (round === 2 && this.new) m.say('pa_shift', { delay: 0.8, priority: 'banter' }); else if (round % 5 === 3) m.say(round % 10 === 3 ? 'lark_shift_next_1' : 'lark_shift_next_2', { delay: 0.6, priority: 'banter' });
   }
-  _music(state) { this.m.music({ 1: '', 2: 'char_', 3: 'yard_', 4: 'town_', 5: 'office_', 6: 'pit_', 7: 'air_', 8: 'cut_' }[ARENAS[this.run.car].train] + state, 1.6); }
+  _music(state) { this.m.music({ 1: '', 2: 'char_', 3: 'yard_', 4: 'town_', 5: 'office_', 6: 'pit_', 7: 'air_', 8: 'cut_', 9: 'mole_' }[ARENAS[this.run.car].train] + state, 1.6); }
 
   // ── the fight
   /** Robots of this shift that are still to come or still standing. */
@@ -93,8 +93,10 @@ export class NightShift {
     // Down the pit: in on a belt (or on foot, if the player has turned it round), through the roof, or out of the floor.
     if (A.pit) { const boxed = POOL[type] === 'air' && !this._inside(A.air).length /* nothing flies into this chamber but where its belt comes in */, belt = boxed || (!first && (legs || small || type === 'shotfirer') && ctx.rng.chance(0.5)) ? this._belt() : null, spot = this._spot(type, extra, late ? 'climb' : null); if (belt) m.wave(TAG, this.run.car, [[type, null, { belt, or: spot, intro: late ? 'climb' : undefined }]]); else if ((late || small) && ctx.rng.chance(0.4) && this._inside(A.drop).some((n) => this._free(n, 6.6))) m.wave(TAG, this.run.car, [[type, this._spot(type, extra, 'drop'), { intro: 'drop' }]]); else m.wave(TAG, this.run.car, [[type, spot, late ? { intro: 'climb' } : {}]]); return true; }
     // On a train anybody can climb over the edge. In the yard and the town it is the wall, at its own places, or the beams of the roof.
-    const spot = this._spot(type, extra, late && A.train >= 3 ? 'climb' : type === 'bailiff' && !this._doors().length ? 'heavy' : null), how = A.cut && /_drop_/.test(spot) ? { intro: 'drop' } : A.roof ? (late || small ? { intro: 'drop' } : {}) : late ? { intro: 'climb' } : {}; m.wave(TAG, this.run.car, [[type, spot, how]]); return true;
+    const spot = this._spot(type, extra, late && A.train >= 3 ? 'climb' : type === 'bailiff' && !this._doors().length ? 'heavy' : null), how = this._how(type, spot) ?? (A.roof ? (late || small ? { intro: 'drop' } : {}) : late ? { intro: 'climb' } : {}); m.wave(TAG, this.run.car, [[type, spot, how]]); return true;
   }
+  /** What the marker itself says about how somebody arrives on the Cut and in the ice works, or null. */
+  _how(type, spot) { const A = ARENAS[this.run.car]; return (A.cut || A.ice) && /_drop_/.test(spot) ? { intro: 'drop' } : A.ice && type === 'packer' && /_skate_/.test(spot) ? { intro: 'skate' } : null; }
   /** Is there a pound in this chamber that is full, for a legger to come in on? Where there never is one by itself the paddle is opened for it: with a good four seconds' warning, and not before the last water has run off. */
   _water() {
     const { m, run } = this, A = ARENAS[run.car], P = this.ctx.convoy.get(run.car); if (!this._inside(A.surface).length || this._inside(A.surface).some((n) => m.spawns._afloat(P, n))) return true; const id = A.flood?.[this.room]; if (!id || m.now - this.filled < 40) return false;
@@ -114,7 +116,7 @@ export class NightShift {
     if (b.grounded && !b.belt && b.platform === P) { const now = chamber(A, m.local(run.car, _p).z); if (now === this.room) this.roomT = 0; else if ((this.roomT += dt) > SETTLE) { this.room = now; this.roomT = 0; this.recent.length = 0; this._turn(); } }
     for (const e of [...(ctx.enemies.alive ?? [])]) {
       if (e.tag !== TAG || e.platform !== P || !e.root) continue; _q.setFromMatrixPosition(e.root.matrixWorld); _q.y += 1; const out = chamber(A, P.toLocal(_q, _p).z) !== this.room && !b.belt && !ctx.physics.clearLine(ctx.player.eyePos, _q), t = out ? (this.shut.get(e) ?? 0) + dt : 0;
-      if (t < ROUND) { if (t) this.shut.set(e, t); else this.shut.delete(e); continue; } this.shut.delete(e); const type = e.type === 'legger' && !(A.surface ?? []).some((n) => chamber(A, P.marker(n).pos.z) === this.room && m.spawns._afloat(P, n)) ? 'drudge' /* leggers only come in over water */ : e.type; ctx.enemies.kill(e, { type: 'script' }); const spot = this._spot(type); m.wave(TAG, run.car, [[type, spot, A.cut && /_drop_/.test(spot) ? { intro: 'drop' } : {}]]);
+      if (t < ROUND) { if (t) this.shut.set(e, t); else this.shut.delete(e); continue; } this.shut.delete(e); const type = e.type === 'legger' && !(A.surface ?? []).some((n) => chamber(A, P.marker(n).pos.z) === this.room && m.spawns._afloat(P, n)) ? 'drudge' /* leggers only come in over water */ : e.type; ctx.enemies.kill(e, { type: 'script' }); const spot = this._spot(type); m.wave(TAG, run.car, [[type, spot, this._how(type, spot) ?? {}]]);
     }
   }
   /** Doors of this section that nobody has come through yet. */
@@ -124,10 +126,10 @@ export class NightShift {
   /** Is nobody standing at a marker, and the player at least this far off? */
   _free(name, far) { const P = this.ctx.convoy.get(this.run.car); return this.m.spawns._clear(P, P.marker(name), far); }
   /** Entrances in this chamber, the free ones if there are any: otherwise the campaign's tools take the next free one, and that may be behind an air door. Where nothing can fly in, flyers come through the roof. */
-  _here(list, type) { const A = ARENAS[this.run.car]; if (!A.chambers) return list; let l = this._inside(list); if (A.cut) { const P = this.ctx.convoy.get(this.run.car); l = l.filter((n) => (type === 'legger' ? this.m.spawns._afloat(P, n) : !this.m.spawns._wet(P, P.marker(n)))); } if (!l.length && (POOL[type] === 'air' || (A.cut && list === A.climb))) l = this._inside(A.drop); /* the pump hall has nothing to climb out of */ const free = l.filter((n) => this._free(n, 8)); return free.length ? free : l; }
+  _here(list, type) { const A = ARENAS[this.run.car]; if (!A.chambers && !A.ice) return list; let l = this._inside(list); if (A.cut || A.ice) { /* nobody on foot into deep water, nobody into a hole, and into a tank only while it is open */ const P = this.ctx.convoy.get(this.run.car); l = l.filter((n) => (type === 'legger' ? this.m.spawns._afloat(P, n) : !this.m.spawns._wet(P, P.marker(n)))); } if (!l.length && (POOL[type] === 'air' || ((A.cut || A.ice) && list === A.climb))) l = this._inside(A.drop); /* the pump hall has nothing to climb out of */ const free = l.filter((n) => this._free(n, 8)); return free.length ? free : l; }
   /** Name of the marker where a robot of this kind should arrive: far enough away (extra: metres on top, in the early rounds and for those who are there when the car comes into view), not where the last ones came from. */
   _spot(type, extra = 0, pool = null) {
-    const A = ARENAS[this.run.car], P = this.ctx.convoy.get(this.run.car), me = this.m.local(this.run.car, _p), [near, best] = RANGE[type], min = near + extra; let list = (pool ?? POOL[type]) === 'breach' ? this._doors() : A[pool ?? POOL[type] ?? 'ground']; if (A.chambers) list = this._here(list, type); if (!list.length) list = this._here(A.ground, type); let pick = null, bs = 1e9;
+    const A = ARENAS[this.run.car], P = this.ctx.convoy.get(this.run.car), me = this.m.local(this.run.car, _p), [near, best] = RANGE[type], min = near + extra; let list = (pool ?? POOL[type]) === 'breach' ? this._doors() : A[pool ?? POOL[type] ?? 'ground']; if (A.chambers || A.ice) list = this._here(list, type); if (!list.length) list = this._here(A.ground, type); let pick = null, bs = 1e9;
     for (const name of list) { const d = P.marker(name).pos.distanceTo(me), s = Math.abs(d - best - extra) * 0.5 + (d < min ? 40 - d : 0) + this.ctx.rng.next() * 7 + (this.recent.includes(name) ? 10 : 0); if (s < bs) { bs = s; pick = name; } } this.recent.push(pick); if (this.recent.length > 3) this.recent.shift(); return pick;
   }
 

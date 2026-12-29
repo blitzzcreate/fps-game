@@ -43,3 +43,5 @@ What the ground job left for the modules: layout, ice, the player on it, stand-i
 - **ui**: `THE TRUSTEE` is in `hud.js`. Plates of a hopper on the chain move: ask `hoppers.list[].panels[].root`.
 - **mission**: open the doors, set `mole_start` moving (`body.vel`), hold `m2` while a scene needs it. `convoyArt.frost` needs train 4 on stage. Hurt lines: `lark_hurt_hopper` (weapon `salt` on train 9), `lark_hurt_seal`.
 - **Night Shift**: `tankroom` and `coldstore` with their doors shut are closed rooms; the sump is behind `door_tunnel`.
+
+**After integration.** Nothing in the core had to change. `tests/convoy9.test.js` runs with the real convoy.

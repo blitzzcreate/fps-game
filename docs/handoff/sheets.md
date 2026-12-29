@@ -44,3 +44,5 @@ Looked at in stills with the real render, environment, fx, blocks and pond art a
 **Requests to the lead**
 - `src/convoy/palette.js`: the glow table has 16 slots, and 14 are taken with convoy, enemies, trustee and receiver real (one of them, `M_i_mark`, is mine: the black marks on the plates, which take no rime). The seventeenth throws in `glowData.set`. Please make it 32. The paint table stands at 188 of 224.
 - `tests/convoy9.test.js`, line 23: `A.frost(1, 3)` should be `A.frost(1)`, or wait three seconds before it looks at `frost.v`. See above.
+
+**After integration.** `hoppers.list[].pos` is right from the first tick (`_settle()`); before, the four on the pond pointed at a place beside the section until they had moved, and `trustee:lock` with them. The faces of both plates take no rime, lit or dark (`M_i_board`, `_white`, `_spent`; the convoy's palette carries `frost` now, one row more). The frost on a main thins out crystal by crystal at its edge instead of ending in a line. FX no longer draws a second body of salt inside the pour. The glow table has 32 slots, and `tests/convoy9.test.js` asks for `frost(1)`. A heap still needs a script.

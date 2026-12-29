@@ -33,3 +33,5 @@
 - The Trustee in `mole_far` was made from section 21 and the markers, not from the real model.
 
 **Requests to the lead**: `blocks_a.webp` and `blocks_nd.webp` lie beside the models. Nothing else.
+
+**After integration.** `uBlockWet` rises after the stop valve. The coffee steams less from 0.03 on and not at all from 0.22 (it was cut off at 0.35, which was after the shot of the pot). `mole_far` is not used by anybody.

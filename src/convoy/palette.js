@@ -5,7 +5,7 @@ import { BufferAttribute, Color, DataTexture, FloatType, MeshBasicMaterial, Near
 import { WearMaterial, ensureWearAttributes, wearGlobals } from '../render/materials.js';
 import { surfaceOfMaterial } from '../core/geometry.js'; import { injectLampLight } from './lamplight.js'; import { injectRoomLight } from './officemat.js'; import { injectPitLight } from './pitmat.js'; import { injectShipLight } from './shipmat.js';
 
-/** Slots of the paint table. The index travels in one byte. The three trains together use about 130. */ const MAX = 224, ROWS = 4, data = new Float32Array(MAX * ROWS * 4), index = new Map();
+/** Slots of the paint table. The index travels in one byte. The three trains together use about 130. */ const MAX = 224, /** Paint, bare metal, age, then scale and light, then how much rime it takes. */ ROWS = 5, data = new Float32Array(MAX * ROWS * 4), index = new Map();
 const table = new DataTexture(data, MAX, ROWS, RGBAFormat, FloatType); table.minFilter = table.magFilter = NearestFilter; table.needsUpdate = true;
 const glowData = new Float32Array(32 * 4), glowIndex = new Map();
 const glowTable = new DataTexture(glowData, 32, 1, RGBAFormat, FloatType); glowTable.minFilter = glowTable.magFilter = NearestFilter; glowTable.needsUpdate = true;
@@ -14,19 +14,19 @@ const _c = new Color(); const put = (i, row, r, g, b, a) => { const o = (row * M
 function entry(m, second) {
   const key = m.name + (second ? '|2' : ''); let i = index.get(key); if (i !== undefined) return i; i = index.size; if (i >= MAX) { console.warn('[convoy] palette full'); return 0; } index.set(key, i);
   const p = m.wear ?? { paint: 0x020202, rough: 1, wear: 0, rust: 0, grime: 0, dust: 0 }; _c.set((second ? p.paint2 : null) ?? p.paint ?? 0x888888); put(i, 0, _c.r, _c.g, _c.b, p.rough ?? 0.5); _c.set(p.bare ?? 0x9a9892); put(i, 1, _c.r, _c.g, _c.b, p.metal ?? 0);
-  put(i, 2, p.wear ?? 0.6, p.rust ?? 0.35, p.grime ?? 0.6, p.dust ?? 0.35); put(i, 3, p.scale ?? 1, p.normal ?? 0.35, p.lit ? 1 : 0, typeof p.room === 'number' ? p.room : p.room ? 1 : 0); table.needsUpdate = true; return i;
+  put(i, 2, p.wear ?? 0.6, p.rust ?? 0.35, p.grime ?? 0.6, p.dust ?? 0.35); put(i, 3, p.scale ?? 1, p.normal ?? 0.35, p.lit ? 1 : 0, typeof p.room === 'number' ? p.room : p.room ? 1 : 0); put(i, 4, p.emissive ? 0 : p.frost ?? 1, 0, 0, 0); table.needsUpdate = true; return i;
 }
 function glowEntry(m) { let i = glowIndex.get(m.name); if (i !== undefined) return i; i = glowIndex.size; glowIndex.set(m.name, i); const k = m.emissiveIntensity ?? 1; glowData.set([m.emissive.r * k, m.emissive.g * k, m.emissive.b * k, 1], i * 4); glowTable.needsUpdate = true; return i; }
 
-const NAMES = ['uPaint', 'uPaint2', 'uBare', 'uBase', 'uAge'];
+const NAMES = ['uPaint', 'uPaint2', 'uBare', 'uBase', 'uAge', 'uRimeK'];
 /** Turn the per-material uniforms of WearMaterial into globals filled from the table, whatever the rest of its shader does with them. */
 export function injectPalette(s) {
   s.uniforms.tPal = { value: table }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nflat varying int vPal;').replace('#include <project_vertex>', '#include <project_vertex>\nvPal = int(masks.a * 255.0 + 0.5);');
   s.fragmentShader = s.fragmentShader.replace(/uniform\s+(float|vec2|vec3|vec4)\s+([^;]+);/g, (m, type, list) => { const keep = list.split(',').map((x) => x.trim()).filter((n) => !NAMES.includes(n)); return keep.length ? `uniform ${type} ${keep.join(', ')};` : ''; })
-    .replace('#include <common>', '#include <common>\nuniform highp sampler2D tPal; flat varying int vPal; vec3 uPaint, uPaint2, uBare; vec4 uBase, uAge; float uLit, uRoom;')
+    .replace('#include <common>', '#include <common>\nuniform highp sampler2D tPal; flat varying int vPal; vec3 uPaint, uPaint2, uBare; vec4 uBase, uAge; float uLit, uRoom, uRimeK;')
     .replace('void main() {', `void main() {
       { vec4 p0 = texelFetch(tPal, ivec2(vPal, 0), 0), p1 = texelFetch(tPal, ivec2(vPal, 1), 0), p3 = texelFetch(tPal, ivec2(vPal, 3), 0);
-        uPaint = p0.rgb; uPaint2 = p0.rgb; uBare = p1.rgb; uBase = vec4(p0.a, p1.a, p3.x, p3.y); uLit = p3.z; uRoom = p3.w; uAge = texelFetch(tPal, ivec2(vPal, 2), 0); }`); injectLampLight(s, 'uLit'); injectRoomLight(s, '(uRoom > 0.5 && uRoom < 1.5 ? 1.0 : 0.0)'); injectPitLight(s, '(uRoom > 1.5 && uRoom < 2.5 ? 1.0 : 0.0)'); injectShipLight(s, '(uRoom > 2.5 ? 1.0 : 0.0)');
+        uPaint = p0.rgb; uPaint2 = p0.rgb; uBare = p1.rgb; uBase = vec4(p0.a, p1.a, p3.x, p3.y); uLit = p3.z; uRoom = p3.w; uAge = texelFetch(tPal, ivec2(vPal, 2), 0); uRimeK = texelFetch(tPal, ivec2(vPal, 4), 0).x; }`); injectLampLight(s, 'uLit'); injectRoomLight(s, '(uRoom > 0.5 && uRoom < 1.5 ? 1.0 : 0.0)'); injectPitLight(s, '(uRoom > 1.5 && uRoom < 2.5 ? 1.0 : 0.0)'); injectShipLight(s, '(uRoom > 2.5 ? 1.0 : 0.0)');
 }
 export class PaletteMaterial extends WearMaterial {
   constructor(name) { super({}); this.name = name; this.isPalette = true; }

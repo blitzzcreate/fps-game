@@ -46,3 +46,5 @@
 **Requests to the lead**
 - `src/convoy/vehicle.js`: (1) skip dynamic colliders of kind `ice` and `hopper` in the fallback boxes, (2) `light: 0.22` for train 9 in `buildLods`, (3) the train 9 surfaces in `EXTRA`. All three work now, patched in from `worksart.js` (`THEIRS`, the wrapped `_buildLods`, `SOUND`); moving them is tidiness only.
 - `src/convoy/index.js`: keep `worksArt.build()` before `blockArt.build()`.
+
+**After integration.** The three things patched in from here are in `vehicle.js` (`ICEWORKS`, the train 9 options of `_buildLods`, `EXTRA`), with `shadowError: 0.02, strict: true`: the false shadow beside `cp_mole` is gone. `M_works_hoar` goes to grey slush in patches as `uFrost` falls. Frozen falls are bluer, because under a warm lamp they looked like green curtains. After the stop valve up to ten fringes of icicles near the camera drip (`thaw_drip`, or `thaw_run` where a wall stands under them), and the two engines give off `vent_steam` while they run. The icicles themselves still stay.

@@ -88,8 +88,8 @@ export function* gift(m, hall, id, tag, text, { wait = 60, over = () => false, a
   const gone = m.cleared(tag), blown = () => { const s = m.cell(hall, id)?.state; return s === 'slack' || s === 'filling'; }; yield* m.race({ gone, over, blown: fight(m, hall, text, [tag], () => gone() || blown(), { drop: text, away }), wait }); if (!gone()) { m.spawns.rouse(tag); m._try(() => m.ctx.enemies.alert?.(), 'alert'); }
 }
 
-/** Beside the lane of a cell, on the side its panel is seen from. */
-const aside = (m, hall, id) => { const d = cellDef(m, hall, id), k = panelOf(m, hall, id), [, z0, , z1] = d.lane.rect; return [k.pos.x, d.lane.y0 + 0.6, k.pos.z > z1 || Math.abs(k.pos.z - z1) < Math.abs(k.pos.z - z0) ? z1 + 1.2 : z0 - 1.2]; };
+/** Beside the lane of a cell, on the side its panel is seen from; on the other one where the cell itself fills that side (the marker of `k3` lay inside it, and whoever followed it stood in the jet for good). */
+export const aside = (m, hall, id) => { const d = cellDef(m, hall, id), k = panelOf(m, hall, id), [, z0, , z1] = d.lane.rect, B = d.box, sides = [z1 + 1.2, z0 - 1.2]; if (!(k.pos.z > z1 || Math.abs(k.pos.z - z1) < Math.abs(k.pos.z - z0))) sides.reverse(); return [k.pos.x, d.lane.y0 + 0.6, sides.find((z) => !(B && k.pos.x > B[0] && k.pos.x < B[3] && z > B[2] && z < B[5])) ?? sides[0]]; };
 /**
  * Objective: through (or over) a cell that is in the way, or up the netting of one. First the marker sits on the panel, then on the far side for as long as it hangs slack; when it has filled again, on the panel again. `over()` ends it.
  * to: where one is then. net: the foot of the netting. goal.ride tells the test bots about the netting.

@@ -371,3 +371,5 @@ Water on this train is `cut.js`: wading, swimming and splashes work as on the Cu
 **Known gaps.** Nobody has listened to it and it was not captured in Chrome. Start with `trustee_notice` (the least clear voice, 18 s), `packer_run_loop` coming round, `slide_ice_loop` for ten seconds, `freeze_run`, `hopper_door` into `hopper_load`, `trustee_run_loop`, `trustee_snap_warn`, `mole_hold`, `thaw`. The mission's cutscenes were not run with sound.
 
 **Requests.** Convoy, mission: if a block of ice is ever moved, play `block_slide_loop` and `block_hit`. Lead: section 21 lists `salt_fall` and `imp_brick`, see above.
+
+**After integration.** `frost_creep` is played by the mission at the pot. `block_slide_loop` stays unused: no block of ice moves, and one that did would have to be solid. Section 21 names `hopper_load` now. Nobody has listened to it yet.

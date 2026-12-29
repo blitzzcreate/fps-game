@@ -108,4 +108,4 @@ export class Encounters {
   touched() { this.quiet = 0; this.quarry = null; }
   reset() { this.pending.length = 0; this.quiet = 0; this.woken = false; for (const f of this.naps) f(); this.naps.length = 0; for (const n of this.deep) n.end(); this.deep.length = 0; this.fresh.length = 0; this.t = 0; this.quarry = null; this.lost.clear(); }
 }
-const DEFAULT_INTRO = { legger: 'surface', diver: 'dive', skitter: 'climb', wasp: 'fly', mender: 'fly', pointsman: 'climb' };
+const DEFAULT_INTRO = { legger: 'surface', diver: 'dive', packer: 'skate', skitter: 'climb', wasp: 'fly', mender: 'fly', pointsman: 'climb' };
