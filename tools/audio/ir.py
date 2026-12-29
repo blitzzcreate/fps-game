@@ -1,6 +1,6 @@
 """Impulse responses for the reverb sends: open flats, between steel, down in the service trench; for Basin Nine a street between plastered houses and a
 room in one of them; for Head Office a hall in marble and concrete, and the boardroom; for Number One Pit a
-roadway in salt and the old rooms; for the Underwriter the inside of a hull made of cloth. python ir.py [name ...]"""
+roadway in salt and the old rooms; for the Underwriter the inside of a hull made of cloth; for the Cut a lock chamber open to the sky, and the graving dock. python ir.py [name ...]"""
 from parts import *
 import dsp
 def trench(r):
@@ -36,8 +36,16 @@ def cavern(r):
 def hull(r):
     """The keel of an airship: forty-six metres across, bags of gas on every side, cloth outside that. Nothing in it is hard, so nothing in it comes back sharp: a dark bloom after thirty milliseconds, all below a kilohertz, that leans on whatever was said."""
     d = 2.2; e = taps(d, [(t, .40 * .82 ** k, 2400 * .86 ** k, r.uniform(-1, 1)) for k, t in enumerate((.021, .034, .049, .071, .094, .128, .17, .23))]); x = fit(decay_ir(d, [(70, 1.9, .9), (200, 1.7, 1), (600, 1.1, .7), (1800, .55, .3), (5000, .22, .09), (11000, .1, .03)], r, 2, .028, .05), e.shape[-1]); return x / np.abs(x).max() * .62 + e
+def chamber8(r):
+    """Between two quays of dressed stone with water for a floor: slap, slap, slap from side to side, and a grey tail that goes out at the top."""
+    from sfx_cut import trench as stone_
+    x = np.array(stone_(1.7, 920, 2)); add(x, .5 * stone_(1.5, 921, 2)[::-1], .046); return x
+def graving(r):
+    """The graving dock: fifty metres of wet stone under a roof, brighter than the old rooms and nearly as long."""
+    from sfx_cut import shed
+    return np.array(shed(3.3, 922, 2))
 if __name__ == '__main__':
-    import sys; want = sys.argv[1:]; out = {'open': flats(2.8, 900, 0.8, 2.2, 1.15), 'steel': steelroom(1.1, 901, 150, 2), 'trench': trench(rng('trench')), 'street': street(rng('street')), 'house': house(rng('house')), 'hall': hall(rng('hall')), 'board': board(rng('board')), 'road': roadway(rng('roadway')), 'cavern': cavern(rng('cavern')), 'hull': hull(rng('hull'))}
+    import sys; want = sys.argv[1:]; out = {'open': flats(2.8, 900, 0.8, 2.2, 1.15), 'steel': steelroom(1.1, 901, 150, 2), 'trench': trench(rng('trench')), 'street': street(rng('street')), 'house': house(rng('house')), 'hall': hall(rng('hall')), 'board': board(rng('board')), 'road': roadway(rng('roadway')), 'cavern': cavern(rng('cavern')), 'hull': hull(rng('hull')), 'lock': chamber8(rng('lock')), 'graving': graving(rng('graving'))}
     for k, x in out.items():
         if want and k not in want: continue
         x = fades(norm(x, -1), 0, 0.05); e = dict(files=[f'ir/{k}.mp3'], dur=[round(x.shape[-1] / SR, 4)]); mp3(OUT / f'ir/{k}.mp3', x, 3); write_wav(TMP / 'wav' / f'ir_{k}.wav', x); dsp._pending[k] = e

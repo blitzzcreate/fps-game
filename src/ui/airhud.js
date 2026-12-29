@@ -43,7 +43,7 @@ export class Overboard {
   clear() { this._out(); this.a = 0; this._paint(); }
   _paint() { const v = this.a < 0.02 ? 0 : this.a; setStyle(this.edge, 'opacity', v.toFixed(2)); setStyle(this.edge, 'display', v ? '' : 'none'); /* nothing moves while nobody falls */ }
   /** Strongest while falling, less once she has them. A teleport or a respawn ends it without an event. */
-  update(dt) { const o = this.ctx.player.overboard; if (this.on && !o) this._out(); const to = !this.on ? 0 : o.phase === 'deck' ? 0.35 : 1; if (this.a === 0 && to === 0) return; this.a = damp(this.a, to, to > this.a ? 14 : 5, dt); this._paint(); }
+  update(dt) { const o = this.ctx.player.overboard; if (this.on && !o) this._out(); const to = !this.on || this.ctx.convoy.train === 8 /* that is water (cuthud.js) */ ? 0 : o.phase === 'deck' ? 0.35 : 1; if (this.a === 0 && to === 0) return; this.a = damp(this.a, to, to > this.a ? 14 : 5, dt); this._paint(); }
 }
 
 /** Shown when they matter, at most `times` times, never again once the player has done it. */

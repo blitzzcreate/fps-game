@@ -1,4 +1,4 @@
-// The cutscenes of part seven, added to Cinematics, and the ending of the game. World frame as before; the street is y 0 and the ship hangs over it: her axis at y 421, her sections at 400 m and more. Four places: the pithead and the town
+// The cutscenes of part seven, added to Cinematics. World frame as before; the street is y 0 and the ship hangs over it: her axis at y 421, her sections at 400 m and more. Four places: the pithead and the town
 // from the ground (trains 5 and 4), the ship and the skiff (train 7, biome 'air'), and the salt beyond the last house, a kilometre off (biome 'flats'). From the ground the ship is a model of her own (`convoy/ship_far`), as the sections would be at the wrong place and too dear.
 // Everything changes behind a cut. Coordinates given with a `frame` are those of that section.
 import { Group, Vector3 } from 'three';
@@ -101,24 +101,6 @@ export const partSevenScenes = {
       dir.release(0); flats(); home(); if (dir.skipped) { m.dialogue.clear(); night(m, 0); }
     } finally { this._far(null); if (ctx.convoy.train === 7) this._sections(true); ctx.weapons.setHidden?.(true); dir.finish(); }
   },
-
-  // ── Ending ── As it was, some kilometres further on and two days later. It is night, and the town is lit. The last thing one sees is people standing about.
-  *ending() {
-    const { m, ctx, dir } = this, lines = {}, town = () => { if (ctx.convoy.train === 4) return; night(m, 0); m.put('square', atSteps(m)); }, wreck = () => m._try(() => ctx.paymaster?.wreck?.(), 'wreck'); dir.begin(); ctx.weapons.setHidden?.(true); this.getSkiff().visible = false;
-    try {
-      yield* dir.play([
-        // Back the way we came: over the wall of the town to the yard, and to a train on the horizon that ought not to be there.
-        { dur: 8.4, cam: [[-9, 17, 62], [-8, 21, 70]], look: [[4, 12, 240], [6, 13, 500]], fov: [46, 34], hand: 0.25, start: () => { town(); wreck(); }, wait: () => !lines.end?.done, cues: [[0.8, () => { lines.end = m.say('lark_end'); }]] },
-        // The whole town with its windows lit, and an announcement that nobody has switched off.
-        { dur: 8.4, cam: [[-16, 22, 118], [-20, 34, 150]], look: [[27, 14, 4], [44, 19, -53]] /* Head Office on the right, all of it */, fov: [50, 42], hand: 0.2, cues: [[1.4, () => { lines.all = m.say('pa_terminus'); }]] },
-        // The table. It has been laid for a day and a half, and now somebody is going to sit down at it.
-        { dur: 4.6, frame: 'halt', cam: [[-5.7, 1.95, 26.4], [-5.5, 1.88, 26.2]], look: [[-4.9, 1.2, 23.4], [-4.9, 1.3, 22.4]], fov: [46, 42], hand: 0.3, dof: { focus: [1.7, 2], aperture: 0.6 } },
-        // People. They are only standing about.
-        { dur: 8.4, frame: 'halt', cam: [[1.75, 1.66, 7.8], [1.6, 1.8, 5.8]], look: [[4.2, 1.6, 17], [3.6, 1.8, 17]], fov: [46, 50], hand: 0.25, wait: () => !lines.all?.done },
-      ]);
-      town(); if (dir.skipped) { m.dialogue.clear(); night(m, 0, false); }
-    } finally { ctx.ui.letterbox?.(false); ctx.ui.skippable?.(false); }
-  },
 };
 /** Basin Nine at night, everything still, with supper on: the windows come on over so many seconds. fresh: bring the town on stage first. */
-function night(m, seconds, fresh = true) { if (fresh) onTown(m, null, { pressure: 0, weather: 'lamplight' }); m._try(() => m.ctx.convoyArt.supper?.(true, seconds), 'supper'); }
+export function night(m, seconds, fresh = true) { if (fresh) onTown(m, null, { pressure: 0, weather: 'lamplight' }); m._try(() => m.ctx.convoyArt.supper?.(true, seconds), 'supper'); }

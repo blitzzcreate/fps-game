@@ -110,3 +110,21 @@ Draw calls at `high`, all modules real, both shadow tiles every frame: tail 158,
 
 **Requests**
 - Underwriter, hazards, ship art, enemies (the adjuster's and rigger's lamps): keep crimson at a radiance of 1 to 2 (`emissiveIntensity` about 2 for `0xd4145a`) wherever it has to be told from an eye.
+
+## Part eight: the Cut
+- **Grades** `midnight`, `smallhours`, `firstlight`; the weathers carry them.
+- **`water.js`**, `ctx.render.water`: `material({tint, foam, sea})`, one shared material a kind. No reflection pass: environment look-up for the sky (closed under the dock's roof), streaks worked out for the moon, muzzle flashes (FX's point lights) and the 24 lamps nearest to the camera, foam lit by the same lamps, a skin of salt along stone, and a depth from the layout (`BASINS`), so that a hand's breadth of water shows the mud. `u` holds the shared uniforms; the renderer calls `update()`.
+  - Geometry: `position`, `normal`, `foam` vec4 (x foam 0..1, y metres to stone / 4, z, w flow / 12 m/s), as the hazards write it. Everything but `position` may be missing. `foam: 0..1` in `material()` is how much of the mask shows. `sea: true` wants `bed` (height of the ground, world y) instead.
+  - `setLamps(list)`: `[{pos, color, power}]`. Until it is called the lamps are those of the layout. The list is read every frame: change `power` to switch a lamp, 0 is out. Glow (environment) and reflections follow; `canal.js` and baked light do not. `outside` is the environment's (moles).
+- **`canal.js`**, `ctx.render.canal`: lamplight for all that moves, on while train 8 is on stage. A field worked out once from the lamp markers with quays, walls and roofs in the way, looked up in one 3D texture; it borrows the pit's (same size) and gives it back, so no texture unit was added. Numbers in `CANAL_LOOK`; the weather's `lamps` scales it. `canal.add({node | pos, dir, length, angle, color, power})` hangs a real lamp on a machine, same handle as `pit.add`, four at once, no shadows.
+  - **A material with the lamps baked in must say `hpLampsBaked = 1.0;` before the lights**, as pit art does, or it is lit twice.
+  - Lamps that hang high in the dock are 2.2 times as strong (`lampPower()` in `water.js`): bake them the same.
+- **Starboard green** (`#00d68f`) reads as mint beside the green cross and the blue-white coil at 25 m up to a radiance of about 1. At 2 it burns to near white in the night grades and only a hue of mint is left; there it is hard to tell from the coil. **Keep it at `emissiveIntensity` 0.8 to 1** and let the size and the halo do the rest.
+- **Testing**: `tests/render.cut.test.js`.
+- **Older parts**: the shared shader chunks changed, so six views (Halt `noon`, Keel `nightfall`, Lobby `afternoon`, Foundry `night`, Tail `clear`, Rooms `underground`), blockout, were drawn with the old and the new code: not one pixel differs.
+- **Known gaps**: never seen on a real GPU or in motion, no frame rate measured. Foam of a race is soft and flat from 15 m on, where its fine bubbles are smaller than a pixel. A tide that stands higher than the basin was not looked at. Water mirrors no walls, barges or robots, only sky and lights; a lamp behind a wall can still show in the water. The field knows no barges, lot crates or leaves. `low` was looked at once, `medium` and `ultra` not.
+
+**Requests**
+- Lead: the stand-in renderer never calls `water.update()`, so water has no lamps or sky under it.
+- Receiver: hang the lantern with `render.canal.add()`; green at a radiance of 1 or less.
+- Canal art: `hpLampsBaked`, and `setLamps()` if lamps stand anywhere else than their markers. Diver: helmet lamp through `canal.add()`.

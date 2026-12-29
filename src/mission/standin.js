@@ -63,3 +63,14 @@ export function* standInUnderwriter(m, phase = 1) {
   }
   e.emit('underwriter:dying', { pos }); yield 10; e.emit('underwriter:dead', {});
 }
+/** And for the Receiver. The basin does what it would do in the fight, so the barge comes up and the cocks lie dry. */
+export function* standInReceiver(m, phase = 1) {
+  const e = m.ctx.events, P = m.ctx.convoy.get('harbour'), pos = P.markerWorld('receiver_eye'), at = (n) => P.markerWorld(n), part = (name) => e.emit('receiver:part', { name, pos: at(name) }), open = (name, on, time = 5) => e.emit('receiver:open', { name, on, time, pos: at(name) }), low = () => m.pound('harbour', 'h1')?.state === 'low'; console.warn('[mission] receiver not available, using a timed stand-in'); e.emit('receiver:start', {});
+  for (let p = phase; p <= 3; p++) {
+    e.emit('receiver:phase', { phase: p });
+    if (p === 1) for (const i of [1, 2, 3, 4]) { if (!(yield* m.until(low, 9))) { m.sluice('harbour', 'h_sea'); yield* m.until(low, 9); } open(`cock_${i}`, true); yield 3; open(`cock_${i}`, false); part(`cock_${i}`); yield 0.6; }
+    if (p === 2) for (const i of [1, 2, 3]) { m.poundTo('harbour', 'h1', 'low'); e.emit('receiver:cycle', { to: 'low', time: 3 }); yield 7; m.poundTo('harbour', 'h1', 'high'); e.emit('receiver:cycle', { to: 'high', time: 3 }); open(`pump_${i}`, true, 3); yield 4; open(`pump_${i}`, false); part(`pump_${i}`); yield 2; }
+    if (p === 3) { m.poundTo('harbour', 'h1', 'high'); m.holdPound('harbour', 'h1', true); for (let i = 1; i <= 3; i++) { yield 5; e.emit('receiver:stagger', { on: true }); open('drum', true); yield 4; e.emit('receiver:stagger', { on: false }); open('drum', false); } part('drum'); } yield 1.2;
+  }
+  e.emit('receiver:dying', { pos }); yield 10; e.emit('receiver:dead', {});
+}

@@ -1,6 +1,6 @@
 # Audio: handoff
 
-Everything the player hears: 548 effects, 312 lines (15 of them a second time without the radio), 139 music stems and cues, 10 reverbs, and the runtime that mixes them. 114.9 MB (1983 files), all rendered by scripts in `tools/audio`; no samples used. The second train, Night Shift, the armoury, the Terminus, Basin Nine (part four), Head Office (part five), Number One Pit (part six) and the Underwriter (part seven) have their own sections at the end.
+Everything the player hears: 632 effects, 362 lines (15 of them a second time without the radio), 160 music stems and cues, 12 reverbs, and the runtime that mixes them. 132.9 MB (2289 files), all rendered by scripts in `tools/audio`; no samples used. The second train, Night Shift, the armoury, the Terminus, Basin Nine (part four), Head Office (part five), Number One Pit (part six), the Underwriter (part seven) and the Receiver (part eight) have their own sections at the end.
 
 **Requests to the lead:** none that block. See "For others" in the Terminus section and "Requests" in part six.
 
@@ -297,3 +297,39 @@ Played by `src/underwriter`: `writer_loop, _servo, _wax_hiss, _pan_slam, _pan_fa
 **Known gaps.** Nobody has listened to it and it was not captured in Chrome, so the mix of jet, wind and speech is judged by numbers only. Start with `gas_whistle` against `gust_warn`, `gas_jet_loop`, `ballast_land_far` over the wind, `writer_notice`, `writer_boss_1`, `lark_skiff_1` on the deck, `writer1_top` for a minute, `supper_amb_loop` (its murmurs are synthetic). The mission's cutscenes were not run with sound.
 
 **Requests.** Mission: nothing to do for sound; if a line that is not in `DECK` is moved on to the skiff, tell audio. `convoyArt.supper.on` is there now; the weather still counts as well.
+
+## Part eight: the Receiver
+Added: 84 effects (`sfx_cut.py`, `sfx_receiver.py`), 21 stems (`music_cut.py`), 50 lines, 2 reverbs (`ir.py lock graving`). 18.0 MB; total 132.9, budget in the test now 135. No older file was rendered again (checksums; only `voice/durations.json` grew).
+
+**What sounds when** (`src/audio/cut.js`, called from `reactions.js`; `beds.js`, `index.js`):
+| event or state | sound |
+|---|---|
+| train 8 | `cut_amb_loop` on the wharf and the flight, `dock_amb_loop` under the roof, `harbour_amb_loop` at the basin; reverb `lock` or `graving`; now and then a `barge_creak` or `gate_creak`. `weir_loop` at the nearest by-wash (`def.bywash`), `gate_leak_loop` at a valve with a full pound behind it. Capstan pulled: `tide_loop` |
+| `convoyArt.breakfast.on`, or weather `firstlight` in the town | `breakfast_amb_loop` instead of the town's bed |
+| `paddle:ping`; `gate:warn`; `gate:race` | `paddle_ping` (a B); `paddle_rattle` at the valve, stretched to the warning; `paddle_gush`, `race_loop` along the lane, `race_end` |
+| `pound:move`, `pound:level` | `pound_fall_loop` or `pound_rise_loop` from the nearest edge of the water, `pound_level`; `gate_creak` at a leaf that this lets go or shuts |
+| `barge:ground`, `barge:float`; `pumps.active` (polled) | `barge_ground`, `barge_float`; three `cut_pump_loop` at `pumpcase_1..3`, and three `pump_stop` |
+| `player:water`, `player.wading`, `swimming`, `under` | `water_in` by speed, `water_out`; `wade_loop`, `swim_loop`, a `swim_stroke` about once a second and for a dash; `under_loop` and dull ears. Steps in more than 12 cm are `step_water`, landings in more than 25 cm `water_in`, never `land_*` |
+| `player:washed`, `overboard`, `caught`, `aboard` | `washed` (once for both), nothing more, `boathook`, `water_out` |
+| `legger`, `diver` | steps by `enemy.afloat`; `enemy:afloat {on: false}` after it has stood on water: `legger_strand`. `diver_bubbles_loop` at the float while `under`, louder and faster as it boils; `diver_surface`. `enemy:hook`: `diver_heave`, `diver_chain_loop`, `diver_chain_snap`; the coupler's chain keeps quiet |
+| `enemy:washed`; death by `washed`, `drowned` | `robot_washed`, `robot_drown`: once, and no death sound |
+| `receiver:attack` by name | lot (as it lands); sweep (heard coming); tag, ring (`receiver_tag_burn`); grab: `receiver_grab_open`, then the slam, or a sweep if it is swung (`time` over 0.5); flood; crew; rage; anything else: `receiver_servo` |
+| `receiver:tag, lift, lock, open, part, hurt, tank, phase` | the printer; `receiver_lift`; `receiver_lock`; `receiver_governor` for an engine, `receiver_house_open` for the drum, water running off a cock; `receiver_cock_break`, `receiver_pump_break`; `receiver_drum_hit` or `receiver_hurt`; `receiver_tank`; the printer |
+| `receiver:dying` | `receiver_die`, cut to `src/receiver/finale.js` (drum bare at 3.0, labels 2 to 7, lantern 8.2). `receiver_jib_down` lies down 5.95 s after it starts. Tell audio if those change |
+| `capstan:pull` | `capstan_pawl`, `capstan_loop` for `seconds`, `sea_gate_open` at 0.9, `flight_run_loop` from 3.4 for 26 s |
+
+Played by `src/receiver`: horn, servo, ticket (on entering and at the end), lift, slewing, tag as it leaves, flood, scupper, tank, doors, drum, suction, jib; audio only fills in what is missing. On train 8 `door_move` and `gate_move` become `cut_gate`, `door_slam` a pawl, `pump_loop` becomes `cut_pump_loop`.
+
+**Music.** E minor, 96 BPM. The bass is a staircase, B A G F sharp, and never takes the step to the E. When nobody shoots there are low strings, a harmonium and four tolling notes. The Receiver has a patter on one B that gathers for seven bars; in the eighth there are two knocks of a hammer. The third is the first beat of `ebb`, where the staircase reaches the E and the guitar of `guitar` (part one) plays its sixteen bars with G, D, F and C raised: E major, the key of `victory`. `rec2_rise` has `when: 'basin'` and is heard as far as the basin is full. `receiver_1` starts on its first bar. `python music_cut.py [stem] [--jobs 2]`.
+
+**Voices.** `RECEIVER`: `bm_daniel` and `am_liam`, a little down, melody at 0.42, sentence by sentence with even gaps; `harbour` (tannoy over water) before `receiver_boss_1`, `wheelhouse` (near, printer in the gaps) from there on. `receiver_die` ends on the printer alone. `OFFICE` is on the trunk line, `office_lot` and `office_last` in the room; in the last one she shuts the book. None of Lark's lines needs a second take: she is on the set all the way.
+
+**Loading.** `CUT` in `defs.js` and `tools/pack-audio.mjs` (`sfx-cut.bin`, `voice-cut.bin`), fetched at the `midnight` music, the biomes `cut` and `harbour` or train 8; the ship's, the pit's, the tower's and the town's sounds go on train 8, their robots stay. `cut_combat` is in `RUN_NEXT`.
+
+**Tests.** `npx vitest run tests/audio.test.js` (names, group, packs, lines) and `tests/audio.runtime.test.js` (three new: every event with the stand-ins; a paddle, a swim, a weir and the pumps, counted; the real locks and the real Receiver to its end).
+
+**Measured, not heard.** Music, all layers: explore -22.9 LUFS, fights -17.7 and -17.0, the Receiver -18.4, -17.6 and -17.9, `midnight` -23.0, `ebb` -20.0 (part seven: -21.7, -16.7, -17.7 to -17.8, -22.5, -20.5). Intelligibility without the mix (pystoi): the tannoy 0.71 to 0.76, the wheelhouse 0.88 to 0.91, `receiver_die` 0.84, Lark 0.78 to 0.88, the trunk line 0.89, the room 0.96. His pitch sits at 120 Hz with a spread of about 5 semitones (the Underwriter: 9). `check.py`: 2289 files, no remarks (slow creaks and the jib are excused from its rule about late starts).
+
+**Known gaps.** Nobody has listened to it and it was not captured in Chrome, so the mix of race, pounds and speech is judged by numbers only. Start with `race_loop` and `pound_fall_loop`, `swim_stroke` for half a minute, `receiver_notice` (the least clear voice), `receiver_boss_1` with its printer, `rec1_top`, `receiver_horn`, `ebb`, `breakfast_amb_loop` (its murmurs are synthetic). The mission's cutscenes were not run with sound.
+
+**Requests.** Mission: nothing to call; `capstan_pawl` is free for more strokes of the capstan. Lead: section 20 says `pump_loop`, which is the small pump of the first train; the big ones are `cut_pump_loop`.

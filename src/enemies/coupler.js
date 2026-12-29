@@ -9,6 +9,8 @@ const GAIT = { ids: ['fl', 'fr', 'bl', 'br'], phase: [0, 0.5, 0.75, 0.25], body:
 /** Height above its own feet of the fairlead, and above the player's feet of where the hook takes hold: a stack of sleepers is higher than both. */
 const LEAD = 0.8, WAIST = 0.8, REEL = 26, NEAR = 2.6;
 
+const KIT = { hurt: 'hook', tele: 'hook', chain: 'chain' };
+
 export class Coupler extends Robot {
   build() {
     this.body = new Crawler(this.rig, GAIT, (l, k) => { this.sys.step(this, l.pos, 0.5 + 0.3 * k); const d = this.dist; if (d < 10) this.ctx.cameraRig.shake(0.03 * (1 - d / 10) * (0.6 + k)); }); this.b = { x: 0, y: 0, z: 0, yaw: 0, yawRate: 0, vx: 0, vz: 0, air: false, tuck: 0, quat: null, nav: this.nav, low: 0 }; this.body.reset(this.pos.x, this.pos.y, this.pos.z, this.yaw);
@@ -20,8 +22,14 @@ export class Coupler extends Robot {
     return [{ node: n('drum'), type: 'box', c: [0, 0, 0], s: [0.62, 0.66, 0.66], zone: 'core', mult: 2.5 }, { node: n('head'), type: 'box', c: [0, 0.12, -0.12], s: [0.5, 0.52, 0.5], zone: 'body', mult: 0.7, surface: 'armor' }, { node: n('eye'), type: 'sphere', c: [-0.08, 0, 0.02], r: 0.13, zone: 'head', mult: 1.3 }, { node: n('body'), type: 'box', c: [0, 0.03, 0.06], s: [0.88, 0.36, 1.7], zone: 'body', mult: 0.7, surface: 'armor' }, { node: n('body'), type: 'box', c: [0, 0.38, -0.34], s: [1.04, 0.26, 0.62], zone: 'body', mult: 0.7, surface: 'armor' },
       ...GAIT.ids.map((i) => ({ node: n(`tibia_${i}`), type: 'capsule', c: [J(i).x / 2, -0.47, J(i).z / 2], r: 0.13, h: 1.0, zone: 'limb', mult: 0.5, surface: 'armor' }))];
   }
+  /** Height of the fairlead over its feet, and what the hook goes by. The diver has its own (diver.js). */
+  get lead() { return LEAD; }
+  get kit() { return KIT; }
+  /** Where a player on the chain is dragged to. */
+  pull(out) { return this.fireFrom(out); }
+  tell() {}
   mid() { return 0.82 - this.low * 0.12; }
-  fireFrom(out) { return out.set(this.pos.x, this.pos.y + LEAD, this.pos.z).applyMatrix4(this.platform.matrix); }
+  fireFrom(out) { return out.set(this.pos.x, this.pos.y + this.lead, this.pos.z).applyMatrix4(this.platform.matrix); }
   set(s) { this.st = s; this.stT = 0; }
   heading() { return this.face; }
   turnRate() { return this.st === 'wind' ? 2.6 : this.st === 'drag' ? 1.2 : this.st === 'swing' ? (this.stT > this.windT * 0.6 ? 0.2 : 2) : this.def.turn; }
@@ -53,7 +61,7 @@ export class Coupler extends Robot {
         this.wantLow = 1.1; this.speed = 0; this.face = this.bearing; if (this.dist < NEAR) { this.letGo('reeled'); this.swingCd = 0; if (off < 1.1 && level) { D.held.set(this, 'hook'); this.swing(S); } else this.set('stalk'); break; }
         if ((this.cut += dt) > 0.1) { this.cut = 0; if (!this.open()) { this.snap('cut'); break; } } this.pullT += dt; if (this.pullT > 0.7) { if (this.pullD - this.dist < 0.7) { this.snap('snag'); break; } this.pullT = 0; this.pullD = this.dist; } break; }
       case 'reel': this.speed = 0; this.wantLow = 0.4; this.face = this.bearing; if (this.stowed && this.stT > 0.5) { D.release(this); this.set('stalk'); this.moveCd = 0; } break;
-      case 'swing': { this.speed = 0; this.wantLow = 0.6; if (this.stT < this.windT * 0.6) this.face = this.bearing; if (!this.struck && this.stT >= this.windT) { this.struck = true; this.sys.sound('melee_swing', { node: this.root, rate: 0.55, volume: 1.4 }); if (this.sys.strike(this, { range: S.range, arc: 1.25, amount: S.damage, knock: 7.5, up: 2.6, weapon: 'hook' })) this.ctx.cameraRig.shake(0.4); } if (this.stT > this.windT + 0.75) { this.hk.st = 'reel'; this.stopChain(); D.release(this); this.swingCd = r.range(1.2, 2) / tempo; this.set('stalk'); } break; }
+      case 'swing': { this.speed = 0; this.wantLow = 0.6; if (this.stT < this.windT * 0.6) this.face = this.bearing; if (!this.struck && this.stT >= this.windT) { this.struck = true; this.sys.sound('melee_swing', { node: this.root, rate: 0.55, volume: 1.4 }); if (this.sys.strike(this, { range: S.range, arc: 1.25, amount: S.damage, knock: S.knock ?? 7.5, up: 2.6, weapon: this.kit.hurt })) this.ctx.cameraRig.shake(0.4); } if (this.stT > this.windT + 0.75) { this.hk.st = 'reel'; this.stopChain(); D.release(this); this.swingCd = r.range(1.2, 2) / tempo; this.set('stalk'); } break; }
     }
   }
   /** Somewhere 10 to 18 metres away that sees the player's knees, best of all across a road, and better still one that is about to be used. */
@@ -65,12 +73,12 @@ export class Coupler extends Robot {
   }
 
   // ── the hook
-  wind(K) { this.halt(); this.set('wind'); this.leadK = this.rng.range(0.15, 1.05); this.windT = K.time / Math.sqrt(Math.min(1.25, this.ctx.difficulty.tempo)); this.eyeBoost = 1.4; this.ctx.events.emit('enemy:telegraph', { enemy: this, kind: 'hook', time: this.windT }); this.tele = this.sys.fx('telegraph_strip', { ...this._ground(), width: 0.5, time: this.windT, platform: this.platform }); this.aimLine(); }
+  wind(K) { this.halt(); this.set('wind'); this.leadK = this.rng.range(0.15, 1.05); this.windT = K.time / Math.sqrt(Math.min(1.25, this.ctx.difficulty.tempo)); this.eyeBoost = 1.4; this.ctx.events.emit('enemy:telegraph', { enemy: this, kind: this.kit.tele, time: this.windT }); this.tele = this.sys.fx('telegraph_strip', { ...this._ground(), width: 0.5, time: this.windT, platform: this.platform }); this.aimLine(); }
   /** Ends of the marked line on the floor (a little ahead of someone who runs, more or less, so running on in a straight line is not safe; turning when it stops moving is), up to the first thing that would stop the hook. */
-  _ground() { const T = this.T, K = this.def.hook, v = this.platform.dirToLocal(this.sys.player.vel, _v).multiplyScalar(Math.min(this.sys.player.speed, 7) * this.leadK * (K.lock + this.dist / K.speed)), dx = T.feet.x + v.x - this.pos.x, dz = T.feet.z + v.z - this.pos.z, d = Math.hypot(dx, dz) || 1, l = this.def.hook.max; this.hk.dir.set(dx / d, (T.feet.y + WAIST - this.pos.y - LEAD) / d, dz / d).normalize(); const o = this.fireFrom(_a), h = this.ctx.physics.raycast(o, this.platform.dirToWorld(this.hk.dir, _d), l, {}), L = h ? Math.max(1.5, h.distance) : l; return { from: this.platform.toWorld(_v.set(this.pos.x + (dx / d) * 1.1, this.pos.y, this.pos.z + (dz / d) * 1.1), new Vector3()), to: this.platform.toWorld(_v.set(this.pos.x + (dx / d) * L, this.pos.y, this.pos.z + (dz / d) * L), new Vector3()) }; }
+  _ground() { const T = this.T, K = this.def.hook, v = this.platform.dirToLocal(this.sys.player.vel, _v).multiplyScalar(Math.min(this.sys.player.speed, 7) * this.leadK * (K.lock + this.dist / K.speed)), dx = T.feet.x + v.x - this.pos.x, dz = T.feet.z + v.z - this.pos.z, d = Math.hypot(dx, dz) || 1, l = this.def.hook.max; this.hk.dir.set(dx / d, (T.feet.y + WAIST - this.pos.y - this.lead) / d, dz / d).normalize(); const o = this.fireFrom(_a), h = this.ctx.physics.raycast(o, this.platform.dirToWorld(this.hk.dir, _d), l, {}), L = h ? Math.max(1.5, h.distance) : l; return { from: this.platform.toWorld(_v.set(this.pos.x + (dx / d) * 1.1, this.pos.y, this.pos.z + (dz / d) * 1.1), new Vector3()), to: this.platform.toWorld(_v.set(this.pos.x + (dx / d) * L, this.pos.y, this.pos.z + (dz / d) * L), new Vector3()) }; }
   aimLine() { this.tele?.set(this._ground()); }
   cast(K) {
-    const h = this.hk; this.mouth(_a); this.fireFrom(_b); if (!this.sys.sight.clear(_b, _a, true)) _a.copy(_b); this.platform.toLocal(_a, h.pos); h.st = 'fly'; h.far = 0; h.max = K.max + 1; this.set('fly'); this.tele?.stop?.(); this.tele = null; this.rig.cull(false); this.chain ??= this.sys.fx('chain', { node: this.rig.node('muzzle'), to: this.rig.node('shackle'), sag: 0.12, platform: this.platform }); const dir = this.platform.dirToWorld(h.dir, new Vector3()); this.ctx.events.emit('enemy:fire', { enemy: this, weapon: 'coupler', muzzle: _a.clone(), dir }); this.recoil.kick(5); this.body.hs.kick(-0.9);
+    const h = this.hk; this.mouth(_a); this.fireFrom(_b); if (!this.sys.sight.clear(_b, _a, true)) _a.copy(_b); this.platform.toLocal(_a, h.pos); this.tell('throw'); h.st = 'fly'; h.far = 0; h.max = K.max + 1; this.set('fly'); this.tele?.stop?.(); this.tele = null; this.rig.cull(false); this.chain ??= this.sys.fx(this.kit.chain, { node: this.rig.node('muzzle'), to: this.rig.node('shackle'), sag: 0.12, platform: this.platform }); const dir = this.platform.dirToWorld(h.dir, new Vector3()); this.ctx.events.emit('enemy:fire', { enemy: this, weapon: this.type, muzzle: _a.clone(), dir }); this.recoil.kick(5); this.body.hs.kick(-0.9);
   }
   /** One tick of the hook's flight: the player, then whatever is in the way. */
   _fly(dt) {
@@ -81,18 +89,18 @@ export class Coupler extends Robot {
   }
   reelIn() { if (this.stowed) return; this.hk.st = 'reel'; this.tug.kick(4); if (this.st === 'fly' || this.st === 'drag') { this.set('reel'); this.cool = this.rng.range(...this.def.hook.rest) / this.ctx.difficulty.tempo; } }
   caught() {
-    const K = this.def.hook, dir = this.platform.dirToWorld(this.hk.dir, new Vector3()); this.hk.st = 'hold'; this.sys.hitPlayer(this, K.damage, dir, 'hook', 'melee'); if (!this.sys.player.alive || this.ctx.player.alive === false) return this.reelIn(); this.ctx.cameraRig.shake(0.35);
-    const grip = (this.grip = this.ctx.player.tether({ from: (o) => this.fireFrom(o), speed: K.drag, seconds: K.seconds, by: this, onBreak: (why) => { if (this.grip === grip || !this.grip || !grip) this._broke(why); } })); this.set('drag'); this.chain?.set?.({ sag: 0 }); this.drumHit = 0; this.cut = 0; this.pullT = 0; this.pullD = this.dist;
+    const K = this.def.hook, dir = this.platform.dirToWorld(this.hk.dir, new Vector3()); this.hk.st = 'hold'; this.sys.hitPlayer(this, K.damage, dir, this.kit.hurt, 'melee'); if (!this.sys.player.alive || this.ctx.player.alive === false) return this.reelIn(); this.ctx.cameraRig.shake(0.35);
+    const grip = (this.grip = this.ctx.player.tether({ from: (o) => this.pull(o), speed: K.drag, seconds: K.seconds, by: this, onBreak: (why) => { if (this.grip === grip || !this.grip || !grip) this._broke(why); } })); this.set('drag'); this.tell('haul'); this.chain?.set?.({ sag: 0 }); this.drumHit = 0; this.cut = 0; this.pullT = 0; this.pullD = this.dist;
   }
   /** The player tore loose, or time ran out. */
   _broke(why) { this.grip = null; if (this.st !== 'drag' && this.hk.st !== 'hold') return; this._after(why); if (why === 'dash') this._crack(); else this.reelIn(); }
   /** The chain parts: a crack, slack, and it sits back on its haunches. */
   snap(why) { const g = this.grip; this.grip = null; this._after(why); g?.release(why); this._crack(); if (why === 'drum') this.stagger(1.5); }
-  _crack() { this.chain?.snap?.(); this.stopChain(); this.platform.toWorld(this.hk.pos, _w); this.sys.fx('sparks', { pos: _w.clone(), normal: UP.clone(), scale: 1.2, platform: this.platform }); this.recoil.kick(7); this.body.fl.kick(3, 0, 0); this.reelIn(); this.hk.st = 'lost'; this.hk.t = 0; this.cool = Math.max(this.cool, 1.8); }
+  _crack() { this.tell('snap'); this.chain?.snap?.(); this.stopChain(); this.platform.toWorld(this.hk.pos, _w); this.sys.fx('sparks', { pos: _w.clone(), normal: UP.clone(), scale: 1.2, platform: this.platform }); this.recoil.kick(7); this.body.fl.kick(3, 0, 0); this.reelIn(); this.hk.st = 'lost'; this.hk.t = 0; this.cool = Math.max(this.cool, 1.8); }
   _after(why) { this.why = why; this.sys.hookFree = this.ctx.time.now + this.def.hook.free; }
   /** Stop whatever the winch is doing without any drama. */
   letGo(why) { this.tele?.stop?.(); this.tele = null; if (this.grip) { this.grip.release(); this.grip = null; this._after(why); } if (!this.stowed && this.hk.st !== 'lost') this.hk.st = 'reel'; this.sys.director.release(this); }
-  swing(S) { this.halt(); this.set('swing'); this.struck = false; this.windT = S.time / Math.sqrt(Math.min(1.2, this.ctx.difficulty.tempo)); this.hk.st = 'swing'; this.rig.cull(false); this.chain ??= this.sys.fx('chain', { node: this.rig.node('muzzle'), to: this.rig.node('shackle'), sag: 0.02, platform: this.platform }); this.eyeBoost = 1.6; this.ctx.events.emit('enemy:telegraph', { enemy: this, kind: 'melee', time: this.windT }); }
+  swing(S) { this.halt(); this.set('swing'); this.struck = false; this.windT = S.time / Math.sqrt(Math.min(1.2, this.ctx.difficulty.tempo)); this.hk.st = 'swing'; this.rig.cull(false); this.chain ??= this.sys.fx(this.kit.chain, { node: this.rig.node('muzzle'), to: this.rig.node('shackle'), sag: 0.02, platform: this.platform }); this.eyeBoost = 1.6; this.ctx.events.emit('enemy:telegraph', { enemy: this, kind: 'melee', time: this.windT }); }
   stopChain() { this.chain?.stop?.(); this.chain = null; }
   /** Moves the hook and puts its joint there. Runs after the skeleton has been posed. */
   late(dt) {

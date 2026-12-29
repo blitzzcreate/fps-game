@@ -41,7 +41,7 @@ export function wireYard({ ctx, eng, music, S, on, play, put, fill, drain, heard
   const crackle = (dt) => { for (const s of L.values()) if (s.phase === 'on' && (s.zap -= dt) <= 0) { s.zap = 0.25 + Math.random() * 0.8; if (near(s.pos, 20)) { _p.copy(s.pos).x += (Math.random() - 0.5) * 6; put('live_zap', _p, { volume: 0.45 + Math.random() * 0.4 }); } } };
 
   // ── the coupler's chain
-  on('player:tether', ({ on: o, by, reason = '' } = {}) => { const from = nodeOf(by); if (o === false) { drain('chain', 0.12); if (/dash|drum|sight|cut|broke/.test(reason)) play('coupler_chain_break', from ? { node: from } : { volume: 0.9 }); return; } play('coupler_hook', {}); fill('chain', 'coupler_winch_loop', from ? { node: from } : { volume: 0.7 }); music.stir(0.12); });
+  on('player:tether', ({ on: o, by, reason = '' } = {}) => { if (S.byGrapnel?.(by)) return; const from = nodeOf(by); if (o === false) { drain('chain', 0.12); if (/dash|drum|sight|cut|broke/.test(reason)) play('coupler_chain_break', from ? { node: from } : { volume: 0.9 }); return; } play('coupler_hook', {}); fill('chain', 'coupler_winch_loop', from ? { node: from } : { volume: 0.7 }); music.stir(0.12); });
 
   // ── Dispatch
   const T = () => ctx.dispatch, joint = (...names) => { const r = T()?.rig; for (const n of names) { const o = r?.loc?.[n]; if (o?.matrixWorld) return o; } return r?.root?.matrixWorld ? r.root : nodeOf(T()); };

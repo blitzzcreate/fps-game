@@ -149,3 +149,25 @@ Part one (sky, storm, salt, ruts, far haulers) is described in `render.md`.
 **Requests**
 - Mission: cut into `air` and `flats`; bring `townLights` up slowly (60 s and more) during `back`. (Both done, and `evening` to `dusk` is a cut.)
 - Skiff art: light `supper` with `LAMP_WARM` and `WINDOW_GLOW`.
+
+## Part eight: down to the sea
+**API**
+- `setBiome('cut', seconds)` and `setBiome('harbour', seconds)`: the same land, one name for each half of the way. Basin Nine behind the wharf (windows lit and the mast burning, whatever `townLights` says), the tower on the left with the headframe, the trench with its bluffs, the Underwriter on the salt ahead on the left, moles, foreshore, open sea. Use cuts.
+- `tide(0..1, seconds)`, `sea`: level of the sea outside the gate, world y (`CUT.sea`). **0 (low) at the start and after a reset**, so that the basin has somewhere to run to. At low water the foreshore lies bare and wet.
+- `setWeather('midnight' | 'smallhours' | 'firstlight')`. `midnight` to `smallhours` may fade: the moon goes down where it stands. `smallhours` to `firstlight` too. `firstlight` works in the biome `town`.
+- New numbers in every weather: `mist` (on the open pounds, at their level now), `halo` (glow round lamps), `bank` (fog standing out at sea), `moonR`, `lamps`, `skyCap`. Older weathers have the neutral value.
+- `skyLight` and `sky.u.uGround` include the lamps round the camera on train 8.
+
+**Where things are**
+- `cut.js`: `landAt(x, z)` is the one truth about the ground (heights along the axis in `FALL`); the plain of `ground.js` leaves a hole where `plateau()` is below 1 (`HOLE_GLSL`, the same sum: change both, the test looks). `GULLIES` are washed out where a race leaves the masonry sideways. Sea, props and moles are one draw each.
+- `cutair.js`: `LampGlow` (all lamps of `render.water`), `Mist`, `Bank`, one draw each.
+- `CUT_TOWN`: the town is turned a quarter, so that wharf and canal lie where its right-hand edge is. The sidings and sheds round Head Office are left out from here.
+- The Underwriter is the node `settled` of `convoy/ship_far.glb`; without the model she is missing and nothing else.
+
+**Testing**: `tests/environment.cut.test.js`. In the page: `const e = __game.ctx.environment; e.setBiome('harbour', 0); e.setWeather('firstlight', 0); e.tide(1, 0)`, then step two seconds.
+
+**Known gaps**: judged mostly on the grey blockout, later in a dozen stills with the canal and barge art of that day. From the quays the walls hide most of the land; one sees it from the wharf over the front wall, from the flight and in cutscenes. The land throws no shadow on itself. The buoy and the wrecks on the mud have no collision, nor has anything else out there.
+
+**Requests**
+- FX: `lamp_halo*` and `mist_low*` are drawn here already; keep yours for lamps that are not in `setLamps()` and for puffs at the eye.
+- Mission: `tide(1, 0)` for the prologue if the sea should stand high at midnight, `tide(0, …)` before the harbour; `firstlight` with `townLights` falling for breakfast.

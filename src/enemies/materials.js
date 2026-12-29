@@ -40,6 +40,10 @@ export const SCHEMES = { // core: colour of the glowing core, orange unless give
   // sealing-wax crimson. The adjuster in pearl grey with a black jacket collar and a bowler; the block it carries is salt, the palest thing on it.
   rigger: { paint: 0x86b48e, dark: 0x1a2126, accent: 0xc9a24a, own: { hull: 0xe6e0d0 }, wear: 0.5, grime: 0.4, dust: 0.03, core: new Color(0.66, 0.007, 0.1) },
   adjuster: { paint: 0xa9adb4, dark: 0x16181d, accent: 0xb98d3e, own: { hull: 0xddd6c8, warn: 0x4a1020 }, wear: 0.42, grime: 0.45, dust: 0.03 },
+  // The Cut's, seen by lamplight against black water and wet stone, wood and copper where the others are sheet steel. The legger in the cream and red oxide of a painted boat over a pitched bottom, the palest thing on a pound. The diver in copper gone brown,
+  // with verdigris at its seams, lead on its chest and tarred canvas at its joints; its lamp is a working lamp, warm.
+  legger: { paint: 0xcdc3a6, dark: 0x14171a, accent: 0x8c2c18, own: { hull: 0xeae4d4, warn: 0x8c2c18 }, wear: 0.85, grime: 0.6, dust: 0.05 },
+  diver: { paint: 0x4d7264, dark: 0x191a1b, accent: 0x5a5d62, own: { heat: 0x8e4a28, hull: 0x7d6b49, warn: 0xb0200f }, wear: 0.7, grime: 0.8, dust: 0.03, core: new Color(1.0, 0.72, 0.4) },
 };
 const _c = new Color(), EYE = new Color(1.0, 0.045, 0.004), LAMP = new Color(1.0, 0.76, 0.48), CORE = new Color(1.0, 0.3, 0.03);
 

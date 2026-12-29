@@ -38,6 +38,11 @@ export const GRADES = {
   dusk: G({ exposure: 0.86, key: -3.0, wb: [1.0, 1.0, 1.01], slope: [1.08, 1.06, 1.055], offset: [-0.004, -0.004, -0.003], power: [1.38, 1.38, 1.36], sat: 1.14, shadow: [0.0006, 0.0014, 0.0052], high: [1.02, 1.0, 0.95], bloom: 0.95, vig: 0.18, chroma: 0.13, grain: 0.45 }),
   nightfall: G({ exposure: 1.48, key: -4.0, wb: [0.98, 1.0, 1.04], slope: [1.08, 1.08, 1.08], power: [1.31, 1.30, 1.27], sat: 1.10, shadow: [0.0018, 0.0034, 0.0066], high: [1.02, 1.0, 0.97], bloom: 0.6, vig: 0.17, chroma: 0.13, grain: 0.5 }),
   lamplight: G({ exposure: 1.42, key: -3.9, wb: [1.0, 1.0, 1.02], slope: [1.08, 1.075, 1.07], power: [1.33, 1.33, 1.30], sat: 1.14, shadow: [0.0012, 0.0026, 0.0066], high: [1.02, 1.0, 0.96], bloom: 0.75, vig: 0.2, chroma: 0.13, grain: 0.5 }),
+  // Part eight, on the Cut. Midnight: a small high moon, blue stone, lamps that keep their warmth. The small hours: the eye wide open and nothing but lamps; greens are not pushed, so that the starboard green of the Receiver stays blue against
+  // the cross of a med kit (tests/render.cut.test.js). First light: grey-blue, with the pink only where the sky has it.
+  midnight: G({ exposure: 1.3, key: -4.4, wb: [0.98, 1.0, 1.03], slope: [1.085, 1.085, 1.085], power: [1.31, 1.30, 1.27], sat: 1.12, shadow: [0.0022, 0.0042, 0.0078], high: [1.02, 1.0, 0.97], bloom: 0.6, vig: 0.2, chroma: 0.12, grain: 0.5 }),
+  smallhours: G({ exposure: 1.85, key: -4.9, wb: [1.0, 1.0, 1.02], slope: [1.085, 1.08, 1.08], power: [1.30, 1.29, 1.27], sat: 1.12, shadow: [0.0010, 0.0020, 0.0038], high: [1.02, 1.0, 0.96], bloom: 0.7, vig: 0.22, chroma: 0.12, grain: 0.6 }),
+  firstlight: G({ exposure: 1.0, key: -3.2, wb: [1.0, 1.0, 1.01], slope: [1.075, 1.065, 1.06], offset: [-0.003, -0.003, -0.002], power: [1.34, 1.35, 1.34], sat: 1.14, shadow: [0.0004, 0.0012, 0.0040], high: [1.02, 1.0, 0.97], bloom: 0.95, vig: 0.2, chroma: 0.12, grain: 0.4 }),
 };
 const KEYS = Object.keys(GRADES.day), flat = (g) => KEYS.flatMap((k) => g[k]), OFF = {}; { let o = 0; for (const k of KEYS) { OFF[k] = o; o += Array.isArray(GRADES.day[k]) ? 3 : 1; } }
 

@@ -154,6 +154,37 @@
 - **Fixes**: `evening` turns to `dusk` with the cut to the sky, before it only the picture gets darker; the lamps of the town take 75 s in `back` and 60 in `bow`; every checkpoint from `underwriter` on fetches `ship_far` (whoever continued there saw dust on the flats and no ship); `outside()` in `facade.js` no longer leaves the sun's shadow without a width, which stopped all drawing when a session began with a shot of the pithead (`?cp=shadow`).
 - **Night Shift**: no snipers on the right gallery of the keel. Only the riser goes up there, and the pilot went over the side 13, 49 and 99 times in a shift trying to reach them. With them on the left gallery and the floor: not once in 10 keel shifts, and round 11 took 76 s instead of 348.
 
+## Part eight
+- **Beats** (`sections/wharf.js, flight.js, dock.js, harbour.js`, shared bits in `cut.js`): `midnight, wharf, wharf_mid, flight, flight_mid, flight_big, dock, dock_mid, dock_big, basin, receiver, receiver_2, receiver_3, ebb, ending`. `midnight` saves as `wharf`. `basin` belongs to chapter 33, so chapter 34 begins with the fight and is called "The Receiver". The ending moved from `cinematics7.js` to `cinematics8.js`.
+- **What each is for**: `wharf` a crew on the bridge and one plate; `wharf_mid` empty the lock and walk through; `flight` leggers on `f1`; `flight_mid` one shot sweeps the floor, fills the lock and lifts the barge; `flight_big` the crew under the full lock, the side pond, the guard; `dock` the drain, then a diver nearly alone; `dock_mid` the culvert; `dock_big` a dry fight, the flood, the quays; `basin` pumps and dial.
+- **`cut.js`**: `onCut` (fresh start: pounds at rest, doors shut, tide, dial), `ripe` (can the player open this paddle without the water going where they are), `plateOf`/`inSight`/`aimPlate`, `waterGuide` and `fight` (the marker sits on a plate while the water would get somebody: in its lane, or a legger or diver on the pound above; whoever walks back out of the door is led in again), `gift` (a crew in deep doze in a lane), `drain` (through a chamber; what has been emptied is held until one is through), `goThrough`, `shutUp`, `supplies`.
+- **Vocabulary** (`index.js`): `pound, poundTo, holdPound, paddle, sluice, shaft, backPumps, tide`. Goals can carry `gate` (the paddle shown) and `ride: {barge, on, off}`.
+- **Nobody is flooded without a word**: in `dock_big` Lark says it, the marker goes to the top of the nearest steps, and `d3` opens (`by: 'enemy'`, 2 s of warning) once the player is out, or after 14 s.
+- **The tail bay** of the wharf can be reached by dropping off the quay, past the lock. Its door stays shut until `w2` has been let out once.
+- **Waves**: a legger waits until the pound under its `surface` marker is full, 10 s at most, then takes another within 14 m or does not come. Nobody on foot is put into deep water (`encounters._wet`). Without the new robots wasps and stokers come.
+- **Lines by event** (`index.js`): first legger, first diver, first one washed out, first swim, `lark_fished_1..3`, `lark_hurt_race` for one's own water, `lark_hurt_tag`. **Stats**: `paddles, washed, fished`. **Saves**: `v: 8`.
+- **The Receiver**: `sig.open` keeps what is open by name. The stub breaks a part every 24 s (`auto`); `standInReceiver` plays the events if the module does not start.
+- **Cutscenes** (`cinematics8.js`): `midnight` 7 shots, about 75 s; `receiverArrives` 13 s; `receiverFalls` 11 s; `ebb` 4 shots, about 40 s; `ending` 5 shots, about 44 s, ends on `lark_win8_2`. `cutLamps` lights the way down. `convoy/cut_far` is not used: the real sections stand up to the view from above.
+- **Night Shift**: `flight` and `dock` (nineteen places), arena fields `cut, surface, dive, flood`. Problems `towpath` (from 2), `salvage` (from 4), inspection `soundings`. Leggers need water: where none stands full, the paddle in `flood` is opened for them with 4 s of warning, at most every 40 s. Divers instead of bulwarks on the flight.
+- **Pilot** (`mission.pilot.js`; `mission.water.js` finds its way: walk, hop, drop, swim, pull out, rungs, barges as they lie now): `_cut`, `_wade`, `_pick`, `_races`, `_receiver`; against the real Receiver it takes the legs of `receiver.player.js`.
+- **Pilot, real mission, ui, player, weapons, enemies, convoy and Receiver; cutscenes skipped.** Seconds, deaths in brackets; one run on story, two on normal and on hard:
+
+| beat | story | normal | hard |
+|---|---|---|---|
+| `wharf` / `wharf_mid` | 14 / 22 | 27, 21 / 39, 39 | 24, 25 / 129, 227 (3, 7) |
+| `flight` / `flight_mid` | 27 / 21 | 67, 60 / 33, 47 | 64, 83 (1, 2) / 106, 123 (2, 3) |
+| `flight_big` | 60 | 67, 122 (1, 1) | 153, 119 (1, 0) |
+| `dock` / `dock_mid` | 25 / 16 | 41, 70 (0, 1) / 26, 21 | 92, 82 (2, 1) / 50, 65 (0, 1) |
+| `dock_big` / `basin` | 76 / 23 | 117, 114 / 26, 29 | 274, 307 (4, 7) / 56, 45 (1, 1) |
+| `receiver` / `_2` / `_3` | 52 / 45 / 49 | 46, 63 (0, 1) / 43, 38 (0, 1) / 48, 48 | 61, 59 / 39, 27 / 49, 39 |
+| all of it, with `ebb` | 7.5 min, 0 | 10.1 and 11.7 min, 1 and 4 | 19.1 and 21.1 min, 14 and 22 |
+
+  After those hard runs its waves got more air between the arrivals (`spread`): `wharf_mid` then took 41 to 52 s without a death in 4 runs, `dock_big` 148 to 255 s with 0, 0, 1 and 2. The pilot knows the way and shoots plates at once. My guess for a first human run on normal is 20 to 25 minutes with the cutscenes (3 min); it comes from the pilot.
+- **Night Shift by the pilot** (normal, health kept up, all guns from round 4, no upgrades, 2 tries, seconds to clear): `flight` round 1 12, 12, round 4 32, 33, round 5 28, 84, round 10 56, 101; `dock` 9, 10, 53, 74, 66, 72, 83, 135.
+- **Tests**: `npx vitest run tests/mission.test.js -t "part eight"` (75 s), `tests/mission.cinematics.test.js -t "part eight"` (2 min), `tests/mission.run.test.js -t "on the Cut"`.
+- **Gaps**: never played by a person. In `flight_mid` one can run over the barge and leave the fight behind. Robots cannot follow from one floor of the flight to the next.
+- **Requests.** *Layout*: bars along the quay over the wharf's tail bay (x -5 and 5, z -23.4..-18.2) would make the lock the only way; I shut the door instead.
+
 ## Night Shift (`src/mission/run/`)
 - `index.js` the loop, score and end of a run; `waves.js` budget, problems, inspections (pure functions, easy to tune); `arenas.js` start, weather, hazards and entrances per car, the shuffled bag. It uses the campaign's runner, encounters and dialogue. Nothing in it reacts while `run.active` is false.
 - `mission.startRun()`, `mission.run` (always the same object): `{active, round, car, kind, score, kills, time, multiplier, picking, scrip, best}`. After a death the numbers stay for the report; `reset()` clears them. `best` during a run is the record from before it.
@@ -181,7 +212,7 @@
 - **Tuning:** first `budget`, `crowd` and `toughness` in `waves.js`, then `ease` in `index.js` `enter()`. `mission.shift.begin(n)` starts a run at round n, for measuring.
 
 ## Lines and wording
-The 32 lines of part two, the 33 of part three and the 34 of part four are used as they are.
+The 50 lines of part eight are used as they are. The 32 lines of part two, the 33 of part three and the 34 of part four are used as they are.
 
 ## Known gaps
 - Never played by a person or on a real GPU. Pacing and difficulty come from the pilot, and its results vary a lot from run to run. Try first: the two bulwark fights, the first fight on hard, how long the raider waves feel.

@@ -2,7 +2,7 @@
 import { Vector3 } from 'three';
 import { LINE } from './lines.js'; import { O } from './puffs.js'; import { T, K, sparks, tongue } from './effects.js';
 import { MORTAR_TRAIL } from './foundry.js';
-import { rnd, rr } from './util.js'; import { INK } from './coin.js'; import { WAX, WAX_TRAIL } from './wax.js';
+import { rnd, rr } from './util.js'; import { INK } from './coin.js'; import { WAX, WAX_TRAIL } from './wax.js'; import { STARBOARD, TAG_TRAIL } from './tag.js';
 
 const RED = [1, 0.2, 0.045], ORANGE = [1, 0.42, 0.1], GOLD = [1, 0.62, 0.26], CYAN = [0.3, 0.8, 1], MOLTEN = [1, 0.4, 0.07];
 const STYLE = {
@@ -23,6 +23,8 @@ const STYLE = {
   /** A gob of sealing wax, drawn out as it flies. It leaves a thread of red smoke, no sparks. */ wax: { color: WAX, width: 0.085, tail: 1.25, core: 9, halo: 0.8, glow: 2.1, trail: WAX_TRAIL },
   /** A block of ballast out of an adjuster's arms. */ saltblock: { body: 'block', spin: 0.9, size: 0.85, trail: { life: 0.8, step: 0.5, w0: 0.14, w1: 0.42, alpha: 0.4, color: [0.8, 0.78, 0.75] } },
   /** A rigger's rivet: short, thin, hot, and the red-orange of every robot. */ rivet_enemy: { body: 'rivet', size: 1.1, color: RED, width: 0.036, tail: 1.6, core: 11, halo: 0.3, glow: 2 },
+  /** A legger's boat-hook dart: long, heavy, wet; a red streak behind it, because it has to be seen coming in the dark. */ dart: { body: 'dart', size: 1, color: RED, width: 0.045, tail: 2.6, core: 9, halo: 0.45, glow: 1.8, trail: { life: 0.4, step: 0.6, w0: 0.02, w1: 0.12, alpha: 0.35, color: [0.62, 0.7, 0.74] } },
+  /** One of the Receiver's tickets on its way: starboard green and nothing else. */ tag: { body: 'ticket', spin: 0, size: 1, color: STARBOARD, width: 0.07, tail: 1.6, core: 2, halo: 0.6, glow: 0.9, trail: TAG_TRAIL },
   debris: { body: 'lump', spin: 7, size: 1, trail: { life: 1.2, step: 0.5, w0: 0.08, w1: 0.4, alpha: 0.8, hot: 0.2, color: [0.13, 0.12, 0.11] } },
 };
 const _d = new Vector3(), _a = new Vector3(), _b = new Vector3();

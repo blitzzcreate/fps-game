@@ -62,9 +62,10 @@ vec3 hpPitAir(vec3 p) { vec3 l, s = uHpPit[0].rgb + uHpPit[5].rgb * hpPitField(p
 `;
 
 /** Goes to the end of three.js's direct lights: `reflectedLight`, `material` and the rest are in scope there. */
+/** ('uHpCut' is canal.js: out on the Cut only the lamps of machines are lit by this.) */
 export const PIT_DIRECT = /* glsl */`
 #if defined( STANDARD ) && defined( RE_Direct )
-	if ( hpPitOn() ) {
+	if ( hpPitOn() || uHpCut[4].y > 0.5 ) {
 		vec3 hpP = cameraPosition + ( vec4( geometryPosition, 0.0 ) * viewMatrix ).xyz, hpL; IncidentLight hpI; hpI.visible = true;
 		hpI.color = hpCapLight( hpP, hpL );
 		if ( hpI.color.r > 0.0 ) {
@@ -166,4 +167,5 @@ export class PitLight {
 /** Near plane of the cap lamp's shadow map, and the angle it covers. What stands closer casts nothing: the districts throw the shadow of a much simpler shape (convoy/lod.js), and beside the head that would cut into the beam. */ export const NEAR = 1.6, CONE = 62;
 /** The first-person layer, and back. */
 export const pitView = () => { if (world[3]) P.set(view); }; export const pitWorld = () => { if (world[3]) P.set(world); };
-/** For tests: the uniform as it stands. */ export const pitState = P;
+/** The uniform as it stands: for tests, and for canal.js, which hangs its machines' lamps there. */ export const pitState = P;
+/** The texture of the field: canal.js lays its own numbers in it while the Cut is on stage. */ export const pitField = field;

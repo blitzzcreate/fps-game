@@ -8,11 +8,11 @@
 // Inside the Underwriter the sky and the sun are the hull's business: ship.js (its uniforms are slots 9 to 11 of uHpLight).
 // Head Office is an interior: interior.js says what light there is in its halls, and the shadow map is fitted to them (updateMatrices).
 import { DoubleSide, Frustum, LightShadow, Matrix4, Object3D, OrthographicCamera, PerspectiveCamera, ShaderChunk, ShaderLib, Vector3, Vector4 } from 'three';
-import { ROOM_GLSL, enterRoom, fitHall, hallAt, leaveRoom, room, roomLight, roomUniforms } from './interior.js'; import { PROBE, SHIP_GLSL, setShip, ship, shipIn, shipLight } from './ship.js'; import { CONE, NEAR, PIT_DIRECT, PIT_GLSL, PIT_LOOK, pitUniforms, pitView, pitWorld } from './pit.js';
+import { ROOM_GLSL, enterRoom, fitHall, hallAt, leaveRoom, room, roomLight, roomUniforms } from './interior.js'; import { PROBE, SHIP_GLSL, setShip, ship, shipIn, shipLight } from './ship.js'; import { CONE, NEAR, PIT_DIRECT, PIT_GLSL, PIT_LOOK, pitUniforms, pitView, pitWorld } from './pit.js'; import { CANAL_GLSL, canalUniforms, canalView, canalWorld } from './canal.js';
 
 const N = 12;
 const L = new Float32Array(N * 4);
-export const lightUniforms = { uHpLight: { value: L }, ...roomUniforms, ...pitUniforms };
+export const lightUniforms = { uHpLight: { value: L }, ...roomUniforms, ...pitUniforms, ...canalUniforms };
 
 export const SHADOW_GLSL = /* glsl */`
 #ifndef HP_LIGHT_U
@@ -63,6 +63,7 @@ ${SHADOW_GLSL}
 ${ROOM_GLSL}
 ${SHIP_GLSL}
 ${PIT_GLSL}
+${CANAL_GLSL}
 /** Share of the sky that reaches a world point: 1 outdoors, less under the roof of a hall, least in the middle of it. */
 float hpShelter(vec3 p) {
   if (uHpLight[8].x <= 0.0) return 1.0; float dx = uHpLight[7].y - abs(p.x - uHpLight[7].x), dz = min(p.z - uHpLight[7].z, uHpLight[7].w - p.z); if (min(dx, dz) < -3.0) return 1.0;
@@ -107,7 +108,7 @@ vec3 hpGeoNormal = normal;
 vec3 hpGeoNormal = normalize( vNormal ) * ( gl_FrontFacing ? 1.0 : - 1.0 );
 #endif`);
   // The lamps of the pit come after three's own lights and before the indirect ones.
-  ShaderChunk.lights_pars_begin += PIT_GLSL; must('lights_fragment_begin', '#if defined( RE_IndirectDiffuse )', `${PIT_DIRECT}\n#if defined( RE_IndirectDiffuse )`);
+  ShaderChunk.lights_pars_begin += PIT_GLSL + CANAL_GLSL; must('lights_fragment_begin', '#if defined( RE_IndirectDiffuse )', `${PIT_DIRECT}\n#if defined( RE_IndirectDiffuse )`);
   // Ground bounce.
   must('envmap_physical_pars_fragment', 'vec3 getIBLIrradiance( const in vec3 normal ) {', /* glsl */`${BOUNCE_GLSL}
 	float hpBounceHere = 1.0, hpShelterHere = 1.0;
@@ -123,13 +124,14 @@ vec3 hpGeoNormal = normalize( vNormal ) * ( gl_FrontFacing ? 1.0 : - 1.0 );
 				return PI * hpDim; }
 			vec3 hpAt = hpWorldPos(); hpBounceHere = hpBounce( hpAt ); hpShelterHere = hpShelter( hpAt );
 			envMapColor.rgb = max( envMapColor.rgb - uHpLight[4].rgb * ( 0.5 - 0.5 * hpDir.y ) * ( 1.0 - hpBounceHere ), vec3( 0.0 ) ) * mix( sqrt( hpShelterHere ), hpShelterHere, 0.5 + 0.5 * hpDir.y );
+			if ( hpCutOn() ) return PI * ( envMapColor.rgb * envMapIntensity + ( hpLampsBaked < 0.5 ? hpCutGlow( hpAt, worldNormal ) : vec3( 0.0 ) ) );
 			{ int hpK = hpHall( hpAt ); if ( hpK >= 0 ) return PI * hpRoomLight( hpK, hpAt, worldNormal ) * envMapIntensity; }
 			{ float hpS = hpShipIn( hpAt + worldNormal * ${PROBE.toFixed(2)} ); if ( hpS > 0.0 ) return PI * mix( envMapColor.rgb * envMapIntensity, hpShipLight( hpAt, worldNormal ), hpS ); }`); // the floor sends more up than the roof lets down
   must('envmap_physical_pars_fragment', 'vec4 envMapColor = textureLod( envMap, envMapRotation * reflectVec, roughnessToMip( roughness ) );', /* glsl */`vec3 hpDir = envMapRotation * reflectVec; vec4 envMapColor = textureLod( envMap, hpDir, roughnessToMip( roughness ) );
 			if ( hpPitOn() ) { vec3 hpDim = hpPitDim( reflectVec );
 				if ( hpLampsBaked < 0.5 ) hpDim += hpPitGlow( hpWorldPos(), reflectVec );
 				return hpDim * 0.7; }
-			{ float hpW = 0.03 + 0.9 * roughness * roughness, hpLow = 1.0 - smoothstep( - hpW, hpW, hpDir.y ); envMapColor.rgb = max( envMapColor.rgb - uHpLight[4].rgb * hpLow * ( 1.0 - hpBounceHere ), vec3( 0.0 ) ) * hpShelterHere; vec3 hpAt = hpWorldPos(); int hpK = hpHall( hpAt ); if ( hpK >= 0 ) return hpRoomMirror( hpK, hpAt, reflectVec, roughness, envMapColor.rgb ) * envMapIntensity;
+			{ float hpW = 0.03 + 0.9 * roughness * roughness, hpLow = 1.0 - smoothstep( - hpW, hpW, hpDir.y ); envMapColor.rgb = max( envMapColor.rgb - uHpLight[4].rgb * hpLow * ( 1.0 - hpBounceHere ), vec3( 0.0 ) ) * hpShelterHere; vec3 hpAt = hpWorldPos(); if ( hpCutOn() ) return envMapColor.rgb * envMapIntensity + ( hpLampsBaked < 0.5 ? hpCutGlow( hpAt, reflectVec ) * 0.8 : vec3( 0.0 ) ); int hpK = hpHall( hpAt ); if ( hpK >= 0 ) return hpRoomMirror( hpK, hpAt, reflectVec, roughness, envMapColor.rgb ) * envMapIntensity;
 				float hpS = hpShipIn( hpAt + inverseTransformDirection( normal, viewMatrix ) * ${PROBE.toFixed(2)} ); if ( hpS > 0.0 ) return mix( envMapColor.rgb * envMapIntensity, hpShipLight( hpAt, reflectVec ) * 0.8, hpS ); }`);
   for (const k in ShaderLib) if (ShaderLib[k].uniforms?.directionalLights || ShaderLib[k].uniforms?.envMap) Object.assign(ShaderLib[k].uniforms, lightUniforms);
 }
@@ -191,7 +193,7 @@ export class ViewShadow extends LightShadow {
 }
 const _spare = new Frustum(), _keep = new Float32Array(16);
 /** The view layer borrows the shadow uniforms of the world. Wrap its draw in these two. */
-export const keepShadow = () => { _keep.set(L.subarray(0, 16)); leaveRoom(); pitView(); }; export const restoreShadow = () => { L.set(_keep, 0); enterRoom(); pitWorld(); };
+export const keepShadow = () => { _keep.set(L.subarray(0, 16)); leaveRoom(); pitView(); canalView(); }; export const restoreShadow = () => { L.set(_keep, 0); enterRoom(); pitWorld(); canalWorld(); };
 
 /** Bounce parameters. salt: linear radiance of the ground half of the environment map. */
 export function setBounce({ salt, deckY = 7, halfWidth = 7, zFront = -178, zRear = 104, shaded = 0.42, deck = 0.3, sunSide = -1, below = 0.2, force = -1 } = {}) {

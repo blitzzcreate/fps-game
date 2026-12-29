@@ -12,7 +12,7 @@ export class Climb {
    * the way, and is not right next to the player or another climber. Markers in the middle of the deck are fine.
    */
   site(r) {
-    if (r.nav.indoor) return this._hall(r); if (r.nav.shapes.some((s) => s.kind === 'front')) return this._roofs(r);
+    if (r.nav.cut) return this._coping(r); if (r.nav.indoor) return this._hall(r); if (r.nav.shapes.some((s) => s.kind === 'front')) return this._roofs(r);
     const nav = r.nav, p = r.pos, W = nav.W / 2, deck = nav.P.size[1], key = r.cls, exact = Math.abs(p.x) > W - 0.3, near = nav.nearest(key, clamp(p.x, 1 - W, W - 1), deck, p.z, 3.5), comp = near >= 0 ? nav.comp[key][near] : 0, f = r.T.feet, yard = nav.shapes.some((s) => s.kind === 'yardwall'); let best = null, bs = 1e9;
     for (const side of [1, -1]) {
       if (exact && Math.sign(p.x) !== side) continue; for (let k = 0; k <= 18; k++) {
@@ -54,6 +54,15 @@ export class Climb {
     if (!best) { const l = n0 >= 0 ? nav.nodePos(n0, new Vector3()) : p.clone(); best = { ox: 0, oz: 1, ex: l.x, ez: l.z + 0.9, rail: y, land: l }; } return { ...best, deck: y, wall: false, base: y - 3 };
   }
   /**
+   * In the Cut: up the rungs of a chamber, or over the coping from a barge, at the climb marker (its own, or the nearest one on this level), which stands a step behind the edge and looks away from the water. From a pound that is up they come out from under the surface; from one that is down all the way from its bed.
+   */
+  _coping(r) {
+    const N = r.nav, key = r.cls, p = r.pos; let m = r.marker?.type === 'climb' || r.marker?.type === 'dive' ? r.marker : null; if (!m) { let bs = 14; for (const q of N.P.markersOf('climb')) { const s = Math.hypot(q.pos.x - p.x, q.pos.z - p.z) + Math.abs(q.pos.y - p.y) * 4; if (s < bs) { bs = s; m = q; } } }
+    const at = m?.pos ?? p, ry = m?.ry ?? r.yaw, ox = Math.sin(ry), oz = Math.cos(ry), y = at.y; let d = 0; while (d < 2.2 && N.floor(at.x + ox * d, at.z + oz * d, y, 0.15, 0.15) === N.floor(at.x + ox * d, at.z + oz * d, y, 0.15, 0.15)) d += 0.05; const ex = at.x + ox * d, ez = at.z + oz * d, wx = ex + ox * 0.6, wz = ez + oz * 0.6;
+    let rail = y; for (const s of N.shapes) if (s.on && s.solid && s.kind === 'rail' && s.y0 < y + 0.3 && s.y1 > y && s.dist(ex - ox * 0.1, ez - oz * 0.1) < 0.3) rail = Math.max(rail, s.y1); let n = -1; for (const b of [0.2, 0.7, 1.2]) if (n < 0) { n = N.nearest(key, at.x - ox * b, y, at.z - oz * b, 1.2); if (n >= 0 && Math.abs(N.y[n] - y) > 0.12) n = -1; }
+    const land = n >= 0 ? N.nodePos(n, new Vector3()) : new Vector3(at.x - ox * 0.3, y, at.z - oz * 0.3), q = N.pondAt(wx, wz), top = q ? q.level : -99, base = y - 3.3, f = N.floor(wx, wz, y - 0.3, 0, 12); return { ox, oz, ex, ez, land, deck: y, rail, wall: false, base, /** Where it starts, if that is further down than usual. */ foot: top < y - 1.6 && f === f && f < base ? f : null };
+  }
+  /**
    * Track for something that crawls over the edge: up the hull, over the rail, down to the deck. Returns {len, at(t, pos, dir, up)}:
    * position of the feet, direction of travel and surface normal at 0..1.
    */
@@ -61,7 +70,7 @@ export class Climb {
     if (s.wall) return this._overWall(s);
     const o = new Vector3(s.ox, 0, s.oz), up = new Vector3(0, 1, 0), at = (d, y) => new Vector3(s.ex + s.ox * d, y, s.ez + s.oz * d), n = (a, b) => o.clone().multiplyScalar(a).addScaledVector(up, b).normalize(), top = s.rail + (s.rail > s.deck ? 0.04 : 0);
     // The body starts to fold over before its middle reaches the top, as the front legs already have hold of the other side.
-    const pts = [at(0.02, s.deck - 3.4), at(0.02, top - 0.62), at(0.10, top - 0.24), at(-0.06, top + 0.07), at(-0.30, top - 0.12), at(-0.62, s.deck + 0.02), s.land.clone()], N = [o, o, n(0.8, 0.6), n(0.1, 1), n(-0.55, 0.85), n(-0.35, 0.95), up]; if (s.rail <= s.deck + 0.05) { pts.splice(4, 1); N.splice(4, 1); }
+    const pts = [at(0.02, s.foot ?? s.deck - 3.4), at(0.02, top - 0.62), at(0.10, top - 0.24), at(-0.06, top + 0.07), at(-0.30, top - 0.12), at(-0.62, s.deck + 0.02), s.land.clone()], N = [o, o, n(0.8, 0.6), n(0.1, 1), n(-0.55, 0.85), n(-0.35, 0.95), up]; if (s.rail <= s.deck + 0.05) { pts.splice(4, 1); N.splice(4, 1); }
     return this._track(pts, N);
   }
   _track(pts, N) {
@@ -73,12 +82,12 @@ export class Climb {
     return this._track([at(0.03, top - 2.6), at(0.03, top - 0.35), at(-0.04, top + 0.03), at(-0.36, top + 0.03), at(-0.44, top - 0.35), at(-0.44, y + 0.45), at(-0.78, y + 0.02), s.land.clone()], [o, o, n(0.7, 0.7), n(-0.5, 0.85), i, i, n(-0.7, 0.7), up]);
   }
   /** Humanoids: hands find the rail, a heave, one more, then over the top. Durations grow with weight. */
-  begin(r) {
-    const s = (r.site = this.site(r)); s.t = 0; s.k = r.def.mass > 800 ? 1.5 : 1; s.over = false; s.clang = 0; r.pos.set(s.ex + s.ox * 0.52, s.base, s.ez + s.oz * 0.52); r.yaw = Math.atan2(s.ox, s.oz); r.vel.set(0, 0, 0); r.real.set(0, 0, 0);
+  begin(r, at = null) {
+    const s = (r.site = at ?? this.site(r)); s.t = 0; s.k = r.def.mass > 800 ? 1.5 : 1; s.over = false; s.clang = 0; r.pos.set(s.ex + s.ox * 0.52, s.foot ?? s.base, s.ez + s.oz * 0.52); r.yaw = Math.atan2(s.ox, s.oz); r.vel.set(0, 0, 0); r.real.set(0, 0, 0);
   }
   step(r, dt) {
     const s = r.site; if (r.hop) { r._hopping(dt); s.grab = Math.max(0, 1 - r.hop?.t * 2.6 || 0); if (!r.hop) { s.grab = 0; return true; } return false; }
-    s.t += dt / s.k; const hang = s.rail - 2.42 * (r.def.height / 1.9), top = s.rail - 1.02 * (r.def.height / 1.9), a = clamp(s.t / 0.42, 0, 1), b = clamp((s.t - 0.55) / 0.36, 0, 1), c = clamp((s.t - 0.98) / 0.34, 0, 1), e = (u) => u * u * (3 - 2 * u); s.grab = clamp((s.t - 0.12) / 0.2, 0, 1);
+    if (s.foot != null && r.pos.y < s.base) { s.grab = 1; r.pos.y = Math.min(s.base, r.pos.y + 3.4 * dt); r.vy = 3.4; return false; } /* rung by rung */ s.t += dt / s.k; const hang = s.rail - 2.42 * (r.def.height / 1.9), top = s.rail - 1.02 * (r.def.height / 1.9), a = clamp(s.t / 0.42, 0, 1), b = clamp((s.t - 0.55) / 0.36, 0, 1), c = clamp((s.t - 0.98) / 0.34, 0, 1), e = (u) => u * u * (3 - 2 * u); s.grab = clamp((s.t - 0.12) / 0.2, 0, 1);
     r.pos.y = s.base + (hang - s.base) * e(a) + (top - hang) * (0.55 * e(b) + 0.45 * e(c)); r.pos.x = s.ex + s.ox * (0.52 - 0.12 * e(c)); r.pos.z = s.ez + s.oz * (0.52 - 0.12 * e(c)); if (!s.clang && s.t > 0.3) { s.clang = 1; this.hands(r, 1, _v); this.sys.step(r, _v, 0.6); }
     if (s.t > 1.36) { r.startHop(s.land.x, s.land.y, s.land.z); r.hop.pre = 0; r.hop.T = 0.58 * Math.sqrt(s.k); r.hop.h = s.rail > s.deck + 0.3 ? 0.62 : 0.36; if (s.wall) { const more = Math.max(0, s.rail - s.land.y - 4.5); r.hop.T += 0.4 + 0.05 * more; r.hop.h = 2.85 + 0.4 * more; /* over the top of the wall with the feet clear of it, then a long way down */ } } return false;
   }

@@ -1,6 +1,6 @@
-// What plays when. The stems are rendered by tools/audio/music.py (part one, in E), music_char.py (part two, in D) music_yard.py (part three, in G), music_town.py (part four, in C, until the whistle) music_office.py (part five, on B, until the gavel), music_pit.py (part six, on A, until the bell) and music_air.py (part seven, on an F sharp that nobody plays, until the valve): 96 BPM, 4/4, all on the same grid.
+// What plays when. The stems are rendered by tools/audio/music.py (part one, in E), music_char.py (part two, in D) music_yard.py (part three, in G), music_town.py (part four, in C, until the whistle) music_office.py (part five, on B, until the gavel), music_pit.py (part six, on A, until the bell) music_air.py (part seven, on an F sharp that nobody plays, until the valve) and music_cut.py (part eight, in E minor going down to an E it does not reach, until the sea gate; then in the major): 96 BPM, 4/4, all on the same grid.
 // level: loudness in dB LUFS at the music bus. In a state, a number is an offset to that level; {db, heat: [from, to]} fades the layer in
-// as the fight heats up (0 calm .. 1 mayhem). when: 'skiff' | 'open' lets a layer in only while the player is on Lark's deck, or outside (air.js says how far). tip: the state leans left and right with `underwriter:tip`. cue: a one-shot instead of loops. hit: a one-shot on top at the change.
+// as the fight heats up (0 calm .. 1 mayhem). when: 'skiff' | 'open' | 'basin' lets a layer in only while the player is on Lark's deck, outside, or as far as the Receiver's basin is full (air.js and cut.js say how far). tip: the state leans left and right with `underwriter:tip`. cue: a one-shot instead of loops. hit: a one-shot on top at the change.
 // on: where the change lands ('bar' default, 'beat', 'now'). top: the grid starts anew with it, so it is heard from its first bar. next: states worth decoding in advance; it is no rule, any state may follow any other.
 export const BPM = 96, BEAT = 60 / BPM, BAR = BEAT * 4;
 export const STEMS = {
@@ -34,10 +34,14 @@ export const STEMS = {
   shadow: { level: -22.5 }, air_wires: { level: -29.5 }, air_high: { level: -27.5 }, air_tune: { level: -27 }, air_pulse: { level: -26 }, air_stinger: { level: -18.5 },
   air_drums: { level: -21.5 }, air_bass: { level: -24.5 }, air_strings: { level: -24 }, air_hi: { level: -26 }, air_brass: { level: -23 },
   writer1_drums: { level: -21.5 }, writer1_low: { level: -25 }, writer1_top: { level: -22.5 }, writer2_drums: { level: -21.5 }, writer2_low: { level: -24.5 }, writer2_top: { level: -22.5 }, writer3_drums: { level: -21.5 }, writer3_bass: { level: -24.5 }, writer3_top: { level: -22 }, settlement: { level: -20.5 },
+  // Part eight: midnight, the Cut, the Receiver, all of it going home
+  midnight: { level: -23 }, cut_low: { level: -28 }, cut_toll: { level: -28.5 }, cut_reed: { level: -29 }, cut_pulse: { level: -26.5 }, cut_stinger: { level: -18.5 },
+  cut_drums: { level: -21.5 }, cut_bass: { level: -24.5 }, cut_strings: { level: -24 }, cut_hi: { level: -26 },
+  rec1_drums: { level: -22 }, rec1_low: { level: -25 }, rec1_top: { level: -22.5 }, rec2_drums: { level: -21.5 }, rec2_low: { level: -24.5 }, rec2_top: { level: -23.5 }, rec2_rise: { level: -24.5 }, rec3_drums: { level: -21.5 }, rec3_bass: { level: -24.5 }, rec3_top: { level: -22 }, ebb: { level: -20 },
   aud_clock: { level: -24.5 }, aud1_drums: { level: -22 }, aud1_low: { level: -24 }, aud2_drums: { level: -21.5 }, aud2_low: { level: -25 }, aud2_top: { level: -23 }, aud3_drums: { level: -21.5 }, aud3_bass: { level: -24.5 }, aud3_top: { level: -22 },
 };
-/** Between two shifts of a Night Shift the next car may be on either train, in the town, in the tower, in the pit or in the ship: these are kept ready then (the _high states use the same stems). */
-export const RUN_NEXT = ['combat', 'char_combat', 'town_combat', 'office_combat', 'pit_combat', 'air_combat', 'death'];
+/** Between two shifts of a Night Shift the next car may be on either train, in the town, in the tower, in the pit, in the ship or on the Cut: these are kept ready then (the _high states use the same stems). */
+export const RUN_NEXT = ['combat', 'char_combat', 'town_combat', 'office_combat', 'pit_combat', 'air_combat', 'cut_combat', 'death'];
 export const STATES = {
   menu: { layers: { drone: 0, guitar: 0 }, next: ['intro', 'explore'] },
   intro: { layers: { drone: 0, intro_swell: 0, guitar: -5 }, next: ['explore', 'combat'] },
@@ -101,7 +105,16 @@ export const STATES = {
   writer_1: { layers: { writer1_drums: 0, writer1_low: 0, writer1_top: 0, air_hi: { db: -2, heat: [0.5, 0.9] } }, hit: 'air_stinger', tip: true, next: ['writer_2'] },
   writer_2: { layers: { writer2_drums: 0, writer2_low: 0, writer2_top: 0, air_wires: -5 }, tip: true, next: ['writer_3'] },
   writer_3: { layers: { writer3_drums: 0, writer3_bass: 0, writer3_top: 0 }, tip: true, next: ['settlement', 'air_explore', 'death'] },
-  settlement: { layers: { settlement: 0 }, on: 'beat', top: true, cut: 3, next: ['victory'] },
+  settlement: { layers: { settlement: 0 }, on: 'beat', top: true, cut: 3, next: ['victory', 'midnight'] },
+  // The Cut. The bass goes down a staircase whose last step is missing; when nobody shoots that and four tolling notes are all there is. The Receiver's patter gathers for seven bars towards a word: two knocks in the eighth, and the third is the first beat of `ebb`. In phase two a layer rises and falls with the water it stands in.
+  midnight: { layers: { midnight: 0 }, top: true, next: ['cut_explore', 'cut_combat'] },
+  cut_explore: { layers: { cut_low: 0, cut_toll: 0, cut_reed: 0, cut_pulse: { db: -1, heat: [0.06, 0.4] } }, next: ['cut_combat', 'cut_combat_high'] },
+  cut_combat: { layers: { cut_low: -5, cut_drums: 0, cut_bass: 0, cut_strings: { db: -0.5, heat: [0.1, 0.55] }, cut_hi: { db: -1, heat: [0.45, 0.9] } }, hit: 'cut_stinger', on: 'beat', next: ['cut_combat_high', 'cut_explore'] },
+  cut_combat_high: { layers: { cut_drums: 1, cut_hi: 0, cut_bass: 0.5, cut_strings: 0.5 }, next: ['cut_combat', 'cut_explore'] },
+  receiver_1: { layers: { rec1_drums: 0, rec1_low: 0, rec1_top: 0 }, hit: 'cut_stinger', top: true, next: ['receiver_2'] },
+  receiver_2: { layers: { rec2_drums: 0, rec2_low: 0, rec2_top: 0, rec2_rise: { db: 0, when: 'basin' } }, next: ['receiver_3'] },
+  receiver_3: { layers: { rec3_drums: 0, rec3_bass: 0, rec3_top: 0 }, next: ['ebb', 'cut_explore', 'death'] },
+  ebb: { layers: { ebb: 0 }, on: 'beat', top: true, cut: 3, next: ['victory'] },
   victory: { layers: {}, cue: 'victory', on: 'beat', cut: 0.6 },
   death: { layers: {}, cue: 'death', on: 'now', cut: 0.5 },
 };

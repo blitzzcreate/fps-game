@@ -7,9 +7,9 @@ import { AdditiveBlending, Color, CustomBlending, DataTexture, DepthTexture, Dir
 import { EdgeDetectionMode, SMAAEffect, SMAAPreset } from 'postprocessing'; import { N8AOPostPass } from 'n8ao';
 import { CONFIG } from '../core/config.js'; import { LAYERS } from '../core/layers.js'; import { clamp01, damp } from '../core/math.js';
 import { fogSwitch } from './atmosphere.js'; import { SunShadow, ViewShadow, bounceAt, forceBounce, shelterAt, keepShadow, restoreShadow } from './lighting.js'; import { setMaxAnisotropy } from './materials.js';
-import { Pass, colorTarget } from './fullscreen.js'; import { Bloom } from './bloom.js'; import { Grade } from './grade.js'; import { Shafts } from './shafts.js'; import { Beams } from './beams.js'; import { LampDust } from './lampdust.js'; import { PIT_LOOK, PitLight } from './pit.js'; import { hallAt, room } from './interior.js'; import { Dof } from './dof.js'; import { Exposure } from './exposure.js'; import { Pulse } from './pulse.js'; import { Governor, GpuTimer, LEVELS, TIERS, guessTier } from './quality.js'; import { FINAL_FRAG } from './final.js'; import { createWater } from './water.js';
+import { Pass, colorTarget } from './fullscreen.js'; import { Bloom } from './bloom.js'; import { Grade } from './grade.js'; import { Shafts } from './shafts.js'; import { Beams } from './beams.js'; import { LampDust } from './lampdust.js'; import { PIT_LOOK, PitLight } from './pit.js'; import { hallAt, room } from './interior.js'; import { Dof } from './dof.js'; import { Exposure } from './exposure.js'; import { Pulse } from './pulse.js'; import { Governor, GpuTimer, LEVELS, TIERS, guessTier } from './quality.js'; import { FINAL_FRAG } from './final.js'; import { createWater } from './water.js'; import { CanalLight } from './canal.js';
 
-const inert = () => ({ water: createWater(), pit: { share: 0, night: 0, lamps: [], add: (o) => ({ level: 1, ...o, off() {} }), reset() {} }, fxUniforms: null, sunVisibility: 1, quality: 'high', renderer: null, pulse() {}, setGrade() {}, setDof() {}, setExposure() {}, look: () => null, setLook() {}, capture: async () => null, setQuality() {}, draw() {}, stats: () => ({ calls: 0, triangles: 0, ms: 0, scale: 1 }) });
+const inert = () => ({ water: createWater(), canal: { share: 0, strength: 1, lamps: [], add: (o) => ({ level: 1, ...o, off() {} }), reset() {} }, pit: { share: 0, night: 0, lamps: [], add: (o) => ({ level: 1, ...o, off() {} }), reset() {} }, fxUniforms: null, sunVisibility: 1, quality: 'high', renderer: null, pulse() {}, setGrade() {}, setDof() {}, setExposure() {}, look: () => null, setLook() {}, capture: async () => null, setQuality() {}, draw() {}, stats: () => ({ calls: 0, triangles: 0, ms: 0, scale: 1 }) });
 
 export async function create(ctx) {
   if (ctx.headless) return inert();
@@ -23,7 +23,7 @@ export async function create(ctx) {
   const fxUniforms = { tDepth: { value: null }, uHasDepth: { value: 1 }, uResolution: { value: new Vector2(1, 1) }, uNearFar: { value: new Vector2(camera.near, camera.far) } };
   const copy = new Pass('varying vec2 vUv; uniform sampler2D tMap; void main() { gl_FragColor = texture2D(tMap, vUv); }', { tMap: null });
   const over = new Pass('varying vec2 vUv; uniform sampler2D tMap; void main() { gl_FragColor = texture2D(tMap, vUv); }', { tMap: null }, { blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor });
-  const bloom = new Bloom(), grade = new Grade(), shafts = new Shafts(), beams = new Beams(), dust = new LampDust(), pit = new PitLight(ctx), dof = new Dof(), eye = new Exposure(), gov = new Governor(), timer = shot ? null : new GpuTimer(gl);
+  const bloom = new Bloom(), grade = new Grade(), shafts = new Shafts(), beams = new Beams(), dust = new LampDust(), pit = new PitLight(ctx), canal = new CanalLight(), water = createWater(), dof = new Dof(), eye = new Exposure(), gov = new Governor(), timer = shot ? null : new GpuTimer(gl);
   const final = new Pass(FINAL_FRAG, { tMap: null, tWeights: null, uTexel: { value: new Vector2() }, uOut: { value: new Vector2() }, uGrain: 0.02, uSharp: 0.2, uUp: 0.45, uSeed: { value: new Vector2() } }, { defines: { SMAA: 1 } });
   const smaa = new SMAAEffect({ preset: SMAAPreset.HIGH, edgeDetectionMode: EdgeDetectionMode.LUMA }); smaa.initialize(r, false, UnsignedByteType);
   /** Stands in for the scene depth while the first-person layer is drawn into the target that owns the real one. */ const noDepth = new DataTexture(new Float32Array([1]), 1, 1, RedFormat, FloatType); noDepth.needsUpdate = true;
@@ -31,7 +31,7 @@ export async function create(ctx) {
 
   let level = 'high', tier = TIERS.high, auto = settings.quality === 'auto';
   const api = {
-    renderer: r, fxUniforms, grade, bloom, shafts, /** The surface of the pounds of the Cut: material({tint, foam}), setLamps(list). */ water: createWater(), /** Sunbeams in the halls of Head Office; the environment sets their strength. */ beams, /** Light underground: pit.add({node, length, angle, color, power}) hangs a real lamp on a machine; .night 0..1 is how far the eye has opened in the dark. */ pit, /** The cap lamp's beam. */ dust, dof, eye, ao, governor: gov, gpu, sunVisibility: 1,
+    renderer: r, fxUniforms, grade, bloom, shafts, /** The surface of the pounds of the Cut: material({tint, foam, sea}), setLamps(list). */ water, /** Lamplight on the Cut for all that moves; canal.add({node, length, angle, color, power}) hangs a real lamp on a machine. */ canal, /** Sunbeams in the halls of Head Office; the environment sets their strength. */ beams, /** Light underground: pit.add({node, length, angle, color, power}) hangs a real lamp on a machine; .night 0..1 is how far the eye has opened in the dark. */ pit, /** The cap lamp's beam. */ dust, dof, eye, ao, governor: gov, gpu, sunVisibility: 1,
     /** 'auto' | 'low' | 'medium' | 'high' | 'ultra' */ setQuality(l) { auto = l === 'auto'; applyTier(auto ? (shot ? 'high' : guessTier(gpu, innerWidth * innerHeight * Math.min(devicePixelRatio, 1.5) ** 2)) : LEVELS.includes(l) ? l : 'high'); },
     get quality() { return level; }, get auto() { return auto; }, get tier() { return tier; },
     setGrade(name, seconds = 1) { grade.set(name, seconds); },
@@ -89,7 +89,7 @@ export async function create(ctx) {
 
   api.draw = (realDt = 1 / 60) => {
     if (lost || gl.isContextLost()) return; if (warm < 2) { if (!warm) warmUp(); r.setRenderTarget(null); r.clear(true, false, false); return; } const t0 = performance.now(); if (!shot && gov.sample(realDt, timer.seconds) && auto) resize(); if (gov.wantLower && auto) { gov.wantLower = false; if (level !== 'low') applyTier(LEVELS[LEVELS.indexOf(level) - 1]); } timer?.begin();
-    ctx.environment?.beforeDraw?.();
+    ctx.environment?.beforeDraw?.(); water.update(camera.position, ctx.time.now, scene.environment, scene.environmentIntensity);
     const sun = sunLight(); if (sun && !sun.shadow.isSunShadow && sun.castShadow) { const old = sun.shadow; sun.shadow = new SunShadow(); old.dispose?.(); tuneShadow(sun.shadow); }
     if (++lightScan % 30 === 1) scene.traverse(lightLayers); if (sun?.shadow.isSunShadow) sun.shadow.lamp = pit.casting ? pit : null; sun?.shadow.step?.(camera); r.info.reset();
 
@@ -115,14 +115,14 @@ export async function create(ctx) {
   };
 
   /** Everything that takes time happens here, once per game tick; draw() only shows the state. */
-  api.update = (dt, realDt) => { updateSunVisibility(realDt); grade.update(realDt); pit.update(realDt, camera); grade.night = pit.night * pit.share * PIT_LOOK.open; pulse.update(realDt); unseen += realDt; };
+  api.update = (dt, realDt) => { updateSunVisibility(realDt); grade.update(realDt); pit.update(realDt, camera); canal.update(camera); grade.night = pit.night * pit.share * PIT_LOOK.open; pulse.update(realDt); unseen += realDt; };
   api.init = async () => {
     if (!ctx.environment?.sun) { // environment module is a stub: give the scene a plain sun and sky so it can still be judged
       const { HDRLoader } = await import('three/addons/loaders/HDRLoader.js'); const t = await new HDRLoader().loadAsync('assets/hdri/dev_1k.hdr'); t.mapping = EquirectangularReflectionMapping; scene.environment = new PMREMGenerator(r).fromEquirectangular(t).texture; scene.environmentIntensity = 0.8; scene.background = t;
       fallbackSun = new DirectionalLight(new Color(...CONFIG.sunColor), 5.2); fallbackSun.position.copy(CONFIG.sunDir).multiplyScalar(100); fallbackSun.castShadow = true; scene.add(fallbackSun, fallbackSun.target);
     }
   };
-  api.reset = () => { pulse.clear(); pit.reset(); dof.set(null); eye.fresh = true; grade.pass.u.uFlashCol.value.set(1.6, 1.45, 1.2); };
+  api.reset = () => { pulse.clear(); pit.reset(); canal.reset(); dof.set(null); eye.fresh = true; grade.pass.u.uFlashCol.value.set(1.6, 1.45, 1.2); };
   addEventListener('resize', () => resize()); events.on('settings:change', ({ key, value }) => { if (key === 'quality') api.setQuality(value); });
   ctx.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; }); ctx.canvas.addEventListener('webglcontextrestored', () => { lost = false; W = H = 0; timer?.reset(); eye.fresh = true; resize(true); events.emit('render:restored', {}); });
   api.setQuality(ctx.params.get('q') ?? settings.quality); return api;

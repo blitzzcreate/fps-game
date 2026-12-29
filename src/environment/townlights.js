@@ -24,7 +24,7 @@ const VERT = /* glsl */`${ATMO_GLSL} attribute vec4 iPos, iLook; uniform float u
 void main() { // iPos: place, kind (0 a flame, 1 its pool on the ground, 2 a window in a front)   iLook: size, strength, when it comes on, side a window looks to
   float on = iLook.y * smoothstep(0.0, 0.05, uLit * 1.05 - iLook.z), s = iLook.x; vec3 c = (modelMatrix * vec4(iPos.xyz, 1.0)).xyz, r = c - cameraPosition; float d = length(r); vUv = position.xy;
   if (iPos.w > 0.5 && iPos.w < 1.5) c += vec3(position.x, 0.0, position.y) * s;
-  else { float need = d * uPx * 1.4, k = max(s, need); on *= pow(s / k, 0.9); vec3 a = normalize(vec3(-r.z, 0.0, r.x) + vec3(1e-4, 0.0, 0.0)), b = normalize(cross(a, r)); c += (a * position.x + b * position.y) * k; if (iPos.w > 1.5) on *= smoothstep(0.0, 0.25, -r.x / d * iLook.w * modelMatrix[0].x); }
+  else { float need = d * uPx * 1.4, k = max(s, need); on *= pow(s / k, 0.9); vec3 a = normalize(vec3(-r.z, 0.0, r.x) + vec3(1e-4, 0.0, 0.0)), b = normalize(cross(a, r)); c += (a * position.x + b * position.y) * k; if (iPos.w > 1.5) on *= smoothstep(0.0, 0.25, dot(-r / d, modelMatrix[0].xyz) * iLook.w); }
   vK = vec2(on, iPos.w); vRay = c - cameraPosition; gl_Position = on > 0.002 ? projectionMatrix * viewMatrix * vec4(c, 1.0) : vec4(2.0, 2.0, 2.0, 1.0); }`;
 const FRAG = /* glsl */`${ATMO_GLSL} varying vec2 vUv; varying vec3 vRay; varying vec2 vK;
 void main() { float r = dot(vUv, vUv); if (r > 1.0) discard; float f = 1.0 - r, a = vK.y > 0.5 && vK.y < 1.5 ? f * f * f : exp(-r * 5.0) * f; gl_FragColor = vec4(${LAMP_GLSL} * a * vK.x * atmoTransmittance(vRay), 1.0); }`;

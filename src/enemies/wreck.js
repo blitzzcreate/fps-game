@@ -73,6 +73,12 @@ const BIPED = {
     joints: [['pelvis', 'chest', 'spine', 0.6], ['chest', 'head', 'head', 0.6], ...['l', 'r'].flatMap((s) => [['chest', `upperarm_${s}`, `upperarm_${s}`, 1.4], [`upperarm_${s}`, `forearm_${s}`, `forearm_${s}`, 1.4], ['pelvis', `thigh_${s}`, `thigh_${s}`, 1.0], [`thigh_${s}`, `shin_${s}`, `shin_${s}`, 1.0]])],
     apart: [['thigh_l', 'thigh_r', 0.3], ['shin_l', 'shin_r', 0.34], ['head', 'pelvis', 0.74], ...['l', 'r'].flatMap((s) => [['chest', `shin_${s}`, 0.8], ['chest', `thigh_${s}`, 0.56], ['chest', `forearm_${s}`, 0.5], ['pelvis', `forearm_${s}`, 0.4], ['pelvis', `shin_${s}`, 0.42]])],
   },
+  diver: {
+    parts: [['pelvis', ['pelvis'], [0, 0.98, 0.03], [0.42, 0.22, 0.36], 110], ['chest', ['chest', 'spine', 'neck', 'drum', 'muzzle', 'pauldron_l', 'pauldron_r'], [0, 1.46, 0.02], [0.62, 0.56, 0.56], 330], ['head', ['head', 'eye', 'lamp'], [0, 1.97, 0], [0.42, 0.44, 0.44], 70], ['hook', ['hook', 'shackle'], [0, 1.1, -0.54], [0.22, 0.22, 0.22], 14], ['float', ['float'], [0, 8.24, 0.3], [0.42, 0.34, 0.42], 9],
+      ...['l', 'r'].flatMap((s) => limb(s, s === 'l' ? -1 : 1, [['upperarm', ['upperarm'], [0.45, 1.42, 0.06], [0.18, 0.4, 0.2], 26], ['forearm', s === 'l' ? ['forearm', 'hand', 'gaff!'] : ['forearm', 'hand'], [0.48, 1.03, -0.06], [0.2, 0.36, 0.36], 40], ['thigh', ['thigh'], [0.2, 0.72, -0.02], [0.2, 0.42, 0.24], 46], ['shin', ['shin', 'foot'], [0.22, 0.28, -0.02], [0.24, 0.5, 0.44], 62]]))],
+    joints: [['pelvis', 'chest', 'spine', 0.55], ['chest', 'head', 'head', 0.4], ['chest', 'hook', 'hook', 1.2], ...['l', 'r'].flatMap((s) => [['chest', `upperarm_${s}`, `upperarm_${s}`, 1.3], [`upperarm_${s}`, `forearm_${s}`, `forearm_${s}`, 1.3], ['pelvis', `thigh_${s}`, `thigh_${s}`, 1.0], [`thigh_${s}`, `shin_${s}`, `shin_${s}`, 1.0]])],
+    apart: [['thigh_l', 'thigh_r', 0.28], ['shin_l', 'shin_r', 0.32], ['head', 'pelvis', 0.8], ...['l', 'r'].flatMap((s) => [['chest', `shin_${s}`, 0.8], ['chest', `thigh_${s}`, 0.54], ['chest', `forearm_${s}`, 0.46], ['pelvis', `forearm_${s}`, 0.38], ['pelvis', `shin_${s}`, 0.42]])],
+  },
   bulwark: {
     parts: [['pelvis', ['pelvis'], [0, 1.1, 0.06], [0.62, 0.36, 0.5], 260], ['chest', ['chest', 'spine', 'neck', 'head', 'eye', 'pauldron_l', 'pauldron_r', 'lid_l', 'lid_r', 'core'], [0, 1.95, 0.05], [1.2, 0.85, 0.95], 700],
       ...['l', 'r'].flatMap((s) => limb(s, s === 'l' ? -1 : 1, [['upperarm', ['upperarm'], [0.78, 1.76, 0.05], [0.3, 0.5, 0.32], 90], ['forearm', s === 'l' ? ['forearm', 'hand'] : ['forearm', 'hand', 'muzzle!'], s === 'l' ? [0.85, 1.34, -0.05] : [0.86, 1.28, -0.35], s === 'l' ? [0.28, 0.45, 0.45] : [0.34, 0.42, 1.2], 130], ['thigh', ['thigh'], [0.32, 0.84, -0.02], [0.32, 0.46, 0.36], 110], ['shin', ['shin', 'foot'], [0.35, 0.3, 0.0], [0.42, 0.56, 0.6], 120]])), ['shield', ['shield'], [-0.5, 1.22, -0.62], [1.3, 1.75, 0.14], 190]],
@@ -92,9 +98,10 @@ export function wreckDefs(J) {
   const wa = { parts: [['body', ['body', 'gun', 'muzzle'], [0, -0.02, 0], [0.3, 0.26, 0.5], 26], ['head', ['head', 'eye'], [0, -0.02, -0.34], [0.2, 0.2, 0.2], 6], ['duct_l', ['duct_l', 'fan_l'], [-0.36, 0.05, 0], [0.4, 0.14, 0.42], 9], ['duct_r', ['duct_r', 'fan_r'], [0.36, 0.05, 0], [0.4, 0.14, 0.42], 9], ['tail', ['tail', 'fan_t'], [0, 0.05, 0.42], [0.2, 0.18, 0.4], 6]], joints: [['body', 'head', 'head', 0.4], ['body', 'duct_l', 'duct_l', 0.3], ['body', 'duct_r', 'duct_r', 0.3], ['body', 'tail', 'tail', 0.3]] };
   const th = crawler(J.thumper, [['body', ['body'], [0, 0.62, 0.02], [0.44, 0.24, 0.5], 90], ['turret', ['turret', 'hatch', 'core', 'eye'], [0, 1.0, 0.14], [0.56, 0.52, 0.8], 130], ['tube', ['tube', 'muzzle'], [0, 1.0, -0.45], [0.24, 0.24, 1.2], 70]], ['a', 'b', 'c'], 12, 20, [0.9, 1.2]); th.joints.unshift(['body', 'turret', 'turret', 0.35], ['turret', 'tube', 'tube', 0.9]);
   const co = crawler(J.coupler, [['body', ['body', 'core'], [0, 0.72, 0.08], [0.8, 0.36, 1.6], 420], ['drum', ['drum'], [0, 1.2, 0.26], [0.6, 0.6, 0.6], 170], ['head', ['head', 'eye', 'muzzle'], [0, 0.92, -0.86], [0.42, 0.48, 0.42], 90], ['hook', ['hook', 'shackle'], [0, 0.72, -1.3], [0.08, 0.3, 0.42], 22], ['cowl_l', ['cowl_l'], [-0.41, 1.06, -0.33], [0.26, 0.24, 0.7], 26], ['cowl_r', ['cowl_r'], [0.41, 1.06, -0.33], [0.26, 0.24, 0.7], 26]], ['fl', 'fr', 'bl', 'br'], 34, 48, [0.9, 1.2], 0.16); co.joints.unshift(['body', 'drum', 'drum', 0.1], ['body', 'head', 'head', 0.4], ['head', 'hook', 'hook', 1.2], ['body', 'cowl_l', 'cowl_l', 0.15], ['body', 'cowl_r', 'cowl_r', 0.15]);
+  const le = crawler(J.legger, [['body', ['body', 'gun', 'dart', 'muzzle'], [0, 1.22, 0], [0.4, 0.34, 1.0], 58], ['head', ['head', 'eye'], [0, 1.43, -0.55], [0.18, 0.28, 0.2], 7]], ['fl', 'fr', 'bl', 'br'], 5, 9, [1.1, 1.3]); le.joints.unshift(['body', 'head', 'head', 0.5]);
   const arm = (i) => [[`upperarm_${i}`, [`upperarm_${i}`], mid(J.mender, `upperarm_${i}`, `forearm_${i}`), [0.07, 0.2, 0.07], 2], [`forearm_${i}`, [`forearm_${i}`, `claw_${i}`], mid(J.mender, `forearm_${i}`, `claw_${i}`), [0.07, 0.22, 0.08], 2]];
   const me = { parts: [['body', ['body', 'fan', 'core'], [0, 0.08, 0], [0.5, 0.34, 0.5], 24], ['head', ['head', 'eye', 'muzzle'], [0, -0.09, -0.22], [0.2, 0.2, 0.22], 5], ...['l', 'r', 'c'].flatMap(arm)], joints: [['body', 'head', 'head', 0.5], ...['l', 'r', 'c'].flatMap((i) => [['body', `upperarm_${i}`, `upperarm_${i}`, 1.2], [`upperarm_${i}`, `forearm_${i}`, `forearm_${i}`, 1.2]])] };
-  const all = { ...BIPED, skitter: sk, lancer: la, wasp: wa, thumper: th, mender: me, coupler: co }; for (const t in PLATES) all[t] = { ...all[t], plates: PLATES[t].map((q) => q.def) }; return all;
+  const all = { ...BIPED, skitter: sk, lancer: la, wasp: wa, thumper: th, mender: me, coupler: co, legger: le }; for (const t in PLATES) all[t] = { ...all[t], plates: PLATES[t].map((q) => q.def) }; return all;
 }
 
 const G = -17, KICK = 8, MU = 0.75, SUB = 3, WIND = 26, ONE = new Vector3(1, 1, 1);
@@ -139,7 +146,7 @@ export class Wrecks {
   update(dt) {
     this.noise = Math.max(0, this.noise - dt); let bodies = 0; for (const W of this.list) if (W.whole) bodies++;
     for (const W of this.list) {
-      W.t += dt; const air = W.nav.ship ? W.P.def.fall - 45 : -W.P.position.y - 4; if (W.nav.ship) this.sys.ship.sweep(W, dt); if (!W.asleep) { const h = Math.min(dt, 1 / 30) / SUB; if (h > 1e-6) for (let i = 0; i < SUB; i++) this._step(W, h); this._rest(W, dt); }
+      W.t += dt; const air = W.nav.ship ? W.P.def.fall - 45 : W.nav.cut ? W.P.def.fall - 6 : -W.P.position.y - 4; if (W.nav.ship) this.sys.ship.sweep(W, dt); else if (W.nav.cut) this.sys.cut.sink(W, dt); if (!W.asleep) { const h = Math.min(dt, 1 / 30) / SUB; if (h > 1e-6) for (let i = 0; i < SUB; i++) this._step(W, h); this._rest(W, dt); }
       // Wrecks lie around for a while. The oldest go first, then those far from the player.
       const far = this.sys.player.pos.distanceTo(_v.copy(W.parts[0].p).applyMatrix4(W.P.matrix)) > 55; if (W.fade > 0 || (W.whole ? W.t > W.life || (bodies > 7 && W.t > 5) || (far && W.t > 4) || !W.P.enabled : W.t > 14)) { if (!W.fade && W.whole) bodies--; W.fade += dt / 0.9; if (W.whole) for (const m of W.rig.mats) m.fade = clamp(W.fade, 0, 1); }
       let all = true; for (const p of W.parts) { if (p.salt > 1.6 || p.p.y < air) p.gone = true; all &&= p.gone; } this._place(W); if (W.fade >= 1 || all) W.done = true;
@@ -147,7 +154,7 @@ export class Wrecks {
     for (let i = this.list.length - 1; i >= 0; i--) { const W = this.list[i]; if (!W?.done) continue; this.list.splice(i, 1); if (W.whole) this.sys.retire(W.robot); else for (const p of W.parts) for (const n of p.nodes) n.o.matrixWorld.makeScale(0, 0, 0); }
   }
   _step(W, h) {
-    const { parts, joints, nav, P } = W, deck = P.size[1], salt = -P.position.y, inv = 1 / h, wind = (W.wind = this.sys.ctx.convoy.still ? 0 : 1);
+    const { parts, joints, nav, P } = W, deck = P.size[1], salt = (nav.cut ? this.sys.ctx.physics.groundY : 0) - P.position.y, inv = 1 / h, wind = (W.wind = this.sys.ctx.convoy.still ? 0 : 1);
     for (const p of parts) {
       if (p.gone) continue; const hgt = p.p.y - deck, air = p.touch ? 0.25 : smoothstep(-0.4, 1.2, hgt), late = p.alone && p.m < 40 ? smoothstep(3.5, 7, W.t) : 0; p.v.y += G * h; if (hgt > -1 && wind) p.v.z += Math.min(9, 340 * p.area * p.im * air + late * 9) * h; p.v.multiplyScalar(1 - 0.12 * h); p.w.multiplyScalar(1 - 0.5 * h).clampLength(0, 26);
       p.pp.copy(p.p); p.pq.copy(p.q); p.p.addScaledVector(p.v, h); spin(p.q, p.w.x, p.w.y, p.w.z, 0.5 * h); p.touch = false; p.hitV = 0;

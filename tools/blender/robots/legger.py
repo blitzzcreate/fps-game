@@ -1,0 +1,45 @@
+"""Legger: the canal's hand, 1.75 m tall and two metres across. A clinker-built punt of a body with a pitched bottom hangs between four long legs, knees high, each banded like a boat pole and each on a pontoon of its own. The head
+is a hurricane lantern with one lens; on the deck a boat-hook gun: a trough, two rubber cords and one heavy dart with a hook at its tip (a part of its own: it is gone until the next one is in)."""
+from robo import *
+b = Bot('legger', 61); B = hp.box
+
+# ── body: strakes that overlap, a black bottom, a rubbing strake of rope; the stern square, the bow drawn in
+def hull(k, y0, y1, mat, t=.0): # one strake: outline seen from above, k: how wide
+    o = [(0, -.53), (.085 * k, -.47), (.150 * k, -.30), (.170 * k, -.05), (.168 * k, .22), (.140 * k, .44)]; return hp.prism(o + [(-x, z) for x, z in reversed(o[1:])], y1 - y0, at=(0, (y0 + y1) / 2, 0), plane='xz', mat=mat, bevel=.008, seg=1)
+b.add('body', hull(.66, 1.030, 1.075, DK), hull(.84, 1.070, 1.120, DK), hull(.98, 1.115, 1.170, OR), hull(1.08, 1.165, 1.220, OR), hull(1.17, 1.215, 1.262, OR), hull(1.06, 1.255, 1.275, CA))
+for s in (-1, 1): b.add('body', hp.tube([(s * .012, 1.240, -.545), (s * .105, 1.243, -.475), (s * .183, 1.238, -.30), (s * .206, 1.236, -.05), (s * .203, 1.236, .22), (s * .170, 1.238, .452)], .013, RU, 4), hp.decal('num_05' if s > 0 else 'serial_2', (s * .1865, 1.193, .10), (s, 0, 0), height=.050 if s > 0 else .030))
+b.add('body', B((.040, .27, .050), at=(0, 1.175, -.530), mat=YE, bevel=.008, seg=1), B((.26, .13, .024), at=(0, 1.20, .452), mat=YE, bevel=.006, seg=1), hp.decal('num_05', (0, 1.205, .4655), (0, 0, 1), height=.07), ring(.028, .008, (0, 1.30, -.520), 'x', BR, 10, 4))
+# the shafts that the legs hang on go through from side to side; a battery box aft with a lamp over it, a coil of line, a cleat
+for z in (-.34, .34): b.add('body', hp.cyl(.040, .40, at=(0, 1.12, z), axis='x', mat=CA, verts=12, bevel=.006, seg=1), *[hp.cyl(.060, .030, at=(s * .185, 1.12, z), axis='x', mat=DK, verts=12, bevel=.006, seg=1) for s in (-1, 1)])
+b.add('body', B((.23, .115, .20), at=(0, 1.325, .325), mat=DK, bevel=.014, seg=1), B((.245, .022, .215), at=(0, 1.385, .325), mat=OR, bevel=.006, seg=1), *[B((.012, .090, .012), at=(x, 1.325, .431), mat=ST, bevel=0) for x in (-.07, -.035, 0, .035, .07)], hp.rod((.085, 1.39, .385), (.085, 1.56, .400), .009, CA, 6, 0), lamp((.085, 1.575, .440), .026, (0, -.25, 1), seg=8), B((.055, .012, .070), at=(.085, 1.613, .418), rot=(12, 0, 0), mat=DK, bevel=.003, seg=1),
+      *[ring(.066 + .004 * (i % 2), .012, (-.045, 1.405 + i * .021, .325), 'y', HULL, 10, 3) for i in range(3)], hp.tube([(-.110, 1.405, .33), (-.150, 1.36, .36), (-.150, 1.26, .39)], .009, HULL, 4), hp.rod((-.115, 1.296, -.27), (-.115, 1.296, -.13), .009, BR, 6, 0), B((.018, .026, .040), at=(-.115, 1.282, -.20), mat=BR, bevel=0), hp.decal('lbl_voltage', (0, 1.397, .30), (0, 1, 0), up=(0, 0, -1), height=.05))
+for s in (-1, 1): b.add('body', hose([(s * .10, 1.30, .24), (s * .165, 1.33, .12), (s * .16, 1.29, -.10), (s * .10, 1.28, -.30)], .009, n=1))
+
+# ── head: a hurricane lantern on a gimbal. Tank, cage, a tin roof, the bail over it
+Y, Z = 1.42, -.55
+b.add('head', B((.075, .040, .075), at=(0, 1.290, -.50), mat=CA, bevel=.008, seg=1), *hp.rod((0, 1.29, -.50), (0, 1.35, Z), .024, CA, 9, 0), hp.lathe([(0, 1.330), (.070, 1.330), (.088, 1.342), (.088, 1.366), (.062, 1.380)], at=(0, 0, Z), mat=YE, verts=14), hp.cyl(.062, .110, at=(0, 1.425, Z), mat=CA, verts=14, bevel=.004, seg=1),
+      hp.lathe([(.066, 1.472), (.104, 1.468), (.098, 1.486), (.056, 1.512), (.050, 1.532), (.030, 1.548), (0, 1.552)], at=(0, 0, Z), mat=OR, verts=14), lens((0, Y, -.640), .046, depth=.026, ring=BR, seg=16), hp.cyl(.054, .060, at=(0, Y, -.605), axis='z', mat=DK, verts=14, bevel=0))
+b.add('head', *[hp.tube([(.074 * math.cos(a), 1.372, Z + .074 * math.sin(a)), (.084 * math.cos(a), 1.425, Z + .084 * math.sin(a)), (.074 * math.cos(a), 1.474, Z + .074 * math.sin(a))], .0055, ST, 4) for a in (.25, 1.05, 2.09, 2.89)], hp.tube([(-.092, 1.40, Z), (-.108, 1.50, Z), (-.070, 1.590, Z), (0, 1.612, Z), (.070, 1.590, Z), (.108, 1.50, Z), (.092, 1.40, Z)], .0055, CA, 4), shell([(.066 * math.cos(q), .066 * math.sin(q)) for q in [math.radians(k) for k in range(160, 19, -28)]], .005, .060, at=(0, Y, -.665), mat=OR, bevel=.001))
+
+# ── the gun: a trough on a swivel, a stock with the winding gear, horns in front with a rubber cord to each
+g = lambda *a: b.add('gun', *a); G = 1.52
+g(hp.cyl(.060, .055, at=(0, 1.305, .10), mat=CA, verts=14, bevel=.008, seg=1), hp.cyl(.034, .10, at=(0, 1.37, .10), mat=ST, verts=10, bevel=0), *[plate([(.02, 1.380), (.18, 1.380), (.15, 1.545), (.04, 1.545)], .016, at=(s * .050, 0, 0), mat=DK, bevel=.004) for s in (-1, 1)], pin((0, 1.475, .10), (1, 0, 0), .022, .125),
+  plate([(-.60, 1.448), (-.60, 1.482), (.16, 1.492), (.27, 1.475), (.29, 1.420), (.20, 1.415), (.10, 1.430)], .052, mat=OR, bevel=.007), *[B((.010, .040, .74), at=(s * .029, 1.496, -.22), mat=CA, bevel=.003, seg=1) for s in (-1, 1)], hp.cyl(.046, .072, at=(0, 1.455, .245), axis='x', mat=CA, verts=14, bevel=.006, seg=1), hp.rod((.036, 1.455, .245), (.085, 1.455, .245), .011, ST, 6, 0), hp.rod((.080, 1.455, .245), (.080, 1.525, .285), .010, ST, 6, 0), hp.cyl(.014, .045, at=(.098, 1.525, .285), axis='x', mat=RU, verts=7, bevel=0))
+g(B((.36, .034, .046), at=(0, 1.462, -.590), mat=ST, bevel=.008, seg=1), B((.090, .060, .070), at=(0, 1.462, -.590), mat=DK, bevel=.010, seg=1), *[o for s in (-1, 1) for o in (hp.rod((s * .172, 1.455, -.590), (s * .172, 1.525, -.605), .014, CA, 7, 0), hp.tube([(s * .172, 1.516, -.605), (s * .110, 1.520, -.30), (s * .020, 1.522, .02)], .0105, WARN, 5))], *[B((.056, .010, .030), at=(0, 1.478, z), mat=HULL, bevel=0) for z in (-.46, -.36)], hp.decal('lbl_pinch', (.0272, 1.462, -.10), (1, 0, 0), height=.028))
+# the dart: ash shaft, brass ferrule, a point and a hook as on any boat hook, three tin flights
+d = lambda *a: b.add('dart', *a)
+d(hp.rod((0, G, .04), (0, G, -.80), .0145, HULL, 8, 0), *[hp.rod((0, G, z), (0, G, z - .05), .0158, WARN, 8, 0) for z in (-.50, -.62)], hp.cyl(.021, .070, at=(0, G, -.800), axis='z', mat=BR, verts=10, bevel=.004, seg=1), hp.between((0, G, -.83), (0, G, -1.02), lambda L: hp.cyl(.0185, L, r2=.002, mat=BLADE, verts=6, bevel=0)), hp.tube(hp.fillet_path([(0, G, -.835), (0, G + .055, -.880), (0, G + .080, -.835), (0, G + .062, -.775)], .02, 2), .0095, BLADE, 5), *[plate([(-.0, 0), (.09, .044), (.10, .044), (.10, 0)], .004, at=(0, G, -.055), rot=(0, 0, a), mat=YE, bevel=0) for a in (0, 120, 240)])
+
+# ── legs: a short box from the hull, a thigh like an oar's loom, a shin like a boat pole, a pontoon with a deck of its own
+for i in ('fl', 'fr', 'bl', 'br'):
+    C, F, T, P = (V(b.j[f'{n}_{i}'][:3]) for n in ('coxa', 'femur', 'tibia', 'tip')); out = V(P.x - C.x, 0, P.z - C.z).normalized(); ax = V(out.z, 0, -out.x); front = i[0] == 'f'
+    b.add(f'coxa_{i}', hp.between(C - out * .01, F, lambda L: B((.070, L, .070), mat=CA, bevel=.008, seg=1)), *[hp.between(F - out * .040 + ax * k, F + out * .030 + ax * k, lambda L: B((.014, L, .084), mat=DK, bevel=.004, seg=1)) for k in (-.046, .046)])
+    b.add(f'femur_{i}', pin(F, ax, .031, .120, verts=8), hp.between(F, T, lambda L: [B((.046, L * .97, .054), mat=CA, bevel=.008, seg=1), B((.070, L * .66, .020), at=(0, L * .02, -.036), mat=OR, bevel=.006, seg=1), B((.074, L * .10, .024), at=(0, L * .16, -.036), mat=YE, bevel=.003, seg=1)]), ram(tuple(F + V(0, -.050, 0) + out * .060), tuple(T + V(0, -.110, 0) + out * .010), .016, .5))
+    at = lambda k: T.lerp(P, k); t = (P - T).normalized()
+    b.add(f'tibia_{i}', pin(T, ax, .035, .104, verts=8), hp.between(T - t * .02, at(.13), lambda L: B((.058, L, .066), mat=DK, bevel=.010, seg=1)), *hp.rod(at(.10), at(.905), .0215, OR, 8, 0), *[hp.rod(at(k), at(k + .070), .0232, YE if n % 2 else HULL, 7, 0) for n, k in enumerate((.30, .37, .56, .63))], hp.rod(at(.205), at(.235), .030, BR, 8, 0), hp.rod(at(.80), at(.845), .032, CA, 8, 0), ram(tuple(T - out * .042 + t * .10), tuple(at(.215) - out * .030), .012, .55),
+          hose([tuple(T + ax * .055), tuple(at(.12) + ax * .062 - out * .02), tuple(at(.23) + ax * .034)], .007, verts=4, n=1))
+    # the pontoon lies fore and aft, whatever the leg does: the joint is at the ground under the ankle
+    p = lambda *a: b.add(f'tip_{i}', *a); X, _, W = P
+    p(hp.lathe([(0, -.385), (.030, -.355), (.074, -.250), (.098, -.080), (.098, .100), (.082, .260), (.050, .320), (0, .325)], at=(X, .098, W), axis='z', mat=OR, verts=10), plate([(-.255, .150), (-.070, .186), (.120, .186), (.235, .160), (.230, .140), (-.250, .130)], .090, at=(X, 0, W), mat=DK, bevel=.006), *[ring(.094, .010, (X, .098, W + z), 'z', YE if front else CA, 10, 3) for z in (-.165, .185)], B((.022, .050, .40), at=(X, .016, W + .02), mat=RU, bevel=.004, seg=1),
+      hp.cyl(.044, .040, at=(X, .200, W), mat=CA, verts=10, bevel=.006, seg=1), hp.sphere(.046, at=tuple(P.lerp(T, .150)), mat=RU, seg=8, rings=5), ring(.022, .006, (X, .150, W - .305), 'x', BR, 7, 3))
+b.finish(reach=.38)

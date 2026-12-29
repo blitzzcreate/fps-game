@@ -1,0 +1,9 @@
+// Paint and stuff of what moves in the locks (tools/blender/lock/parts.py). Plain wear materials: the lamps of the Cut reach them live, from the field of src/render/canal.js, so nothing about light is in their masks but the occlusion baked into the parts.
+import { Color, MeshStandardMaterial } from 'three'; import { WearMaterial, defineMaterial } from '../../render/materials.js';
+const O = (name, p) => defineMaterial(`M_l_${name}`, { rough: 0.5, wear: 0.3, rust: 0.2, grime: 0.4, dust: 0, normal: 0.2, bare: 0x8f8c86, ...p });
+/** Oak that has stood in salt water: silver-brown, and dark with weed below the high-water line (paint2). */
+defineMaterial('M_l_oak', () => new WearMaterial({ paint: 0x7a6f61, paint2: 0x353d2c, rough: 0.72, wear: 0, rust: 0, dust: 0, grime: 0.55, normal: 0.12, pattern: '../models/convoy/yard_wood', patternScale: 0.8, patternNormal: 1.1 }));
+O('iron', { paint: 0x3d4447, metal: 0.35 }); O('strap', { paint: 0x33302d, metal: 0.4, rust: 0.55, rough: 0.6 }); O('dull', { paint: 0x55524c, metal: 0.6, rust: 0.4 }); O('bright', { paint: 0xb4b1a8, rough: 0.28, metal: 0.95, rust: 0.05, wear: 0 }); O('amber', { paint: 0xd08a16, rough: 0.42, wear: 0.4 }); O('ink', { paint: 0x0b0d0f, rust: 0, wear: 0, rough: 0.6 });
+O('ivory', { paint: 0xe6e2d4, rust: 0, wear: 0, grime: 0.15, rough: 0.35 }); O('brass', { paint: 0x94713c, rough: 0.3, metal: 0.9, rust: 0, wear: 0 }); O('red', { paint: 0xa8261a, rust: 0, wear: 0 }); O('pump', { paint: 0x4c6a5e, rough: 0.4, wear: 0.35, rust: 0.25, grime: 0.5 });
+const glow = (c, k) => () => { const m = new MeshStandardMaterial({ color: 0x050505, roughness: 0.5, emissive: new Color(c), emissiveIntensity: k }); m.userData.glow = k; return m; };
+defineMaterial('M_l_glow', glow(0xff8c12, 1.25)); defineMaterial('M_l_lamp', glow(0xffd9a0, 3));
