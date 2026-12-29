@@ -56,6 +56,7 @@ export function addWater(ctx, p, { guns = () => {} } = {}) {
     const b = p.body, q = W.list.length ? W.at(b.pos) : null, D = (p.water.depth = q?.depth ?? 0); p.water.level = q?.level ?? -Infinity; set(D >= (state === 'swim' ? OUT : IN) ? 'swim' : D >= WASH.wade ? 'wade' : 'dry');
     p.wash.set(0, 0, 0); p.washedOut = false; const run = W.races.list.length && p.alive && !p.mantling && !ctx.game.cinematic ? W.races.at(b.pos, b.height, p.wash).by : null; washing(run); washT += dt;
     if (run) p.washedOut = run.open && W.races.left(run, run.platform.toLocal(b.pos, _l)) < 0.7;
+    /* Under the Receiver when the basin comes up: the water lets one out on the nearer side. */ const hull = !run && p.under ? q?.water.platform.def.receiver : null; if (hull) { q.water.platform.toLocal(b.pos, _l); const [x0, , x1] = hull.deck; if (_l.x > x0 - 0.5 && _l.x < x1 + 0.5) q.water.platform.dirToWorld(_d.set(_l.x < (x0 + x1) / 2 ? -1 : 1, 0, 0), _d), p.wash.addScaledVector(_d, 3); }
     /* Held down under something (a hull, the roof of a culvert) or, for a moment, by a race. A dive from a quay is over before it counts. */ deep = p.swimming && D > DRAFT + 0.45 ? deep + dt : 0; p.under = p.swimming && (deep > 1.1 || (!!run && washT > 0.12 && washT < 0.5)); return state;
   };
   /** Up and down for a swimmer: writes body.vel.y. */

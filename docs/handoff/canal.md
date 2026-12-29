@@ -31,7 +31,9 @@ What the ground job left for the modules: layout, water, barges, the player in i
 
 **Known gaps.** Never played by hand: a scripted walker with the real player goes from the wharf to the capstan. The skiff comes through masonry when it catches somebody at an indoor weir (`d1`, `d2`). Whoever stands under the Receiver's keel when the basin fills is held under (`player.under`) until they swim out sideways; it does not hurt.
 
-**Requests**
+**After integration.** Everything named under Requests is built. `bed_d2` and `bed_sluice` are `stone` now, as the art shows them. Whoever is washed out under the roof of the dock sees it go dark before the skiff is there, so she no longer comes through the masonry. Whoever is held under the Receiver's keel (`player.under`) is let out on the nearer side at 3 m/s (`core/water.js`). Bars over the wharf's tail bay were not built: there are rungs out of it, a robot climbs in from there, and the door stays shut until the lock has been let out once, so nothing is skipped. `WASH.front` and `WASH.foam` are the head of a race and the life of its foam, for the hazards and fx alike.
+
+**Requests (all met)**
 - **hazards**: replace what is behind `Water` shape for shape; keep the rules above and `tests/convoy8.test.js`. Write levels, races, leaves and barges only from `convoy.onTick`. Draw the by-washes (`def.bywash`) too: they are no pounds. Do not touch robots when `ctx.enemies.floats`.
 - **canal art**: models are `convoy/cut_<section>`; delete the train 8 line in `tests/convoy.test.js`. Leave leaves, plates, gear racks, water, the Receiver's parts (`pontoon, leg_*, spud_*, house_*, mast, engine_*, tank, rail_d*, stage`) and doors out of the static mesh. `bars` must let bullets and the eye through.
 - **barge art**: `convoy.barges` (`def.barge`: kind). Deck at y 0, hull down to -1.2, hold and coamings as the colliders; remove `blockout`.

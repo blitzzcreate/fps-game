@@ -59100,7 +59100,9 @@
   "drop": 0.8,
   "up": 0.6,
   "short": 2.5,
-  "float": 1
+  "float": 1,
+  "front": 14,
+  "foam": 1.4
  },
  "cars8": [
   {
@@ -64632,7 +64634,10 @@
        "ry": 0
       }
      ],
-     "big": true
+     "big": true,
+     "floor": {
+      "surface": "stone"
+     }
     }
    ],
    "gates": [
@@ -64801,7 +64806,7 @@
       1,
       29
      ],
-     "surface": "mud",
+     "surface": "stone",
      "pound": "d2"
     },
     {
@@ -65318,7 +65323,7 @@
       1,
       2
      ],
-     "surface": "mud"
+     "surface": "stone"
     },
     {
      "name": "leaf_d2",

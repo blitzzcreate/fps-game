@@ -6,7 +6,7 @@
 import { AdditiveBlending, Color, CustomBlending, DataTexture, DepthTexture, DirectionalLight, FogExp2, HalfFloatType, LinearFilter, LinearSRGBColorSpace, NearestFilter, NoToneMapping, OneFactor, OneMinusSrcAlphaFactor, PCFShadowMap, PMREMGenerator, Quaternion, Scene, SrcAlphaFactor, UnsignedByteType, UnsignedIntType, Vector2, Vector3, WebGLRenderTarget, WebGLRenderer, ZeroFactor, AddEquation, EquirectangularReflectionMapping, FloatType, RedFormat } from 'three';
 import { EdgeDetectionMode, SMAAEffect, SMAAPreset } from 'postprocessing'; import { N8AOPostPass } from 'n8ao';
 import { CONFIG } from '../core/config.js'; import { LAYERS } from '../core/layers.js'; import { clamp01, damp } from '../core/math.js';
-import { fogSwitch } from './atmosphere.js'; import { SunShadow, ViewShadow, bounceAt, forceBounce, shelterAt, keepShadow, restoreShadow } from './lighting.js'; import { setMaxAnisotropy } from './materials.js';
+import { fogSwitch } from './atmosphere.js'; import { SunShadow, ViewShadow, bounceAt, forceBounce, shelterAt, keepShadow, restoreShadow } from './lighting.js'; import { setMaxAnisotropy, wearGlobals } from './materials.js';
 import { Pass, colorTarget } from './fullscreen.js'; import { Bloom } from './bloom.js'; import { Grade } from './grade.js'; import { Shafts } from './shafts.js'; import { Beams } from './beams.js'; import { LampDust } from './lampdust.js'; import { PIT_LOOK, PitLight } from './pit.js'; import { hallAt, room } from './interior.js'; import { Dof } from './dof.js'; import { Exposure } from './exposure.js'; import { Pulse } from './pulse.js'; import { Governor, GpuTimer, LEVELS, TIERS, guessTier } from './quality.js'; import { FINAL_FRAG } from './final.js'; import { createWater } from './water.js'; import { CanalLight } from './canal.js';
 
 const inert = () => ({ water: createWater(), canal: { share: 0, strength: 1, lamps: [], add: (o) => ({ level: 1, ...o, off() {} }), reset() {} }, pit: { share: 0, night: 0, lamps: [], add: (o) => ({ level: 1, ...o, off() {} }), reset() {} }, fxUniforms: null, sunVisibility: 1, quality: 'high', renderer: null, pulse() {}, setGrade() {}, setDof() {}, setExposure() {}, look: () => null, setLook() {}, capture: async () => null, setQuality() {}, draw() {}, stats: () => ({ calls: 0, triangles: 0, ms: 0, scale: 1 }) });
@@ -115,7 +115,7 @@ export async function create(ctx) {
   };
 
   /** Everything that takes time happens here, once per game tick; draw() only shows the state. */
-  api.update = (dt, realDt) => { updateSunVisibility(realDt); grade.update(realDt); pit.update(realDt, camera); canal.update(camera); grade.night = pit.night * pit.share * PIT_LOOK.open; pulse.update(realDt); unseen += realDt; };
+  api.update = (dt, realDt) => { updateSunVisibility(realDt); grade.update(realDt); pit.update(realDt, camera); canal.update(camera); wearGlobals.uDeep.value = canal.on ? 1 : 0; grade.night = pit.night * pit.share * PIT_LOOK.open; pulse.update(realDt); unseen += realDt; };
   api.init = async () => {
     if (!ctx.environment?.sun) { // environment module is a stub: give the scene a plain sun and sky so it can still be judged
       const { HDRLoader } = await import('three/addons/loaders/HDRLoader.js'); const t = await new HDRLoader().loadAsync('assets/hdri/dev_1k.hdr'); t.mapping = EquirectangularReflectionMapping; scene.environment = new PMREMGenerator(r).fromEquirectangular(t).texture; scene.environmentIntensity = 0.8; scene.background = t;

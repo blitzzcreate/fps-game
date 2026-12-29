@@ -11,7 +11,8 @@ function* listen(m, sig, body) {
 }
 const gone = (sig, kind) => [...new Set(sig.parts.filter((n) => kind.test(n)))];
 /** Everything of this kind that lies open to be shot at now, the nearest first. If the end of it is never announced, it runs out by itself. */
-const open = (m, sig, kind) => { const p = m.ctx.player.body.pos, d = (o) => (o.pos ? o.pos.distanceTo(p) : 99); return [...sig.open.values()].filter((o) => m.now < o.until && kind.test(o.name)).sort((a, b) => d(a) - d(b))[0] ?? null; };
+const open = (m, sig, kind) => { for (const q of m.ctx.receiver?.parts ?? []) if (q.open && q.alive && kind.test(q.name ?? '')) { /* the module knows best: a cock that was up on its rack when the water went is announced once */ const o = sig.open.get(q.name), pos = m._try(() => m.ctx.receiver.rig.at(q.name)?.clone(), 'open part') ?? o?.pos ?? null; sig.open.set(q.name, { name: q.name, pos, until: m.now + 1 }); }
+  const p = m.ctx.player.body.pos, d = (o) => (o.pos ? o.pos.distanceTo(p) : 99); return [...sig.open.values()].filter((o) => m.now < o.until && kind.test(o.name)).sort((a, b) => d(a) - d(b))[0] ?? null; };
 function begin(m, phase) { const B = m.ctx.receiver; if (B?.active && B.phase === phase) return; m._try(() => B?.start?.(phase), 'receiver start'); if (!B?.active) m.detach(standInReceiver(m, phase), 'receiver stand-in'); else if (B.standin) B.auto = 24; /* the grey one breaks by itself in the end, or nobody could finish without the module */ }
 const bar = (m) => m.ctx.ui?.bossBar?.({ name: 'THE RECEIVER', show: true, boss: 'receiver' });
 /** What it opens a phase with: nothing drops it, and after a death it is not said again. */ const opens = (m, id) => m.say(id, { priority: 'key', beat: null, once: true });

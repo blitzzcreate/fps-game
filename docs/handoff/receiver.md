@@ -4,7 +4,7 @@ Module `src/receiver` (`ctx.receiver`), model `receiver/receiver.glb` (154k tria
 
 ## The fight
 1. **Inventory.** Four cocks of 420. A cock is open whenever it is in the air: basin low, or its rack hauled up. Basin back after 9 s, 6 s once a cock is gone (`idle` of `h1`), plus 3 s to rise. After the first cock the plate used last is dead until the next cock (`gates.lock` with a plate; there are three plates). By guns: it always takes a crate from the side away from the player, and for 3 s the cocks on the player's side come up. Leggers while the basin is full, a diver when it is dry, drudges.
-2. **Realisation.** Three engines of 480, open while the basin rises and 1.2 s longer. Clock: 4 s up, 1.2 s warning, 3 s down, 2.8 s low, 3 s up. **A paddle still answers**: shot while the basin is full it goes down at once and stays down only 0.9 s; from the second engine on one plate at a time is dead. From the deck only `plate_h_sea_3` can be seen, from the left rail. A grab that lands within 2.9 m of an engine knocks its governor open for 2.6 s.
+2. **Realisation.** Three engines of 480, open while the basin rises and 1.2 s longer. Clock: 6.5 s up, 1.2 s warning, 3 s down, 2.8 s low, 3 s up. **A paddle still answers**: shot while the basin is full it goes down at once and stays down only 0.9 s; from the second engine on one plate at a time is dead. From the deck only `plate_h_sea_3` can be seen, from the left rail. A grab that lands within 2.9 m of an engine knocks its governor open for 2.6 s.
 3. **Winding up.** Drum 1440, a third at most per opening. Two patterns a round, then 5 s open. The `tank` plate staggers it at once: 6.5 s; dead for the first 5 s and 13 s after each use. Basin held high, all three plates dead. The mast stands in front of the drum: shoot from one side. Whoever is in the house when it shuts is thrown out, unhurt.
 Death 10.1 s: jib starts at 0.9, ticket at 4.9, jib down at 6.9, lantern out at 8.2 (audio is cut to this). The fly then lies from beside `barge_8` to the right quay and can be walked on. After a death what is broken stays broken and the rest keeps its damage; `run:start` forgets that.
 
@@ -49,11 +49,15 @@ Model: `tools/blender/run.sh tools/blender/receiver/receiver.py` (`--fast` skips
 - The player's paddle works in phase 2 (see above).
 
 ## Gaps
-- Never played by a person, never run on a GPU, sounds not listened to. The green beside a med kit and the coil at 25 m was not compared.
+- Never played by a person, never run on a GPU, sounds not listened to. 
 - Grab, ropes and jib have no colliders in the fight and pass through cover, barges and robots.
-- Under the keel, in the dry, nothing it has can reach the player; the basin comes back and floats them out.
-- By guns phase 2 is hardly slower than with the paddles.
+- Under the keel, in the dry, nothing it has can reach the player for the 6 to 9 s until the basin comes back; then the water lets them out on the nearer side.
+
+## After integration
+- The lantern is a real lamp as well (`_beam`, `render.canal.add`, power 1.5; at 3.4 the quay looked as if it had grown moss). `HarbourLit` says `hpLampsBaked`: until then it had the lamps of the quays twice.
+- `IN LIQUIDATION` on the back of the house had no Q, because the stroke alphabet in `receiver.py` had none.
+- It stays up 6.5 s instead of 4 in phase 2. A paddle shot while it is full does not wait for that. Seconds in phase 2 since then, normal and hard, two runs each: with the water 48, 61, 56, 59, by guns 66, 66, 63, 63. The whole fight: 172 to 190 with the water, 246 to 254 by guns.
+- Looked at in the browser with every module real: all three phases, the fall, the wreck. The green stands clear of the cross on a med kit beside it and of the amber plates.
 
 ## Requests
-- **lead**: add `receiver` (and `underwriter`, `numberone`) to the material list in `dev/model.js`: until then the model viewer shows it in the wrong colours. `WearMaterial` cakes salt on everything below world y 5; on the Cut that is everything. Handled here in `materials.js`.
 - **mission**: `start(phase)` after `run:respawn`, not `run:start`. Leave `h1` alone during the fight.

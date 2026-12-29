@@ -2,7 +2,7 @@
 // The way aboard is the barge at the boarding stage: on the bed when the basin is low, level with the stage when it is high. Whoever is in a hurry shoots a paddle while the basin is full: it goes down at once, and is up again sooner. Or stands so that the grab comes down beside an engine.
 import { grab, lot, sweep, tag } from './works.js';
 
-/** Seconds it stays up, stays down, and stays down when the player has let it out; how long a governor stays up after the basin is full; how long one that has been knocked open does. */ export const TIDE = { up: 4, low: 2.8, quick: 0.9, after: 1.2, jar: 2.6 };
+/** Seconds it stays up, stays down, and stays down when the player has let it out; how long a governor stays up after the basin is full; how long one that has been knocked open does. */ export const TIDE = { up: 6.5, low: 2.8, quick: 0.9, after: 1.2, jar: 2.6 };
 
 export function* phase2(b, fresh) {
   const { rig, arena: A } = b; b.setPhase(2); b.unlockAll(); b.hold(true); rig.pipe.target = 1; b.sound('receiver_servo', { node: rig.get('suction'), volume: 1 }); if (!fresh) b.supply(true); yield fresh ? 0.6 : 1.8; const hum = b.hum('receiver_suction_loop', { node: rig.loc.suction_c, volume: 0.8 }), swirl = b.loop('suction_swirl', { pos: A.world(-11, 1, 0), scale: 1, platform: A.G }), jobs = [b.script.run(tide(b)), b.script.run(agenda(b)), b.script.run(crew(b))];

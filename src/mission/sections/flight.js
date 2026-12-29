@@ -44,7 +44,7 @@ const cross = (m) => {
 let laneDown = false, secondDown = false;
 export const flightMid = {
   id: 'flight_mid', chapter: 32, name: 'The barge', biome: 'cut', weapons: GUNS,
-  setup(m) { onCut(m, 'flight'); m.put('flight', 'cp_flight_mid'); },
+  setup(m) { onCut(m, 'flight'); m.put('flight', 'cp_flight_mid', 72); },
   *play(m, how) {
     if (!how.respawn) laneDown = secondDown = false; const over = at(m, 'flight', (l) => l.z < -9.8 && l.y > Q0 - 0.4);
     if (!laneDown) {

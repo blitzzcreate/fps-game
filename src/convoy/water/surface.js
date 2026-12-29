@@ -2,7 +2,7 @@
 // The sheet is a grid of cells of about a metre. Attribute `foam`: x foam 0..1, y metres to the nearest stone / 4, z and w the flow along x and z / 12 m/s. uv: metres on the platform. Both and the heights are written only while something moves.
 import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Mesh, MeshStandardMaterial, Sphere, Vector3 } from 'three';
 import { clamp01 } from '../../core/math.js'; import { CUT, WASH } from '../../world/layout.js';
-const smooth = (t) => { t = clamp01(t); return t * t * (3 - 2 * t); }, FRONT = 14 /* m/s: how fast the head of a race comes down */, ENDS = 1.4 /* s until its foam has gone */, FALL = 8 /* rows of a fall */, FILM = 0.1 /* m of water that always runs down a by-wash */, REACH = 4;
+const smooth = (t) => { t = clamp01(t); return t * t * (3 - 2 * t); }, FRONT = WASH.front, ENDS = WASH.foam, FALL = 8 /* rows of a fall */, FILM = 0.1 /* m of water that always runs down a by-wash */, REACH = 4;
 /** Threads of foam in a torrent, drawn out along it: u metres down the lane, lat across. 0 to 1. */ const streaks = (u, lat) => clamp01(0.5 + 0.62 * Math.sin(lat * 7.3 + 1.7 * Math.sin(u * 0.31)) * Math.sin(lat * 3.1 + u * 0.47 + 2.1 * Math.sin(u * 0.13 + lat)) + 0.25 * Math.sin(lat * 13.7 + u * 0.23));
 /** Kinds of masonry a wet line can lie on. */ const STONE = new Set(['quay', 'wall', 'culvert']);
 

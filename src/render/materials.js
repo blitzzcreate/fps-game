@@ -18,7 +18,7 @@ export function sharedTexture(name, srgb = false) {
 export const materialsReady = () => Promise.all(pending);
 
 /** Uniforms shared by all wear materials; change them to restyle everything at once (e.g. storm makes things dustier). */
-export const wearGlobals = { uSaltColor: { value: new Color(0.80, 0.775, 0.74) }, uDustBoost: { value: 0 }, uWet: { value: 0 } };
+export const wearGlobals = { uSaltColor: { value: new Color(0.80, 0.775, 0.74) }, uDustBoost: { value: 0 }, uWet: { value: 0 }, /** 1: the ground goes down below the street here (the Cut), so what stands low is not near the salt. */ uDeep: { value: 0 } };
 
 const VERT_PARS = /* glsl */`
 attribute vec4 masks; varying vec4 vMasks; varying vec2 vWearUv; varying vec3 vWearWorld;
@@ -28,7 +28,7 @@ varying vec4 vMasks; varying vec2 vWearUv; varying vec3 vWearWorld;
 uniform sampler2D tDetail, tMicro, tRustA, tRustNR;
 uniform vec3 uPaint, uPaint2, uBare, uSaltColor; uniform vec4 uBase; // rough, metal, scale, normal strength
 uniform vec4 uAge; // wear, rust, grime, dust
-uniform float uDustBoost, uWet, uAoPower;
+uniform float uDustBoost, uWet, uAoPower, uDeep;
 #ifdef WEAR_PATTERN
 uniform sampler2D tPatternA, tPatternNR; uniform float uPatternScale, uPatternNormal;
 #endif
@@ -52,7 +52,7 @@ const MAP = /* glsl */`
   float rk = wRust * (1.0 - 0.55 * wChip * M.g); col = mix(col, rust, rk); wMetal = mix(wMetal, 0.12, rk); wRough = mix(wRough, clamp(rustNR.z + 0.12, 0.0, 1.0), rk); wN = mix(wN, (rustNR.xy * 2.0 - 1.0) * 1.1, rk * 0.8);
   wGrime = clamp(uAge.z * (0.75 * cav + 0.65 * M.b * (0.4 + 0.6 * d1.a) + 0.22 * smoothstep(0.45, 0.95, d2.a)), 0.0, 1.0); col *= mix(vec3(1.0), vec3(0.30, 0.255, 0.21), wGrime); wRough = mix(wRough, 0.88, wGrime * 0.7); wMetal *= 1.0 - 0.5 * wGrime;
   // Salt dust settles on upward faces and cakes near the ground.
-  vec3 wn = inverseTransformDirection(normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0), viewMatrix); float up = smoothstep(0.30, 0.95, wn.y), low = smoothstep(5.2, 0.6, vWearWorld.y);
+  vec3 wn = inverseTransformDirection(normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0), viewMatrix); float up = smoothstep(0.30, 0.95, wn.y), low = smoothstep(5.2, 0.6, vWearWorld.y) * mix(1.0, smoothstep(-9.0, -4.0, vWearWorld.y), uDeep);
   float dc = clamp((uAge.w + uDustBoost * 0.35) * (0.62 * up + 0.80 * low + 0.45 * cav * up), 0.0, 0.97); float dn = clamp(d2.b * 0.42 + d1.r * 0.26 + d1.g * 0.20 + (mic.z - 0.5) * 0.9 + 0.06, 0.0, 1.0); wDust = smoothstep(1.0 - dc - 0.10, 1.0 - dc + 0.16, dn) * step(0.01, dc);
   col = mix(col, uSaltColor * (0.86 + 0.2 * d1.r), wDust * 0.92); wRough = mix(wRough, 0.93, wDust); wMetal *= 1.0 - wDust; wN *= 1.0 - 0.55 * wDust;
   wRough = mix(wRough, wRough * 0.35, uWet * up);

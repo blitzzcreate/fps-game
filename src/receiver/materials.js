@@ -13,7 +13,7 @@ class HarbourLit extends WearMaterial {
   constructor(p, name) { super(p); this.name = name; }
   onBeforeCompile(s) {
     super.onBeforeCompile(s); Object.assign(s.uniforms, air); if (!s.fragmentShader.includes(TOTAL) || !s.fragmentShader.includes(LOW)) console.warn('[receiver] lamplight: shader has changed');
-    s.fragmentShader = s.fragmentShader.replace(LOW, 'low = 0.0').replace('#include <common>', `#include <common>\nuniform float uNight, uGlow, uLevel; uniform vec3 uGlowAt, uLamps[${LAMPS}];`).replace(TOTAL, `{
+    s.fragmentShader = s.fragmentShader.replace(LOW, 'low = 0.0').replace('float cav = 1.0 - M.r;', 'hpLampsBaked = 1.0; /* its lamps are worked out below, better than the field does it */ float cav = 1.0 - M.r;').replace('#include <common>', `#include <common>\nuniform float uNight, uGlow, uLevel; uniform vec3 uGlowAt, uLamps[${LAMPS}];`).replace(TOTAL, `{
       vec3 n = inverseTransformDirection(normal, viewMatrix), v = inverseTransformDirection(normalize(vViewPosition), viewMatrix), r = reflect(-v, n); float shine = mix(60.0, 6.0, material.roughness);
       vec3 e = vec3(0.034, 0.042, 0.058) * (0.62 + 0.38 * n.y), m = vec3(0.020, 0.025, 0.034) * (0.8 + 0.6 * r.y) + vec3(0.05, 0.06, 0.08) * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
       for (int i = 0; i < ${LAMPS}; i++) { vec3 d = uLamps[i] - vWearWorld; float q = dot(d, d), k = 1.0 / (1.0 + q * 0.055); d /= sqrt(q + 0.01); vec3 c = vec3(1.0, 0.72, 0.42) * k; e += c * 0.62 * clamp(dot(n, d) * 0.8 + 0.2, 0.0, 1.0); m += c * 0.9 * pow(max(dot(r, d), 0.0), shine); }

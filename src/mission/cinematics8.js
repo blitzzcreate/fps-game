@@ -86,13 +86,14 @@ export const partEightScenes = {
   /** The whole flight goes home: lock by lock past the camera, out at the gate, and the sea takes it. Then it gets light. */
   *ebb() {
     const { m, ctx, dir } = this, lines = {}; dir.begin(); ctx.weapons.setHidden?.(true); const say = (k, id, o) => () => { lines[k] = m.say(id, { priority: 'key', ...o }); }, spoken = (k) => () => !lines[k]?.done; let light = false; const dawn = () => { if (light) return; light = true; m.weather('firstlight', 0); };
-    const out = (list) => () => { for (const [p, id] of list) { m.poundTo(p, id, 'low', 5); m.holdPound(p, id, true); } };
+    const out = (list) => () => { for (const [p, id] of list) { m.poundTo(p, id, 'low', 5); m.holdPound(p, id, true); } }, /** Let go through its paddle, foam and all. */ race = (gate) => () => m._try(() => ctx.convoyArt.gates?.open?.('flight', gate, 'script', { warn: 0.05 }), 'ebb race');
     try {
       yield* dir.play([
         // The sea gate, from the quay beside it.
         { dur: 4.6, frame: 'harbour', cam: [[-12, Q + 3, -30.6], [-11, Q + 2.8, -31.6]], look: [[2, Q - 3, -36], [1, Q - 4, -39]], fov: [58, 52], hand: 0.6, start: () => m._try(() => ctx.fx.spawn?.('sea_gate_rush', { pos: ctx.convoy.get('harbour').markerWorld('valve_h_sea'), dir: new Vector3(0, 0, -1) }), 'rush'), on: (t) => ctx.cameraRig.setRumble(0.35 * clamp01(t)) },
         // Up the hill. Nine basins, all going downhill at once.
-        { dur: 8, frame: 'flight', cam: [[7.4, Q + 7.6, -33.8], [9, Q + 5.6, -33.2]], look: [[-0.6, quay(1), 8], [-1.4, B + 1.2, -18]], fov: [58, 66], hand: 0.35, start: () => { out([['wharf', 'w2'], ['flight', 'f1'], ['flight', 'f2']])(); m.poundTo('flight', 'f3', 'high', 1.6); }, on: () => ctx.cameraRig.setRumble(0.2), wait: spoken('ebb'), cues: [[0.4, say('ebb', 'lark_ebb')], [4, out([['flight', 'f3'], ['flight', 'f4'], ['dock', 'd1']])]] },
+        { dur: 8, frame: 'flight', cam: [[7.4, Q + 7.6, -33.8], [9, Q + 5.6, -33.2]], look: [[-0.6, quay(1), 8], [-1.4, B + 1.2, -18]], fov: [58, 66], hand: 0.35, start: () => { out([['wharf', 'w2'], ['flight', 'f1']])(); m.holdPound('flight', 'f2', false); m.poundTo('flight', 'f2', 'high', 0.05); m.poundTo('flight', 'f3', 'low', 0.05); }, on: () => ctx.cameraRig.setRumble(0.2), wait: spoken('ebb'),
+          cues: [[0.4, say('ebb', 'lark_ebb')], [0.5, race('f2')], [4.4, race('f3')], [4.5, out([['flight', 'f4'], ['dock', 'd1']])]] },
         // The dial in the pump hall goes back past the halfway line, and on.
         { dur: 6, frame: 'dock', cam: [[3.9, B + 3.1, -31.6], [4.2, B + 3.1, -32.2]], look: [[5.2, B + 3, -35.3], [5.2, B + 3, -35.3]], fov: [44, 38], hand: 0.25, start: () => m.shaft(0, 9), wait: spoken('lot'), cues: [[0.5, say('lot', 'office_lot')]] },
         // Out over the gate. The tide has gone, there is a line along the sea, and it is not dark any more.
@@ -114,7 +115,7 @@ export const partEightScenes = {
         // Behind the works: the top pound, full to the edge and quite still. That is where it belongs.
         { dur: 5.6, cam: [[-57.5, 5.2, -53.2], [-58.6, 5, -53.5]], look: [[-92, 0, -62.5], [-92, 0, -62.5]], fov: [60, 56], hand: 0.2 },
         // The street with its shutters up. People, and they are going somewhere.
-        { dur: 6, frame: 'halt', cam: [[1.75, 1.66, 7.8], [1.6, 1.8, 5.8]], look: [[4.2, 1.6, 17], [3.6, 1.8, 17]], fov: [46, 50], hand: 0.25, wait: () => !lines.all?.done },
+        { dur: 6, frame: 'halt', cam: [[1.75, 1.66, 7.8], [1.6, 1.8, 5.8]], look: [[4.2, 1.6, 17], [3.6, 1.8, 17]], fov: [46, 50], hand: 0.25, start: () => m.grade('breakfast', 0), wait: () => !lines.all?.done },
         // The table. This is breakfast.
         { dur: 9.4, frame: 'halt', cam: [[-5.7, 1.95, 26.4], [-5.2, 1.76, 25.8]], look: [[-4.9, 1.2, 23.4], [-4.9, 1.1, 23.2]], fov: [54, 49], hand: 0.3, dof: { focus: [1.8, 1.6], aperture: 0.6 }, wait: () => !lines.last?.done, cues: [[0.5, () => { lines.last = m.say('lark_win8_2', { priority: 'key' }); }]] },
       ]);

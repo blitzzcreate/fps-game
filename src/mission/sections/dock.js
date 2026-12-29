@@ -21,13 +21,13 @@ export const dock = {
   },
 };
 
-/** Somewhere past the culvert, on the floor of the dock or its quays. */ const beyond = (m) => at(m, 'dock', (l) => l.z < 13.6);
+/** Somewhere past the culvert, on the floor of the dock or its quays: also on the strip of quay right behind the wall, where whoever went through while the diver had no water comes up. */ const beyond = (m) => at(m, 'dock', (l) => l.z < 13.6 || (l.y > Q - 1 && l.z < 20.2));
 /** Through the culvert: the forebay emptied, down into it and along. */
 const culvert = (m, over) => drain(m, 'dock', { gate: 'd1', pound: 'd1', vent: 'Empty the forebay', go: 'Go through the culvert', near: [10.6, Q, 26.4], to: () => { const l = m.local('dock'); return l.z < 22.8 && l.y < Q - 1 ? [-7, B, 11.6] : l.y < Q - 1 ? [-7, B, 21.6] : l.x > 2 ? [0.6, Q, 26] : [-7, B, 24.4]; }, over });
 let foreDown = false;
 export const dockMid = {
   id: 'dock_mid', chapter: 33, name: 'The culvert', biome: 'cut', weapons: GUNS,
-  setup(m) { onCut(m, 'dock', { weather: 'smallhours' }); m.put('dock', 'cp_dock_mid'); },
+  setup(m) { onCut(m, 'dock', { weather: 'smallhours' }); m.put('dock', 'cp_dock_mid', 96); },
   *play(m, how) {
     if (!how.respawn) foreDown = false; if (how.fresh) yield 0.7; const over = beyond(m);
     if (!foreDown) { m.music('cut_combat', 1.4); m.wave('dd', 'dock', [['legger', 'dock_surface_3', { delay: 0.6 }], ['drudge', 'dock_7', { delay: 2.4 }], ['skitter', 'dock_hatch_2', { delay: 5 }], ['legger', 'dock_surface_2', { delay: 8, min: 1 }], ['drudge', 'dock_1', { delay: 11, min: 1 }], ['wasp', 'dock_air_2', { delay: 13, min: 2 }]]); yield* fight(m, 'dock', 'Clear the forebay', ['dd'], () => m.cleared('dd')() || over(), { drop: 'Empty the forebay' }); foreDown = true; m.spawns.dismiss('dd'); }

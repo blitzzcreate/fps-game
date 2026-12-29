@@ -30,6 +30,8 @@ Looked at in stills with the real render, environment, fx, canal and barge art a
 
 **Not verified**: never seen moving, only stills. No GPU. The sweat on the pipes was made smaller after the last close look at it, the falls outside the walls have not been looked at from outside, nor has `gauge_d1`.
 
+**After integration.** `convoyArt.update` during the race in the harbour: 1.4 to 1.7 ms on average, 6 at worst, with every module real in Node on a quiet machine. `FRONT` and `ENDS` come from `WASH`.
+
 **Known gaps**: open leaves are not solid (they stand at the edges of the steps; one can walk through them from the side). The balance beams do not move with the leaves, they are colliders. The wet line lies 2.5 cm before the wall: stone that stands out further covers it.
 
 **Requests**

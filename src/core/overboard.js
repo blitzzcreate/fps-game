@@ -27,12 +27,13 @@ export function addOverboard(ctx, p, { back, hurt }) {
       ctx.events.emit('player:overboard', { pos: b.pos.clone(), from: o.from, by: o.by }); hurt(K.damage, { type: 'overboard', weapon: K.weapon, unavoidable: true, spare: K.least, dir: new Vector3(0, -1, 0) });
     }
     const o = p.overboard, K = o.terms; if (dt <= 0) return true; o.t += dt; const D = S().platform; b.vel.set(0, 0, 0);
-    if (o.phase === 'fall') { const k = Math.min(1, o.t / K.drop), y = o.start.y + (o.net.y - o.start.y) * (0.45 * k + 0.55 * k * k); b.pos.set(o.start.x + (o.net.x - o.start.x) * k * (2 - k), y, o.start.z + (o.net.z - o.start.z) * k); b.vel.y = -14; if (k < 1) return true; o.phase = 'deck'; ctx.events.emit('player:caught', { pos: b.pos.clone() }); }
+    if (o.phase === 'fall') { const k = Math.min(1, o.t / K.drop), y = o.start.y + (o.net.y - o.start.y) * (0.45 * k + 0.55 * k * k); b.pos.set(o.start.x + (o.net.x - o.start.x) * k * (2 - k), y, o.start.z + (o.net.z - o.start.z) * k); b.vel.y = -14; /* under a roof she would come through it: it goes dark before she is there */ if (!o.faded && T8roof(ctx, o) && o.t > K.drop - 0.36) { o.faded = true; ctx.ui?.fade?.(1, 0.3); } if (k < 1) return true; o.phase = 'deck'; ctx.events.emit('player:caught', { pos: b.pos.clone() }); }
     D.toWorld(D.marker('catch').pos, b.pos); b.vel.set(0, 0, 0); const u = o.t - K.drop; if (!o.faded && u > K.up - 0.3) { o.faded = true; ctx.ui?.fade?.(1, 0.26); } if (u < K.up) return true;
     S().endCatch(); /* first: she may have nowhere to be, and then nobody is put on her */ const { P, local, yaw } = place(); p.overboard = null; p.tumbling = false; back(P, local, yaw); p.lastDeck = P; ctx.ui?.fade?.(0, 0.5); ctx.events.emit('player:aboard', { platform: P.id, pos: P.toWorld(local, _w).clone() }); return true;
   };
   return p;
 }
+const T8roof = (ctx, o) => !!(o.from && ctx.convoy.get(o.from)?.def.roofed);
 /** Nobody is anywhere near a section: only somebody a script has put into thin air. The lowest thing there is to stand on is the skiff under the belly. */ const SAFE = 360;
 /** The same on the Cut, for somebody who has never stood on it. */ const CUT_SAFE = -50;
 /** Where nobody is put back to on the Cut: beds that fill, planks in the way of a race, steps that go under. */ const DAMP = new Set(['bed', 'gatewalk', 'ladder', 'barge', 'blocks', 'culvert']);

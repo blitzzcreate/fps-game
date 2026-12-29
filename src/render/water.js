@@ -99,6 +99,8 @@ void main() {
   // Lamps.
   for (int i = 0; i < ${LAMPS}; i++) { if (i >= uLampN) break; vec3 l = uLampAt[i].xyz - vPos; if (l.y < 0.05) continue; float in_ = smoothstep(uRoof.x - 0.3, uRoof.x + 0.3, uLampAt[i].z) * smoothstep(uRoof.y + 0.3, uRoof.y - 0.3, uLampAt[i].z); if (abs(in_ - roof) > 0.5) continue; float d2 = dot(l, l), e = uLampAt[i].w / (1.2 + d2); vec3 c = uLampCol[i].rgb;
     spec += c * min(e * streak(l, V, slope, r2), 26.0 * min(uLampAt[i].w * 0.14, 1.0)); lit += c * e * l.y * inversesqrt(d2) * 0.3183; }
+  // Under the roof there is no sky, but there are lit walls: a dim warm band low down, or the dock full of water would be a hole in the picture.
+  spec += roof * vec3(1.0, 0.72, 0.45) * mix(0.010, 0.060, smoothstep(0.75, 0.05, R.y)); lit += roof * vec3(1.0, 0.76, 0.5) * 0.02;
   #if NUM_POINT_LIGHTS > 0
   { vec3 vp = (viewMatrix * vec4(vPos, 1.0)).xyz; PointLight q; vec3 l; float d2, e; // flashes: what effects light up
   #pragma unroll_loop_start

@@ -124,7 +124,7 @@ Draw calls at `high`, all modules real, both shadow tiles every frame: tail 158,
 - **Older parts**: the shared shader chunks changed, so six views (Halt `noon`, Keel `nightfall`, Lobby `afternoon`, Foundry `night`, Tail `clear`, Rooms `underground`), blockout, were drawn with the old and the new code: not one pixel differs.
 - **Known gaps**: never seen on a real GPU or in motion, no frame rate measured. Foam of a race is soft and flat from 15 m on, where its fine bubbles are smaller than a pixel. A tide that stands higher than the basin was not looked at. Water mirrors no walls, barges or robots, only sky and lights; a lamp behind a wall can still show in the water. The field knows no barges, lot crates or leaves. `low` was looked at once, `medium` and `ultra` not.
 
-**Requests**
-- Lead: the stand-in renderer never calls `water.update()`, so water has no lamps or sky under it.
-- Receiver: hang the lantern with `render.canal.add()`; green at a radiance of 1 or less.
-- Canal art: `hpLampsBaked`, and `setLamps()` if lamps stand anywhere else than their markers. Diver: helmet lamp through `canal.add()`.
+**After integration**
+- The stand-in renderer calls `water.update()`. Lantern and diver's lamp hang on `canal.add()`; the Receiver and the floats say `hpLampsBaked`, because they work the lamps out themselves.
+- Under the dock's roof the water mirrored nothing but the lamps and was a black hole in the picture. It has a dim warm band low down now, for the lit walls.
+- New: grade `breakfast` (the last two shots), `wearGlobals.uDeep` (1 while `canal` is on: no salt on what stands far below the street).

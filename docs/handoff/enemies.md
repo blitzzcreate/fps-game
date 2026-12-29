@@ -157,6 +157,7 @@ Triangles: usher 7,961, registrar 14,745; 2 draws each. Tests: `npx vitest run t
 
 **Test**: `npx vitest run tests/enemies.cut.test.js` (41, two minutes, with the real convoy and player modules).
 **Differs from section 20**: a diver whose float is shot under water comes straight up where it is and lies there for its two seconds, then paddles to the nearest rungs. Bailiffs, registrars and adjusters are too broad for the steps of the graving dock and stay on their level, as the bulwark does.
+**After integration.** The lamp of the nearest diver that is out of the water is a real one (`Cut._torch`, `render.canal.add`).
 **Gaps.** Balance not played by hand; try first: `legger.dart.rest`, `diver.dry`, `diver.hook.rest`. Looked at in stills only, not in motion. Robots on a barge do not walk about on it. Nobody boards a barge by themselves. The race a Receiver lets loose on its own deck is felt if it is in `waters.races`, but nobody was tested on that deck while it is awash.
 **Requests.** mission: leggers only on `surface` markers; on the dock's floor heavy ones from `dock_heavy*`, not from the quay. audio: `diver_hook` (the gaff) and `diver_float_pop` are played here, everything else follows from events. fx: the splashes of `enemy:dive` are yours; `splash_big` when a legger comes up is spawned here.
 

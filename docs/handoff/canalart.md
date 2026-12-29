@@ -40,3 +40,5 @@
 - **receiver**: bring the lamps `lamp_13..16`. Glare: a `LIGHT_` locator or `convoyArt.lamps.add`.
 - **fx, audio**: `stone`, `timber`, `mud` and `plaster` come from the models as well as from the colliders.
 - **render, mission**: `cutLamps` sets `power` of the entries in `render.water.lamps`; call `setLamps` before it, not after.
+
+**After integration.** The harbour's `lamp_13..16` stay out of the masonry's bake: they stand on the Receiver's deck, 12 m and more from the nearest quay, and by the numbers would add a few hundredths of what a quay's own lamps give on top of it, a little more on the walls below. Not baked, not measured. The high lamps of the dock are baked hotter than the others (`hung` in `cut.py`); robots, masonry and water agree by eye. Everything on the Cut that is `WearMaterial` was caked in salt down to the lowest bed: the library now leaves that out below world y -4 to -9 while train 8 is on (`uDeep`).

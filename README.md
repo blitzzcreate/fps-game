@@ -16,6 +16,8 @@ So the meeting is closed, no train leaves, and the buckets on the ropeway are st
 
 Then the cage comes up into the sunset, and Lark is at last going to get breakfast, as supper. A shadow crosses the town. When Head Office wrote Basin Nine off at noon it filed a claim, because that is what one does, and the insurer has come to assess it: the Underwriter, four hundred and thirty metres of airship, very sorry for your loss. The claim says total. The town is still there. So the ship is dropping salt on it, ten tonnes a block, until the loss and the claim agree. Lark has taken the doors off the skiff. You fight from its deck while she flies, and then you go aboard: in at the freight mouth, along the keel, out onto the back of the ship in the wind, and down to the trim deck, where everything it weighs hangs from one pair of scales. Nothing up there stands on anything. It all hangs from gas, and the gas has valves.
 
+Supper is on the table when it strikes twelve. That is the end of the company's day, and the books have to balance. They are short by three trains, a yard, a tower, a pit and an insurer, so the company is insolvent, and the bank appoints a Receiver on the stroke. It has been in the harbour for sixty years. Everybody took it for a crane. The order says the company is to go into liquidation, and the Receiver reads things one way: the asset is salt, salt is made liquid with water, and the sea is at the bottom of the canal. It turns out there are eight more basins below Basin Nine. It is running their pumps backwards, bringing the sea up the hill lock by lock and tipping it down the shaft of Number One Pit, where the pillars are also salt. Lark has the supper put in the oven. You walk down the canal in the dark, past the wharf, the flight and the graving dock, to Basin One, where the Receiver stands on four legs in the water. Every gate on the way has an amber plate, and behind every gate there is a good deal of water that would rather be lower down. If it all goes well there will be breakfast. It will even be morning.
+
 ![The engine of the Meridian pushing through the salt](docs/images/engine.jpg)
 
 | | |
@@ -34,7 +36,7 @@ npm install
 npm run dev
 ```
 
-Then open http://127.0.0.1:5173. A first run takes about two and a half hours, and progress is saved at every checkpoint.
+Then open http://127.0.0.1:5173. A first run takes about two and three quarter hours, and progress is saved at every checkpoint.
 
 | | Keyboard and mouse | Gamepad |
 |---|---|---|
@@ -51,7 +53,7 @@ Then open http://127.0.0.1:5173. A first run takes about two and a half hours, a
 | Cap lamp on and off, in the pit | T | d-pad down |
 | Pause | Esc or P | Start |
 
-**Night Shift**, on the title screen, is the other way to play: no story, one life. You clear a car, pick one of three upgrades, and get moved to the next car, which has more robots on it than the last one did. There are seventeen places it can send you. The yard, the town, two halls of Head Office, two districts of the pit and two sections of the airship count as cars here, so some nights you end up in the rows or at the brine works, some nights you are filed under Records, some nights you are down on the belt road or in the old rooms with a lamp on your head, and some nights you are four hundred metres up, in the keel or out on the back in the wind. Every fifth car is an inspection, which is what the company calls sending the heavy machines. It goes on until you die. Your best round and score are kept, and the campaign's progress is not touched.
+**Night Shift**, on the title screen, is the other way to play: no story, one life. You clear a car, pick one of three upgrades, and get moved to the next car, which has more robots on it than the last one did. There are nineteen places it can send you. The yard, the town, two halls of Head Office, two districts of the pit, two sections of the airship and two stretches of the canal count as cars here, so some nights you end up in the rows or at the brine works, some nights you are filed under Records, some nights you are down on the belt road or in the old rooms with a lamp on your head, some nights you are four hundred metres up, in the keel or out on the back in the wind, and some nights you are beside the water, on the lower locks of the flight or on the floor of the graving dock, which does not stay a floor. Every fifth car is an inspection, which is what the company calls sending the heavy machines. It goes on until you die. Your best round and score are kept, and the campaign's progress is not touched.
 
 You go in with one gun. More turn up in crates along the way, up to three. The company pays in scrip, more for a longer run, and scrip buys four more guns at the company store on the title screen. Every gun also keeps count of what it has destroyed: use one long enough and it gets better parts, and in the end a paint job. Those parts work in the campaign too.
 
@@ -97,6 +99,17 @@ A few things worth knowing:
 - On the skiff, crouch behind the plates when a gun opens on you. The panel just aft of the gun blows it off. When the doors overhead open, go to the other end of the deck.
 - On the back of the ship the streamers stand up before a gust comes, and the dial beside the objective climbs. Get behind something, or crouch.
 - Nothing shifts a rigger while it is clipped to its line. Shoot the line, or the reel on its back. The same goes for an adjuster and the block it carries: break the block, or wait until it throws it, and it weighs nothing.
+- On the canal an amber plate opens a paddle, and the lock above runs into the one below. For a couple of seconds a race comes out of it that takes everybody in its lane along. Look which way it will run before you shoot. A tick beside the crosshair means somebody is standing in the lane, and a cross means it is you.
+- What was a lock full of water is then a floor, and a culvert that was full is a tunnel. Given time, the canal puts itself back.
+- Barges float. Fill the lock and the barge brings you up to the quay, empty it and it sets you down on the bottom. No barge will do too: stand in an empty lock while it fills and you arrive at the top swimming.
+- You cannot shoot while you swim. Up to the chest you can, only slowly. Water does not hurt, from any height.
+- Swim at the orange rungs and you climb them. Where the edge is low enough, jump and you pull yourself out.
+- If a race takes you over a weir, Lark gets you out with the boathook and puts you back where you last stood dry. It costs some health, but never the last of it.
+- Bullets do not get far under water. Grenades do not mind.
+- Leggers walk on the water and stand off where you cannot follow. Take the water away and they are on the bottom, on feet made for something else.
+- Divers walk along the bottom. Follow the bubbles. The little float going about above one is its air: shoot it, and the diver has to come up at once and needs a moment. When it throws its chain, dash, or shoot the winch on its chest.
+- The dial beside the objective is the water in the pit. That is not a countdown either.
+- The Receiver tags what it means to take. A green circle is where the next thing comes down, and green that is already burning is worth leaving. What it cares about it keeps below the waterline, so move the waterline.
 - Reset game, on the title and pause screens, erases your progress and settings after asking once.
 - If it runs badly, lower the quality in the settings. On automatic it adjusts the resolution by itself.
 
@@ -109,13 +122,13 @@ src/core       physics on moving vehicles, combat, camera, input, game loop
 src/world      the layout of the train and how it moves
 src/render     lighting, post-processing, worn-metal materials
 src/environment  salt flats, the Char, the yard, the town, the view from Head Office, the pit, the town
-               from four hundred metres up, sky, weather
+               from four hundred metres up, the way down to the sea, sky, weather
 src/convoy     the train itself: tracks, doors, gantry, steam, barrels, slag, hammers, wagons, ropeway,
                and Head Office: hoists, rolling stacks, a floor that moves; and the pit: props and falls,
                belts, lighting mains, the cage; and the airship: gas cells, gusts, ballast, gun
-               blisters, the deck of the skiff
+               blisters, the deck of the skiff; and the canal: locks, races, barges, pumps, the sea gate
 src/player, src/weapons, src/enemies, src/turrets, src/boss, src/auditor, src/dispatch, src/paymaster,
-src/chairman, src/numberone, src/underwriter
+src/chairman, src/numberone, src/underwriter, src/receiver
 src/fx, src/audio, src/ui, src/mission
 tools          Blender, texture and sound scripts, screenshot and test tools
 docs           architecture, notes per module, credits
@@ -129,7 +142,7 @@ docs           architecture, notes per module, credits
 npm test
 ```
 
-The tests boot the real game without a screen. One of them walks every route through the level, one mashes random buttons to look for places to get stuck, and one plays the campaign. For a full campaign with every module on every difficulty (allow two and a half hours):
+The tests boot the real game without a screen. One of them walks every route through the level, one mashes random buttons to look for places to get stuck, and one plays the campaign. For a full campaign with every module on every difficulty (allow three hours):
 
 ```bash
 HP_FULL=1 npx vitest run tests/mission.test.js

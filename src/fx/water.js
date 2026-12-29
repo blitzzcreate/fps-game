@@ -1,7 +1,7 @@
 // Part eight: the Cut. Splashes, wakes, races, falls, foam, bubbles, mist; rounds into water, stone, oak and mud.
 // Templates and recipes (same signatures as effects.js), Surface (what lies on the water: rings, races, curls, wakes, wet walls; telegraph types 12 to 18, drawn in the shader chunk watergl.js) and drawWater (falling water, line type 15). What plays by itself is in cut.js, the Receiver's green in tag.js.
 // Night: black water, white foam. Everything flat stays flat, below the knee, so that whoever comes down a race is seen from the hips up; what stands up out of it (the front, the mouth, a splash) is thin or short.
-import { Vector3 } from 'three';
+import { Vector3 } from 'three'; import { WASH } from '../world/layout.js';
 import { cone, disc, perp, ri, rnd, rr } from './util.js';
 import { CELL as C, SHEET as S, O } from './puffs.js';
 import { FX, HOT, K, LOOP, T, burst, every, glow, puff, sparks } from './effects.js';
@@ -36,7 +36,7 @@ Object.assign(T, {
   crustBits: { sheet: S.solid, cell: C.chunks, cells: 4, size: [0.06, 0.12], grow: [1.8, 2.5], life: [0.3, 0.6], alpha: 1, out: 0.5, tint: CRUST, vary: 0.15, drag: 1.4, rise: -11, wind: 0.1, floor: false, soft: 0.1 },
   oakBits: { sheet: S.solid, cell: C.chunks, cells: 4, size: [0.07, 0.14], grow: [1.8, 2.5], life: [0.3, 0.6], alpha: 1, out: 0.5, tint: OAK, vary: 0.25, drag: 1.3, rise: -11, wind: 0.1, floor: false, soft: 0.1 },
 });
-/** How fast the head of a race comes down its lane (m/s), and how long its foam lasts when it has stopped (s): as in src/convoy/water/surface.js, or the two would run apart. */ const HEAD = 14, GONE = 1.4;
+/** How fast the head of a race comes down its lane (m/s), and how long its foam lasts when it has stopped (s): the same as src/convoy/water/surface.js draws by. */ const HEAD = WASH.front, GONE = WASH.foam;
 /** What shines because it is wet: cut.js gives these the light the eye adds at night. */
 const WET = [T.spray, T.drops, T.bead, T.bubble], HAZY = [T.spume, T.damp, T.mist].map((t) => [t, [...t.tint]]);
 /** glow: emission for solid water; gain: multiplies the tint of what is lit like smoke. */

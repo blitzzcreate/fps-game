@@ -34,3 +34,5 @@
 - In the middle of the harbour in `smallhours` a barge is dark but for her lantern, the whitened corners of her deck and her salt. If that is too little to jump at, raise `OWN` in `bargeart.js`.
 - `cut_far` has 32k triangles, half of what it may have. Its Receiver was made from section 20 and not from the real model: the outline agrees, details do not. Under the roof of its dock there is nothing to see from outside.
 - The rooms of the canteen are the painted ones of `supper`: a lamp, a dado and a picture, nobody in them.
+
+**After integration.** The floats said nothing about `hpLampsBaked`, so they had the lamps twice, once from `floatLight()` and once from the field in `render/canal.js`; the field leaves them alone now. The last two shots of the ending have a grade of their own (`breakfast`), because in plain `firstlight` the people and the table were nearly black.

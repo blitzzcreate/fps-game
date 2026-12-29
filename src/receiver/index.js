@@ -4,7 +4,7 @@
 import { Mesh, Object3D, PlaneGeometry, Vector3 } from 'three';
 import { clamp, clamp01, damp } from '../core/math.js';
 import { Script } from '../boss/script.js';
-import { Arena, FLOOR, HULL, ROOM } from './arena.js';
+import { Arena, FLOOR, GREEN, HULL, ROOM } from './arena.js';
 import { LAMPS, air, lamps } from './materials.js';
 import { COCKS, PUMPS, RACK, RIG, Rig, jointAt } from './rig.js';
 import * as W from './works.js';
@@ -25,7 +25,7 @@ export class Receiver {
     /** True from start() until it is dead. */ this.active = false; this.phase = 0; this.dying = false; this.dead = false; this.staggered = false;
     /** Everything there is to break: {name, phase, hp, max, alive, open, ...a combat target}. */ this.parts = []; /** How deep its deck stands under water. */ this.awash = 0;
     /** Highest phase reached in this session; survives reset() so a mission can offer to retry from there. */ this.reached = 1;
-    /** Live world positions for cameras. */ this.center = new Vector3(); this.eyes = new Vector3(); this.glow = {}; this.kept = null;
+    /** Live world positions for cameras. */ this.center = new Vector3(); this.eyes = new Vector3(); this.gaze = new Vector3(0, 0, 1); this.glow = {}; this.kept = null;
   }
   init() {
     const { ctx, rig, arena: { G } } = this; rig.build(ctx.assets.scene('receiver/receiver')); this.lots = makeLots(this); this.leaves = ['house_door_l', 'house_door_r'].map((n) => G.collider(n));
@@ -160,12 +160,14 @@ export class Receiver {
 
   // ── every tick
   update(dt) {
-    const { rig, glow: G } = this; if (!this.here) return; if (dt <= 0) { rig.update(0); return; } this.script.update(dt); if (this.active && !this.dying && !this.idle) this._mood(dt); W.pools(this, dt); this._basin(); this._parts(dt); if (this.shutting && P3.clearHouse(this, dt)) this.doors(false); this._look(dt); this._seen(); rig.update(dt); this._where(); this.flare = damp(this.flare, 0, 3, dt);
+    const { rig, glow: G } = this; if (!this.here) return; if (dt <= 0) { rig.update(0); return; } this.script.update(dt); if (this.active && !this.dying && !this.idle) this._mood(dt); W.pools(this, dt); this._basin(); this._parts(dt); if (this.shutting && P3.clearHouse(this, dt)) this.doors(false); this._look(dt); this._seen(); rig.update(dt); this._where(); this._beam(); this.flare = damp(this.flare, 0, 3, dt);
     G.lens = damp(G.lens, G.lensT * (this.staggered && !this.dying ? 0.45 : 1) + this.flare, 6, dt); G.small = damp(G.small, G.smallT, 3, dt); G.drum = damp(G.drum, this.part('drum').open ? 1.3 : G.drumT, 5, dt); G.tank = damp(G.tank, this.tank === 'ready' && this.phase === 3 ? 1 : 0, 6, dt); this._materials(); if (this.awake && !this.dead && !this.dying) this.voice ??= this.hum('receiver_loop', { node: rig.loc.center, volume: 0.6 });
     if (this.sheet) { this.sheet.visible = this.awash > 0.02; this.sheet.position.y = FLOOR + this.awash; }
   }
   /** Under a roof in the sections above nobody needs it drawn. */ _seen() { const p = this.ctx.player?.body.platform?.id; this.rig.show(this.awake || this.ctx.game.cinematic || !(p === 'wharf' || p === 'flight')); }
   _where() { this.rig.at('center', this.center); this.rig.at('eyes', this.eyes); }
+  /** Its lantern is a real lamp as well: a weak green cone that goes where it looks. */
+  _beam() { const p = this.ctx.player?.eyePos; if (!p) return; if (this.awake && !this.dead) this.gaze.copy(p).sub(this.eyes).normalize(); this.beam ??= this.ctx.render?.canal?.add?.({ pos: this.eyes, dir: this.gaze, length: 60, angle: 46, color: GREEN, power: 1.5, level: 0 }) ?? null; if (this.beam) this.beam.level = this.dead || !this.awake ? 0 : Math.min(1.2, this.glow.lens ?? 0); }
   /** The lantern keeps the player in sight; idle, it goes slowly round. */
   _look(dt) { const { rig } = this; if (this.dead || this.dying) return; if (!this.awake) { rig.head.look += dt * 0.25; rig.tip.goal.a = Math.sin(rig.t * 0.05) * 0.5; return; } const l = this.arena.player(); rig.head.look = Math.atan2(l.x, l.z - 1); if (!rig.grab.own && !rig.tip.fixed && this.active) { const a = rig.head.look + 0.6; rig.tip.goal.a = rig.tip.a + Math.atan2(Math.sin(a - rig.tip.a), Math.cos(a - rig.tip.a)); } }
   /** In the first phase its pumps bring the basin back sooner than the by-wash would. */ _basin() { const B = this.arena.basin; if (!B) return; air.uLevel.value = Math.max(this.arena.G.position.y + B.level, air.uLevel.value - 0.002); if (this.phase === 1 && this.active && !this.idle && B.state === 'low' && !B.held) { const r = P1.REST[this.lost ? 1 : 0] / Math.min(1.1, this.ctx.difficulty.tempo); if (B.idle > r) B.idle = r; } }

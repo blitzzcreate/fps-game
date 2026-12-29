@@ -42,6 +42,7 @@ export const GRADES = {
   // the cross of a med kit (tests/render.cut.test.js). First light: grey-blue, with the pink only where the sky has it.
   midnight: G({ exposure: 1.3, key: -4.4, wb: [0.98, 1.0, 1.03], slope: [1.085, 1.085, 1.085], power: [1.31, 1.30, 1.27], sat: 1.12, shadow: [0.0022, 0.0042, 0.0078], high: [1.02, 1.0, 0.97], bloom: 0.6, vig: 0.2, chroma: 0.12, grain: 0.5 }),
   smallhours: G({ exposure: 1.85, key: -4.9, wb: [1.0, 1.0, 1.02], slope: [1.085, 1.08, 1.08], power: [1.30, 1.29, 1.27], sat: 1.12, shadow: [0.0010, 0.0020, 0.0038], high: [1.02, 1.0, 0.96], bloom: 0.7, vig: 0.22, chroma: 0.12, grain: 0.6 }),
+  /** The street and the table at the very end: the same light, for somebody who has been up all night and is sitting down. */ breakfast: G({ exposure: 1.9, key: -3.2, wb: [1.06, 1.0, 0.94], slope: [1.075, 1.065, 1.06], offset: [-0.003, -0.003, -0.002], power: [1.30, 1.31, 1.31], sat: 1.14, shadow: [0.0006, 0.0012, 0.0030], high: [1.03, 1.0, 0.95], bloom: 0.95, vig: 0.18, chroma: 0.12, grain: 0.4 }),
   firstlight: G({ exposure: 1.0, key: -3.2, wb: [1.0, 1.0, 1.01], slope: [1.075, 1.065, 1.06], offset: [-0.003, -0.003, -0.002], power: [1.34, 1.35, 1.34], sat: 1.14, shadow: [0.0004, 0.0012, 0.0040], high: [1.02, 1.0, 0.97], bloom: 0.95, vig: 0.2, chroma: 0.12, grain: 0.4 }),
 };
 const KEYS = Object.keys(GRADES.day), flat = (g) => KEYS.flatMap((k) => g[k]), OFF = {}; { let o = 0; for (const k of KEYS) { OFF[k] = o; o += Array.isArray(GRADES.day[k]) ? 3 : 1; } }

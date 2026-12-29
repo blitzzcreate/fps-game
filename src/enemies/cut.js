@@ -13,12 +13,16 @@ const _w = new Vector3(), _v = new Vector3(), _p = new Vector3(), _q = { depth: 
 const DECK = { barge: [[2, -2.6], [-2, 1.8], [2, 3.4], [-2, -6.8], [0.6, 8.3], [-0.7, -7.7]], lighter: [[0.9, 1.2], [-0.8, 3.3], [0.7, -1], [-0.9, 0.2]], pontoon: [[0, 0], [0.8, 0.8], [-0.8, -0.8]] };
 
 export class Cut {
-  constructor(sys) { this.sys = sys; this.known = new Map(); /** Does any race run just now? */ this.running = false; }
+  constructor(sys) { this.sys = sys; this.known = new Map(); /** Does any race run just now? */ this.running = false; /** The helmet of the nearest diver that is out of the water, as a real lamp. */ this.torch = null; this.torchAt = new Vector3(); this.torchTo = new Vector3(0, 0, -1); }
   get on() { return this.sys.ctx.convoy.train === 8; }
-  clear() { this.known.clear(); this.running = false; }
+  clear() { this.known.clear(); this.running = false; if (this.torch) this.torch.level = 0; }
+  _torch() {
+    const c = this.sys.ctx, L = c.render?.canal; if (!L?.add) return; let best = null, bd = 60 * 60; for (const r of this.sys.alive) { if (!r.def.dives || r.sunk > 0.25 || !r.rig?.node('lamp')) continue; const e = r.rig.node('lamp').matrixWorld.elements, d = _w.set(e[12], e[13], e[14]).distanceToSquared(c.camera.position); if (d < bd) { bd = d; best = r; } }
+    if (!best) { if (this.torch) this.torch.level = 0; return; } const e = best.rig.node('lamp').matrixWorld.elements; this.torchAt.set(e[12], e[13], e[14]); this.torchTo.set(-e[8], -e[9] - 0.12, -e[10]); this.torch ??= L.add({ pos: this.torchAt, dir: this.torchTo, length: 16, angle: 62, color: [1, 0.72, 0.4], power: 3, level: 0 }); this.torch.level = Math.min(1, (best.rig.look?.lamp ?? 2.4) / 2.4);
+  }
 
   update() {
-    this.running = false; if (!this.on) return; const c = this.sys.ctx; for (const d of c.physics.waters.races.list) if (d.speed && d.platform.enabled) { this.running = true; break; }
+    this.running = false; if (!this.on) return; this._torch(); const c = this.sys.ctx; for (const d of c.physics.waters.races.list) if (d.speed && d.platform.enabled) { this.running = true; break; }
     for (const P of (this.cars ??= c.convoy.trainCars(8))) { const N = this.sys.navs.get(P); if (N?.ponds) this._levels(P, N); }
   }
   /** The grid of a section learns how its pounds stand. One that is about to fill counts as full, so that nobody starts down into it. */

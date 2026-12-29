@@ -1299,15 +1299,15 @@ export const LOCK = { shallow: 0.3, deep: 4.3, quay: 5.2, free: 0.9, step: ST, m
 /**
  * Water that runs, and bodies in water. warn/warnBy: seconds between the plate and the race, by the player and by anybody else; seconds: how long it runs; speed: m/s; lee: how close downstream of something solid it does not take one; robots: what being thrown against something costs one.
  * wade, swim: depths; stroke: m/s; eyes: over the surface; out: how high an edge may stand over the water to pull out over it; slow: share of the speed left when wading. bullet: share of a shot that arrives at something `sunk` under the surface.
- * damage (before difficulty), least: health it always leaves; drop: seconds until Lark has you, up: seconds until you are put back. short: seconds until a light robot afloat is shorted out, float: the depth it floats in.
+ * damage (before difficulty), least: health it always leaves; drop: seconds until Lark has you, up: seconds until you are put back. front: m/s, how fast the head of a race comes down its lane to look at; foam: seconds until its foam has gone (src/convoy/water/surface.js and src/fx/water.js draw by both). short: seconds until a light robot afloat is shorted out, float: the depth it floats in.
  */
-export const WASH = { warn: 0.35, warnBy: 1.2, seconds: 2.2, speed: 11, lee: 2.6, robots: 120, wade: 0.5, swim: 1.3, slow: 0.6, stroke: 4, eyes: 0.35, out: 1.2, bullet: 0.25, sunk: 0.5, damage: 20, least: 5, drop: 0.8, up: 0.6, short: 2.5, float: 1 };
+export const WASH = { warn: 0.35, warnBy: 1.2, seconds: 2.2, speed: 11, lee: 2.6, robots: 120, wade: 0.5, swim: 1.3, slow: 0.6, stroke: 4, eyes: 0.35, out: 1.2, bullet: 0.25, sunk: 0.5, damage: 20, least: 5, drop: 0.8, up: 0.6, short: 2.5, float: 1, front: 14, foam: 1.4 };
 const GATEWAY = LOCK.shallow + LOCK.free, qy = (n) => r3(lv(n) + LOCK.quay), FOOT = -0.6, BAR = 3.6, STONE = { surface: 'stone' }, OAK = { surface: 'timber' }, MUD = { surface: 'mud' };
 /** Masonry from the foot of the section up to `top`. */
 const ashlar = (name, x0, x1, z0, z1, top, y0 = FOOT, o = {}) => span(name, 'quay', x0, x1, y0, top, z0, z1, { ...STONE, ...o });
 const revet = (name, x0, x1, y0, y1, z0, z1) => span(name, 'wall', x0, x1, y0, y1, z0, z1, STONE), bars = (name, x0, x1, y0, y1, z0, z1) => span(name, 'bars', x0, x1, y0, y1, z0, z1, STEEL);
 /** The bed of a pound, or the floor of a by-wash. */
-const bottom = (name, [x0, z0, x1, z1], y, o = {}) => span(name, 'bed', x0, x1, y - 1, y, z0, z1, { ...MUD, ...o }), beds = (pounds) => pounds.flatMap((p) => [bottom(`bed_${p.id}`, p.box, p.bed, { pound: p.id }), ...(p.culvert ? [bottom(`bed_${p.id}_c`, p.culvert, p.bed, { pound: p.id })] : [])]);
+const bottom = (name, [x0, z0, x1, z1], y, o = {}) => span(name, 'bed', x0, x1, y - 1, y, z0, z1, { ...MUD, ...o }), beds = (pounds) => pounds.flatMap((p) => [bottom(`bed_${p.id}`, p.box, p.bed, { pound: p.id, ...p.floor }), ...(p.culvert ? [bottom(`bed_${p.id}_c`, p.culvert, p.bed, { pound: p.id })] : [])]);
 const pound = (id, box, n, rest, o = {}) => ({ id, box, bed: lv(n), low: r3(lv(n) + LOCK.shallow), high: r3(lv(n) + LOCK.deep), rest, floats: [], ...o });
 /** A barge on a pound. The number is the platform's: barge_<i>. */
 const float = (i, kind, x, z, ry = 0) => ({ id: `barge_${i}`, kind, x, z, ry });
@@ -1412,7 +1412,7 @@ const flight = () => {
 // ───────────────────────────── DOCK: the graving dock and the pump house, under one roof. The forebay is full and the culvert out of it is a tunnel only when it is empty. The dock is dry and can be drowned, or swept out. Then up on its quay and through to the pumps.
 const graving = () => {
   const L = 72, W = 52, X = 26, T = qy(0), B = lv(0), S = r3(B + GATEWAY), R = 15, HEAD = r3(B + 3), pounds = [
-    pound('d1', [-20, 23, 2, 34], 0, 'high', { culvert: [-9, 14, -5, 23], roof: HEAD, floats: [float(6, 'lighter', -13, 28.4, 90)] }), pound('d2', [-14, -15, 14, 14], 0, 'low', { big: true, floats: [float(7, 'pontoon', 4.6, -11.6)] }),
+    pound('d1', [-20, 23, 2, 34], 0, 'high', { culvert: [-9, 14, -5, 23], roof: HEAD, floats: [float(6, 'lighter', -13, 28.4, 90)] }), pound('d2', [-14, -15, 14, 14], 0, 'low', { big: true, floor: STONE /* a dry dock is paved */, floats: [float(7, 'pontoon', 4.6, -11.6)] }),
   ], gates = [
     { id: 'd1', from: 'd1', to: 'weir', panels: [[17.4, T + 1.3, 27.38, 0], [4, T + 1.3, 24.42, 180]], valve: [22.2, B + 1.2, 32.8], lane: wash([20.3, 22.2, 24.2, 32.6], B, [0, -1], true, 3) },
     { id: 'd2', from: 'd2', to: 'weir', panels: [[-15.6, T + 1.3, 0.62, 180], [-15.6, T + 1.3, -0.62, 0]], valve: [-10.5, B + 1.2, 13.8], lane: wash([-12.6, -19.8, -8.4, 13.6], B, [0, -1], true) },
@@ -1426,7 +1426,7 @@ const graving = () => {
       ashlar('quay_in', 2, 20, 22, 35.4, T), ashlar('quay_w', -X, -20, 22, 35.4, T), ashlar('quay_n', -20, 2, 34, 35.4, T), ashlar('quay_e', 24.5, X, 22, 35.4, T), ashlar('quay_ne', 20, 24.5, 33, 35.4, T), ashlar('sill_l', -20, -9, 22, 23, T), ashlar('sill_r', -5, 2, 22, 23, T), span('sill_c', 'culvert', -9, -5, HEAD, T, 22, 23, STONE),
       ...under('wall_head', 20, 22, R), ...under('quay_b', 14, 20, T), leaf('leaf_d1', 'd1', -9, -5, B, HEAD, 14.1, 14.5),
       // The dock: 28 x 29 m, a barge on the blocks in the middle, a sluice in front on the left.
-      ashlar('quay_l', -X, -14, -15, 14, T), ashlar('quay_r', 14, X, -15, 14, T), ashlar('wall_mid_1', -X, -13, -17, -15, R), ashlar('wall_mid_2', -8, way[0], -17, -15, R), ashlar('wall_mid_3', way[1], X, -17, -15, R), ashlar('wall_mid_w', ...way, -17, -15, T), span('wall_mid_t', 'wall', ...way, T + 3.2, R, -17, -15, STONE), span('wall_mid_s', 'culvert', -13, -8, HEAD, R, -17, -15, STONE), bottom('bed_sluice', [-13, -17, -8, -15], B), leaf('leaf_d2', 'd2', -13, -8, B, HEAD, -16.4, -16),
+      ashlar('quay_l', -X, -14, -15, 14, T), ashlar('quay_r', 14, X, -15, 14, T), ashlar('wall_mid_1', -X, -13, -17, -15, R), ashlar('wall_mid_2', -8, way[0], -17, -15, R), ashlar('wall_mid_3', way[1], X, -17, -15, R), ashlar('wall_mid_w', ...way, -17, -15, T), span('wall_mid_t', 'wall', ...way, T + 3.2, R, -17, -15, STONE), span('wall_mid_s', 'culvert', -13, -8, HEAD, R, -17, -15, STONE), bottom('bed_sluice', [-13, -17, -8, -15], B, STONE), leaf('leaf_d2', 'd2', -13, -8, B, HEAD, -16.4, -16),
       slope('stair_d2l', 'ladder', -13.35, 1.3, -14.9, T, -9.1, B, STONE), slope('stair_d2r', 'ladder', 13.35, 1.3, -14.9, T, -9.1, B, STONE), on('blocks_hulk', 'blocks', -1.5, 0, 4.4, 1.2, 17.4, { y0: B, ...OAK }), span('hulk', 'barge', -4, 1, B + 1.2, B + 3, -9, 9, { ...OAK, hulk: true }),
       on('blocks_1', 'blocks', 4.6, 9.4, 2.4, 1.2, 1.2, { y0: B, ...OAK }), on('blocks_2', 'blocks', 5, 2, 1.2, 1.2, 2.4, { y0: B, ...OAK }), on('blocks_3', 'blocks', 4.6, -5, 2.4, 1.2, 1.2, { y0: B, ...OAK }), on('blocks_4', 'blocks', -6.4, 6, 1.2, 1.2, 2.4, { y0: B, ...OAK }), on('blocks_5', 'blocks', -6.6, -3.6, 1.2, 1.2, 2.4, { y0: B, ...OAK }), on('blocks_6', 'blocks', -2.4, -12, 2.4, 1.2, 1.2, { y0: B, ...OAK }), on('blocks_7', 'blocks', -1, 11.6, 2.4, 1.2, 1.2, { y0: B, ...OAK }),
       // The pump hall, a gallery down from the quay, three pumps, the sump behind a rail.
