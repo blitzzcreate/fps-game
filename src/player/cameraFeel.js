@@ -22,7 +22,13 @@ export class CameraFeel {
   eyes(dt) {
     const { p, move } = this, b = p.body, dead = !p.alive; let h = p.sliding ? 0.68 : p.crouched ? CONFIG.eyeCrouch : CONFIG.eyeStand, k = p.sliding ? 17 : 13; if (p.tumbling) { h = 0.55; k = 20; } else if (p.mantling) { h = CONFIG.eyeCrouch + 0.25; k = 12; } if (dead) { h = 0.3; k = 5.5; }
     this.eye = damp(this.eye, h, k, dt); this.step = damp(this.step + b.stepOffset, 0, 13, dt); this.step = clamp(this.step, -0.6, 0.6); this.land.update(dt); this.landPitch.update(dt);
-    p.eyePos.copy(b.pos); p.eyePos.y += Math.max(0.18, this.eye - this.step + clamp(this.land.x, -0.32, 0.1)); return move;
+    p.eyePos.copy(b.pos); p.eyePos.y += Math.max(0.18, this.eye - this.step + clamp(this.land.x, -0.32, 0.1)); this._surface(dt); return move;
+  }
+
+  /** The eye and the surface of the water: over it, or (held down, or for a moment in a race) well under it, never half in it. */
+  _surface(dt) {
+    const { p, ctx } = this, w = p.water; if (!(w?.depth > 0) || p.overboard) { this.dived = false; return; } const y = w.level; if (p.under) p.eyePos.y = Math.min(p.eyePos.y, y - 0.35); else { if (p.swimming && !p.mantling) p.eyePos.y += Math.sin(this.t * 1.7) * 0.025; if (p.eyePos.y < y + 0.2) p.eyePos.y = y + 0.2; }
+    if (p.under !== this.dived) { this.dived = p.under; if (p.under) ctx.render?.pulse?.({ blur: 0.5, desat: 0.35, vignette: 0.5, time: 0.45 }); }
   }
 
   update(dt) {

@@ -6,7 +6,7 @@
 // visual triangle mesh of a platform when one has been supplied with platform.setVisualMesh().
 import { Vector3, Matrix4, Quaternion, Box3, Group, Ray, Euler, DoubleSide } from 'three';
 
-import { clamp } from './math.js'; import { Draughts } from './draught.js';
+import { clamp } from './math.js'; import { Draughts } from './draught.js'; import { Waters } from './water.js';
 
 const _a = new Vector3(), _b = new Vector3(), _c = new Vector3(), _d = new Vector3(), _n = new Vector3(), _o = new Vector3(), _p = new Vector3();
 const _r1 = new Vector3(), _r2 = new Vector3(), _w = new Vector3(), _segBox = new Box3(), _m = new Matrix4();
@@ -133,7 +133,7 @@ export const makeBody = (o = {}) => ({
 });
 
 export class Physics {
-  constructor(events) { /** Metres a body has been pushed out from under a car this tick. */ this._slid = 0; this.events = events; this.platforms = []; this.byId = new Map(); this.groundY = 0; this.time = 0; /** Moving air: gusts, jets, risers. */ this.draughts = new Draughts(this); }
+  constructor(events) { /** Metres a body has been pushed out from under a car this tick. */ this._slid = 0; this.events = events; this.platforms = []; this.byId = new Map(); this.groundY = 0; this.time = 0; /** Moving air: gusts, jets, risers. */ this.draughts = new Draughts(this); /** Pounds and races. */ this.waters = new Waters(this); }
   addPlatform(p) { this.platforms.push(p); this.byId.set(p.id, p); return p; }
   removePlatform(p) { this.platforms = this.platforms.filter((x) => x !== p); this.byId.delete(p.id); }
   platform(id) { return this.byId.get(id); }

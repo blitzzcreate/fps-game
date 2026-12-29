@@ -59054,6 +59054,12308 @@
    ]
   }
  ],
+ "cutY": 0.4,
+ "cut": {
+  "y": {
+   "wharf": -5.2,
+   "flight": -17.2,
+   "dock": -21.2,
+   "harbour": -25.2
+  },
+  "ground": -60,
+  "sea": {
+   "high": -20.5,
+   "low": -24.5
+  }
+ },
+ "lock": {
+  "shallow": 0.3,
+  "deep": 4.3,
+  "quay": 5.2,
+  "free": 0.9,
+  "step": 4,
+  "move": 3,
+  "rest": 18,
+  "settle": 3,
+  "again": 8,
+  "capstan": 6
+ },
+ "wash": {
+  "warn": 0.35,
+  "warnBy": 1.2,
+  "seconds": 2.2,
+  "speed": 11,
+  "lee": 2.6,
+  "robots": 120,
+  "wade": 0.5,
+  "swim": 1.3,
+  "slow": 0.6,
+  "stroke": 4,
+  "eyes": 0.35,
+  "out": 1.2,
+  "bullet": 0.25,
+  "sunk": 0.5,
+  "damage": 20,
+  "least": 5,
+  "drop": 0.8,
+  "up": 0.6,
+  "short": 2.5,
+  "float": 1
+ },
+ "cars8": [
+  {
+   "id": "wharf",
+   "name": "The Wharf",
+   "size": [
+    44,
+    0.4,
+    48
+   ],
+   "entry": null,
+   "exit": [
+    0,
+    1.6
+   ],
+   "fall": -2.5,
+   "pounds": [
+    {
+     "id": "w1",
+     "box": [
+      -14,
+      3.8,
+      5,
+      20
+     ],
+     "bed": 0.4,
+     "low": 0.7,
+     "high": 4.7,
+     "rest": "high",
+     "floats": [
+      {
+       "id": "barge_1",
+       "kind": "barge",
+       "x": -4.5,
+       "z": 17,
+       "ry": 90
+      },
+      {
+       "id": "barge_2",
+       "kind": "lighter",
+       "x": -11.8,
+       "z": 9.4,
+       "ry": 0
+      }
+     ],
+     "reach": true
+    },
+    {
+     "id": "w2",
+     "box": [
+      -5,
+      -17,
+      5,
+      2.6
+     ],
+     "bed": 0.4,
+     "low": 0.7,
+     "high": 4.7,
+     "rest": "high",
+     "floats": []
+    }
+   ],
+   "gates": [
+    {
+     "id": "w1",
+     "from": "reach",
+     "to": "weir",
+     "panels": [
+      "plate_w1",
+      "plate_w1_2"
+     ],
+     "valve": "valve_w1",
+     "lane": {
+      "rect": [
+       6.2,
+       -4.7,
+       22,
+       -1.3
+      ],
+      "dir": [
+       1,
+       0
+      ],
+      "open": true,
+      "y0": 2.3,
+      "y1": 6.4
+     }
+    },
+    {
+     "id": "w2",
+     "from": "w2",
+     "to": "weir",
+     "panels": [
+      "plate_w2",
+      "plate_w2_2"
+     ],
+     "valve": "valve_w2",
+     "lane": {
+      "rect": [
+       -22,
+       -11.7,
+       -5.8,
+       -8.3
+      ],
+      "dir": [
+       -1,
+       0
+      ],
+      "open": true,
+      "y0": 0.1,
+      "y1": 3.4
+     }
+    }
+   ],
+   "leaves": [
+    {
+     "id": "leaf_w1",
+     "gate": null,
+     "open": "never"
+    },
+    {
+     "id": "leaf_w2",
+     "gate": "w2",
+     "open": "low",
+     "pounds": [
+      "w2"
+     ]
+    }
+   ],
+   "bywash": [
+    {
+     "id": "c1",
+     "gate": "w1",
+     "rect": [
+      5.6,
+      -5,
+      22,
+      -1
+     ],
+     "floor": 2.6
+    },
+    {
+     "id": "c2",
+     "gate": "w2",
+     "rect": [
+      -22,
+      -12,
+      -5.4,
+      -8
+     ],
+     "floor": 0.4
+    }
+   ],
+   "colliders": [
+    {
+     "name": "bed_w1",
+     "type": "box",
+     "kind": "bed",
+     "c": [
+      -4.5,
+      -0.1,
+      11.9
+     ],
+     "s": [
+      19,
+      1,
+      16.2
+     ],
+     "surface": "mud",
+     "pound": "w1"
+    },
+    {
+     "name": "bed_w2",
+     "type": "box",
+     "kind": "bed",
+     "c": [
+      0,
+      -0.1,
+      -7.2
+     ],
+     "s": [
+      10,
+      1,
+      19.6
+     ],
+     "surface": "mud",
+     "pound": "w2"
+    },
+    {
+     "name": "bed_c1",
+     "type": "box",
+     "kind": "bed",
+     "c": [
+      13.8,
+      2.1,
+      -3
+     ],
+     "s": [
+      16.4,
+      1,
+      4
+     ],
+     "surface": "mud"
+    },
+    {
+     "name": "bed_c2",
+     "type": "box",
+     "kind": "bed",
+     "c": [
+      -13.7,
+      -0.1,
+      -10
+     ],
+     "s": [
+      16.6,
+      1,
+      4
+     ],
+     "surface": "mud"
+    },
+    {
+     "name": "quay_back",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      2.5,
+      21.7
+     ],
+     "s": [
+      44,
+      6.2,
+      3.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_l",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      -18,
+      2.5,
+      11.3
+     ],
+     "s": [
+      8,
+      6.2,
+      17.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_r",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      13.5,
+      2.5,
+      9.5
+     ],
+     "s": [
+      17,
+      6.2,
+      21
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_lm",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      -13.5,
+      2.5,
+      -2.7
+     ],
+     "s": [
+      17,
+      6.2,
+      10.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_lf",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      -13.5,
+      2.5,
+      -17.7
+     ],
+     "s": [
+      17,
+      6.2,
+      11.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_rf",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      13.5,
+      2.5,
+      -14.2
+     ],
+     "s": [
+      17,
+      6.2,
+      18.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "mouth_1",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      5.3,
+      2.5,
+      -3
+     ],
+     "s": [
+      0.6,
+      6.2,
+      4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "mouth_2",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      -5.2,
+      2.5,
+      -10
+     ],
+     "s": [
+      0.4,
+      6.2,
+      4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "dam_w1_a",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      -9.5,
+      2.5,
+      3.2
+     ],
+     "s": [
+      9,
+      6.2,
+      1.2
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "dam_w1_l",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      -3.6,
+      2.5,
+      3.2
+     ],
+     "s": [
+      2.8,
+      6.2,
+      1.2
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "dam_w1_r",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      3.6,
+      2.5,
+      3.2
+     ],
+     "s": [
+      2.8,
+      6.2,
+      1.2
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "dam_w1_sill",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      -0.1,
+      3.2
+     ],
+     "s": [
+      4.4,
+      1,
+      1.2
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "leaf_w1",
+     "type": "box",
+     "kind": "gate",
+     "c": [
+      0,
+      2.9,
+      3.2
+     ],
+     "s": [
+      4.4,
+      5,
+      0.4
+     ],
+     "surface": "timber",
+     "gate": null,
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "walk_w1",
+     "type": "box",
+     "kind": "gatewalk",
+     "c": [
+      0,
+      5.5,
+      3.2
+     ],
+     "s": [
+      4.4,
+      0.2,
+      1
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "rail_w1",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      0,
+      6.1,
+      3.65
+     ],
+     "s": [
+      4.4,
+      1,
+      0.1
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "dam_w2_l",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      -3.6,
+      2.5,
+      -17.6
+     ],
+     "s": [
+      2.8,
+      6.2,
+      1.2
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "dam_w2_r",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      3.6,
+      2.5,
+      -17.6
+     ],
+     "s": [
+      2.8,
+      6.2,
+      1.2
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "dam_w2_sill",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      0.5,
+      -17.6
+     ],
+     "s": [
+      4.4,
+      2.2,
+      1.2
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "leaf_w2",
+     "type": "box",
+     "kind": "gate",
+     "c": [
+      0,
+      3.5,
+      -17.6
+     ],
+     "s": [
+      4.4,
+      3.8,
+      0.4
+     ],
+     "surface": "timber",
+     "gate": "w2",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "walk_w2",
+     "type": "box",
+     "kind": "gatewalk",
+     "c": [
+      0,
+      5.5,
+      -17.6
+     ],
+     "s": [
+      4.4,
+      0.2,
+      1
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "rail_w2",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      0,
+      6.1,
+      -17.15
+     ],
+     "s": [
+      4.4,
+      1,
+      0.1
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "step_w21",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      0.6,
+      -15.95
+     ],
+     "s": [
+      4.4,
+      0.4,
+      2.1
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "step_w22",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      0.8,
+      -16.3
+     ],
+     "s": [
+      4.4,
+      0.8,
+      1.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "step_w23",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      1,
+      -16.65
+     ],
+     "s": [
+      4.4,
+      1.2,
+      0.7
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "tail_bay",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      0.5,
+      -20.8
+     ],
+     "s": [
+      10,
+      2.2,
+      5.2
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "stair_w2l",
+     "type": "box",
+     "kind": "ladder",
+     "c": [
+      -4.35,
+      2.926,
+      -0.333
+     ],
+     "s": [
+      1.3,
+      0.2,
+      7.79
+     ],
+     "rx": -0.731,
+     "run": [
+      2.5,
+      5.6,
+      -3.3,
+      0.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "stair_w2r",
+     "type": "box",
+     "kind": "ladder",
+     "c": [
+      4.35,
+      2.926,
+      -0.333
+     ],
+     "s": [
+      1.3,
+      0.2,
+      7.79
+     ],
+     "rx": -0.731,
+     "run": [
+      2.5,
+      5.6,
+      -3.3,
+      0.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "swing",
+     "type": "box",
+     "kind": "gatewalk",
+     "c": [
+      11.5,
+      5.5,
+      -3
+     ],
+     "s": [
+      3,
+      0.2,
+      4
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "rail_swing",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      10.05,
+      6.1,
+      -3
+     ],
+     "s": [
+      0.1,
+      1,
+      4
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "walk_c2",
+     "type": "box",
+     "kind": "gatewalk",
+     "c": [
+      -13,
+      5.5,
+      -10
+     ],
+     "s": [
+      2,
+      0.2,
+      4
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "rail_c2",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      -12.05,
+      6.1,
+      -10
+     ],
+     "s": [
+      0.1,
+      1,
+      4
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "wall_rear",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      0,
+      8.1,
+      23.7
+     ],
+     "s": [
+      44,
+      5,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_l1",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -21.7,
+      8.1,
+      7.7
+     ],
+     "s": [
+      0.6,
+      5,
+      31.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_l2",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -21.7,
+      8.1,
+      -17.7
+     ],
+     "s": [
+      0.6,
+      5,
+      11.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_r1",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      21.7,
+      8.1,
+      11.2
+     ],
+     "s": [
+      0.6,
+      5,
+      24.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_r2",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      21.7,
+      8.1,
+      -14.2
+     ],
+     "s": [
+      0.6,
+      5,
+      18.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_front_l",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -12.1,
+      3.05,
+      -23.7
+     ],
+     "s": [
+      19.8,
+      7.3,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_front_r",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      12.1,
+      3.05,
+      -23.7
+     ],
+     "s": [
+      19.8,
+      7.3,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_front_top",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      0,
+      5.75,
+      -23.7
+     ],
+     "s": [
+      4.4,
+      1.9,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_front_sill",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      0.5,
+      -23.7
+     ],
+     "s": [
+      4.4,
+      2.2,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "gate",
+     "type": "box",
+     "kind": "door",
+     "c": [
+      0,
+      3.2,
+      -23.75
+     ],
+     "s": [
+      4.4,
+      3.2,
+      0.3
+     ],
+     "surface": "timber",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "bars_front",
+     "type": "box",
+     "kind": "bars",
+     "c": [
+      0,
+      7.95,
+      -23.7
+     ],
+     "s": [
+      44,
+      2.5,
+      0.2
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "cabin_1",
+     "type": "box",
+     "kind": "cabin",
+     "c": [
+      17.9,
+      7.3,
+      -18.1
+     ],
+     "s": [
+      5,
+      3.4,
+      5
+     ],
+     "surface": "plaster"
+    },
+    {
+     "name": "cabin_2",
+     "type": "box",
+     "kind": "cabin",
+     "c": [
+      -19,
+      7.3,
+      -1
+     ],
+     "s": [
+      4,
+      3.4,
+      5.2
+     ],
+     "surface": "plaster"
+    },
+    {
+     "name": "gear_w1",
+     "type": "box",
+     "kind": "paddlegear",
+     "c": [
+      9.2,
+      6.4,
+      0.2
+     ],
+     "s": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "gear_w1b",
+     "type": "box",
+     "kind": "paddlegear",
+     "c": [
+      8.6,
+      6.4,
+      -6.2
+     ],
+     "s": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "gear_w2",
+     "type": "box",
+     "kind": "paddlegear",
+     "c": [
+      7.4,
+      6.4,
+      -11.7
+     ],
+     "s": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "gear_w2b",
+     "type": "box",
+     "kind": "paddlegear",
+     "c": [
+      -7.4,
+      6.4,
+      -5.7
+     ],
+     "s": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "beam_w1",
+     "type": "box",
+     "kind": "beam",
+     "c": [
+      -6.8,
+      6.15,
+      3.2
+     ],
+     "s": [
+      3.4,
+      1.1,
+      0.5
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "beam_w2l",
+     "type": "box",
+     "kind": "beam",
+     "c": [
+      -7,
+      6.15,
+      -17.6
+     ],
+     "s": [
+      3.6,
+      1.1,
+      0.5
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "beam_w2r",
+     "type": "box",
+     "kind": "beam",
+     "c": [
+      7,
+      6.15,
+      -17.6
+     ],
+     "s": [
+      3.6,
+      1.1,
+      0.5
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "bollard_1",
+     "type": "cyl",
+     "kind": "bollard",
+     "c": [
+      6.2,
+      6.05,
+      8
+     ],
+     "r": 0.35,
+     "h": 0.9,
+     "surface": "metal"
+    },
+    {
+     "name": "bollard_2",
+     "type": "cyl",
+     "kind": "bollard",
+     "c": [
+      6.2,
+      6.05,
+      15
+     ],
+     "r": 0.35,
+     "h": 0.9,
+     "surface": "metal"
+    },
+    {
+     "name": "bollard_3",
+     "type": "cyl",
+     "kind": "bollard",
+     "c": [
+      -14.8,
+      6.05,
+      8
+     ],
+     "r": 0.35,
+     "h": 0.9,
+     "surface": "metal"
+    },
+    {
+     "name": "bollard_4",
+     "type": "cyl",
+     "kind": "bollard",
+     "c": [
+      5.9,
+      6.05,
+      -8.6
+     ],
+     "r": 0.35,
+     "h": 0.9,
+     "surface": "metal"
+    },
+    {
+     "name": "bollard_5",
+     "type": "cyl",
+     "kind": "bollard",
+     "c": [
+      -5.9,
+      6.05,
+      0.6
+     ],
+     "r": 0.35,
+     "h": 0.9,
+     "surface": "metal"
+    },
+    {
+     "name": "lot_1",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      15.2,
+      6.175,
+      9.4
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_2",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      10.4,
+      6.175,
+      6
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_3",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      17.8,
+      6.175,
+      3.2
+     ],
+     "s": [
+      1.2,
+      1.15,
+      2.4
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_4",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      19.6,
+      6.25,
+      14
+     ],
+     "s": [
+      1.3,
+      1.3,
+      1.3
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_5",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      11.6,
+      6.175,
+      -9.4
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_6",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      17,
+      6.175,
+      -8.8
+     ],
+     "s": [
+      1.2,
+      1.15,
+      2.4
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_7",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      11.4,
+      6.175,
+      -15.4
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_8",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -9.8,
+      6.175,
+      -2.4
+     ],
+     "s": [
+      1.2,
+      1.15,
+      2.4
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_9",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -16.2,
+      6.175,
+      -14.6
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_10",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -9.6,
+      6.175,
+      -14.6
+     ],
+     "s": [
+      1.2,
+      1.15,
+      2.4
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_11",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -17.6,
+      6.25,
+      12
+     ],
+     "s": [
+      1.3,
+      1.3,
+      1.3
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_12",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -17.6,
+      6.175,
+      5.4
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    }
+   ],
+   "markers": [
+    {
+     "name": "wharf_start",
+     "type": "spawn",
+     "p": [
+      13,
+      5.6,
+      19
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_wharf",
+     "type": "checkpoint",
+     "p": [
+      13,
+      5.6,
+      19
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_wharf_mid",
+     "type": "checkpoint",
+     "p": [
+      9,
+      5.6,
+      -8.9
+     ],
+     "ry": 0
+    },
+    {
+     "name": "gate_wharf",
+     "type": "objective",
+     "p": [
+      0,
+      1.6,
+      -21.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "plate_w1",
+     "type": "plate",
+     "p": [
+      9.2,
+      6.9,
+      0.62
+     ],
+     "ry": 3.142,
+     "gate": "w1"
+    },
+    {
+     "name": "plate_w1_2",
+     "type": "plate",
+     "p": [
+      8.6,
+      6.9,
+      -6.62
+     ],
+     "ry": 0,
+     "gate": "w1"
+    },
+    {
+     "name": "valve_w1",
+     "type": "valve",
+     "p": [
+      6,
+      3.8,
+      -3
+     ],
+     "ry": -1.571,
+     "gate": "w1"
+    },
+    {
+     "name": "plate_w2",
+     "type": "plate",
+     "p": [
+      7.4,
+      6.9,
+      -11.28
+     ],
+     "ry": 3.142,
+     "gate": "w2"
+    },
+    {
+     "name": "plate_w2_2",
+     "type": "plate",
+     "p": [
+      -7.4,
+      6.9,
+      -5.28
+     ],
+     "ry": 3.142,
+     "gate": "w2"
+    },
+    {
+     "name": "valve_w2",
+     "type": "valve",
+     "p": [
+      -5.6,
+      1.6,
+      -10
+     ],
+     "ry": 1.571,
+     "gate": "w2"
+    },
+    {
+     "name": "rung_w1_1",
+     "type": "rung",
+     "p": [
+      4.6,
+      0.4,
+      11
+     ],
+     "ry": -1.571,
+     "pound": "w1",
+     "top": 5.6
+    },
+    {
+     "name": "rung_w1_2",
+     "type": "rung",
+     "p": [
+      -13.6,
+      0.4,
+      5.2
+     ],
+     "ry": 1.571,
+     "pound": "w1",
+     "top": 5.6
+    },
+    {
+     "name": "rung_w2_1",
+     "type": "rung",
+     "p": [
+      -4.6,
+      0.4,
+      -13
+     ],
+     "ry": 1.571,
+     "pound": "w2",
+     "top": 5.6
+    },
+    {
+     "name": "rung_w2_2",
+     "type": "rung",
+     "p": [
+      4.6,
+      0.4,
+      -6.4
+     ],
+     "ry": -1.571,
+     "pound": "w2",
+     "top": 5.6
+    },
+    {
+     "name": "rung_tail_1",
+     "type": "rung",
+     "p": [
+      -4.6,
+      1.6,
+      -21
+     ],
+     "ry": 1.571,
+     "pound": "tail",
+     "top": 5.6
+    },
+    {
+     "name": "rung_c1_1",
+     "type": "rung",
+     "p": [
+      15.6,
+      2.6,
+      -1.4
+     ],
+     "ry": 3.142,
+     "pound": "c1",
+     "top": 5.6
+    },
+    {
+     "name": "rung_c1_2",
+     "type": "rung",
+     "p": [
+      16.2,
+      2.6,
+      -4.6
+     ],
+     "ry": 0,
+     "pound": "c1",
+     "top": 5.6
+    },
+    {
+     "name": "rung_c2_1",
+     "type": "rung",
+     "p": [
+      -17,
+      0.4,
+      -8.4
+     ],
+     "ry": 3.142,
+     "pound": "c2",
+     "top": 5.6
+    },
+    {
+     "name": "rung_c2_2",
+     "type": "rung",
+     "p": [
+      -9,
+      0.4,
+      -11.6
+     ],
+     "ry": 0,
+     "pound": "c2",
+     "top": 5.6
+    },
+    {
+     "name": "post_w1",
+     "type": "post",
+     "p": [
+      4.8,
+      0.4,
+      7
+     ],
+     "ry": -1.571,
+     "pound": "w1"
+    },
+    {
+     "name": "post_w1_2",
+     "type": "post",
+     "p": [
+      -13.8,
+      0.4,
+      13
+     ],
+     "ry": 1.571,
+     "pound": "w1"
+    },
+    {
+     "name": "float_w1",
+     "type": "float",
+     "p": [
+      -4.5,
+      0.7,
+      17
+     ],
+     "ry": 1.571,
+     "barge": "barge_1",
+     "pound": "w1"
+    },
+    {
+     "name": "float_w1_2",
+     "type": "float",
+     "p": [
+      -11.8,
+      0.7,
+      9.4
+     ],
+     "ry": 0,
+     "barge": "barge_2",
+     "pound": "w1"
+    },
+    {
+     "name": "post_w2",
+     "type": "post",
+     "p": [
+      4.8,
+      0.4,
+      -6
+     ],
+     "ry": -1.571,
+     "pound": "w2"
+    },
+    {
+     "name": "post_w2_2",
+     "type": "post",
+     "p": [
+      -4.8,
+      0.4,
+      -6
+     ],
+     "ry": 1.571,
+     "pound": "w2"
+    },
+    {
+     "name": "wharf_1",
+     "type": "enemy",
+     "p": [
+      8.4,
+      5.6,
+      4.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wharf_2",
+     "type": "enemy",
+     "p": [
+      14.6,
+      5.6,
+      2.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wharf_3",
+     "type": "enemy",
+     "p": [
+      19.8,
+      5.6,
+      7
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wharf_4",
+     "type": "enemy",
+     "p": [
+      14.8,
+      5.6,
+      -7.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wharf_5",
+     "type": "enemy",
+     "p": [
+      18.6,
+      5.6,
+      -11.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wharf_6",
+     "type": "enemy",
+     "p": [
+      -10,
+      5.6,
+      0.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wharf_7",
+     "type": "enemy",
+     "p": [
+      -17.6,
+      5.6,
+      -6.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wharf_8",
+     "type": "enemy",
+     "p": [
+      -7,
+      5.6,
+      -15.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wharf_9",
+     "type": "enemy",
+     "p": [
+      8.6,
+      5.6,
+      -14.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wharf_lane_1",
+     "type": "enemy",
+     "p": [
+      10.9,
+      5.6,
+      -1.9
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wharf_lane_2",
+     "type": "enemy",
+     "p": [
+      12.2,
+      5.6,
+      -2.7
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wharf_lane_3",
+     "type": "enemy",
+     "p": [
+      10.9,
+      5.6,
+      -3.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wharf_lane_4",
+     "type": "enemy",
+     "p": [
+      12.1,
+      5.6,
+      -4.2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wharf_lane_w2_1",
+     "type": "enemy",
+     "p": [
+      -17.6,
+      0.4,
+      -9.2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wharf_lane_w2_2",
+     "type": "enemy",
+     "p": [
+      -14.4,
+      0.4,
+      -10.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wharf_lane_w2_3",
+     "type": "enemy",
+     "p": [
+      -11.2,
+      0.4,
+      -9.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wharf_lane_w2_4",
+     "type": "enemy",
+     "p": [
+      -8,
+      0.4,
+      -10.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wharf_bed_1",
+     "type": "enemy",
+     "p": [
+      0,
+      0.4,
+      -4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wharf_bed_2",
+     "type": "enemy",
+     "p": [
+      -2,
+      0.4,
+      -9
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wharf_bed_3",
+     "type": "enemy",
+     "p": [
+      2.4,
+      0.4,
+      -12
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wharf_heavy",
+     "type": "enemy",
+     "p": [
+      13.6,
+      5.6,
+      -12
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wharf_heavy_2",
+     "type": "enemy",
+     "p": [
+      -12.6,
+      5.6,
+      -17.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wharf_hatch_1",
+     "type": "climb",
+     "p": [
+      5.7,
+      5.6,
+      13.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "wharf_hatch_2",
+     "type": "climb",
+     "p": [
+      5.7,
+      5.6,
+      5.6
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "wharf_hatch_3",
+     "type": "climb",
+     "p": [
+      -14.7,
+      5.6,
+      15
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "wharf_hatch_4",
+     "type": "climb",
+     "p": [
+      5.7,
+      5.6,
+      -13.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "wharf_hatch_5",
+     "type": "climb",
+     "p": [
+      -5.7,
+      5.6,
+      -20.4
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "wharf_drop_1",
+     "type": "drop",
+     "p": [
+      17.9,
+      5.6,
+      -14.4
+     ],
+     "ry": 3.142,
+     "from": 11.6
+    },
+    {
+     "name": "wharf_drop_2",
+     "type": "drop",
+     "p": [
+      -15.9,
+      5.6,
+      -1
+     ],
+     "ry": 3.142,
+     "from": 11.6
+    },
+    {
+     "name": "wharf_drop_3",
+     "type": "drop",
+     "p": [
+      16.8,
+      5.6,
+      15.8
+     ],
+     "ry": 3.142,
+     "from": 11.6
+    },
+    {
+     "name": "wharf_drop_4",
+     "type": "drop",
+     "p": [
+      -19,
+      5.6,
+      17
+     ],
+     "ry": 3.142,
+     "from": 11.6
+    },
+    {
+     "name": "wharf_air_1",
+     "type": "air",
+     "p": [
+      -2,
+      10.6,
+      10
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wharf_air_2",
+     "type": "air",
+     "p": [
+      17,
+      11.6,
+      -2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wharf_air_3",
+     "type": "air",
+     "p": [
+      -16,
+      10.6,
+      -10
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wharf_surface_1",
+     "type": "surface",
+     "p": [
+      -8,
+      4.7,
+      11
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wharf_surface_2",
+     "type": "surface",
+     "p": [
+      1.6,
+      4.7,
+      8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wharf_surface_3",
+     "type": "surface",
+     "p": [
+      0,
+      4.7,
+      -5
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "ammo_wh1",
+     "type": "ammo",
+     "p": [
+      19.8,
+      5.6,
+      19
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_wh2",
+     "type": "ammo",
+     "p": [
+      20,
+      5.6,
+      1
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_wh3",
+     "type": "ammo",
+     "p": [
+      19.4,
+      5.6,
+      -7
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_wh4",
+     "type": "ammo",
+     "p": [
+      -20,
+      5.6,
+      -13.4
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "health_wh1",
+     "type": "health",
+     "p": [
+      19.4,
+      5.6,
+      21.6
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_wh2",
+     "type": "health",
+     "p": [
+      6.6,
+      5.6,
+      -20.6
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_wh3",
+     "type": "health",
+     "p": [
+      -20.2,
+      5.6,
+      3.4
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "barrel_wh1",
+     "type": "barrel",
+     "p": [
+      16.8,
+      5.6,
+      0.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_wh2",
+     "type": "barrel",
+     "p": [
+      -15.8,
+      5.6,
+      -6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_wh3",
+     "type": "barrel",
+     "p": [
+      13.4,
+      5.6,
+      -18.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_1",
+     "type": "light",
+     "p": [
+      7.4,
+      9.2,
+      18.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_2",
+     "type": "light",
+     "p": [
+      7.4,
+      9.2,
+      6.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_3",
+     "type": "light",
+     "p": [
+      -15.4,
+      9.2,
+      11
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_4",
+     "type": "light",
+     "p": [
+      9.4,
+      9.2,
+      -0.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_5",
+     "type": "light",
+     "p": [
+      14.2,
+      9.2,
+      -5.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_6",
+     "type": "light",
+     "p": [
+      -11.2,
+      9.2,
+      -7.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_7",
+     "type": "light",
+     "p": [
+      6.2,
+      9.2,
+      -14.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_8",
+     "type": "light",
+     "p": [
+      -6.2,
+      9.2,
+      -14.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_9",
+     "type": "light",
+     "p": [
+      -1.8,
+      4.6,
+      -23.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_10",
+     "type": "light",
+     "p": [
+      1.8,
+      4.6,
+      -23.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_11",
+     "type": "light",
+     "p": [
+      17.9,
+      8.6,
+      -15.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_12",
+     "type": "light",
+     "p": [
+      20.6,
+      8,
+      21.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cam_wharf",
+     "type": "camera",
+     "p": [
+      16,
+      9.6,
+      21.6
+     ],
+     "ry": 0.559,
+     "look": [
+      0,
+      5.6,
+      -4
+     ]
+    },
+    {
+     "name": "cam_wharf_2",
+     "type": "camera",
+     "p": [
+      -12,
+      8,
+      1
+     ],
+     "ry": -0.651,
+     "look": [
+      4,
+      1.6,
+      -20
+     ]
+    }
+   ],
+   "train": 8,
+   "at": [
+    0,
+    -5.2,
+    80
+   ]
+  },
+  {
+   "id": "flight",
+   "name": "The Flight",
+   "size": [
+    44,
+    0.4,
+    72
+   ],
+   "entry": [
+    0,
+    13.6
+   ],
+   "exit": [
+    14,
+    1.6
+   ],
+   "fall": -2.5,
+   "pounds": [
+    {
+     "id": "f1",
+     "box": [
+      -6,
+      16.2,
+      6,
+      30
+     ],
+     "bed": 8.4,
+     "low": 8.7,
+     "high": 12.7,
+     "rest": "high",
+     "floats": [
+      {
+       "id": "barge_3",
+       "kind": "lighter",
+       "x": 3.9,
+       "z": 23,
+       "ry": 0
+      }
+     ]
+    },
+    {
+     "id": "f2",
+     "box": [
+      -6,
+      -10,
+      6,
+      9
+     ],
+     "bed": 4.4,
+     "low": 4.7,
+     "high": 8.7,
+     "rest": "low",
+     "floats": [
+      {
+       "id": "barge_4",
+       "kind": "barge",
+       "x": 2.8,
+       "z": -0.5,
+       "ry": 0
+      }
+     ]
+    },
+    {
+     "id": "f3",
+     "box": [
+      -8,
+      -31.6,
+      8,
+      -17
+     ],
+     "bed": 0.4,
+     "low": 0.7,
+     "high": 4.7,
+     "rest": "low",
+     "floats": [
+      {
+       "id": "barge_5",
+       "kind": "lighter",
+       "x": -6,
+       "z": -27,
+       "ry": 0
+      }
+     ],
+     "big": true
+    },
+    {
+     "id": "f4",
+     "box": [
+      -20,
+      -26,
+      -11,
+      -16.6
+     ],
+     "bed": 0.4,
+     "low": 0.7,
+     "high": 4.7,
+     "rest": "high",
+     "floats": []
+    }
+   ],
+   "gates": [
+    {
+     "id": "f1",
+     "from": "f1",
+     "to": "f2",
+     "panels": [
+      "plate_f1",
+      "plate_f1_2"
+     ],
+     "valve": "valve_f1",
+     "lane": {
+      "rect": [
+       -5.7,
+       -9.6,
+       -0.5,
+       8.7
+      ],
+      "dir": [
+       0,
+       -1
+      ],
+      "open": false,
+      "y0": 4.1,
+      "y1": 8.9
+     }
+    },
+    {
+     "id": "f2",
+     "from": "f2",
+     "to": "f3",
+     "panels": [
+      "plate_f2",
+      "plate_f2_2"
+     ],
+     "valve": "valve_f2",
+     "lane": {
+      "rect": [
+       -3.2,
+       -31.2,
+       3.2,
+       -17.2
+      ],
+      "dir": [
+       0,
+       -1
+      ],
+      "open": false,
+      "y0": 0.1,
+      "y1": 4.9
+     }
+    },
+    {
+     "id": "f3",
+     "from": "f3",
+     "to": "weir",
+     "panels": [
+      "plate_f3",
+      "plate_f3_2"
+     ],
+     "valve": "valve_f3",
+     "lane": {
+      "rect": [
+       -22,
+       -35.1,
+       -8.9,
+       -31.7
+      ],
+      "dir": [
+       -1,
+       0
+      ],
+      "open": true,
+      "y0": 0.1,
+      "y1": 3.4
+     }
+    },
+    {
+     "id": "f4",
+     "from": "f4",
+     "to": "f3",
+     "panels": [
+      "plate_f4",
+      "plate_f4_2"
+     ],
+     "valve": "valve_f4",
+     "lane": {
+      "rect": [
+       -7.8,
+       -22.4,
+       3.9,
+       -18.4
+      ],
+      "dir": [
+       1,
+       0
+      ],
+      "open": false,
+      "y0": 0.1,
+      "y1": 4.9
+     }
+    }
+   ],
+   "leaves": [
+    {
+     "id": "leaf_f1",
+     "gate": "f1",
+     "open": "low",
+     "pounds": [
+      "f1"
+     ]
+    }
+   ],
+   "bywash": [
+    {
+     "id": "c3",
+     "gate": "f3",
+     "rect": [
+      -22,
+      -35.4,
+      -8.4,
+      -31.4
+     ],
+     "floor": 0.4
+    }
+   ],
+   "colliders": [
+    {
+     "name": "bed_f1",
+     "type": "box",
+     "kind": "bed",
+     "c": [
+      0,
+      7.9,
+      23.1
+     ],
+     "s": [
+      12,
+      1,
+      13.8
+     ],
+     "surface": "mud",
+     "pound": "f1"
+    },
+    {
+     "name": "bed_f2",
+     "type": "box",
+     "kind": "bed",
+     "c": [
+      0,
+      3.9,
+      -0.5
+     ],
+     "s": [
+      12,
+      1,
+      19
+     ],
+     "surface": "mud",
+     "pound": "f2"
+    },
+    {
+     "name": "bed_f3",
+     "type": "box",
+     "kind": "bed",
+     "c": [
+      0,
+      -0.1,
+      -24.3
+     ],
+     "s": [
+      16,
+      1,
+      14.6
+     ],
+     "surface": "mud",
+     "pound": "f3"
+    },
+    {
+     "name": "bed_f4",
+     "type": "box",
+     "kind": "bed",
+     "c": [
+      -15.5,
+      -0.1,
+      -21.3
+     ],
+     "s": [
+      9,
+      1,
+      9.4
+     ],
+     "surface": "mud",
+     "pound": "f4"
+    },
+    {
+     "name": "bed_c3",
+     "type": "box",
+     "kind": "bed",
+     "c": [
+      -15.2,
+      -0.1,
+      -33.4
+     ],
+     "s": [
+      13.6,
+      1,
+      4
+     ],
+     "surface": "mud"
+    },
+    {
+     "name": "wall_rear_l",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -12.1,
+      9,
+      35.7
+     ],
+     "s": [
+      19.8,
+      19.2,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_rear_r",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      12.1,
+      9,
+      35.7
+     ],
+     "s": [
+      19.8,
+      19.2,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_rear_top",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      0,
+      17.7,
+      35.7
+     ],
+     "s": [
+      4.4,
+      1.8,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_rear_sill",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      6.5,
+      35.7
+     ],
+     "s": [
+      4.4,
+      14.2,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_in",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      6.5,
+      32.7
+     ],
+     "s": [
+      44,
+      14.2,
+      5.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_2l",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      -14,
+      6.5,
+      22.5
+     ],
+     "s": [
+      16,
+      14.2,
+      15
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_2r",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      14,
+      6.5,
+      22.5
+     ],
+     "s": [
+      16,
+      14.2,
+      15
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "dam_f1_l",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      -4.1,
+      6.5,
+      15.6
+     ],
+     "s": [
+      3.8,
+      14.2,
+      1.2
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "dam_f1_r",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      4.1,
+      6.5,
+      15.6
+     ],
+     "s": [
+      3.8,
+      14.2,
+      1.2
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "dam_f1_sill",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      4.5,
+      15.6
+     ],
+     "s": [
+      4.4,
+      10.2,
+      1.2
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "leaf_f1",
+     "type": "box",
+     "kind": "gate",
+     "c": [
+      0,
+      11.5,
+      15.6
+     ],
+     "s": [
+      4.4,
+      3.8,
+      0.4
+     ],
+     "surface": "timber",
+     "gate": "f1",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "walk_f1",
+     "type": "box",
+     "kind": "gatewalk",
+     "c": [
+      0,
+      13.5,
+      15.6
+     ],
+     "s": [
+      4.4,
+      0.2,
+      1
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "rail_f1",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      0,
+      14.1,
+      16.05
+     ],
+     "s": [
+      4.4,
+      1,
+      0.1
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "step_f11",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      -0.15,
+      8.6,
+      17.25
+     ],
+     "s": [
+      4.1,
+      0.4,
+      2.1
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "step_f12",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      -0.15,
+      8.8,
+      16.9
+     ],
+     "s": [
+      4.1,
+      0.8,
+      1.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "step_f13",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      -0.15,
+      9,
+      16.55
+     ],
+     "s": [
+      4.1,
+      1.2,
+      0.7
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "cross_1",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      4.5,
+      12
+     ],
+     "s": [
+      44,
+      10.2,
+      6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_1l",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      -14,
+      4.5,
+      6
+     ],
+     "s": [
+      16,
+      10.2,
+      6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_1r",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      14,
+      4.5,
+      6
+     ],
+     "s": [
+      16,
+      10.2,
+      6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "stair_2l",
+     "type": "box",
+     "kind": "ladder",
+     "c": [
+      -19.6,
+      11.525,
+      12.766
+     ],
+     "s": [
+      2.2,
+      0.2,
+      6.096
+     ],
+     "rx": -0.716,
+     "run": [
+      15,
+      13.6,
+      10.4,
+      9.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "stair_2r",
+     "type": "box",
+     "kind": "ladder",
+     "c": [
+      19.6,
+      11.525,
+      12.766
+     ],
+     "s": [
+      2.2,
+      0.2,
+      6.096
+     ],
+     "rx": -0.716,
+     "run": [
+      15,
+      13.6,
+      10.4,
+      9.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_c_l",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      -14,
+      4.5,
+      -5.2
+     ],
+     "s": [
+      16,
+      10.2,
+      16.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_c_r",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      14,
+      4.5,
+      -5.2
+     ],
+     "s": [
+      16,
+      10.2,
+      16.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "cabins_l",
+     "type": "box",
+     "kind": "cabin",
+     "c": [
+      -14,
+      11.8,
+      -5.2
+     ],
+     "s": [
+      16,
+      4.4,
+      16.4
+     ],
+     "surface": "plaster"
+    },
+    {
+     "name": "cabins_r",
+     "type": "box",
+     "kind": "cabin",
+     "c": [
+      14,
+      11.8,
+      -5.2
+     ],
+     "s": [
+      16,
+      4.4,
+      16.4
+     ],
+     "surface": "plaster"
+    },
+    {
+     "name": "over_2",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      4.85,
+      -11.2
+     ],
+     "s": [
+      12,
+      10.9,
+      2.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "rail_over",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      -2.2,
+      10.8,
+      -12.25
+     ],
+     "s": [
+      7.6,
+      1,
+      0.1
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "quay_0b",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      2.5,
+      -14.3
+     ],
+     "s": [
+      44,
+      6.2,
+      1.8
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_0a",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      2.5,
+      -12.9
+     ],
+     "s": [
+      12,
+      6.2,
+      1
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_0d",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      2.5,
+      -16.1
+     ],
+     "s": [
+      16,
+      6.2,
+      1.8
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_0p",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      -9.5,
+      2.5,
+      -23.3
+     ],
+     "s": [
+      3,
+      6.2,
+      16.2
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_0l",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      -16.5,
+      2.5,
+      -15.9
+     ],
+     "s": [
+      11,
+      6.2,
+      1.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_0o",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      -21,
+      2.5,
+      -24
+     ],
+     "s": [
+      2,
+      6.2,
+      14.8
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_0m",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      -15.5,
+      2.5,
+      -28.7
+     ],
+     "s": [
+      9,
+      6.2,
+      5.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "mouth_3",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      -8.2,
+      2.5,
+      -33.4
+     ],
+     "s": [
+      0.4,
+      6.2,
+      4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_0f",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      1.9,
+      2.5,
+      -33.5
+     ],
+     "s": [
+      19.8,
+      6.2,
+      3.8
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_0r",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      9.9,
+      2.5,
+      -23.4
+     ],
+     "s": [
+      3.8,
+      6.2,
+      16.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_0s",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      14,
+      2.5,
+      -20.3
+     ],
+     "s": [
+      4.4,
+      6.2,
+      10.2
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_0t",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      19.1,
+      2.5,
+      -25.3
+     ],
+     "s": [
+      5.8,
+      6.2,
+      20.2
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "stairs_out",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      14,
+      3.525,
+      -27.634
+     ],
+     "s": [
+      4.4,
+      0.2,
+      6.096
+     ],
+     "rx": -0.716,
+     "run": [
+      -25.4,
+      5.6,
+      -30,
+      1.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "floor_out",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      14,
+      0.5,
+      -30.4
+     ],
+     "s": [
+      4.4,
+      2.199,
+      10
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "under_out",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      14,
+      2.45,
+      -26.55
+     ],
+     "s": [
+      4.4,
+      1.7,
+      2.3
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "stair_f3",
+     "type": "box",
+     "kind": "ladder",
+     "c": [
+      7.35,
+      2.926,
+      -19.933
+     ],
+     "s": [
+      1.3,
+      0.2,
+      7.79
+     ],
+     "rx": -0.731,
+     "run": [
+      -17.1,
+      5.6,
+      -22.9,
+      0.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "rail_out_l",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      11.75,
+      6.1,
+      -30.5
+     ],
+     "s": [
+      0.1,
+      1,
+      9.8
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "rail_out_r",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      16.25,
+      6.1,
+      -30.5
+     ],
+     "s": [
+      0.1,
+      1,
+      9.8
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "wall_l1",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -21.7,
+      16.1,
+      25.2
+     ],
+     "s": [
+      0.6,
+      5,
+      20.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_r1",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      21.7,
+      16.1,
+      25.2
+     ],
+     "s": [
+      0.6,
+      5,
+      20.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_l2",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -21.7,
+      14.1,
+      9
+     ],
+     "s": [
+      0.6,
+      9,
+      12
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_r2",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      21.7,
+      14.1,
+      9
+     ],
+     "s": [
+      0.6,
+      9,
+      12
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_l3",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -21.7,
+      8.1,
+      -22.4
+     ],
+     "s": [
+      0.6,
+      5,
+      18
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_r3",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      21.7,
+      8.1,
+      -24.4
+     ],
+     "s": [
+      0.6,
+      5,
+      22
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_front_l",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -5.1,
+      3.05,
+      -35.7
+     ],
+     "s": [
+      33.8,
+      7.3,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_front_r",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      19.1,
+      3.05,
+      -35.7
+     ],
+     "s": [
+      5.8,
+      7.3,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_front_top",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      14,
+      5.75,
+      -35.7
+     ],
+     "s": [
+      4.4,
+      1.9,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_front_sill",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      14,
+      0.5,
+      -35.7
+     ],
+     "s": [
+      4.4,
+      2.2,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "gate",
+     "type": "box",
+     "kind": "door",
+     "c": [
+      14,
+      3.2,
+      -35.75
+     ],
+     "s": [
+      4.4,
+      3.2,
+      0.3
+     ],
+     "surface": "timber",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "bars_front",
+     "type": "box",
+     "kind": "bars",
+     "c": [
+      0,
+      7.95,
+      -35.7
+     ],
+     "s": [
+      44,
+      2.5,
+      0.2
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "cabin_0",
+     "type": "box",
+     "kind": "cabin",
+     "c": [
+      19,
+      7.3,
+      -22.1
+     ],
+     "s": [
+      4,
+      3.4,
+      5
+     ],
+     "surface": "plaster"
+    },
+    {
+     "name": "pumphouse",
+     "type": "box",
+     "kind": "cabin",
+     "c": [
+      -17.4,
+      7.1,
+      -29.3
+     ],
+     "s": [
+      4,
+      3,
+      3.4
+     ],
+     "surface": "plaster"
+    },
+    {
+     "name": "gear_f1",
+     "type": "box",
+     "kind": "paddlegear",
+     "c": [
+      -7.6,
+      14.4,
+      17.2
+     ],
+     "s": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "gear_f2",
+     "type": "box",
+     "kind": "paddlegear",
+     "c": [
+      -4.4,
+      11.1,
+      -11.1
+     ],
+     "s": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "gear_f3",
+     "type": "box",
+     "kind": "paddlegear",
+     "c": [
+      -9.8,
+      6.4,
+      -29.4
+     ],
+     "s": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "gear_f3b",
+     "type": "box",
+     "kind": "paddlegear",
+     "c": [
+      9.4,
+      6.4,
+      -32.8
+     ],
+     "s": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "gear_f4",
+     "type": "box",
+     "kind": "paddlegear",
+     "c": [
+      -9.5,
+      6.4,
+      -15.6
+     ],
+     "s": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "gear_f4b",
+     "type": "box",
+     "kind": "paddlegear",
+     "c": [
+      -9.5,
+      6.4,
+      -24.6
+     ],
+     "s": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "beam_f1l",
+     "type": "box",
+     "kind": "beam",
+     "c": [
+      -8.4,
+      14.15,
+      15.6
+     ],
+     "s": [
+      4,
+      1.1,
+      0.5
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "beam_f1r",
+     "type": "box",
+     "kind": "beam",
+     "c": [
+      8.4,
+      14.15,
+      15.6
+     ],
+     "s": [
+      4,
+      1.1,
+      0.5
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "bollard_1",
+     "type": "cyl",
+     "kind": "bollard",
+     "c": [
+      -6.9,
+      14.05,
+      26
+     ],
+     "r": 0.35,
+     "h": 0.9,
+     "surface": "metal"
+    },
+    {
+     "name": "bollard_2",
+     "type": "cyl",
+     "kind": "bollard",
+     "c": [
+      6.9,
+      14.05,
+      21
+     ],
+     "r": 0.35,
+     "h": 0.9,
+     "surface": "metal"
+    },
+    {
+     "name": "bollard_3",
+     "type": "cyl",
+     "kind": "bollard",
+     "c": [
+      -7,
+      10.05,
+      6
+     ],
+     "r": 0.35,
+     "h": 0.9,
+     "surface": "metal"
+    },
+    {
+     "name": "bollard_4",
+     "type": "cyl",
+     "kind": "bollard",
+     "c": [
+      7,
+      10.05,
+      4.6
+     ],
+     "r": 0.35,
+     "h": 0.9,
+     "surface": "metal"
+    },
+    {
+     "name": "bollard_5",
+     "type": "cyl",
+     "kind": "bollard",
+     "c": [
+      8.9,
+      6.05,
+      -18
+     ],
+     "r": 0.35,
+     "h": 0.9,
+     "surface": "metal"
+    },
+    {
+     "name": "bollard_6",
+     "type": "cyl",
+     "kind": "bollard",
+     "c": [
+      8.9,
+      6.05,
+      -28.6
+     ],
+     "r": 0.35,
+     "h": 0.9,
+     "surface": "metal"
+    },
+    {
+     "name": "bollard_7",
+     "type": "cyl",
+     "kind": "bollard",
+     "c": [
+      -4.6,
+      6.05,
+      -32.6
+     ],
+     "r": 0.35,
+     "h": 0.9,
+     "surface": "metal"
+    },
+    {
+     "name": "lot_1",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -11.4,
+      14.175,
+      28.4
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_2",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      11.6,
+      14.175,
+      25.6
+     ],
+     "s": [
+      1.2,
+      1.15,
+      2.4
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_3",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      15.4,
+      14.175,
+      19.4
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_4",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -15.6,
+      14.25,
+      21
+     ],
+     "s": [
+      1.3,
+      1.3,
+      1.3
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_5",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -3,
+      10.175,
+      12.4
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_6",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      9.8,
+      10.175,
+      10.4
+     ],
+     "s": [
+      1.2,
+      1.15,
+      2.4
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_7",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -10.2,
+      10.175,
+      8.4
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_8",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      14.6,
+      10.175,
+      6.4
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_9",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -15.8,
+      10.175,
+      11.4
+     ],
+     "s": [
+      1.2,
+      1.15,
+      2.4
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_10",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      13.4,
+      6.175,
+      -17.6
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_11",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      10,
+      6.175,
+      -22.4
+     ],
+     "s": [
+      1.2,
+      1.15,
+      2.4
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_12",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      2.4,
+      6.175,
+      -33.6
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_13",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      18.8,
+      6.175,
+      -28.6
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_14",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -13.2,
+      6.175,
+      -28.8
+     ],
+     "s": [
+      1.2,
+      1.15,
+      2.4
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "blocks_1",
+     "type": "box",
+     "kind": "blocks",
+     "c": [
+      5.1,
+      1,
+      -18.6
+     ],
+     "s": [
+      1.2,
+      1.2,
+      1.2
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "blocks_2",
+     "type": "box",
+     "kind": "blocks",
+     "c": [
+      4.9,
+      1,
+      -26
+     ],
+     "s": [
+      1.2,
+      1.2,
+      2.2
+     ],
+     "surface": "timber"
+    }
+   ],
+   "markers": [
+    {
+     "name": "cp_flight",
+     "type": "checkpoint",
+     "p": [
+      0,
+      13.6,
+      33.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_flight_mid",
+     "type": "checkpoint",
+     "p": [
+      13,
+      9.6,
+      12.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_flight_big",
+     "type": "checkpoint",
+     "p": [
+      0.2,
+      10.3,
+      -10.95
+     ],
+     "ry": 0
+    },
+    {
+     "name": "gate_flight",
+     "type": "objective",
+     "p": [
+      14,
+      1.6,
+      -33.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "plate_f1",
+     "type": "plate",
+     "p": [
+      -7.6,
+      14.9,
+      17.62
+     ],
+     "ry": 3.142,
+     "gate": "f1"
+    },
+    {
+     "name": "plate_f1_2",
+     "type": "plate",
+     "p": [
+      4,
+      11.3,
+      14.9
+     ],
+     "ry": 0,
+     "gate": "f1"
+    },
+    {
+     "name": "valve_f1",
+     "type": "valve",
+     "p": [
+      -3,
+      5.6,
+      8.9
+     ],
+     "ry": 0,
+     "gate": "f1"
+    },
+    {
+     "name": "plate_f2",
+     "type": "plate",
+     "p": [
+      -4.4,
+      11.6,
+      -10.68
+     ],
+     "ry": 3.142,
+     "gate": "f2"
+    },
+    {
+     "name": "plate_f2_2",
+     "type": "plate",
+     "p": [
+      -3.4,
+      7.3,
+      -12.5
+     ],
+     "ry": 0,
+     "gate": "f2"
+    },
+    {
+     "name": "valve_f2",
+     "type": "valve",
+     "p": [
+      0,
+      1.6,
+      -17.1
+     ],
+     "ry": 0,
+     "gate": "f2"
+    },
+    {
+     "name": "plate_f3",
+     "type": "plate",
+     "p": [
+      -9.8,
+      6.9,
+      -28.98
+     ],
+     "ry": 3.142,
+     "gate": "f3"
+    },
+    {
+     "name": "plate_f3_2",
+     "type": "plate",
+     "p": [
+      9.4,
+      6.9,
+      -32.38
+     ],
+     "ry": 3.142,
+     "gate": "f3"
+    },
+    {
+     "name": "valve_f3",
+     "type": "valve",
+     "p": [
+      -8.7,
+      1.6,
+      -33.4
+     ],
+     "ry": 1.571,
+     "gate": "f3"
+    },
+    {
+     "name": "plate_f4",
+     "type": "plate",
+     "p": [
+      -9.5,
+      6.9,
+      -15.18
+     ],
+     "ry": 3.142,
+     "gate": "f4"
+    },
+    {
+     "name": "plate_f4_2",
+     "type": "plate",
+     "p": [
+      -9.5,
+      6.9,
+      -25.02
+     ],
+     "ry": 0,
+     "gate": "f4"
+    },
+    {
+     "name": "valve_f4",
+     "type": "valve",
+     "p": [
+      -8.1,
+      1.6,
+      -20.4
+     ],
+     "ry": -1.571,
+     "gate": "f4"
+    },
+    {
+     "name": "rung_f1_1",
+     "type": "rung",
+     "p": [
+      -5.6,
+      8.4,
+      24
+     ],
+     "ry": 1.571,
+     "pound": "f1",
+     "top": 13.6
+    },
+    {
+     "name": "rung_f1_2",
+     "type": "rung",
+     "p": [
+      5.6,
+      8.4,
+      29
+     ],
+     "ry": -1.571,
+     "pound": "f1",
+     "top": 13.6
+    },
+    {
+     "name": "rung_f1_3",
+     "type": "rung",
+     "p": [
+      -2,
+      8.4,
+      29.6
+     ],
+     "ry": 3.142,
+     "pound": "f1",
+     "top": 13.6
+    },
+    {
+     "name": "rung_f2_1",
+     "type": "rung",
+     "p": [
+      -5.6,
+      4.4,
+      5
+     ],
+     "ry": 1.571,
+     "pound": "f2",
+     "top": 9.6
+    },
+    {
+     "name": "rung_f2_2",
+     "type": "rung",
+     "p": [
+      5.6,
+      4.4,
+      6.4
+     ],
+     "ry": -1.571,
+     "pound": "f2",
+     "top": 9.6
+    },
+    {
+     "name": "rung_f2_3",
+     "type": "rung",
+     "p": [
+      -4.8,
+      4.4,
+      8.6
+     ],
+     "ry": 3.142,
+     "pound": "f2",
+     "top": 9.6
+    },
+    {
+     "name": "rung_f3_1",
+     "type": "rung",
+     "p": [
+      7.6,
+      0.4,
+      -26.7
+     ],
+     "ry": -1.571,
+     "pound": "f3",
+     "top": 5.6
+    },
+    {
+     "name": "rung_f3_2",
+     "type": "rung",
+     "p": [
+      5.4,
+      0.4,
+      -31.2
+     ],
+     "ry": 0,
+     "pound": "f3",
+     "top": 5.6
+    },
+    {
+     "name": "rung_f3_3",
+     "type": "rung",
+     "p": [
+      -6.4,
+      0.4,
+      -17.4
+     ],
+     "ry": 3.142,
+     "pound": "f3",
+     "top": 5.6
+    },
+    {
+     "name": "rung_f4_1",
+     "type": "rung",
+     "p": [
+      -11.4,
+      0.4,
+      -19
+     ],
+     "ry": -1.571,
+     "pound": "f4",
+     "top": 5.6
+    },
+    {
+     "name": "rung_f4_2",
+     "type": "rung",
+     "p": [
+      -19.6,
+      0.4,
+      -23
+     ],
+     "ry": 1.571,
+     "pound": "f4",
+     "top": 5.6
+    },
+    {
+     "name": "rung_c3_1",
+     "type": "rung",
+     "p": [
+      -12,
+      0.4,
+      -31.8
+     ],
+     "ry": 3.142,
+     "pound": "c3",
+     "top": 5.6
+    },
+    {
+     "name": "rung_c3_2",
+     "type": "rung",
+     "p": [
+      -20.6,
+      0.4,
+      -31.8
+     ],
+     "ry": 3.142,
+     "pound": "c3",
+     "top": 5.6
+    },
+    {
+     "name": "rung_over_1",
+     "type": "rung",
+     "p": [
+      3.6,
+      5.6,
+      -12.8
+     ],
+     "ry": 3.142,
+     "pound": "over",
+     "top": 10.3
+    },
+    {
+     "name": "post_f1",
+     "type": "post",
+     "p": [
+      -5.8,
+      8.4,
+      20
+     ],
+     "ry": 1.571,
+     "pound": "f1"
+    },
+    {
+     "name": "float_f1",
+     "type": "float",
+     "p": [
+      3.9,
+      8.7,
+      23
+     ],
+     "ry": 0,
+     "barge": "barge_3",
+     "pound": "f1"
+    },
+    {
+     "name": "post_f2",
+     "type": "post",
+     "p": [
+      -5.8,
+      4.4,
+      1
+     ],
+     "ry": 1.571,
+     "pound": "f2"
+    },
+    {
+     "name": "float_f2",
+     "type": "float",
+     "p": [
+      2.8,
+      4.7,
+      -0.5
+     ],
+     "ry": 0,
+     "barge": "barge_4",
+     "pound": "f2"
+    },
+    {
+     "name": "post_f3",
+     "type": "post",
+     "p": [
+      -7.8,
+      0.4,
+      -18
+     ],
+     "ry": 1.571,
+     "pound": "f3"
+    },
+    {
+     "name": "post_f3_2",
+     "type": "post",
+     "p": [
+      7.8,
+      0.4,
+      -25
+     ],
+     "ry": -1.571,
+     "pound": "f3"
+    },
+    {
+     "name": "float_f3",
+     "type": "float",
+     "p": [
+      -6,
+      0.7,
+      -27
+     ],
+     "ry": 0,
+     "barge": "barge_5",
+     "pound": "f3"
+    },
+    {
+     "name": "post_f4",
+     "type": "post",
+     "p": [
+      -19.8,
+      0.4,
+      -20
+     ],
+     "ry": 1.571,
+     "pound": "f4"
+    },
+    {
+     "name": "flight_1",
+     "type": "enemy",
+     "p": [
+      -10.6,
+      13.6,
+      24.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_2",
+     "type": "enemy",
+     "p": [
+      10,
+      13.6,
+      28.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_3",
+     "type": "enemy",
+     "p": [
+      14.2,
+      13.6,
+      22.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_4",
+     "type": "enemy",
+     "p": [
+      -13.4,
+      13.6,
+      17.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_5",
+     "type": "enemy",
+     "p": [
+      9.4,
+      13.6,
+      17.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_6",
+     "type": "enemy",
+     "p": [
+      -1,
+      9.6,
+      14
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_7",
+     "type": "enemy",
+     "p": [
+      5.6,
+      9.6,
+      11.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_8",
+     "type": "enemy",
+     "p": [
+      -9,
+      9.6,
+      4.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_9",
+     "type": "enemy",
+     "p": [
+      10.4,
+      9.6,
+      4.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_10",
+     "type": "enemy",
+     "p": [
+      -17.6,
+      9.6,
+      6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_lane_1",
+     "type": "enemy",
+     "p": [
+      -3.4,
+      4.4,
+      6.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_lane_2",
+     "type": "enemy",
+     "p": [
+      -1.6,
+      4.4,
+      3
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_lane_3",
+     "type": "enemy",
+     "p": [
+      -4.2,
+      4.4,
+      -1
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_lane_4",
+     "type": "enemy",
+     "p": [
+      -2,
+      4.4,
+      -6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_lane_f2_1",
+     "type": "enemy",
+     "p": [
+      -1.6,
+      0.4,
+      -18.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_lane_f2_2",
+     "type": "enemy",
+     "p": [
+      1.8,
+      0.4,
+      -23.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_lane_f2_3",
+     "type": "enemy",
+     "p": [
+      -2,
+      0.4,
+      -25.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_lane_f2_4",
+     "type": "enemy",
+     "p": [
+      0.8,
+      0.4,
+      -29
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_lane_f4_1",
+     "type": "enemy",
+     "p": [
+      -6.4,
+      0.4,
+      -19.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_lane_f4_2",
+     "type": "enemy",
+     "p": [
+      -4.6,
+      0.4,
+      -21.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_lane_f4_3",
+     "type": "enemy",
+     "p": [
+      2.4,
+      0.4,
+      -19.2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_lane_f4_4",
+     "type": "enemy",
+     "p": [
+      -0.6,
+      0.4,
+      -21.2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_lane_f3_1",
+     "type": "enemy",
+     "p": [
+      -19,
+      0.4,
+      -33
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_lane_f3_2",
+     "type": "enemy",
+     "p": [
+      -16.2,
+      0.4,
+      -34.2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_lane_f3_3",
+     "type": "enemy",
+     "p": [
+      -13.4,
+      0.4,
+      -32.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_lane_f3_4",
+     "type": "enemy",
+     "p": [
+      -10.6,
+      0.4,
+      -34
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_up_1",
+     "type": "enemy",
+     "p": [
+      5,
+      10.3,
+      -11.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_up_2",
+     "type": "enemy",
+     "p": [
+      4,
+      10.3,
+      -10.7
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_up_3",
+     "type": "enemy",
+     "p": [
+      -1.4,
+      13.6,
+      15.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_up_4",
+     "type": "enemy",
+     "p": [
+      1.4,
+      13.6,
+      15.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_big_1",
+     "type": "enemy",
+     "p": [
+      -14.4,
+      5.6,
+      -14.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_big_2",
+     "type": "enemy",
+     "p": [
+      10.4,
+      5.6,
+      -16.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_big_3",
+     "type": "enemy",
+     "p": [
+      18.6,
+      5.6,
+      -17.2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_big_4",
+     "type": "enemy",
+     "p": [
+      10,
+      5.6,
+      -27.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_big_5",
+     "type": "enemy",
+     "p": [
+      -9.6,
+      5.6,
+      -18
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_big_6",
+     "type": "enemy",
+     "p": [
+      -3,
+      5.6,
+      -33.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_big_7",
+     "type": "enemy",
+     "p": [
+      6.6,
+      5.6,
+      -33.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_big_8",
+     "type": "enemy",
+     "p": [
+      19,
+      5.6,
+      -31.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_big_9",
+     "type": "enemy",
+     "p": [
+      -12.4,
+      5.6,
+      -30.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_big_10",
+     "type": "enemy",
+     "p": [
+      2,
+      5.6,
+      -14.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_heavy",
+     "type": "enemy",
+     "p": [
+      -4.2,
+      9.6,
+      10.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_heavy_2",
+     "type": "enemy",
+     "p": [
+      14,
+      5.6,
+      -21.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_heavy_3",
+     "type": "enemy",
+     "p": [
+      -0.6,
+      5.6,
+      -33.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_hatch_1",
+     "type": "climb",
+     "p": [
+      -6.7,
+      13.6,
+      23
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "flight_hatch_2",
+     "type": "climb",
+     "p": [
+      6.7,
+      9.6,
+      7.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "flight_hatch_3",
+     "type": "climb",
+     "p": [
+      -6.7,
+      9.6,
+      7.8
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "flight_hatch_4",
+     "type": "climb",
+     "p": [
+      8.7,
+      5.6,
+      -20
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "flight_hatch_5",
+     "type": "climb",
+     "p": [
+      -8.8,
+      5.6,
+      -27.6
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "flight_hatch_6",
+     "type": "climb",
+     "p": [
+      -3.4,
+      5.6,
+      -32.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "flight_drop_1",
+     "type": "drop",
+     "p": [
+      18.6,
+      9.6,
+      5
+     ],
+     "ry": 3.142,
+     "from": 14.6
+    },
+    {
+     "name": "flight_drop_2",
+     "type": "drop",
+     "p": [
+      -18.4,
+      9.6,
+      4.4
+     ],
+     "ry": 3.142,
+     "from": 14.6
+    },
+    {
+     "name": "flight_drop_3",
+     "type": "drop",
+     "p": [
+      15,
+      5.6,
+      -16
+     ],
+     "ry": 3.142,
+     "from": 14.6
+    },
+    {
+     "name": "flight_drop_4",
+     "type": "drop",
+     "p": [
+      -12,
+      5.6,
+      -15.9
+     ],
+     "ry": 3.142,
+     "from": 14.6
+    },
+    {
+     "name": "flight_drop_5",
+     "type": "drop",
+     "p": [
+      16.9,
+      5.6,
+      -26.4
+     ],
+     "ry": 3.142,
+     "from": 10.6
+    },
+    {
+     "name": "flight_air_1",
+     "type": "air",
+     "p": [
+      0,
+      18.6,
+      6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_air_2",
+     "type": "air",
+     "p": [
+      -14,
+      14.6,
+      -22
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_air_3",
+     "type": "air",
+     "p": [
+      12,
+      14.6,
+      -26
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_surface_1",
+     "type": "surface",
+     "p": [
+      -2,
+      12.7,
+      27
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_surface_2",
+     "type": "surface",
+     "p": [
+      -3,
+      12.7,
+      19.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_surface_3",
+     "type": "surface",
+     "p": [
+      -15.6,
+      4.7,
+      -21
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_surface_4",
+     "type": "surface",
+     "p": [
+      -13,
+      4.7,
+      -24.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_surface_5",
+     "type": "surface",
+     "p": [
+      -3,
+      8.7,
+      -8.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_surface_6",
+     "type": "surface",
+     "p": [
+      4,
+      4.7,
+      -29.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "flight_dive_1",
+     "type": "dive",
+     "p": [
+      9.4,
+      5.6,
+      -26.2
+     ],
+     "ry": -1.571,
+     "pound": "f3"
+    },
+    {
+     "name": "flight_dive_2",
+     "type": "dive",
+     "p": [
+      5.4,
+      5.6,
+      -33
+     ],
+     "ry": 0,
+     "pound": "f3"
+    },
+    {
+     "name": "ammo_fl1",
+     "type": "ammo",
+     "p": [
+      -19.6,
+      13.6,
+      33.6
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_fl2",
+     "type": "ammo",
+     "p": [
+      19.8,
+      13.6,
+      17
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_fl3",
+     "type": "ammo",
+     "p": [
+      -20,
+      9.6,
+      7.6
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_fl4",
+     "type": "ammo",
+     "p": [
+      20,
+      9.6,
+      9.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_fl5",
+     "type": "ammo",
+     "p": [
+      20.2,
+      5.6,
+      -14.6
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_fl6",
+     "type": "ammo",
+     "p": [
+      -21,
+      5.6,
+      -29.4
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_fl7",
+     "type": "ammo",
+     "p": [
+      18.4,
+      5.6,
+      -34
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_fl1",
+     "type": "health",
+     "p": [
+      19.4,
+      13.6,
+      33.6
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_fl2",
+     "type": "health",
+     "p": [
+      20,
+      9.6,
+      4.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_fl3",
+     "type": "health",
+     "p": [
+      -21,
+      5.6,
+      -14.2
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "health_fl4",
+     "type": "health",
+     "p": [
+      10.4,
+      5.6,
+      -34.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "barrel_fl1",
+     "type": "barrel",
+     "p": [
+      13.2,
+      13.6,
+      27.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_fl2",
+     "type": "barrel",
+     "p": [
+      -12.6,
+      9.6,
+      10
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_fl3",
+     "type": "barrel",
+     "p": [
+      17,
+      5.6,
+      -16
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_fl4",
+     "type": "barrel",
+     "p": [
+      -12,
+      5.6,
+      -30
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_1",
+     "type": "light",
+     "p": [
+      -7.4,
+      17.2,
+      29
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_2",
+     "type": "light",
+     "p": [
+      7.4,
+      17.2,
+      19.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_3",
+     "type": "light",
+     "p": [
+      -1.8,
+      16.6,
+      35.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_4",
+     "type": "light",
+     "p": [
+      1.8,
+      16.6,
+      35.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_5",
+     "type": "light",
+     "p": [
+      -3,
+      12.6,
+      14.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_6",
+     "type": "light",
+     "p": [
+      16,
+      13.2,
+      9.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_7",
+     "type": "light",
+     "p": [
+      -16,
+      13.2,
+      8.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_8",
+     "type": "light",
+     "p": [
+      -5.7,
+      13,
+      -4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_9",
+     "type": "light",
+     "p": [
+      5.7,
+      13,
+      -4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_10",
+     "type": "light",
+     "p": [
+      -9.4,
+      9.2,
+      -16.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_11",
+     "type": "light",
+     "p": [
+      9.2,
+      9.2,
+      -16.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_12",
+     "type": "light",
+     "p": [
+      9.2,
+      9.2,
+      -30
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_13",
+     "type": "light",
+     "p": [
+      -9.4,
+      9.2,
+      -30.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_14",
+     "type": "light",
+     "p": [
+      -20.8,
+      9,
+      -25
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_15",
+     "type": "light",
+     "p": [
+      12,
+      4.6,
+      -35.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_16",
+     "type": "light",
+     "p": [
+      16,
+      4.6,
+      -35.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cam_flight",
+     "type": "camera",
+     "p": [
+      9,
+      17.6,
+      34
+     ],
+     "ry": 0.183,
+     "look": [
+      -1,
+      5.6,
+      -20
+     ]
+    },
+    {
+     "name": "cam_flight_2",
+     "type": "camera",
+     "p": [
+      -7,
+      11.6,
+      13
+     ],
+     "ry": -0.206,
+     "look": [
+      2,
+      5.6,
+      -30
+     ]
+    }
+   ],
+   "train": 8,
+   "at": [
+    0,
+    -17.2,
+    20
+   ]
+  },
+  {
+   "id": "dock",
+   "name": "The Graving Dock",
+   "size": [
+    52,
+    0.4,
+    72
+   ],
+   "entry": [
+    14,
+    5.6
+   ],
+   "exit": [
+    0,
+    1.6
+   ],
+   "fall": -2.5,
+   "roofed": true,
+   "pounds": [
+    {
+     "id": "d1",
+     "box": [
+      -20,
+      23,
+      2,
+      34
+     ],
+     "bed": 0.4,
+     "low": 0.7,
+     "high": 4.7,
+     "rest": "high",
+     "floats": [
+      {
+       "id": "barge_6",
+       "kind": "lighter",
+       "x": -13,
+       "z": 28.4,
+       "ry": 90
+      }
+     ],
+     "culvert": [
+      -9,
+      14,
+      -5,
+      23
+     ],
+     "roof": 3.4
+    },
+    {
+     "id": "d2",
+     "box": [
+      -14,
+      -15,
+      14,
+      14
+     ],
+     "bed": 0.4,
+     "low": 0.7,
+     "high": 4.7,
+     "rest": "low",
+     "floats": [
+      {
+       "id": "barge_7",
+       "kind": "pontoon",
+       "x": 4.6,
+       "z": -11.6,
+       "ry": 0
+      }
+     ],
+     "big": true
+    }
+   ],
+   "gates": [
+    {
+     "id": "d1",
+     "from": "d1",
+     "to": "weir",
+     "panels": [
+      "plate_d1",
+      "plate_d1_2"
+     ],
+     "valve": "valve_d1",
+     "lane": {
+      "rect": [
+       20.3,
+       22.2,
+       24.2,
+       32.6
+      ],
+      "dir": [
+       0,
+       -1
+      ],
+      "open": true,
+      "y0": 0.1,
+      "y1": 3.4
+     }
+    },
+    {
+     "id": "d2",
+     "from": "d2",
+     "to": "weir",
+     "panels": [
+      "plate_d2",
+      "plate_d2_2"
+     ],
+     "valve": "valve_d2",
+     "lane": {
+      "rect": [
+       -12.6,
+       -19.8,
+       -8.4,
+       13.6
+      ],
+      "dir": [
+       0,
+       -1
+      ],
+      "open": true,
+      "y0": 0.1,
+      "y1": 4.9
+     }
+    },
+    {
+     "id": "d3",
+     "from": "reach",
+     "to": "d2",
+     "panels": [
+      "plate_d3",
+      "plate_d3_2"
+     ],
+     "valve": "valve_d3",
+     "lane": {
+      "rect": [
+       7.6,
+       -14.4,
+       12.4,
+       13.6
+      ],
+      "dir": [
+       0,
+       -1
+      ],
+      "open": false,
+      "y0": 0.1,
+      "y1": 4.9
+     }
+    }
+   ],
+   "leaves": [
+    {
+     "id": "leaf_d1",
+     "gate": "d1",
+     "open": "low",
+     "pounds": [
+      "d1",
+      "d2"
+     ]
+    },
+    {
+     "id": "leaf_d2",
+     "gate": "d2",
+     "open": "race"
+    }
+   ],
+   "bywash": [
+    {
+     "id": "c4",
+     "gate": "d1",
+     "rect": [
+      20,
+      22,
+      24.5,
+      33
+     ],
+     "floor": 0.4
+    },
+    {
+     "id": "sump",
+     "gate": "d2",
+     "rect": [
+      -13,
+      -20,
+      -8,
+      -17
+     ],
+     "floor": null
+    }
+   ],
+   "colliders": [
+    {
+     "name": "bed_d1",
+     "type": "box",
+     "kind": "bed",
+     "c": [
+      -9,
+      -0.1,
+      28.5
+     ],
+     "s": [
+      22,
+      1,
+      11
+     ],
+     "surface": "mud",
+     "pound": "d1"
+    },
+    {
+     "name": "bed_d1_c",
+     "type": "box",
+     "kind": "bed",
+     "c": [
+      -7,
+      -0.1,
+      18.5
+     ],
+     "s": [
+      4,
+      1,
+      9
+     ],
+     "surface": "mud",
+     "pound": "d1"
+    },
+    {
+     "name": "bed_d2",
+     "type": "box",
+     "kind": "bed",
+     "c": [
+      0,
+      -0.1,
+      -0.5
+     ],
+     "s": [
+      28,
+      1,
+      29
+     ],
+     "surface": "mud",
+     "pound": "d2"
+    },
+    {
+     "name": "bed_c4",
+     "type": "box",
+     "kind": "bed",
+     "c": [
+      22.25,
+      -0.1,
+      29
+     ],
+     "s": [
+      4.5,
+      1,
+      8
+     ],
+     "surface": "mud"
+    },
+    {
+     "name": "wall_rear_l",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -7.1,
+      7.2,
+      35.7
+     ],
+     "s": [
+      37.8,
+      15.6,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_rear_r",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      21.1,
+      7.2,
+      35.7
+     ],
+     "s": [
+      9.8,
+      15.6,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_rear_top",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      14,
+      11.9,
+      35.7
+     ],
+     "s": [
+      4.4,
+      6.2,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_rear_sill",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      14,
+      2.5,
+      35.7
+     ],
+     "s": [
+      4.4,
+      6.2,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "roof",
+     "type": "box",
+     "kind": "roof",
+     "c": [
+      0,
+      15.3,
+      0
+     ],
+     "s": [
+      52,
+      0.6,
+      72
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "wall_l",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -25.7,
+      8.3,
+      0
+     ],
+     "s": [
+      0.6,
+      13.4,
+      70.8
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_r",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      25.7,
+      8.3,
+      0
+     ],
+     "s": [
+      0.6,
+      13.4,
+      70.8
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_in",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      11,
+      2.5,
+      28.7
+     ],
+     "s": [
+      18,
+      6.2,
+      13.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_w",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      -23,
+      2.5,
+      28.7
+     ],
+     "s": [
+      6,
+      6.2,
+      13.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_n",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      -9,
+      2.5,
+      34.7
+     ],
+     "s": [
+      22,
+      6.2,
+      1.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_e",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      25.25,
+      2.5,
+      28.7
+     ],
+     "s": [
+      1.5,
+      6.2,
+      13.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_ne",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      22.25,
+      2.5,
+      34.2
+     ],
+     "s": [
+      4.5,
+      6.2,
+      2.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "sill_l",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      -14.5,
+      2.5,
+      22.5
+     ],
+     "s": [
+      11,
+      6.2,
+      1
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "sill_r",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      -1.5,
+      2.5,
+      22.5
+     ],
+     "s": [
+      7,
+      6.2,
+      1
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "sill_c",
+     "type": "box",
+     "kind": "culvert",
+     "c": [
+      -7,
+      4.5,
+      22.5
+     ],
+     "s": [
+      4,
+      2.2,
+      1
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_head_l",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      -17.5,
+      7.2,
+      21
+     ],
+     "s": [
+      17,
+      15.6,
+      2
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_head_r",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      10.5,
+      7.2,
+      21
+     ],
+     "s": [
+      31,
+      15.6,
+      2
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_head_c",
+     "type": "box",
+     "kind": "culvert",
+     "c": [
+      -7,
+      9.2,
+      21
+     ],
+     "s": [
+      4,
+      11.6,
+      2
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_b_l",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      -17.5,
+      2.5,
+      17
+     ],
+     "s": [
+      17,
+      6.2,
+      6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_b_r",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      10.5,
+      2.5,
+      17
+     ],
+     "s": [
+      31,
+      6.2,
+      6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_b_c",
+     "type": "box",
+     "kind": "culvert",
+     "c": [
+      -7,
+      4.5,
+      17
+     ],
+     "s": [
+      4,
+      2.2,
+      6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "leaf_d1",
+     "type": "box",
+     "kind": "gate",
+     "c": [
+      -7,
+      1.9,
+      14.3
+     ],
+     "s": [
+      4,
+      3,
+      0.4
+     ],
+     "surface": "timber",
+     "gate": "d1",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "quay_l",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      -20,
+      2.5,
+      -0.5
+     ],
+     "s": [
+      12,
+      6.2,
+      29
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_r",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      20,
+      2.5,
+      -0.5
+     ],
+     "s": [
+      12,
+      6.2,
+      29
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_mid_1",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      -19.5,
+      7.2,
+      -16
+     ],
+     "s": [
+      13,
+      15.6,
+      2
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_mid_2",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      4.5,
+      7.2,
+      -16
+     ],
+     "s": [
+      25,
+      15.6,
+      2
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_mid_3",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      23.5,
+      7.2,
+      -16
+     ],
+     "s": [
+      5,
+      15.6,
+      2
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_mid_w",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      19,
+      2.5,
+      -16
+     ],
+     "s": [
+      4,
+      6.2,
+      2
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_mid_t",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      19,
+      11.9,
+      -16
+     ],
+     "s": [
+      4,
+      6.2,
+      2
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_mid_s",
+     "type": "box",
+     "kind": "culvert",
+     "c": [
+      -10.5,
+      9.2,
+      -16
+     ],
+     "s": [
+      5,
+      11.6,
+      2
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "bed_sluice",
+     "type": "box",
+     "kind": "bed",
+     "c": [
+      -10.5,
+      -0.1,
+      -16
+     ],
+     "s": [
+      5,
+      1,
+      2
+     ],
+     "surface": "mud"
+    },
+    {
+     "name": "leaf_d2",
+     "type": "box",
+     "kind": "gate",
+     "c": [
+      -10.5,
+      1.9,
+      -16.2
+     ],
+     "s": [
+      5,
+      3,
+      0.4
+     ],
+     "surface": "timber",
+     "gate": "d2",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "stair_d2l",
+     "type": "box",
+     "kind": "ladder",
+     "c": [
+      -13.35,
+      2.926,
+      -12.067
+     ],
+     "s": [
+      1.3,
+      0.2,
+      7.79
+     ],
+     "rx": 0.731,
+     "run": [
+      -14.9,
+      5.6,
+      -9.1,
+      0.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "stair_d2r",
+     "type": "box",
+     "kind": "ladder",
+     "c": [
+      13.35,
+      2.926,
+      -12.067
+     ],
+     "s": [
+      1.3,
+      0.2,
+      7.79
+     ],
+     "rx": 0.731,
+     "run": [
+      -14.9,
+      5.6,
+      -9.1,
+      0.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "blocks_hulk",
+     "type": "box",
+     "kind": "blocks",
+     "c": [
+      -1.5,
+      1,
+      0
+     ],
+     "s": [
+      4.4,
+      1.2,
+      17.4
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "hulk",
+     "type": "box",
+     "kind": "barge",
+     "c": [
+      -1.5,
+      2.5,
+      0
+     ],
+     "s": [
+      5,
+      1.8,
+      18
+     ],
+     "surface": "timber",
+     "hulk": true
+    },
+    {
+     "name": "blocks_1",
+     "type": "box",
+     "kind": "blocks",
+     "c": [
+      4.6,
+      1,
+      9.4
+     ],
+     "s": [
+      2.4,
+      1.2,
+      1.2
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "blocks_2",
+     "type": "box",
+     "kind": "blocks",
+     "c": [
+      5,
+      1,
+      2
+     ],
+     "s": [
+      1.2,
+      1.2,
+      2.4
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "blocks_3",
+     "type": "box",
+     "kind": "blocks",
+     "c": [
+      4.6,
+      1,
+      -5
+     ],
+     "s": [
+      2.4,
+      1.2,
+      1.2
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "blocks_4",
+     "type": "box",
+     "kind": "blocks",
+     "c": [
+      -6.4,
+      1,
+      6
+     ],
+     "s": [
+      1.2,
+      1.2,
+      2.4
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "blocks_5",
+     "type": "box",
+     "kind": "blocks",
+     "c": [
+      -6.6,
+      1,
+      -3.6
+     ],
+     "s": [
+      1.2,
+      1.2,
+      2.4
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "blocks_6",
+     "type": "box",
+     "kind": "blocks",
+     "c": [
+      -2.4,
+      1,
+      -12
+     ],
+     "s": [
+      2.4,
+      1.2,
+      1.2
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "blocks_7",
+     "type": "box",
+     "kind": "blocks",
+     "c": [
+      -1,
+      1,
+      11.6
+     ],
+     "s": [
+      2.4,
+      1.2,
+      1.2
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "hall_1",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      -19.5,
+      0.5,
+      -26.2
+     ],
+     "s": [
+      13,
+      2.2,
+      18.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "hall_2",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      -10.5,
+      0.5,
+      -27.7
+     ],
+     "s": [
+      5,
+      2.2,
+      15.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "hall_3",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      9,
+      0.5,
+      -26.2
+     ],
+     "s": [
+      34,
+      2.2,
+      18.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "gallery",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      20,
+      2.5,
+      -19
+     ],
+     "s": [
+      12,
+      6.2,
+      4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "stairs_hall",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      19,
+      3.525,
+      -23.234
+     ],
+     "s": [
+      3.6,
+      0.2,
+      6.096
+     ],
+     "rx": -0.716,
+     "run": [
+      -21,
+      5.6,
+      -25.6,
+      1.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "rail_g1",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      15.6,
+      6.1,
+      -20.95
+     ],
+     "s": [
+      3.2,
+      1,
+      0.1
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "rail_g2",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      23.1,
+      6.1,
+      -20.95
+     ],
+     "s": [
+      4.6,
+      1,
+      0.1
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "rail_g3",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      14.05,
+      6.1,
+      -18.95
+     ],
+     "s": [
+      0.1,
+      1,
+      3.9
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "rail_s1",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      -10.5,
+      2.1,
+      -20.15
+     ],
+     "s": [
+      5.2,
+      1,
+      0.1
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "rail_s2",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      -13.15,
+      2.1,
+      -18.6
+     ],
+     "s": [
+      0.1,
+      1,
+      3.2
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "rail_s3",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      -7.85,
+      2.1,
+      -18.6
+     ],
+     "s": [
+      0.1,
+      1,
+      3.2
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "pumpcase_1",
+     "type": "cyl",
+     "kind": "pumpcase",
+     "c": [
+      -17,
+      3.7,
+      -27
+     ],
+     "r": 1.9,
+     "h": 4.2,
+     "surface": "metal"
+    },
+    {
+     "name": "pumpcase_2",
+     "type": "cyl",
+     "kind": "pumpcase",
+     "c": [
+      -6,
+      3.7,
+      -28
+     ],
+     "r": 1.9,
+     "h": 4.2,
+     "surface": "metal"
+    },
+    {
+     "name": "pumpcase_3",
+     "type": "cyl",
+     "kind": "pumpcase",
+     "c": [
+      7,
+      3.7,
+      -28
+     ],
+     "r": 1.9,
+     "h": 4.2,
+     "surface": "metal"
+    },
+    {
+     "name": "wall_front_l",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -14.1,
+      7.2,
+      -35.7
+     ],
+     "s": [
+      23.8,
+      15.6,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_front_r",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      14.1,
+      7.2,
+      -35.7
+     ],
+     "s": [
+      23.8,
+      15.6,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_front_top",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      0,
+      9.9,
+      -35.7
+     ],
+     "s": [
+      4.4,
+      10.2,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_front_sill",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      0.5,
+      -35.7
+     ],
+     "s": [
+      4.4,
+      2.2,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "gate",
+     "type": "box",
+     "kind": "door",
+     "c": [
+      0,
+      3.2,
+      -35.75
+     ],
+     "s": [
+      4.4,
+      3.2,
+      0.3
+     ],
+     "surface": "timber",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "gear_d1",
+     "type": "box",
+     "kind": "paddlegear",
+     "c": [
+      17.4,
+      6.4,
+      27.8
+     ],
+     "s": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "gear_d1b",
+     "type": "box",
+     "kind": "paddlegear",
+     "c": [
+      4,
+      6.4,
+      24
+     ],
+     "s": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "gear_d2",
+     "type": "box",
+     "kind": "paddlegear",
+     "c": [
+      -15.6,
+      6.4,
+      0
+     ],
+     "s": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "gear_d3",
+     "type": "box",
+     "kind": "paddlegear",
+     "c": [
+      15.6,
+      6.4,
+      4.2
+     ],
+     "s": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "gear_d3b",
+     "type": "box",
+     "kind": "paddlegear",
+     "c": [
+      6,
+      6.4,
+      15.8
+     ],
+     "s": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "bollard_1",
+     "type": "cyl",
+     "kind": "bollard",
+     "c": [
+      3,
+      6.05,
+      31
+     ],
+     "r": 0.35,
+     "h": 0.9,
+     "surface": "metal"
+    },
+    {
+     "name": "bollard_2",
+     "type": "cyl",
+     "kind": "bollard",
+     "c": [
+      -14.9,
+      6.05,
+      9
+     ],
+     "r": 0.35,
+     "h": 0.9,
+     "surface": "metal"
+    },
+    {
+     "name": "bollard_3",
+     "type": "cyl",
+     "kind": "bollard",
+     "c": [
+      14.9,
+      6.05,
+      -6
+     ],
+     "r": 0.35,
+     "h": 0.9,
+     "surface": "metal"
+    },
+    {
+     "name": "bollard_4",
+     "type": "cyl",
+     "kind": "bollard",
+     "c": [
+      14.9,
+      6.05,
+      10.6
+     ],
+     "r": 0.35,
+     "h": 0.9,
+     "surface": "metal"
+    },
+    {
+     "name": "bollard_5",
+     "type": "cyl",
+     "kind": "bollard",
+     "c": [
+      -14.9,
+      6.05,
+      -8.6
+     ],
+     "r": 0.35,
+     "h": 0.9,
+     "surface": "metal"
+    },
+    {
+     "name": "lot_1",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      8,
+      6.175,
+      27.6
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_2",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      13.6,
+      6.175,
+      24.6
+     ],
+     "s": [
+      1.2,
+      1.15,
+      2.4
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_3",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -23,
+      6.175,
+      27
+     ],
+     "s": [
+      1.2,
+      1.15,
+      2.4
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_4",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      18,
+      6.175,
+      9.4
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_5",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      19.6,
+      6.175,
+      -3.4
+     ],
+     "s": [
+      1.2,
+      1.15,
+      2.4
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_6",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -19,
+      6.175,
+      5.2
+     ],
+     "s": [
+      1.2,
+      1.15,
+      2.4
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_7",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -18.6,
+      6.175,
+      -6
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_8",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -13,
+      6.175,
+      17.6
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_9",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      12.4,
+      6.175,
+      17.8
+     ],
+     "s": [
+      1.2,
+      1.15,
+      2.4
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_10",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      2.6,
+      2.175,
+      -22
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_11",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      12.2,
+      2.175,
+      -31
+     ],
+     "s": [
+      1.2,
+      1.15,
+      2.4
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_12",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -11.4,
+      2.175,
+      -31.6
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "sheerlegs",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      22.7,
+      10.3,
+      2.3
+     ],
+     "s": [
+      0.6,
+      9.4,
+      0.6
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "sheerlegs_2",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      -22.7,
+      10.3,
+      2.3
+     ],
+     "s": [
+      0.6,
+      9.4,
+      0.6
+     ],
+     "surface": "metal"
+    }
+   ],
+   "markers": [
+    {
+     "name": "cp_dock",
+     "type": "checkpoint",
+     "p": [
+      14,
+      5.6,
+      32.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_dock_mid",
+     "type": "checkpoint",
+     "p": [
+      10.6,
+      5.6,
+      24.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_dock_big",
+     "type": "checkpoint",
+     "p": [
+      2.2,
+      5.6,
+      17.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_basin",
+     "type": "checkpoint",
+     "p": [
+      22.6,
+      1.6,
+      -28.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "gate_dock",
+     "type": "objective",
+     "p": [
+      0,
+      1.6,
+      -33.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "way_hall",
+     "type": "objective",
+     "p": [
+      19,
+      5.6,
+      -16
+     ],
+     "ry": 0
+    },
+    {
+     "name": "plate_d1",
+     "type": "plate",
+     "p": [
+      17.4,
+      6.9,
+      27.38
+     ],
+     "ry": 0,
+     "gate": "d1"
+    },
+    {
+     "name": "plate_d1_2",
+     "type": "plate",
+     "p": [
+      4,
+      6.9,
+      24.42
+     ],
+     "ry": 3.142,
+     "gate": "d1"
+    },
+    {
+     "name": "valve_d1",
+     "type": "valve",
+     "p": [
+      22.2,
+      1.6,
+      32.8
+     ],
+     "ry": 0,
+     "gate": "d1"
+    },
+    {
+     "name": "plate_d2",
+     "type": "plate",
+     "p": [
+      -15.6,
+      6.9,
+      0.62
+     ],
+     "ry": 3.142,
+     "gate": "d2"
+    },
+    {
+     "name": "plate_d2_2",
+     "type": "plate",
+     "p": [
+      -15.6,
+      6.9,
+      -0.62
+     ],
+     "ry": 0,
+     "gate": "d2"
+    },
+    {
+     "name": "valve_d2",
+     "type": "valve",
+     "p": [
+      -10.5,
+      1.6,
+      13.8
+     ],
+     "ry": 0,
+     "gate": "d2"
+    },
+    {
+     "name": "plate_d3",
+     "type": "plate",
+     "p": [
+      15.6,
+      6.9,
+      4.62
+     ],
+     "ry": 3.142,
+     "gate": "d3"
+    },
+    {
+     "name": "plate_d3_2",
+     "type": "plate",
+     "p": [
+      6,
+      6.9,
+      15.38
+     ],
+     "ry": 0,
+     "gate": "d3"
+    },
+    {
+     "name": "valve_d3",
+     "type": "valve",
+     "p": [
+      10,
+      1.6,
+      13.8
+     ],
+     "ry": 0,
+     "gate": "d3"
+    },
+    {
+     "name": "rung_d1_1",
+     "type": "rung",
+     "p": [
+      1.6,
+      0.4,
+      30
+     ],
+     "ry": -1.571,
+     "pound": "d1",
+     "top": 5.6
+    },
+    {
+     "name": "rung_d1_2",
+     "type": "rung",
+     "p": [
+      -19.6,
+      0.4,
+      25
+     ],
+     "ry": 1.571,
+     "pound": "d1",
+     "top": 5.6
+    },
+    {
+     "name": "rung_d1_3",
+     "type": "rung",
+     "p": [
+      -8,
+      0.4,
+      33.6
+     ],
+     "ry": 3.142,
+     "pound": "d1",
+     "top": 5.6
+    },
+    {
+     "name": "rung_d2_1",
+     "type": "rung",
+     "p": [
+      -2.4,
+      0.4,
+      13.6
+     ],
+     "ry": 3.142,
+     "pound": "d2",
+     "top": 5.6
+    },
+    {
+     "name": "rung_d2_2",
+     "type": "rung",
+     "p": [
+      -13.6,
+      0.4,
+      10
+     ],
+     "ry": 1.571,
+     "pound": "d2",
+     "top": 5.6
+    },
+    {
+     "name": "rung_d2_3",
+     "type": "rung",
+     "p": [
+      13.6,
+      0.4,
+      7.6
+     ],
+     "ry": -1.571,
+     "pound": "d2",
+     "top": 5.6
+    },
+    {
+     "name": "rung_c4_1",
+     "type": "rung",
+     "p": [
+      20.4,
+      0.4,
+      31
+     ],
+     "ry": 1.571,
+     "pound": "c4",
+     "top": 5.6
+    },
+    {
+     "name": "rung_c4_2",
+     "type": "rung",
+     "p": [
+      20.4,
+      0.4,
+      26
+     ],
+     "ry": 1.571,
+     "pound": "c4",
+     "top": 5.6
+    },
+    {
+     "name": "post_d1",
+     "type": "post",
+     "p": [
+      1.8,
+      0.4,
+      26
+     ],
+     "ry": -1.571,
+     "pound": "d1"
+    },
+    {
+     "name": "post_d1_2",
+     "type": "post",
+     "p": [
+      -19.8,
+      0.4,
+      31
+     ],
+     "ry": 1.571,
+     "pound": "d1"
+    },
+    {
+     "name": "float_d1",
+     "type": "float",
+     "p": [
+      -13,
+      0.7,
+      28.4
+     ],
+     "ry": 1.571,
+     "barge": "barge_6",
+     "pound": "d1"
+    },
+    {
+     "name": "post_d2",
+     "type": "post",
+     "p": [
+      -13.8,
+      0.4,
+      3
+     ],
+     "ry": 1.571,
+     "pound": "d2"
+    },
+    {
+     "name": "post_d2_2",
+     "type": "post",
+     "p": [
+      13.8,
+      0.4,
+      3
+     ],
+     "ry": -1.571,
+     "pound": "d2"
+    },
+    {
+     "name": "float_d2",
+     "type": "float",
+     "p": [
+      4.6,
+      0.7,
+      -11.6
+     ],
+     "ry": 0,
+     "barge": "barge_7",
+     "pound": "d2"
+    },
+    {
+     "name": "dock_1",
+     "type": "enemy",
+     "p": [
+      6,
+      5.6,
+      30.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_2",
+     "type": "enemy",
+     "p": [
+      4.4,
+      5.6,
+      27
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_3",
+     "type": "enemy",
+     "p": [
+      10.4,
+      5.6,
+      30.2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_4",
+     "type": "enemy",
+     "p": [
+      16.2,
+      5.6,
+      24
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_5",
+     "type": "enemy",
+     "p": [
+      18.6,
+      5.6,
+      30.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_6",
+     "type": "enemy",
+     "p": [
+      -22.6,
+      5.6,
+      31
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_7",
+     "type": "enemy",
+     "p": [
+      -23,
+      5.6,
+      24
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_8",
+     "type": "enemy",
+     "p": [
+      7.4,
+      5.6,
+      23.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_lane_1",
+     "type": "enemy",
+     "p": [
+      21.4,
+      0.4,
+      31.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_lane_2",
+     "type": "enemy",
+     "p": [
+      23.2,
+      0.4,
+      30
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_lane_3",
+     "type": "enemy",
+     "p": [
+      21.6,
+      0.4,
+      28.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_lane_4",
+     "type": "enemy",
+     "p": [
+      23,
+      0.4,
+      26.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_lane_d2_1",
+     "type": "enemy",
+     "p": [
+      -10.8,
+      0.4,
+      10.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_lane_d2_2",
+     "type": "enemy",
+     "p": [
+      -9.4,
+      0.4,
+      5
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_lane_d2_3",
+     "type": "enemy",
+     "p": [
+      -11.4,
+      0.4,
+      -1.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_lane_d2_4",
+     "type": "enemy",
+     "p": [
+      -9.8,
+      0.4,
+      -7
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_lane_d3_1",
+     "type": "enemy",
+     "p": [
+      9,
+      0.4,
+      10
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_lane_d3_2",
+     "type": "enemy",
+     "p": [
+      11,
+      0.4,
+      5.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_lane_d3_3",
+     "type": "enemy",
+     "p": [
+      8.8,
+      0.4,
+      -0.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_lane_d3_4",
+     "type": "enemy",
+     "p": [
+      10.8,
+      0.4,
+      -6.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_up_1",
+     "type": "enemy",
+     "p": [
+      -16.8,
+      5.6,
+      11.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_up_2",
+     "type": "enemy",
+     "p": [
+      -20,
+      5.6,
+      -1.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_up_3",
+     "type": "enemy",
+     "p": [
+      -17,
+      5.6,
+      -11.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_up_4",
+     "type": "enemy",
+     "p": [
+      17,
+      5.6,
+      12.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_up_5",
+     "type": "enemy",
+     "p": [
+      20.6,
+      5.6,
+      5
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_up_6",
+     "type": "enemy",
+     "p": [
+      17.2,
+      5.6,
+      -8.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_big_1",
+     "type": "enemy",
+     "p": [
+      3,
+      0.4,
+      12.2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_big_2",
+     "type": "enemy",
+     "p": [
+      3.4,
+      0.4,
+      5.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_big_3",
+     "type": "enemy",
+     "p": [
+      3.2,
+      0.4,
+      -1.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_big_4",
+     "type": "enemy",
+     "p": [
+      2.6,
+      0.4,
+      -8.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_big_5",
+     "type": "enemy",
+     "p": [
+      -5.6,
+      0.4,
+      12
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_big_6",
+     "type": "enemy",
+     "p": [
+      -6,
+      0.4,
+      1.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_big_7",
+     "type": "enemy",
+     "p": [
+      -6.2,
+      0.4,
+      -8.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_big_8",
+     "type": "enemy",
+     "p": [
+      0.8,
+      0.4,
+      -13.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_big_9",
+     "type": "enemy",
+     "p": [
+      6,
+      0.4,
+      -13.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_heavy",
+     "type": "enemy",
+     "p": [
+      4.6,
+      0.4,
+      -8.2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_heavy_2",
+     "type": "enemy",
+     "p": [
+      -5.6,
+      0.4,
+      -12.2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_heavy_3",
+     "type": "enemy",
+     "p": [
+      13,
+      5.6,
+      28.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_hall_1",
+     "type": "enemy",
+     "p": [
+      9.4,
+      1.6,
+      -23.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_hall_2",
+     "type": "enemy",
+     "p": [
+      2.4,
+      1.6,
+      -25.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_hall_3",
+     "type": "enemy",
+     "p": [
+      -2,
+      1.6,
+      -31
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_hall_4",
+     "type": "enemy",
+     "p": [
+      -11.4,
+      1.6,
+      -26.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_hall_5",
+     "type": "enemy",
+     "p": [
+      -20.4,
+      1.6,
+      -31.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_hall_6",
+     "type": "enemy",
+     "p": [
+      16.8,
+      1.6,
+      -32.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_hatch_1",
+     "type": "climb",
+     "p": [
+      2.7,
+      5.6,
+      28.6
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "dock_hatch_2",
+     "type": "climb",
+     "p": [
+      -20.7,
+      5.6,
+      28
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "dock_hatch_3",
+     "type": "climb",
+     "p": [
+      14.7,
+      5.6,
+      0.6
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "dock_hatch_4",
+     "type": "climb",
+     "p": [
+      -14.7,
+      5.6,
+      6.4
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "dock_hatch_5",
+     "type": "climb",
+     "p": [
+      -3.6,
+      5.6,
+      14.7
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_drop_1",
+     "type": "drop",
+     "p": [
+      9,
+      5.6,
+      32.8
+     ],
+     "ry": 3.142,
+     "from": 14.4
+    },
+    {
+     "name": "dock_drop_2",
+     "type": "drop",
+     "p": [
+      19.6,
+      5.6,
+      15.6
+     ],
+     "ry": 3.142,
+     "from": 14.4
+    },
+    {
+     "name": "dock_drop_3",
+     "type": "drop",
+     "p": [
+      -19.4,
+      5.6,
+      15.4
+     ],
+     "ry": 3.142,
+     "from": 14.4
+    },
+    {
+     "name": "dock_drop_4",
+     "type": "drop",
+     "p": [
+      22,
+      5.6,
+      -12
+     ],
+     "ry": 3.142,
+     "from": 14.4
+    },
+    {
+     "name": "dock_drop_5",
+     "type": "drop",
+     "p": [
+      -22,
+      5.6,
+      -11
+     ],
+     "ry": 3.142,
+     "from": 14.4
+    },
+    {
+     "name": "dock_drop_6",
+     "type": "drop",
+     "p": [
+      5.4,
+      1.6,
+      -31.6
+     ],
+     "ry": 3.142,
+     "from": 14.4
+    },
+    {
+     "name": "dock_air_1",
+     "type": "air",
+     "p": [
+      0,
+      11.6,
+      4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_air_2",
+     "type": "air",
+     "p": [
+      -10,
+      10.6,
+      28
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_air_3",
+     "type": "air",
+     "p": [
+      8,
+      10.6,
+      -8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_surface_1",
+     "type": "surface",
+     "p": [
+      -4,
+      4.7,
+      31
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_surface_2",
+     "type": "surface",
+     "p": [
+      -6,
+      4.7,
+      25.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_surface_3",
+     "type": "surface",
+     "p": [
+      -17,
+      4.7,
+      25.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_surface_4",
+     "type": "surface",
+     "p": [
+      5,
+      4.7,
+      0
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_dive_1",
+     "type": "dive",
+     "p": [
+      3.4,
+      5.6,
+      29.2
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "dock_dive_2",
+     "type": "dive",
+     "p": [
+      -21.4,
+      5.6,
+      25.6
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "dock_dive_3",
+     "type": "dive",
+     "p": [
+      -2.4,
+      5.6,
+      15.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "dock_dive_4",
+     "type": "dive",
+     "p": [
+      15.4,
+      5.6,
+      12
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "backpump_1",
+     "type": "pump",
+     "p": [
+      -17,
+      1.6,
+      -27
+     ],
+     "ry": 0
+    },
+    {
+     "name": "backpump_2",
+     "type": "pump",
+     "p": [
+      -6,
+      1.6,
+      -28
+     ],
+     "ry": 0
+    },
+    {
+     "name": "backpump_3",
+     "type": "pump",
+     "p": [
+      7,
+      1.6,
+      -28
+     ],
+     "ry": 0
+    },
+    {
+     "name": "gauge_shaft",
+     "type": "gauge",
+     "p": [
+      5.2,
+      3.4,
+      -35.3
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "gauge_d1",
+     "type": "gauge",
+     "p": [
+      1.6,
+      7.1,
+      34.9
+     ],
+     "ry": 0
+    },
+    {
+     "name": "ammo_do1",
+     "type": "ammo",
+     "p": [
+      18.6,
+      5.6,
+      34
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_do2",
+     "type": "ammo",
+     "p": [
+      -24.4,
+      5.6,
+      34
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_do3",
+     "type": "ammo",
+     "p": [
+      19.4,
+      5.6,
+      23.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_do4",
+     "type": "ammo",
+     "p": [
+      -24.6,
+      5.6,
+      12
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_do5",
+     "type": "ammo",
+     "p": [
+      24.6,
+      5.6,
+      8.6
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_do6",
+     "type": "ammo",
+     "p": [
+      24.4,
+      1.6,
+      -31
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_do7",
+     "type": "ammo",
+     "p": [
+      6.4,
+      0.4,
+      12.6
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_do1",
+     "type": "health",
+     "p": [
+      4,
+      5.6,
+      34
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_do2",
+     "type": "health",
+     "p": [
+      24.6,
+      5.6,
+      -10
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_do3",
+     "type": "health",
+     "p": [
+      -24.6,
+      5.6,
+      -10
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "health_do4",
+     "type": "health",
+     "p": [
+      -24,
+      1.6,
+      -20
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "barrel_do1",
+     "type": "barrel",
+     "p": [
+      11.4,
+      5.6,
+      28.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_do2",
+     "type": "barrel",
+     "p": [
+      6.8,
+      0.4,
+      6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_do3",
+     "type": "barrel",
+     "p": [
+      -6.6,
+      0.4,
+      -10.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_do4",
+     "type": "barrel",
+     "p": [
+      -18,
+      5.6,
+      1.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_do5",
+     "type": "barrel",
+     "p": [
+      13.8,
+      1.6,
+      -28
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_1",
+     "type": "light",
+     "p": [
+      11.6,
+      8.6,
+      35.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_2",
+     "type": "light",
+     "p": [
+      16.4,
+      8.6,
+      35.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_3",
+     "type": "light",
+     "p": [
+      4,
+      10.6,
+      29
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_4",
+     "type": "light",
+     "p": [
+      18,
+      10.6,
+      25
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_5",
+     "type": "light",
+     "p": [
+      -9,
+      11.6,
+      30
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_6",
+     "type": "light",
+     "p": [
+      -7,
+      3.1,
+      18
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_7",
+     "type": "light",
+     "p": [
+      -7,
+      10.6,
+      13.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_8",
+     "type": "light",
+     "p": [
+      -14.4,
+      10.6,
+      6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_9",
+     "type": "light",
+     "p": [
+      14.4,
+      10.6,
+      6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_10",
+     "type": "light",
+     "p": [
+      -14.4,
+      10.6,
+      -8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_11",
+     "type": "light",
+     "p": [
+      14.4,
+      10.6,
+      -8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_12",
+     "type": "light",
+     "p": [
+      0,
+      12.2,
+      0
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_13",
+     "type": "light",
+     "p": [
+      16.6,
+      8.6,
+      -14.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_14",
+     "type": "light",
+     "p": [
+      21.4,
+      8.6,
+      -14.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_15",
+     "type": "light",
+     "p": [
+      -17,
+      7.6,
+      -30
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_16",
+     "type": "light",
+     "p": [
+      -6,
+      7.6,
+      -31
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_17",
+     "type": "light",
+     "p": [
+      7,
+      7.6,
+      -31
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_18",
+     "type": "light",
+     "p": [
+      -2.4,
+      5,
+      -35.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_19",
+     "type": "light",
+     "p": [
+      2.4,
+      5,
+      -35.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cam_dock",
+     "type": "camera",
+     "p": [
+      17,
+      10.2,
+      34.6
+     ],
+     "ry": 1.139,
+     "look": [
+      -6,
+      0.4,
+      24
+     ]
+    },
+    {
+     "name": "cam_dock_2",
+     "type": "camera",
+     "p": [
+      -13,
+      10.6,
+      13
+     ],
+     "ry": -0.681,
+     "look": [
+      4,
+      0.4,
+      -8
+     ]
+    },
+    {
+     "name": "cam_basin",
+     "type": "camera",
+     "p": [
+      15,
+      8,
+      -18
+     ],
+     "ry": 0.983,
+     "look": [
+      -6,
+      1.6,
+      -32
+     ]
+    }
+   ],
+   "train": 8,
+   "at": [
+    0,
+    -21.2,
+    -52
+   ]
+  },
+  {
+   "id": "harbour",
+   "name": "Basin One",
+   "size": [
+    64,
+    0.4,
+    80
+   ],
+   "entry": [
+    0,
+    5.6
+   ],
+   "exit": null,
+   "fall": -2.5,
+   "pounds": [
+    {
+     "id": "h1",
+     "box": [
+      -23,
+      -27,
+      23,
+      27
+     ],
+     "bed": 0.4,
+     "low": 0.7,
+     "high": 4.7,
+     "rest": "high",
+     "floats": [
+      {
+       "id": "barge_8",
+       "kind": "barge",
+       "x": 13.4,
+       "z": 6.5,
+       "ry": 0
+      },
+      {
+       "id": "barge_9",
+       "kind": "lighter",
+       "x": -15,
+       "z": -13,
+       "ry": 0
+      },
+      {
+       "id": "barge_10",
+       "kind": "pontoon",
+       "x": 17,
+       "z": -17,
+       "ry": 0
+      }
+     ],
+     "big": true,
+     "channel": [
+      -7,
+      -40,
+      7,
+      -27
+     ]
+    }
+   ],
+   "gates": [
+    {
+     "id": "h_sea",
+     "from": "h1",
+     "to": "weir",
+     "seconds": 5.6,
+     "panels": [
+      "plate_h_sea",
+      "plate_h_sea_2",
+      "plate_h_sea_3"
+     ],
+     "valve": "valve_h_sea",
+     "lane": {
+      "rect": [
+       -5,
+       -40,
+       5,
+       25
+      ],
+      "dir": [
+       0,
+       -1
+      ],
+      "open": true,
+      "y0": 0.1,
+      "y1": 4.9
+     }
+    }
+   ],
+   "leaves": [
+    {
+     "id": "leaf_sea",
+     "gate": "h_sea",
+     "open": "race"
+    }
+   ],
+   "bywash": [],
+   "receiver": {
+    "deck": [
+     -8,
+     -15,
+     8,
+     15
+    ],
+    "y": 5.6,
+    "keel": 3.2,
+    "legs": [
+     "leg_1",
+     "leg_2",
+     "leg_3",
+     "leg_4"
+    ],
+    "stage": "stage",
+    "barge": "barge_8",
+    "doors": [
+     "house_door_l",
+     "house_door_r"
+    ]
+   },
+   "colliders": [
+    {
+     "name": "bed_h1",
+     "type": "box",
+     "kind": "bed",
+     "c": [
+      0,
+      -0.1,
+      0
+     ],
+     "s": [
+      46,
+      1,
+      54
+     ],
+     "surface": "mud",
+     "pound": "h1"
+    },
+    {
+     "name": "bed_channel",
+     "type": "box",
+     "kind": "bed",
+     "c": [
+      0,
+      -0.1,
+      -33.5
+     ],
+     "s": [
+      14,
+      1,
+      13
+     ],
+     "surface": "mud",
+     "pound": "h1"
+    },
+    {
+     "name": "quay_rear",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      2.5,
+      33.2
+     ],
+     "s": [
+      64,
+      6.2,
+      12.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_l",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      -27.5,
+      2.5,
+      0
+     ],
+     "s": [
+      9,
+      6.2,
+      54
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_r",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      27.5,
+      2.5,
+      0
+     ],
+     "s": [
+      9,
+      6.2,
+      54
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_fl",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      -19.5,
+      2.5,
+      -33.2
+     ],
+     "s": [
+      25,
+      6.2,
+      12.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "quay_fr",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      19.5,
+      2.5,
+      -33.2
+     ],
+     "s": [
+      25,
+      6.2,
+      12.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_rear_l",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -17.1,
+      5.5,
+      39.7
+     ],
+     "s": [
+      29.8,
+      12.2,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_rear_r",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      17.1,
+      5.5,
+      39.7
+     ],
+     "s": [
+      29.8,
+      12.2,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_rear_top",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      0,
+      10.2,
+      39.7
+     ],
+     "s": [
+      4.4,
+      2.8,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_rear_sill",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      2.5,
+      39.7
+     ],
+     "s": [
+      4.4,
+      6.2,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_l",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -31.7,
+      7.4,
+      0
+     ],
+     "s": [
+      0.6,
+      3.6,
+      78.8
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_r",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      31.7,
+      7.4,
+      0
+     ],
+     "s": [
+      0.6,
+      3.6,
+      78.8
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_fl",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -19.5,
+      3.05,
+      -39.7
+     ],
+     "s": [
+      25,
+      7.3,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "wall_fr",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      19.5,
+      3.05,
+      -39.7
+     ],
+     "s": [
+      25,
+      7.3,
+      0.6
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "bars_fl",
+     "type": "box",
+     "kind": "bars",
+     "c": [
+      -19.5,
+      7.95,
+      -39.7
+     ],
+     "s": [
+      25,
+      2.5,
+      0.2
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "bars_fr",
+     "type": "box",
+     "kind": "bars",
+     "c": [
+      19.5,
+      7.95,
+      -39.7
+     ],
+     "s": [
+      25,
+      2.5,
+      0.2
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "leaf_sea",
+     "type": "box",
+     "kind": "gate",
+     "c": [
+      0,
+      2.9,
+      -38.45
+     ],
+     "s": [
+      14,
+      5,
+      0.5
+     ],
+     "surface": "timber",
+     "gate": "h_sea",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "walk_sea",
+     "type": "box",
+     "kind": "gatewalk",
+     "c": [
+      0,
+      5.5,
+      -38.5
+     ],
+     "s": [
+      14,
+      0.2,
+      1.6
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "rail_sea",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      0,
+      6.075,
+      -39.25
+     ],
+     "s": [
+      14,
+      0.95,
+      0.1
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "stair_bl",
+     "type": "box",
+     "kind": "ladder",
+     "c": [
+      -19,
+      2.925,
+      24.016
+     ],
+     "s": [
+      2.2,
+      0.2,
+      7.864
+     ],
+     "rx": -0.722,
+     "run": [
+      26.9,
+      5.6,
+      21,
+      0.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "stair_fl",
+     "type": "box",
+     "kind": "ladder",
+     "c": [
+      -19,
+      2.925,
+      -24.016
+     ],
+     "s": [
+      2.2,
+      0.2,
+      7.864
+     ],
+     "rx": 0.722,
+     "run": [
+      -26.9,
+      5.6,
+      -21,
+      0.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "post_l",
+     "type": "box",
+     "kind": "paddlegear",
+     "c": [
+      -24.65,
+      6.4,
+      -4
+     ],
+     "s": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "stair_br",
+     "type": "box",
+     "kind": "ladder",
+     "c": [
+      19,
+      2.925,
+      24.016
+     ],
+     "s": [
+      2.2,
+      0.2,
+      7.864
+     ],
+     "rx": -0.722,
+     "run": [
+      26.9,
+      5.6,
+      21,
+      0.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "stair_fr",
+     "type": "box",
+     "kind": "ladder",
+     "c": [
+      19,
+      2.925,
+      -24.016
+     ],
+     "s": [
+      2.2,
+      0.2,
+      7.864
+     ],
+     "rx": 0.722,
+     "run": [
+      -26.9,
+      5.6,
+      -21,
+      0.4
+     ],
+     "surface": "stone"
+    },
+    {
+     "name": "post_r",
+     "type": "box",
+     "kind": "paddlegear",
+     "c": [
+      24.65,
+      6.4,
+      -4
+     ],
+     "s": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "post_f",
+     "type": "box",
+     "kind": "paddlegear",
+     "c": [
+      -9.4,
+      6.4,
+      -28.4
+     ],
+     "s": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "pontoon",
+     "type": "box",
+     "kind": "deck",
+     "c": [
+      0,
+      4.4,
+      0
+     ],
+     "s": [
+      16,
+      2.4,
+      30
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "leg_1",
+     "type": "cyl",
+     "kind": "leg",
+     "c": [
+      -6.6,
+      1.8,
+      11
+     ],
+     "r": 0.8,
+     "h": 2.8,
+     "surface": "metal"
+    },
+    {
+     "name": "leg_2",
+     "type": "cyl",
+     "kind": "leg",
+     "c": [
+      6.6,
+      1.8,
+      11
+     ],
+     "r": 0.8,
+     "h": 2.8,
+     "surface": "metal"
+    },
+    {
+     "name": "leg_3",
+     "type": "cyl",
+     "kind": "leg",
+     "c": [
+      -6.6,
+      1.8,
+      -11
+     ],
+     "r": 0.8,
+     "h": 2.8,
+     "surface": "metal"
+    },
+    {
+     "name": "leg_4",
+     "type": "cyl",
+     "kind": "leg",
+     "c": [
+      6.6,
+      1.8,
+      -11
+     ],
+     "r": 0.8,
+     "h": 2.8,
+     "surface": "metal"
+    },
+    {
+     "name": "spud_1",
+     "type": "cyl",
+     "kind": "leg",
+     "c": [
+      -7.3,
+      10.1,
+      11
+     ],
+     "r": 0.55,
+     "h": 9,
+     "surface": "metal"
+    },
+    {
+     "name": "spud_2",
+     "type": "cyl",
+     "kind": "leg",
+     "c": [
+      7.3,
+      10.1,
+      11
+     ],
+     "r": 0.55,
+     "h": 9,
+     "surface": "metal"
+    },
+    {
+     "name": "spud_3",
+     "type": "cyl",
+     "kind": "leg",
+     "c": [
+      -7.3,
+      10.1,
+      -13.6
+     ],
+     "r": 0.55,
+     "h": 9,
+     "surface": "metal"
+    },
+    {
+     "name": "spud_4",
+     "type": "cyl",
+     "kind": "leg",
+     "c": [
+      7.3,
+      10.1,
+      -13.6
+     ],
+     "r": 0.55,
+     "h": 9,
+     "surface": "metal"
+    },
+    {
+     "name": "stage",
+     "type": "box",
+     "kind": "stage",
+     "c": [
+      9.3,
+      5.3,
+      6.5
+     ],
+     "s": [
+      2.6,
+      0.6,
+      5
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "rail_dl",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      -7.95,
+      6.075,
+      0
+     ],
+     "s": [
+      0.1,
+      0.95,
+      30
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "rail_dr1",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      7.95,
+      6.075,
+      12
+     ],
+     "s": [
+      0.1,
+      0.95,
+      6
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "rail_dr2",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      7.95,
+      6.075,
+      -5.5
+     ],
+     "s": [
+      0.1,
+      0.95,
+      19
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "rail_db",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      0,
+      6.075,
+      14.95
+     ],
+     "s": [
+      15.8,
+      0.95,
+      0.1
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "rail_df",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      0,
+      6.075,
+      -14.95
+     ],
+     "s": [
+      15.8,
+      0.95,
+      0.1
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "house_l",
+     "type": "box",
+     "kind": "cabin",
+     "c": [
+      -4.95,
+      7.6,
+      -8
+     ],
+     "s": [
+      0.5,
+      4,
+      8
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "house_r",
+     "type": "box",
+     "kind": "cabin",
+     "c": [
+      4.95,
+      7.6,
+      -8
+     ],
+     "s": [
+      0.5,
+      4,
+      8
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "house_b",
+     "type": "box",
+     "kind": "cabin",
+     "c": [
+      0,
+      7.6,
+      -11.75
+     ],
+     "s": [
+      9.4,
+      4,
+      0.5
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "house_t",
+     "type": "box",
+     "kind": "cabin",
+     "c": [
+      0,
+      9.85,
+      -8
+     ],
+     "s": [
+      10.4,
+      0.5,
+      8
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "house_door_l",
+     "type": "box",
+     "kind": "housedoor",
+     "c": [
+      -2.35,
+      7.6,
+      -4.3
+     ],
+     "s": [
+      4.7,
+      4,
+      0.4
+     ],
+     "surface": "metal",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "house_door_r",
+     "type": "box",
+     "kind": "housedoor",
+     "c": [
+      2.35,
+      7.6,
+      -4.3
+     ],
+     "s": [
+      4.7,
+      4,
+      0.4
+     ],
+     "surface": "metal",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "mast",
+     "type": "cyl",
+     "kind": "mast",
+     "c": [
+      0,
+      9.1,
+      1
+     ],
+     "r": 1.2,
+     "h": 7,
+     "surface": "metal"
+    },
+    {
+     "name": "engine_1",
+     "type": "cyl",
+     "kind": "pumpcase",
+     "c": [
+      -5.2,
+      6.55,
+      10.6
+     ],
+     "r": 1,
+     "h": 1.9,
+     "surface": "metal"
+    },
+    {
+     "name": "engine_2",
+     "type": "cyl",
+     "kind": "pumpcase",
+     "c": [
+      5.2,
+      6.55,
+      11.6
+     ],
+     "r": 1,
+     "h": 1.9,
+     "surface": "metal"
+    },
+    {
+     "name": "engine_3",
+     "type": "cyl",
+     "kind": "pumpcase",
+     "c": [
+      -5.2,
+      6.55,
+      0.6
+     ],
+     "r": 1,
+     "h": 1.9,
+     "surface": "metal"
+    },
+    {
+     "name": "tank",
+     "type": "box",
+     "kind": "pumpcase",
+     "c": [
+      0,
+      6.2,
+      13.8
+     ],
+     "s": [
+      3.2,
+      1.2,
+      1.6
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "capstan",
+     "type": "cyl",
+     "kind": "pumpcase",
+     "c": [
+      12,
+      6.15,
+      -33.4
+     ],
+     "r": 0.75,
+     "h": 1.1,
+     "surface": "metal"
+    },
+    {
+     "name": "shed_1",
+     "type": "box",
+     "kind": "cabin",
+     "c": [
+      28,
+      7.3,
+      17
+     ],
+     "s": [
+      5.2,
+      3.4,
+      6
+     ],
+     "surface": "plaster"
+    },
+    {
+     "name": "shed_2",
+     "type": "box",
+     "kind": "cabin",
+     "c": [
+      -28.1,
+      7.3,
+      -21
+     ],
+     "s": [
+      5,
+      3.4,
+      6
+     ],
+     "surface": "plaster"
+    },
+    {
+     "name": "bollard_1",
+     "type": "cyl",
+     "kind": "bollard",
+     "c": [
+      -9,
+      6.05,
+      27.9
+     ],
+     "r": 0.35,
+     "h": 0.9,
+     "surface": "metal"
+    },
+    {
+     "name": "bollard_2",
+     "type": "cyl",
+     "kind": "bollard",
+     "c": [
+      9,
+      6.05,
+      27.9
+     ],
+     "r": 0.35,
+     "h": 0.9,
+     "surface": "metal"
+    },
+    {
+     "name": "bollard_3",
+     "type": "cyl",
+     "kind": "bollard",
+     "c": [
+      -23.9,
+      6.05,
+      14
+     ],
+     "r": 0.35,
+     "h": 0.9,
+     "surface": "metal"
+    },
+    {
+     "name": "bollard_4",
+     "type": "cyl",
+     "kind": "bollard",
+     "c": [
+      23.9,
+      6.05,
+      10.6
+     ],
+     "r": 0.35,
+     "h": 0.9,
+     "surface": "metal"
+    },
+    {
+     "name": "bollard_5",
+     "type": "cyl",
+     "kind": "bollard",
+     "c": [
+      -23.9,
+      6.05,
+      -11
+     ],
+     "r": 0.35,
+     "h": 0.9,
+     "surface": "metal"
+    },
+    {
+     "name": "bollard_6",
+     "type": "cyl",
+     "kind": "bollard",
+     "c": [
+      23.9,
+      6.05,
+      -11
+     ],
+     "r": 0.35,
+     "h": 0.9,
+     "surface": "metal"
+    },
+    {
+     "name": "bollard_7",
+     "type": "cyl",
+     "kind": "bollard",
+     "c": [
+      -14,
+      6.05,
+      -27.9
+     ],
+     "r": 0.35,
+     "h": 0.9,
+     "surface": "metal"
+    },
+    {
+     "name": "bollard_8",
+     "type": "cyl",
+     "kind": "bollard",
+     "c": [
+      14,
+      6.05,
+      -27.9
+     ],
+     "r": 0.35,
+     "h": 0.9,
+     "surface": "metal"
+    },
+    {
+     "name": "lot_1",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -6.4,
+      6.175,
+      31.4
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_2",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      6.4,
+      6.175,
+      31.4
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_3",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -15.6,
+      6.175,
+      29.8
+     ],
+     "s": [
+      1.2,
+      1.15,
+      2.4
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_4",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      15.6,
+      6.175,
+      29.8
+     ],
+     "s": [
+      1.2,
+      1.15,
+      2.4
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_5",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -26.4,
+      6.175,
+      21
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_6",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -27,
+      6.175,
+      7.6
+     ],
+     "s": [
+      1.2,
+      1.15,
+      2.4
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_7",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      27,
+      6.175,
+      4
+     ],
+     "s": [
+      1.2,
+      1.15,
+      2.4
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_8",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -26.2,
+      6.175,
+      -9
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_9",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      27.6,
+      6.175,
+      -12
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_10",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      27,
+      6.175,
+      -21
+     ],
+     "s": [
+      1.2,
+      1.15,
+      2.4
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_11",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -19.6,
+      6.175,
+      -30.6
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_12",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      18.6,
+      6.175,
+      -30.4
+     ],
+     "s": [
+      2.4,
+      1.15,
+      1.2
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_13",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      29.2,
+      6.25,
+      27.6
+     ],
+     "s": [
+      1.3,
+      1.3,
+      1.3
+     ],
+     "surface": "wood",
+     "lot": true
+    },
+    {
+     "name": "lot_14",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -29,
+      6.25,
+      28.4
+     ],
+     "s": [
+      1.3,
+      1.3,
+      1.3
+     ],
+     "surface": "wood",
+     "lot": true
+    }
+   ],
+   "markers": [
+    {
+     "name": "cp_harbour",
+     "type": "checkpoint",
+     "p": [
+      0,
+      5.6,
+      36.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_receiver",
+     "type": "checkpoint",
+     "p": [
+      0,
+      5.6,
+      31.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_receiver_2",
+     "type": "checkpoint",
+     "p": [
+      25.6,
+      5.6,
+      8.8
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "cp_receiver_3",
+     "type": "checkpoint",
+     "p": [
+      4.4,
+      5.6,
+      6.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "sea_gate",
+     "type": "objective",
+     "p": [
+      12,
+      5.6,
+      -31.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "capstan",
+     "type": "capstan",
+     "p": [
+      12,
+      5.6,
+      -33.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "plate_h_sea",
+     "type": "plate",
+     "p": [
+      -25.02,
+      6.9,
+      -4
+     ],
+     "ry": 1.571,
+     "gate": "h_sea"
+    },
+    {
+     "name": "plate_h_sea_2",
+     "type": "plate",
+     "p": [
+      25.02,
+      6.9,
+      -4
+     ],
+     "ry": -1.571,
+     "gate": "h_sea"
+    },
+    {
+     "name": "plate_h_sea_3",
+     "type": "plate",
+     "p": [
+      -9.4,
+      6.9,
+      -27.98
+     ],
+     "ry": 3.142,
+     "gate": "h_sea"
+    },
+    {
+     "name": "valve_h_sea",
+     "type": "valve",
+     "p": [
+      0,
+      1.6,
+      25.4
+     ],
+     "ry": 0,
+     "gate": "h_sea"
+    },
+    {
+     "name": "rung_h1_1",
+     "type": "rung",
+     "p": [
+      -22.6,
+      0.4,
+      11
+     ],
+     "ry": 1.571,
+     "pound": "h1",
+     "top": 5.6
+    },
+    {
+     "name": "rung_h1_2",
+     "type": "rung",
+     "p": [
+      22.6,
+      0.4,
+      14
+     ],
+     "ry": -1.571,
+     "pound": "h1",
+     "top": 5.6
+    },
+    {
+     "name": "rung_h1_3",
+     "type": "rung",
+     "p": [
+      -22.6,
+      0.4,
+      -8
+     ],
+     "ry": 1.571,
+     "pound": "h1",
+     "top": 5.6
+    },
+    {
+     "name": "rung_h1_4",
+     "type": "rung",
+     "p": [
+      22.6,
+      0.4,
+      -8
+     ],
+     "ry": -1.571,
+     "pound": "h1",
+     "top": 5.6
+    },
+    {
+     "name": "rung_h1_5",
+     "type": "rung",
+     "p": [
+      -6.6,
+      0.4,
+      -33
+     ],
+     "ry": 1.571,
+     "pound": "h1",
+     "top": 5.6
+    },
+    {
+     "name": "rung_h1_6",
+     "type": "rung",
+     "p": [
+      6.6,
+      0.4,
+      -33
+     ],
+     "ry": -1.571,
+     "pound": "h1",
+     "top": 5.6
+    },
+    {
+     "name": "rung_h1_7",
+     "type": "rung",
+     "p": [
+      -8,
+      0.4,
+      26.6
+     ],
+     "ry": 3.142,
+     "pound": "h1",
+     "top": 5.6
+    },
+    {
+     "name": "rung_h1_8",
+     "type": "rung",
+     "p": [
+      8,
+      0.4,
+      26.6
+     ],
+     "ry": 3.142,
+     "pound": "h1",
+     "top": 5.6
+    },
+    {
+     "name": "post_h1",
+     "type": "post",
+     "p": [
+      -22.8,
+      0.4,
+      2
+     ],
+     "ry": 1.571,
+     "pound": "h1"
+    },
+    {
+     "name": "post_h1_2",
+     "type": "post",
+     "p": [
+      22.8,
+      0.4,
+      2
+     ],
+     "ry": -1.571,
+     "pound": "h1"
+    },
+    {
+     "name": "post_h1_3",
+     "type": "post",
+     "p": [
+      -9,
+      0.4,
+      26.8
+     ],
+     "ry": 3.142,
+     "pound": "h1"
+    },
+    {
+     "name": "post_h1_4",
+     "type": "post",
+     "p": [
+      9,
+      0.4,
+      -26.8
+     ],
+     "ry": 0,
+     "pound": "h1"
+    },
+    {
+     "name": "float_h1",
+     "type": "float",
+     "p": [
+      13.4,
+      0.7,
+      6.5
+     ],
+     "ry": 0,
+     "barge": "barge_8",
+     "pound": "h1"
+    },
+    {
+     "name": "float_h1_2",
+     "type": "float",
+     "p": [
+      -15,
+      0.7,
+      -13
+     ],
+     "ry": 0,
+     "barge": "barge_9",
+     "pound": "h1"
+    },
+    {
+     "name": "float_h1_3",
+     "type": "float",
+     "p": [
+      17,
+      0.7,
+      -17
+     ],
+     "ry": 0,
+     "barge": "barge_10",
+     "pound": "h1"
+    },
+    {
+     "name": "receiver_home",
+     "type": "rail",
+     "p": [
+      0,
+      5.6,
+      1
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "receiver_eye",
+     "type": "camera",
+     "p": [
+      0,
+      14,
+      3
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "receiver_lamp",
+     "type": "fx",
+     "p": [
+      0,
+      14,
+      2.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "jib_pivot",
+     "type": "fx",
+     "p": [
+      0,
+      12.6,
+      1
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "drum",
+     "type": "governor",
+     "p": [
+      0,
+      7.3,
+      -8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cock_1",
+     "type": "governor",
+     "p": [
+      -8.15,
+      3.7,
+      6
+     ],
+     "ry": 1.571,
+     "side": -1
+    },
+    {
+     "name": "cock_2",
+     "type": "governor",
+     "p": [
+      -8.15,
+      3.7,
+      -6
+     ],
+     "ry": 1.571,
+     "side": -1
+    },
+    {
+     "name": "cock_3",
+     "type": "governor",
+     "p": [
+      8.15,
+      3.7,
+      -6.6
+     ],
+     "ry": -1.571,
+     "side": 1
+    },
+    {
+     "name": "cock_4",
+     "type": "governor",
+     "p": [
+      8.15,
+      3.7,
+      0.4
+     ],
+     "ry": -1.571,
+     "side": 1
+    },
+    {
+     "name": "pump_1",
+     "type": "governor",
+     "p": [
+      -5.2,
+      7.5,
+      10.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "pump_2",
+     "type": "governor",
+     "p": [
+      5.2,
+      7.5,
+      11.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "pump_3",
+     "type": "governor",
+     "p": [
+      -5.2,
+      7.5,
+      0.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "tank",
+     "type": "governor",
+     "p": [
+      0,
+      6.3,
+      12.9
+     ],
+     "ry": 0
+    },
+    {
+     "name": "stage",
+     "type": "dock",
+     "p": [
+      9.3,
+      5.6,
+      6.5
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "suction",
+     "type": "fx",
+     "p": [
+      -11,
+      0.4,
+      0
+     ],
+     "ry": 0
+    },
+    {
+     "name": "board",
+     "type": "dock",
+     "p": [
+      13.4,
+      0.7,
+      6.5
+     ],
+     "ry": 1.571,
+     "barge": "barge_8"
+    },
+    {
+     "name": "harbour_1",
+     "type": "enemy",
+     "p": [
+      -4.4,
+      5.6,
+      28.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_2",
+     "type": "enemy",
+     "p": [
+      11.8,
+      5.6,
+      29.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_3",
+     "type": "enemy",
+     "p": [
+      -12,
+      5.6,
+      33
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_4",
+     "type": "enemy",
+     "p": [
+      -26,
+      5.6,
+      25
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_5",
+     "type": "enemy",
+     "p": [
+      -28.6,
+      5.6,
+      2.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_6",
+     "type": "enemy",
+     "p": [
+      -25.6,
+      5.6,
+      -2.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_7",
+     "type": "enemy",
+     "p": [
+      28.4,
+      5.6,
+      -1.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_8",
+     "type": "enemy",
+     "p": [
+      26.4,
+      5.6,
+      -7.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_9",
+     "type": "enemy",
+     "p": [
+      -22,
+      5.6,
+      -33
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_10",
+     "type": "enemy",
+     "p": [
+      -10.8,
+      5.6,
+      -35.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_11",
+     "type": "enemy",
+     "p": [
+      20,
+      5.6,
+      -34.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_12",
+     "type": "enemy",
+     "p": [
+      28.6,
+      5.6,
+      -30
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_lane_1",
+     "type": "enemy",
+     "p": [
+      -2.6,
+      0.4,
+      21
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_lane_2",
+     "type": "enemy",
+     "p": [
+      2.8,
+      0.4,
+      18.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_lane_3",
+     "type": "enemy",
+     "p": [
+      0.6,
+      0.4,
+      -18.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_lane_4",
+     "type": "enemy",
+     "p": [
+      -2.4,
+      0.4,
+      -21.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_bed_1",
+     "type": "enemy",
+     "p": [
+      -12,
+      0.4,
+      14
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_bed_2",
+     "type": "enemy",
+     "p": [
+      -16,
+      0.4,
+      2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_bed_3",
+     "type": "enemy",
+     "p": [
+      -11.6,
+      0.4,
+      -18.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_bed_4",
+     "type": "enemy",
+     "p": [
+      11.6,
+      0.4,
+      -12.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_bed_5",
+     "type": "enemy",
+     "p": [
+      18.6,
+      0.4,
+      1.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_bed_6",
+     "type": "enemy",
+     "p": [
+      9.4,
+      0.4,
+      20
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_deck_1",
+     "type": "enemy",
+     "p": [
+      2.4,
+      5.6,
+      9.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_deck_2",
+     "type": "enemy",
+     "p": [
+      -2.6,
+      5.6,
+      6.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_deck_3",
+     "type": "enemy",
+     "p": [
+      3.6,
+      5.6,
+      -1.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_deck_4",
+     "type": "enemy",
+     "p": [
+      -2.8,
+      5.6,
+      -2.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_heavy",
+     "type": "enemy",
+     "p": [
+      -10.4,
+      5.6,
+      36
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_heavy_2",
+     "type": "enemy",
+     "p": [
+      27.6,
+      5.6,
+      -26
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_heavy_3",
+     "type": "enemy",
+     "p": [
+      -27.4,
+      5.6,
+      13.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_hatch_1",
+     "type": "climb",
+     "p": [
+      -23.7,
+      5.6,
+      18
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "harbour_hatch_2",
+     "type": "climb",
+     "p": [
+      23.7,
+      5.6,
+      21.6
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "harbour_hatch_3",
+     "type": "climb",
+     "p": [
+      -23.7,
+      5.6,
+      -14.6
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "harbour_hatch_4",
+     "type": "climb",
+     "p": [
+      23.7,
+      5.6,
+      -15
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "harbour_hatch_5",
+     "type": "climb",
+     "p": [
+      -2,
+      5.6,
+      27.7
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "deck_hatch_1",
+     "type": "climb",
+     "p": [
+      -7.2,
+      5.6,
+      6
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "deck_hatch_2",
+     "type": "climb",
+     "p": [
+      -7.2,
+      5.6,
+      -4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "deck_hatch_3",
+     "type": "climb",
+     "p": [
+      7.2,
+      5.6,
+      -2.6
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "deck_hatch_4",
+     "type": "climb",
+     "p": [
+      2.6,
+      5.6,
+      14.1
+     ],
+     "ry": 0
+    },
+    {
+     "name": "harbour_drop_1",
+     "type": "drop",
+     "p": [
+      24.4,
+      5.6,
+      17
+     ],
+     "ry": 3.142,
+     "from": 11.6
+    },
+    {
+     "name": "harbour_drop_2",
+     "type": "drop",
+     "p": [
+      -24.6,
+      5.6,
+      -20
+     ],
+     "ry": 3.142,
+     "from": 11.6
+    },
+    {
+     "name": "harbour_drop_3",
+     "type": "drop",
+     "p": [
+      29.6,
+      5.6,
+      11.4
+     ],
+     "ry": 3.142,
+     "from": 11.6
+    },
+    {
+     "name": "harbour_drop_4",
+     "type": "drop",
+     "p": [
+      -29.4,
+      5.6,
+      -15.6
+     ],
+     "ry": 3.142,
+     "from": 11.6
+    },
+    {
+     "name": "harbour_air_1",
+     "type": "air",
+     "p": [
+      -18,
+      13.6,
+      14
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_air_2",
+     "type": "air",
+     "p": [
+      18,
+      13.6,
+      -14
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_air_3",
+     "type": "air",
+     "p": [
+      0,
+      14.6,
+      -30
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_surface_1",
+     "type": "surface",
+     "p": [
+      -16,
+      4.7,
+      18
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_surface_2",
+     "type": "surface",
+     "p": [
+      17,
+      4.7,
+      20
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_surface_3",
+     "type": "surface",
+     "p": [
+      -18,
+      4.7,
+      -4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_surface_4",
+     "type": "surface",
+     "p": [
+      18,
+      4.7,
+      -8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_surface_5",
+     "type": "surface",
+     "p": [
+      -12,
+      4.7,
+      -22
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_surface_6",
+     "type": "surface",
+     "p": [
+      4,
+      4.7,
+      21
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_dive_1",
+     "type": "dive",
+     "p": [
+      -24.4,
+      5.6,
+      11
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "harbour_dive_2",
+     "type": "dive",
+     "p": [
+      24.4,
+      5.6,
+      14
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "harbour_dive_3",
+     "type": "dive",
+     "p": [
+      -24.4,
+      5.6,
+      -8
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "harbour_dive_4",
+     "type": "dive",
+     "p": [
+      24.4,
+      5.6,
+      -8
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "harbour_dive_5",
+     "type": "dive",
+     "p": [
+      -8,
+      5.6,
+      28.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "harbour_dive_6",
+     "type": "dive",
+     "p": [
+      8,
+      5.6,
+      28.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "deck_dive_1",
+     "type": "dive",
+     "p": [
+      -7,
+      5.6,
+      3.4
+     ],
+     "ry": -1.571,
+     "deck": true
+    },
+    {
+     "name": "deck_dive_2",
+     "type": "dive",
+     "p": [
+      6.8,
+      5.6,
+      8
+     ],
+     "ry": 1.571,
+     "deck": true
+    },
+    {
+     "name": "ammo_ha1",
+     "type": "ammo",
+     "p": [
+      -20,
+      5.6,
+      37.4
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_ha2",
+     "type": "ammo",
+     "p": [
+      20,
+      5.6,
+      37.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_ha3",
+     "type": "ammo",
+     "p": [
+      -30.4,
+      5.6,
+      10
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_ha4",
+     "type": "ammo",
+     "p": [
+      30.4,
+      5.6,
+      0.6
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_ha5",
+     "type": "ammo",
+     "p": [
+      -30.4,
+      5.6,
+      -28
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_ha6",
+     "type": "ammo",
+     "p": [
+      24,
+      5.6,
+      -37.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_ha7",
+     "type": "ammo",
+     "p": [
+      30.2,
+      5.6,
+      24
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_ha1",
+     "type": "health",
+     "p": [
+      -24,
+      5.6,
+      37.4
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "health_ha2",
+     "type": "health",
+     "p": [
+      24,
+      5.6,
+      37.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_ha3",
+     "type": "health",
+     "p": [
+      -30.4,
+      5.6,
+      -8
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "health_ha4",
+     "type": "health",
+     "p": [
+      30.4,
+      5.6,
+      -18
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_ha5",
+     "type": "health",
+     "p": [
+      -14,
+      5.6,
+      -37.6
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "barrel_ha1",
+     "type": "barrel",
+     "p": [
+      -20.6,
+      5.6,
+      33
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_ha2",
+     "type": "barrel",
+     "p": [
+      29.4,
+      5.6,
+      -7
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_ha3",
+     "type": "barrel",
+     "p": [
+      -29,
+      5.6,
+      -12
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_1",
+     "type": "light",
+     "p": [
+      -2.4,
+      9,
+      39.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_2",
+     "type": "light",
+     "p": [
+      2.4,
+      9,
+      39.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_3",
+     "type": "light",
+     "p": [
+      -22,
+      10,
+      28.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_4",
+     "type": "light",
+     "p": [
+      22,
+      10,
+      28.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_5",
+     "type": "light",
+     "p": [
+      -24.4,
+      10,
+      8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_6",
+     "type": "light",
+     "p": [
+      24.4,
+      10,
+      12
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_7",
+     "type": "light",
+     "p": [
+      -24.4,
+      10,
+      -14
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_8",
+     "type": "light",
+     "p": [
+      24.4,
+      10,
+      -14
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_9",
+     "type": "light",
+     "p": [
+      -22,
+      10,
+      -28.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_10",
+     "type": "light",
+     "p": [
+      22,
+      10,
+      -28.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_11",
+     "type": "light",
+     "p": [
+      -7.8,
+      9,
+      -36.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_12",
+     "type": "light",
+     "p": [
+      7.8,
+      9,
+      -36.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_13",
+     "type": "light",
+     "p": [
+      10.4,
+      8.2,
+      4.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_14",
+     "type": "light",
+     "p": [
+      -7.6,
+      8.6,
+      14.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_15",
+     "type": "light",
+     "p": [
+      7.6,
+      8.6,
+      14.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_16",
+     "type": "light",
+     "p": [
+      0,
+      9,
+      -3.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cam_harbour",
+     "type": "camera",
+     "p": [
+      14,
+      11.6,
+      37
+     ],
+     "ry": 0.385,
+     "look": [
+      -1,
+      8.6,
+      0
+     ]
+    },
+    {
+     "name": "cam_harbour_2",
+     "type": "camera",
+     "p": [
+      18,
+      8.6,
+      -34
+     ],
+     "ry": 2.655,
+     "look": [
+      0,
+      9.6,
+      0
+     ]
+    }
+   ],
+   "train": 8,
+   "at": [
+    0,
+    -25.2,
+    -128
+   ]
+  }
+ ],
+ "barges": [
+  {
+   "id": "barge_1",
+   "name": "Barge",
+   "train": 8,
+   "barge": "barge",
+   "noNav": true,
+   "home": {
+    "platform": "wharf",
+    "pound": "w1"
+   },
+   "size": [
+    5,
+    0,
+    18
+   ],
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "colliders": [
+    {
+     "name": "hull",
+     "type": "box",
+     "kind": "barge",
+     "c": [
+      0,
+      -0.6,
+      0
+     ],
+     "s": [
+      5,
+      1.2,
+      18
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "coaming_l",
+     "type": "box",
+     "kind": "coaming",
+     "c": [
+      -1.475,
+      0.55,
+      -0.7
+     ],
+     "s": [
+      0.15,
+      1.1,
+      10.6
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "coaming_r",
+     "type": "box",
+     "kind": "coaming",
+     "c": [
+      1.475,
+      0.55,
+      -0.7
+     ],
+     "s": [
+      0.15,
+      1.1,
+      10.6
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "coaming_f",
+     "type": "box",
+     "kind": "coaming",
+     "c": [
+      0,
+      0.55,
+      -5.925
+     ],
+     "s": [
+      2.8,
+      1.1,
+      0.15
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "coaming_b",
+     "type": "box",
+     "kind": "coaming",
+     "c": [
+      0,
+      0.55,
+      4.525
+     ],
+     "s": [
+      2.8,
+      1.1,
+      0.15
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "hold",
+     "type": "box",
+     "kind": "load",
+     "c": [
+      0,
+      0.375,
+      -0.7
+     ],
+     "s": [
+      2.8,
+      0.75,
+      10.3
+     ],
+     "surface": "rocksalt"
+    },
+    {
+     "name": "cuddy",
+     "type": "box",
+     "kind": "cabin",
+     "c": [
+      0,
+      0.65,
+      6.6
+     ],
+     "s": [
+      2.6,
+      1.3,
+      2
+     ],
+     "surface": "timber"
+    }
+   ],
+   "markers": [
+    {
+     "name": "deck",
+     "type": "fx",
+     "p": [
+      0,
+      0,
+      0
+     ],
+     "ry": 0
+    },
+    {
+     "name": "ammo",
+     "type": "fx",
+     "p": [
+      -2,
+      0,
+      8.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "health",
+     "type": "fx",
+     "p": [
+      2,
+      0,
+      8.2
+     ],
+     "ry": 0
+    }
+   ]
+  },
+  {
+   "id": "barge_2",
+   "name": "Lighter",
+   "train": 8,
+   "barge": "lighter",
+   "noNav": true,
+   "home": {
+    "platform": "wharf",
+    "pound": "w1"
+   },
+   "size": [
+    3.4,
+    0,
+    9
+   ],
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "colliders": [
+    {
+     "name": "hull",
+     "type": "box",
+     "kind": "barge",
+     "c": [
+      0,
+      -0.6,
+      0
+     ],
+     "s": [
+      3.4,
+      1.2,
+      9
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "lot",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -0.9,
+      0.55,
+      -2.6
+     ],
+     "s": [
+      1.1,
+      1.1,
+      1.1
+     ],
+     "surface": "wood",
+     "lot": true
+    }
+   ],
+   "markers": [
+    {
+     "name": "deck",
+     "type": "fx",
+     "p": [
+      0,
+      0,
+      0
+     ],
+     "ry": 0
+    }
+   ]
+  },
+  {
+   "id": "barge_3",
+   "name": "Lighter",
+   "train": 8,
+   "barge": "lighter",
+   "noNav": true,
+   "home": {
+    "platform": "flight",
+    "pound": "f1"
+   },
+   "size": [
+    3.4,
+    0,
+    9
+   ],
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "colliders": [
+    {
+     "name": "hull",
+     "type": "box",
+     "kind": "barge",
+     "c": [
+      0,
+      -0.6,
+      0
+     ],
+     "s": [
+      3.4,
+      1.2,
+      9
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "lot",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -0.9,
+      0.55,
+      -2.6
+     ],
+     "s": [
+      1.1,
+      1.1,
+      1.1
+     ],
+     "surface": "wood",
+     "lot": true
+    }
+   ],
+   "markers": [
+    {
+     "name": "deck",
+     "type": "fx",
+     "p": [
+      0,
+      0,
+      0
+     ],
+     "ry": 0
+    }
+   ]
+  },
+  {
+   "id": "barge_4",
+   "name": "Barge",
+   "train": 8,
+   "barge": "barge",
+   "noNav": true,
+   "home": {
+    "platform": "flight",
+    "pound": "f2"
+   },
+   "size": [
+    5,
+    0,
+    18
+   ],
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "colliders": [
+    {
+     "name": "hull",
+     "type": "box",
+     "kind": "barge",
+     "c": [
+      0,
+      -0.6,
+      0
+     ],
+     "s": [
+      5,
+      1.2,
+      18
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "coaming_l",
+     "type": "box",
+     "kind": "coaming",
+     "c": [
+      -1.475,
+      0.55,
+      -0.7
+     ],
+     "s": [
+      0.15,
+      1.1,
+      10.6
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "coaming_r",
+     "type": "box",
+     "kind": "coaming",
+     "c": [
+      1.475,
+      0.55,
+      -0.7
+     ],
+     "s": [
+      0.15,
+      1.1,
+      10.6
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "coaming_f",
+     "type": "box",
+     "kind": "coaming",
+     "c": [
+      0,
+      0.55,
+      -5.925
+     ],
+     "s": [
+      2.8,
+      1.1,
+      0.15
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "coaming_b",
+     "type": "box",
+     "kind": "coaming",
+     "c": [
+      0,
+      0.55,
+      4.525
+     ],
+     "s": [
+      2.8,
+      1.1,
+      0.15
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "hold",
+     "type": "box",
+     "kind": "load",
+     "c": [
+      0,
+      0.375,
+      -0.7
+     ],
+     "s": [
+      2.8,
+      0.75,
+      10.3
+     ],
+     "surface": "rocksalt"
+    },
+    {
+     "name": "cuddy",
+     "type": "box",
+     "kind": "cabin",
+     "c": [
+      0,
+      0.65,
+      6.6
+     ],
+     "s": [
+      2.6,
+      1.3,
+      2
+     ],
+     "surface": "timber"
+    }
+   ],
+   "markers": [
+    {
+     "name": "deck",
+     "type": "fx",
+     "p": [
+      0,
+      0,
+      0
+     ],
+     "ry": 0
+    },
+    {
+     "name": "ammo",
+     "type": "fx",
+     "p": [
+      -2,
+      0,
+      8.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "health",
+     "type": "fx",
+     "p": [
+      2,
+      0,
+      8.2
+     ],
+     "ry": 0
+    }
+   ]
+  },
+  {
+   "id": "barge_5",
+   "name": "Lighter",
+   "train": 8,
+   "barge": "lighter",
+   "noNav": true,
+   "home": {
+    "platform": "flight",
+    "pound": "f3"
+   },
+   "size": [
+    3.4,
+    0,
+    9
+   ],
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "colliders": [
+    {
+     "name": "hull",
+     "type": "box",
+     "kind": "barge",
+     "c": [
+      0,
+      -0.6,
+      0
+     ],
+     "s": [
+      3.4,
+      1.2,
+      9
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "lot",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -0.9,
+      0.55,
+      -2.6
+     ],
+     "s": [
+      1.1,
+      1.1,
+      1.1
+     ],
+     "surface": "wood",
+     "lot": true
+    }
+   ],
+   "markers": [
+    {
+     "name": "deck",
+     "type": "fx",
+     "p": [
+      0,
+      0,
+      0
+     ],
+     "ry": 0
+    }
+   ]
+  },
+  {
+   "id": "barge_6",
+   "name": "Lighter",
+   "train": 8,
+   "barge": "lighter",
+   "noNav": true,
+   "home": {
+    "platform": "dock",
+    "pound": "d1"
+   },
+   "size": [
+    3.4,
+    0,
+    9
+   ],
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "colliders": [
+    {
+     "name": "hull",
+     "type": "box",
+     "kind": "barge",
+     "c": [
+      0,
+      -0.6,
+      0
+     ],
+     "s": [
+      3.4,
+      1.2,
+      9
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "lot",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -0.9,
+      0.55,
+      -2.6
+     ],
+     "s": [
+      1.1,
+      1.1,
+      1.1
+     ],
+     "surface": "wood",
+     "lot": true
+    }
+   ],
+   "markers": [
+    {
+     "name": "deck",
+     "type": "fx",
+     "p": [
+      0,
+      0,
+      0
+     ],
+     "ry": 0
+    }
+   ]
+  },
+  {
+   "id": "barge_7",
+   "name": "Pontoon",
+   "train": 8,
+   "barge": "pontoon",
+   "noNav": true,
+   "home": {
+    "platform": "dock",
+    "pound": "d2"
+   },
+   "size": [
+    3,
+    0,
+    3
+   ],
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "colliders": [
+    {
+     "name": "hull",
+     "type": "box",
+     "kind": "barge",
+     "c": [
+      0,
+      -0.6,
+      0
+     ],
+     "s": [
+      3,
+      1.2,
+      3
+     ],
+     "surface": "timber"
+    }
+   ],
+   "markers": [
+    {
+     "name": "deck",
+     "type": "fx",
+     "p": [
+      0,
+      0,
+      0
+     ],
+     "ry": 0
+    }
+   ]
+  },
+  {
+   "id": "barge_8",
+   "name": "Barge",
+   "train": 8,
+   "barge": "barge",
+   "noNav": true,
+   "home": {
+    "platform": "harbour",
+    "pound": "h1"
+   },
+   "size": [
+    5,
+    0,
+    18
+   ],
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "colliders": [
+    {
+     "name": "hull",
+     "type": "box",
+     "kind": "barge",
+     "c": [
+      0,
+      -0.6,
+      0
+     ],
+     "s": [
+      5,
+      1.2,
+      18
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "coaming_l",
+     "type": "box",
+     "kind": "coaming",
+     "c": [
+      -1.475,
+      0.55,
+      -0.7
+     ],
+     "s": [
+      0.15,
+      1.1,
+      10.6
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "coaming_r",
+     "type": "box",
+     "kind": "coaming",
+     "c": [
+      1.475,
+      0.55,
+      -0.7
+     ],
+     "s": [
+      0.15,
+      1.1,
+      10.6
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "coaming_f",
+     "type": "box",
+     "kind": "coaming",
+     "c": [
+      0,
+      0.55,
+      -5.925
+     ],
+     "s": [
+      2.8,
+      1.1,
+      0.15
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "coaming_b",
+     "type": "box",
+     "kind": "coaming",
+     "c": [
+      0,
+      0.55,
+      4.525
+     ],
+     "s": [
+      2.8,
+      1.1,
+      0.15
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "hold",
+     "type": "box",
+     "kind": "load",
+     "c": [
+      0,
+      0.375,
+      -0.7
+     ],
+     "s": [
+      2.8,
+      0.75,
+      10.3
+     ],
+     "surface": "rocksalt"
+    },
+    {
+     "name": "cuddy",
+     "type": "box",
+     "kind": "cabin",
+     "c": [
+      0,
+      0.65,
+      6.6
+     ],
+     "s": [
+      2.6,
+      1.3,
+      2
+     ],
+     "surface": "timber"
+    }
+   ],
+   "markers": [
+    {
+     "name": "deck",
+     "type": "fx",
+     "p": [
+      0,
+      0,
+      0
+     ],
+     "ry": 0
+    },
+    {
+     "name": "ammo",
+     "type": "fx",
+     "p": [
+      -2,
+      0,
+      8.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "health",
+     "type": "fx",
+     "p": [
+      2,
+      0,
+      8.2
+     ],
+     "ry": 0
+    }
+   ]
+  },
+  {
+   "id": "barge_9",
+   "name": "Lighter",
+   "train": 8,
+   "barge": "lighter",
+   "noNav": true,
+   "home": {
+    "platform": "harbour",
+    "pound": "h1"
+   },
+   "size": [
+    3.4,
+    0,
+    9
+   ],
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "colliders": [
+    {
+     "name": "hull",
+     "type": "box",
+     "kind": "barge",
+     "c": [
+      0,
+      -0.6,
+      0
+     ],
+     "s": [
+      3.4,
+      1.2,
+      9
+     ],
+     "surface": "timber"
+    },
+    {
+     "name": "lot",
+     "type": "box",
+     "kind": "crate",
+     "c": [
+      -0.9,
+      0.55,
+      -2.6
+     ],
+     "s": [
+      1.1,
+      1.1,
+      1.1
+     ],
+     "surface": "wood",
+     "lot": true
+    }
+   ],
+   "markers": [
+    {
+     "name": "deck",
+     "type": "fx",
+     "p": [
+      0,
+      0,
+      0
+     ],
+     "ry": 0
+    }
+   ]
+  },
+  {
+   "id": "barge_10",
+   "name": "Pontoon",
+   "train": 8,
+   "barge": "pontoon",
+   "noNav": true,
+   "home": {
+    "platform": "harbour",
+    "pound": "h1"
+   },
+   "size": [
+    3,
+    0,
+    3
+   ],
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "colliders": [
+    {
+     "name": "hull",
+     "type": "box",
+     "kind": "barge",
+     "c": [
+      0,
+      -0.6,
+      0
+     ],
+     "s": [
+      3,
+      1.2,
+      3
+     ],
+     "surface": "timber"
+    }
+   ],
+   "markers": [
+    {
+     "name": "deck",
+     "type": "fx",
+     "p": [
+      0,
+      0,
+      0
+     ],
+     "ry": 0
+    }
+   ]
+  }
+ ],
  "buckets": [
   {
    "id": "bucket_1",

@@ -1,7 +1,7 @@
 // Damage, hit testing, projectiles and explosions. Everything that can be hurt registers a target here.
 import { Vector3, Matrix4 } from 'three';
 import { TEAM } from './config.js';
-import { clamp } from './math.js';
+import { clamp } from './math.js'; import { WASH } from '../world/layout.js';
 
 const _o = new Vector3(), _d = new Vector3(), _inv = new Matrix4(), _p = new Vector3(), _q = new Vector3(), _s = new Vector3(), _n = new Vector3(), _hn = new Vector3(), _seg = new Vector3(), _c = new Vector3();
 let nextId = 1;
@@ -36,6 +36,10 @@ export class Combat {
     }
     outN.transformDirection(hb.node.matrixWorld); return t * sc;
   }
+  /** Bullets lose to water: the share of a shot that arrives at a point. Explosions are not reduced. */
+  _wet(point) { const W = this.ctx.physics.waters; return W?.list.length && W.sunk(point) > WASH.sunk ? WASH.bullet : 1; }
+  /** Where a shot of so many metres goes into the water: an `impact` of its own, with surface 'water', beside whatever it hits in the end. */
+  _splash(o, dir, dist, team, weapon) { const W = this.ctx.physics.waters, t = W?.list.length ? W.ray(o, dir, dist) : -1; if (t >= 0) this.ctx.events.emit('impact', { point: new Vector3().copy(dir).multiplyScalar(t).add(o), normal: new Vector3(0, 1, 0), dir, surface: 'water', team, weapon, platform: null, node: null, target: null }); }
   /** Nearest target hit along a ray. opts: {team} skips that team, {ignore:Set|target}. Returns {target, hitbox, zone, mult, distance, point, normal, surface} or null. */
   raycastTargets(o, dir, max, opts = {}) {
     let best = max, res = null;
@@ -56,12 +60,13 @@ export class Combat {
     const world = this.ctx.physics.raycast(o, dir, range, { visual: true }); const wd = world ? world.distance : range;
     for (;;) {
       const h = this.raycastTargets(o, dir, wd - travelled, { team, ignore: seen }); if (!h) break; seen.add(h.target); const dist = travelled + h.distance;
-      let dmg = damage; if (falloff) dmg *= clamp(1 - ((dist - falloff[0]) / (falloff[1] - falloff[0])) * (1 - falloff[2]), falloff[2], 1);
+      let dmg = damage; if (falloff) dmg *= clamp(1 - ((dist - falloff[0]) / (falloff[1] - falloff[0])) * (1 - falloff[2]), falloff[2], 1); dmg *= this._wet(h.point);
       const r = this.damage(h.target, { amount: dmg * h.mult, point: h.point, normal: h.normal, dir: dir.clone(), zone: h.zone, hitbox: h.hitbox, weapon, team, source, type: 'bullet', distance: dist, impulse: opts.impulse ?? 1 });
       hits.push({ ...h, ...r, distance: dist }); this.ctx.events.emit('impact', { point: h.point, normal: h.normal, dir, surface: r.blocked ? 'shield' : h.surface, team, weapon, platform: h.target.platform ?? null, node: h.hitbox.node, target: h.target, zone: h.zone });
       if (left-- <= 0 || r.blocked) { end = h.point; break; }
     }
     if (!end) { if (world) { end = world.point; this.ctx.events.emit('impact', { point: world.point, normal: world.normal, dir, surface: world.surface, team, weapon, platform: world.platform, node: null, target: null }); } else end = new Vector3().copy(dir).multiplyScalar(range).add(origin); }
+    this._splash(origin, dir, end.distanceTo(origin), team, weapon);
     if (!opts.quiet) this.ctx.events.emit('tracer', { from: (opts.muzzle ?? origin).clone(), to: end.clone(), team, weapon });
     return hits;
   }
@@ -99,13 +104,13 @@ export class Combat {
       if (p.homing) { const h = p.homing; const tp = h.point ?? (h.target?.alive ? h.target.aimPoint?.(_q) ?? _q.setFromMatrixPosition(h.target.root.matrixWorld) : null); if (tp && p.age > (h.delay ?? 0)) { const sp = p.vel.length(); _p.subVectors(tp, p.pos).normalize(); _q.copy(p.vel).normalize(); const ang = Math.acos(clamp(_q.dot(_p), -1, 1)); if (ang > 1e-4) { _q.lerp(_p, clamp((h.turn * dt) / ang, 0, 1)).normalize(); p.vel.copy(_q).multiplyScalar(sp); } } }
       if (p.accel) p.vel.multiplyScalar(1 + p.accel * dt);
       p.prev.copy(p.pos); const len = p.vel.length() * dt; if (len < 1e-6) continue; const dir = _seg.copy(p.vel).normalize().clone();
-      const w = physics.raycast(p.pos, dir, len + p.radius, {}); const th = this.raycastTargets(p.pos, dir, w ? w.distance : len + p.radius, { team: p.team, ignore: p.ignore });
-      if (th) { const h = { point: th.point, normal: th.normal, target: th.target, zone: th.zone, mult: th.mult, hitbox: th.hitbox, surface: th.surface, platform: th.target.platform ?? null }; if (p.bounce && !p.stick) { p.fuse = 0.0001; p.pos.copy(th.point); continue; } if (p.damage) h.result = this.damage(th.target, { amount: p.damage * th.mult, point: th.point, normal: th.normal, dir, zone: th.zone, hitbox: th.hitbox, weapon: p.kind, team: p.team, source: p.source, type: p.dmgType ?? 'bullet', impulse: p.impulse ?? 1 }); this._detonate(p, th.point, th.normal, h, dir); continue; }
+      this._splash(p.pos, dir, len, p.team, p.kind); const w = physics.raycast(p.pos, dir, len + p.radius, {}); const th = this.raycastTargets(p.pos, dir, w ? w.distance : len + p.radius, { team: p.team, ignore: p.ignore });
+      if (th) { const h = { point: th.point, normal: th.normal, target: th.target, zone: th.zone, mult: th.mult, hitbox: th.hitbox, surface: th.surface, platform: th.target.platform ?? null }; if (p.bounce && !p.stick) { p.fuse = 0.0001; p.pos.copy(th.point); continue; } if (p.damage) h.result = this.damage(th.target, { amount: p.damage * th.mult * this._wet(th.point), point: th.point, normal: th.normal, dir, zone: th.zone, hitbox: th.hitbox, weapon: p.kind, team: p.team, source: p.source, type: p.dmgType ?? 'bullet', impulse: p.impulse ?? 1 }); this._detonate(p, th.point, th.normal, h, dir); continue; }
       if (w) {
         if (p.bounce) { p.pos.copy(w.point).addScaledVector(w.normal, p.radius + 0.01); const vn = p.vel.dot(w.normal); p.vel.addScaledVector(w.normal, -vn * (1 + p.bounce)); p.vel.multiplyScalar(0.72); if (w.platform === null) p.vel.z += (this.ctx.convoy?.speed ?? 0) * 0.6; if (Math.abs(vn) > 1.2) events.emit('projectile:bounce', { p, point: w.point.clone(), normal: w.normal, surface: w.surface, speed: Math.abs(vn) }); continue; }
         this._detonate(p, w.point, w.normal, w, dir); continue;
       }
-      p.pos.addScaledVector(p.vel, dt); if (p.pos.y < -3) p.alive = false;
+      p.pos.addScaledVector(p.vel, dt); if (p.pos.y < physics.groundY - 3) p.alive = false;
     }
     if (this.projectiles.some((p) => !p.alive)) this.projectiles = this.projectiles.filter((p) => p.alive || (events.emit('projectile:end', { p }), false));
   }

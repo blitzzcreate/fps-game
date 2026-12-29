@@ -8,7 +8,7 @@ import { Vitals } from './vitals.js'; import { Tether } from './tether.js';
 import { CameraFeel } from './cameraFeel.js';
 import { TUNE } from './tuning.js';
 import { attachRumble, friction } from './pad.js'; import { NearMiss } from './nearMiss.js';
-import { mod } from '../perks/mod.js'; import { addLamp } from '../core/lamp.js'; import { addOverboard } from '../core/overboard.js';
+import { mod } from '../perks/mod.js'; import { addLamp } from '../core/lamp.js'; import { addOverboard } from '../core/overboard.js'; import { addWater } from '../core/water.js';
 
 const PITCH = 1.5, _e = new Euler(0, 0, 0, 'YXZ'), _v = new Vector3(), _w = new Vector3();
 
@@ -36,11 +36,11 @@ export function create(ctx) {
     damage: (a, info) => vitals.damage(a, info), heal: (a, source) => vitals.heal(a, source), die: (info) => vitals.die(info),
     /** Put the player at a world position (feet) with a view direction in radians. */
     teleport(pos, yaw = p.yaw, pitch = 0) {
-      p.overboardDrop(); body.push.set(0, 0, 0); p.blown = null; tether.end('gone'); body.pos.copy(pos); body.vel.set(0, 0, 0); body.platform = null; body.grounded = false; body.airTime = 0; body.stepOffset = 0; body.walls.length = 0; p.yaw = yaw; p.pitch = pitch; look = null; rec.x = rec.y = rec.tx = rec.ty = 0;
+      p.overboardDrop(); p.waterDrop(); body.push.set(0, 0, 0); p.blown = null; tether.end('gone'); body.pos.copy(pos); body.vel.set(0, 0, 0); body.platform = null; body.grounded = false; body.airTime = 0; body.stepOffset = 0; body.walls.length = 0; p.yaw = yaw; p.pitch = pitch; look = null; rec.x = rec.y = rec.tx = rec.ty = 0;
       if (p.sliding) move._slideEnd(); p.sliding = p.dashing = p.mantling = p.crouched = p.tumbling = false; move.mantle = move.tumble = null; move.lastPlat = null; move.airRef.set(0, 0, 0); move.jumped = false; move.jumpBuf = move.slideBuf = 0; body.height = TUNE.stand; feel.eye = CONFIG.eyeStand; feel.step = 0; feel.blend = 1; view(0);
     },
     /** m: {id, camera(base), update?(dt), exitPos(out), canExit?, seat?(out), platform?} */
-    mount(m) { if (p.mounted === m) return; if (p.mounted) p.dismount(); tether.end('gone'); if (p.sliding) move._slideEnd(); p.sliding = p.dashing = p.mantling = p.crouched = p.sprinting = false; move.mantle = null; body.height = TUNE.stand; body.vel.set(0, 0, 0); rec.x = rec.y = rec.tx = rec.ty = 0; if (m.platform) body.platform = m.platform; feel.startBlend(0.32); p.mounted = m; ctx.events.emit('player:mount', { mount: m }); },
+    mount(m) { if (p.mounted === m) return; if (p.mounted) p.dismount(); p.waterDrop(); tether.end('gone'); if (p.sliding) move._slideEnd(); p.sliding = p.dashing = p.mantling = p.crouched = p.sprinting = false; move.mantle = null; body.height = TUNE.stand; body.vel.set(0, 0, 0); rec.x = rec.y = rec.tx = rec.ty = 0; if (m.platform) body.platform = m.platform; feel.startBlend(0.32); p.mounted = m; ctx.events.emit('player:mount', { mount: m }); },
     dismount(pos) {
       const m = p.mounted; if (!m) return; feel.startBlend(0.26); _e.setFromQuaternion(ctx.cameraRig.base.quat); p.yaw = _e.y; p.pitch = clamp(_e.x, -PITCH, PITCH); p.mounted = null; let at = pos ?? null; if (!at && m.exitPos) at = m.exitPos(_w) ?? _w; if (at) body.pos.copy(at);
       body.vel.set(0, 0, 0); body.grounded = false; body.airTime = 0; feel.eye = CONFIG.eyeStand; feel.step = 0; move.lastPlat = null; ctx.events.emit('player:dismount', { mount: m });
@@ -62,11 +62,12 @@ export function create(ctx) {
 
     update(dt) {
       const I = ctx.input; if (p.mounted) mounted(dt, I); else if (dt > 0) { if (p.alive && !p.tumbling) turn(I); aim(dt); move.tick(dt); aim(0); } else { if (p.alive && !p.tumbling) turn(I); aim(0); }
-      p.lampKey(); tether.tick(dt); vitals.tick(dt); near.update(dt); view(dt);
+      p.stow(); p.lampKey(); tether.tick(dt); vitals.tick(dt); near.update(dt); view(dt);
     },
-    reset() { p.overboardDrop(); p.lastDeck = null; p.blown = p.lastBlown = null; body.push.set(0, 0, 0); p.lampReset(); p.mounted = null; p.maxHealth = MAX_HEALTH; look = null; p.god = false; rec.x = rec.y = rec.tx = rec.ty = 0; body.vel.set(0, 0, 0); body.platform = null; body.grounded = false; p.lastSafe = null; p.pitch = 0; tether.drop(); vitals.reset(); move.reset(); feel.reset(); near.reset(); },
+    reset() { p.overboardDrop(); p.waterDrop(); p.lastDeck = p.lastWashed = null; p.blown = p.lastBlown = null; body.push.set(0, 0, 0); p.lampReset(); p.mounted = null; p.maxHealth = MAX_HEALTH; look = null; p.god = false; rec.x = rec.y = rec.tx = rec.ty = 0; body.vel.set(0, 0, 0); body.platform = null; body.grounded = false; p.lastSafe = null; p.pitch = 0; tether.drop(); vitals.reset(); move.reset(); feel.reset(); near.reset(); },
   };
   addLamp(ctx, p); const move = (p.move = new Movement(ctx, p)), vitals = (p.vitals = new Vitals(ctx, p)), feel = (p.feel = new CameraFeel(ctx, p, move)), near = (p.near = new NearMiss(ctx, p)), tether = (move.tether = new Tether(ctx, p));
+  /** A swimmer has no hands for a gun. Whoever else had put it away already gets it back themselves. */ let stowed = false; const stow = () => { const W = ctx.weapons; if (!W?.setHidden || W.visible === false) return; stowed = true; W.setHidden(true); }, draw = () => { if (stowed) { stowed = false; ctx.weapons?.setHidden?.(false); } }; addWater(ctx, p, { guns: (on) => (on ? draw() : stow()) }); p.stow = () => { if (p.swimming && ctx.weapons?.visible) stow(); };
   p.onLand = (v) => feel.onLand(v);
   addOverboard(ctx, p, { back: (P, local, yaw) => { p.teleport(P.toWorld(local, _w).setY(_w.y + 0.03), yaw, 0); move.lastPlat = P; p.invuln = 1.2; }, hurt: (a, info) => { if (p.sliding) move._slideEnd(); p.dashing = false; tether.end('gone'); p.damage(a, info); } }); /** What blows at the player just now: 'gust', 'jet', 'riser' or null. */ p.blown = null;
 

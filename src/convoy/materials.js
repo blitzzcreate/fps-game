@@ -85,3 +85,6 @@ import './pitmat.js';
 // ── The Underwriter.
 import './shipmat.js';
 import './skiffmat.js';
+// ── The Cut.
+import './canalmat.js';
+import './bargemat.js';

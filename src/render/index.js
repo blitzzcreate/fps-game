@@ -7,9 +7,9 @@ import { AdditiveBlending, Color, CustomBlending, DataTexture, DepthTexture, Dir
 import { EdgeDetectionMode, SMAAEffect, SMAAPreset } from 'postprocessing'; import { N8AOPostPass } from 'n8ao';
 import { CONFIG } from '../core/config.js'; import { LAYERS } from '../core/layers.js'; import { clamp01, damp } from '../core/math.js';
 import { fogSwitch } from './atmosphere.js'; import { SunShadow, ViewShadow, bounceAt, forceBounce, shelterAt, keepShadow, restoreShadow } from './lighting.js'; import { setMaxAnisotropy } from './materials.js';
-import { Pass, colorTarget } from './fullscreen.js'; import { Bloom } from './bloom.js'; import { Grade } from './grade.js'; import { Shafts } from './shafts.js'; import { Beams } from './beams.js'; import { LampDust } from './lampdust.js'; import { PIT_LOOK, PitLight } from './pit.js'; import { hallAt, room } from './interior.js'; import { Dof } from './dof.js'; import { Exposure } from './exposure.js'; import { Pulse } from './pulse.js'; import { Governor, GpuTimer, LEVELS, TIERS, guessTier } from './quality.js'; import { FINAL_FRAG } from './final.js';
+import { Pass, colorTarget } from './fullscreen.js'; import { Bloom } from './bloom.js'; import { Grade } from './grade.js'; import { Shafts } from './shafts.js'; import { Beams } from './beams.js'; import { LampDust } from './lampdust.js'; import { PIT_LOOK, PitLight } from './pit.js'; import { hallAt, room } from './interior.js'; import { Dof } from './dof.js'; import { Exposure } from './exposure.js'; import { Pulse } from './pulse.js'; import { Governor, GpuTimer, LEVELS, TIERS, guessTier } from './quality.js'; import { FINAL_FRAG } from './final.js'; import { createWater } from './water.js';
 
-const inert = () => ({ pit: { share: 0, night: 0, lamps: [], add: (o) => ({ level: 1, ...o, off() {} }), reset() {} }, fxUniforms: null, sunVisibility: 1, quality: 'high', renderer: null, pulse() {}, setGrade() {}, setDof() {}, setExposure() {}, look: () => null, setLook() {}, capture: async () => null, setQuality() {}, draw() {}, stats: () => ({ calls: 0, triangles: 0, ms: 0, scale: 1 }) });
+const inert = () => ({ water: createWater(), pit: { share: 0, night: 0, lamps: [], add: (o) => ({ level: 1, ...o, off() {} }), reset() {} }, fxUniforms: null, sunVisibility: 1, quality: 'high', renderer: null, pulse() {}, setGrade() {}, setDof() {}, setExposure() {}, look: () => null, setLook() {}, capture: async () => null, setQuality() {}, draw() {}, stats: () => ({ calls: 0, triangles: 0, ms: 0, scale: 1 }) });
 
 export async function create(ctx) {
   if (ctx.headless) return inert();
@@ -31,7 +31,7 @@ export async function create(ctx) {
 
   let level = 'high', tier = TIERS.high, auto = settings.quality === 'auto';
   const api = {
-    renderer: r, fxUniforms, grade, bloom, shafts, /** Sunbeams in the halls of Head Office; the environment sets their strength. */ beams, /** Light underground: pit.add({node, length, angle, color, power}) hangs a real lamp on a machine; .night 0..1 is how far the eye has opened in the dark. */ pit, /** The cap lamp's beam. */ dust, dof, eye, ao, governor: gov, gpu, sunVisibility: 1,
+    renderer: r, fxUniforms, grade, bloom, shafts, /** The surface of the pounds of the Cut: material({tint, foam}), setLamps(list). */ water: createWater(), /** Sunbeams in the halls of Head Office; the environment sets their strength. */ beams, /** Light underground: pit.add({node, length, angle, color, power}) hangs a real lamp on a machine; .night 0..1 is how far the eye has opened in the dark. */ pit, /** The cap lamp's beam. */ dust, dof, eye, ao, governor: gov, gpu, sunVisibility: 1,
     /** 'auto' | 'low' | 'medium' | 'high' | 'ultra' */ setQuality(l) { auto = l === 'auto'; applyTier(auto ? (shot ? 'high' : guessTier(gpu, innerWidth * innerHeight * Math.min(devicePixelRatio, 1.5) ** 2)) : LEVELS.includes(l) ? l : 'high'); },
     get quality() { return level; }, get auto() { return auto; }, get tier() { return tier; },
     setGrade(name, seconds = 1) { grade.set(name, seconds); },

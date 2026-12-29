@@ -16,6 +16,8 @@ export const TUNE = {
 
   /** On a chain: share of walking speed that is left, and how hard it pulls. */ tether: { move: 0.5, accel: 46, stop: 1.3 },
 
+  /** accel: m/s² along the surface; dash: share of a dash's speed that is left in water; push: seconds against an edge until one pulls out over it unasked; climb: m/s up rungs. */ swim: { accel: 16, dash: 0.62, push: 0.3, climb: 3.4 },
+
   segments: 4, regenDelay: 5, regenRate: 15,
   salt: { damage: 30, tumble: 0.95, fadeAt: 0.42 },
   safeEvery: 0.12,
