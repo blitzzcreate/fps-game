@@ -3,7 +3,7 @@ import { Vector3 } from 'three';
 import { CONFIG } from '../core/config.js';
 import { clamp, clamp01, ease, approach } from '../core/math.js';
 import { TUNE as T } from './tuning.js';
-import { mod } from '../perks/mod.js';
+import { mod } from '../perks/mod.js'; import { safeAboard } from '../core/overboard.js'; import { GUST } from '../world/layout.js';
 
 const _w = new Vector3(), _d = new Vector3(), _o = new Vector3(), _q = new Vector3(), _v = new Vector3(), _l = new Vector3(), _lv = new Vector3(), _m = new Vector3(), _t = new Vector3(), _s = new Vector3();
 const DOWN = new Vector3(0, -1, 0);
@@ -26,7 +26,7 @@ export class Movement {
     if (p.dashCharges < p.dashMax) { p.dashRecharge += dt / mod(ctx, 'player.dashCooldown', T.dash.recharge); if (p.dashRecharge >= 1) { p.dashCharges++; p.dashRecharge = p.dashCharges < p.dashMax ? 0 : 1; } }
     const act = p.alive && !this.tumble, mx = act ? I.move.x : 0, my = act ? I.move.y : 0, sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
     this.wish.set(-sy * my + cy * mx, 0, -cy * my - sy * mx); this.wishLen = Math.min(1, this.wish.length()); if (this.wishLen > 1e-3) this.wish.normalize(); else this.wishLen = 0;
-    if (this.tumble) return this._tumble(dt);
+    if (this.tumble) return this._tumble(dt); if (p.overboardTick(dt)) { this.lastPlat = null; this.airRef.set(0, 0, 0); return; }
     if (this.mantle) return this._mantle(dt);
     if (act) { if (I.pressed('jump')) this.jumpBuf = T.buffer; if (I.pressed('slide')) this.slideBuf = 0.25; if (I.pressed('dash')) this.dashBuf = 0.16; if (this.dashBuf > 0) this._dashStart(); }
     const wasGrounded = b.grounded; if (wasGrounded) { this.dashAir = false; this.jumped = false; this.assist = 0; this.airJumps = 0; }
@@ -37,10 +37,18 @@ export class Movement {
 
     if (!p.dashing) b.vel.y -= CONFIG.gravity * dt;
     if (!b.grounded && p.alive) this._leapAssist(dt);
-    const vyBefore = b.vel.y; ctx.physics.moveBody(b, dt); p.yaw += b.carryYaw;
+    this._blow(dt); const vyBefore = b.vel.y; ctx.physics.moveBody(b, dt); p.yaw += b.carryYaw;
     if (b.grounded) this._grounded(dt, wasGrounded, vyBefore); else if (wasGrounded) this._leave();
     if (b.onSalt && p.alive && !ctx.game.cinematic) return this._saltStart();
     if (p.alive && !p.dashing) this._tryMantle(dt, I);
+  }
+
+  /** Wind, jets and risers. Crouching holds against a good part of it, a dash against all of it; whoever is blown out of a lane in the air keeps what it gave them. */
+  _blow(dt) {
+    const { p, ctx } = this, b = p.body, A = ctx.physics.draughts, was = p.blown; if (!A.list.length) return; _w.copy(b.push); const { lift, by } = A.at(b.pos, b.height, b.push), k = p.dashing ? 0 : p.crouched || p.sliding ? GUST.crouch : b.grounded ? 1 : 1.1; b.push.multiplyScalar(k); p.blown = by && k > 0 ? by.kind : null; if (p.blown) { const q = (p.lastBlown ??= { kind: '', t: 0 }); q.kind = p.blown; q.t = ctx.time.now; }
+    if (lift > 0) { if (b.vel.y < lift) b.vel.y = Math.min(lift, Math.max(b.vel.y, -4) + 75 * dt); b.grounded = false; this.jumped = false; if (p.sliding) this._slideEnd(); }
+    if (!b.grounded && !p.dashing && b.push.lengthSq() < 0.01 && _w.lengthSq() > 1) { _w.multiplyScalar(0.7); b.vel.x += _w.x; b.vel.z += _w.z; this.airRef.x += _w.x; this.airRef.z += _w.z; }
+    if (p.blown !== was) ctx.events.emit('player:blown', { on: !!p.blown, kind: p.blown ?? was, speed: by?.speed ?? 0, dir: by ? by.platform.dirToWorld(by.dir, new Vector3()) : null });
   }
 
   /** Remember the vehicle's own velocity at take-off: air control is relative to it. */
@@ -146,7 +154,7 @@ export class Movement {
     const facing = -Math.sin(p.yaw) * _d.x - Math.cos(p.yaw) * _d.z; if (facing < (air ? 0.25 : 0.55)) return false;
     const lo = air ? M.airMin : M.min, hi = air ? M.airMax : M.max, reach = air ? [0.46, 0.68, 0.92] : force ? [0.46, 0.7] : [0.46]; const rise = b.vel.y > 0 ? (b.vel.y * b.vel.y) / (2 * CONFIG.gravity) : 0;
     for (const d of reach) {
-      _o.copy(b.pos).addScaledVector(_d, d); _o.y = b.pos.y + hi + 0.3; const hit = ph.raycast(_o, DOWN, hi + 0.3 - lo, SOLID); if (!hit || hit.normal.y < 0.8 || !hit.platform || (hit.collider?.tags.includes('dynamic') && hit.collider.kind !== 'fall')) continue; /* a heap of fallen roof is there to be climbed */
+      _o.copy(b.pos).addScaledVector(_d, d); _o.y = b.pos.y + hi + 0.3; const hit = ph.raycast(_o, DOWN, hi + 0.3 - lo, SOLID); if (!hit || hit.normal.y < 0.8 || !hit.platform || (hit.collider?.tags.includes('dynamic') && hit.collider.kind !== 'fall' && hit.collider.kind !== 'cell')) continue; /* a heap of fallen roof is there to be climbed, and so is a limp gas cell */
       const h = hit.point.y - b.pos.y; if (h < lo || h > hi || (air && rise > h + 0.04)) continue; const kind = hit.collider?.kind; if (kind === 'gantry' || kind === 'load') continue;
       // What is behind the edge? A block to stand on, a kerb in front of a deck, or a thin rail.
       _o.addScaledVector(_d, 0.34); _o.y = hit.point.y + 0.3; const in2 = ph.raycast(_o, DOWN, 1.7, SOLID), drop = in2 ? hit.point.y - in2.point.y : 9, L = this.ledge;
@@ -192,7 +200,7 @@ export class Movement {
   }
   /** Keep a respawn point well inside a deck, never at its edge. */
   _markSafe(b) {
-    const P = b.platform, c = b.groundCollider; if (!P || P.def?.noNav || c?.tags.includes('dynamic') || c?.kind === 'rail' || c?.kind === 'belt') return;
+    const P = b.platform, c = b.groundCollider; if (!P || (P.def?.noNav && !P.def.skiff) || c?.tags.includes('dynamic') || c?.kind === 'rail' || c?.kind === 'belt' || !safeAboard(this.ctx, P, c, b.pos)) return;
     P.toLocal(b.pos, _l); for (const k of P.colliders) if ((k.kind === 'slag' || k.kind === 'press' || k.kind === 'pan') && Math.abs(_l.x - k.center.x) < k.half.x + 0.7 && Math.abs(_l.z - k.center.z) < k.half.z + 0.7) return; // nobody should be brought back into slag, a brine pan or under a hammer (nor onto a ropeway bucket: noNav)
     for (let i = 0; i < 4; i++) { _o.copy(b.pos); _o.x += i === 0 ? 0.75 : i === 1 ? -0.75 : 0; _o.z += i === 2 ? 0.75 : i === 3 ? -0.75 : 0; _o.y += 0.6; const h = this.ctx.physics.raycast(_o, DOWN, 1.15, SOLID); if (!h || h.platform !== P) return; }
     const s = (this.p.lastSafe ??= { platform: P, local: new Vector3(), yaw: 0 }); s.platform = P; P.toLocal(b.pos, s.local); s.yaw = this.p.yaw;

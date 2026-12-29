@@ -38,7 +38,8 @@ export class CameraFeel {
     const want = (p.dashing ? 8 : p.sliding ? 7.5 : p.sprinting && sp > 6 ? 4.5 : 0) + (!b.grounded && sp > 8.6 ? 2.5 : 0); this.fov = damp(this.fov, want * clamp(shake, 0, 1) * (1 - ads), p.dashing ? 26 : want > this.fov ? 9 : 6, dt);
 
     _e.set(p.viewPitch + pitchAdd, p.viewYaw, roll);
-    if (p.tumbling || (!p.alive && move.tumble)) { const m = move.tumble, t = m.t; _e.z += Math.sin(t * 6.1 + m.seed) * 0.5 + t * 2.4; _e.x += Math.sin(t * 7.7) * 0.45 - 0.2; _e.y += noise1(t * 3, 3) * 0.7; }
+    if (p.overboard) { const o = p.overboard, t = o.t, k = o.phase === 'fall' ? Math.min(1, t * 3) : Math.max(0, 1 - (t - 0.65) * 3); /* over the side: a lurch and a look down, no somersault; it settles as soon as her deck is there */ _e.z += Math.sin(t * 5) * 0.3 * k * shake; _e.x += (-0.45 - _e.x * 0.5) * k; }
+    else if (p.tumbling || (!p.alive && move.tumble)) { const m = move.tumble, t = m.t; _e.z += Math.sin(t * 6.1 + m.seed) * 0.5 + t * 2.4; _e.x += Math.sin(t * 7.7) * 0.45 - 0.2; _e.y += noise1(t * 3, 3) * 0.7; }
     else if (!p.alive) { const t = p.vitals.deadT, f = ease.outCubic(clamp01(t / 0.9)), hit = Math.max(0, 1 - Math.abs(t - 0.62) * 9) * 0.05; _e.z += (this.deathSide ??= Math.random() < 0.5 ? -1 : 1) * 1.18 * f + hit; _e.x = lerp(_e.x, 0.12, f) + noise1(t * 0.6, 2) * 0.03; _e.y += 0.25 * f * this.deathSide; } else this.deathSide = undefined;
     const back = clamp(this.push.update(dt), -0.03, 0.075), nod = clamp(this.nod.update(dt), -0.02, 0.03), wide = clamp(this.wide.update(dt), -1.2, 3.2);
     const mag = ctx.weapons?.magnification ?? 1, fov = S.fov + this.fov + wide; const out = p.mounted ? this.mounted : base;

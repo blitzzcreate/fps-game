@@ -20,6 +20,7 @@ export class Vitals {
     if (p.invuln > 0 && !info?.unavoidable) { if (this.dodgeT <= 0) { this.dodgeT = 0.4; ctx.events.emit('player:dodge', { info }); } return 0; }
     let a = mod(ctx, 'player.damageTaken', amount * (ctx.difficulty?.damage ?? 1)); if (info?.type === 'fire') a = mod(ctx, 'player.fireTaken', a); if (info?.unavoidable) a = clamp(a, amount * 0.6, amount * 1.2);
     if (p.shield > 0) { const s = Math.min(p.shield, a); p.shield -= s; a -= s; this.calm = 0; if (!seeps(info) || p.shield <= 0) ctx.events.emit('player:shield', { amount: -s, shield: p.shield, info }); if (a <= 0) { if (!seeps(info)) this._flinch(s * 0.5, info); return s; } }
+    if (info?.spare !== undefined) { a = Math.min(a, Math.max(0, p.health - info.spare)); if (a <= 0) return 0; } // over the side: it never takes the last of it
     // A healthy player is never killed by a single hit.
     if (p.health >= 60 && a >= p.health && !info?.lethal) a = p.health - 6;
     p.health = Math.max(0, p.health - a); this.calm = 0; if (p.health <= 0) p.health = p.maxHealth * (ctx.perks?.catchDeath?.(info) || 0); if (seeps(info)) { this._burn(a, info); return a; } this._flinch(a, info); ctx.events.emit('player:damage', { amount: a, info, health: p.health });

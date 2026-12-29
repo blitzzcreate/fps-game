@@ -1,0 +1,1 @@
+export function create() { return { active: false, health: 1, phase: 0, parts: [], targetParts: [], dying: false, dead: false, staggered: false, center: null, eyes: null, rig: { at: () => null }, start() {}, enter() {}, attack() {}, sandbox() {}, wreck() {}, reset() {} }; }

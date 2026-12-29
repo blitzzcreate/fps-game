@@ -1,4 +1,4 @@
-// Capsule dummies that stand on their marker and take damage. Any type name will do; the last two are 'usher' (with {hoist: id} it rides that hoist's car) and 'registrar', 'shotfirer' and 'hewer'. With {belt: id} any of them rides in on that belt: it steps off after six metres, or goes back the way it came if the belt is reversed.
+// Capsule dummies that stand on their marker and take damage. Any type name will do; the last two are 'usher' (with {hoist: id} it rides that hoist's car) and 'registrar', 'shotfirer' and 'hewer', 'rigger' and 'adjuster' (which no jet shifts). With {belt: id} any of them rides in on that belt: it steps off after six metres, or goes back the way it came if the belt is reversed.
 import { BELT } from '../world/layout.js'; import { Mesh, CapsuleGeometry, MeshStandardMaterial, Vector3 } from 'three';
 export function create(ctx) {
   const list = []; const geo = new CapsuleGeometry(0.35, 1.1, 6, 14), mat = new MeshStandardMaterial({ color: 0x9a3020, roughness: 0.5 });

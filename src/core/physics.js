@@ -6,7 +6,7 @@
 // visual triangle mesh of a platform when one has been supplied with platform.setVisualMesh().
 import { Vector3, Matrix4, Quaternion, Box3, Group, Ray, Euler, DoubleSide } from 'three';
 
-import { clamp } from './math.js';
+import { clamp } from './math.js'; import { Draughts } from './draught.js';
 
 const _a = new Vector3(), _b = new Vector3(), _c = new Vector3(), _d = new Vector3(), _n = new Vector3(), _o = new Vector3(), _p = new Vector3();
 const _r1 = new Vector3(), _r2 = new Vector3(), _w = new Vector3(), _segBox = new Box3(), _m = new Matrix4();
@@ -124,6 +124,7 @@ export const makeBody = (o = {}) => ({
   pos: new Vector3(), vel: new Vector3(), radius: 0.35, height: 1.8, stepHeight: 0.42, snap: 0.35,
   platform: null, grounded: false, groundNormal: new Vector3(0, 1, 0), groundCollider: null, onSalt: false,
   /** The conveyor belt stood on (a Collider) or null. While it is set, vel is relative to the belt as well. */ belt: null, /** World velocity that belt gives, as of the last tick on it; zero once grounded elsewhere. */ beltVel: new Vector3(),
+  /** Wind or a jet that blows at it, world m/s, level; whoever moves the body writes it before moveBody() (physics.draughts.at()). It is added for the move and is no part of vel afterwards. */ push: new Vector3(),
   /** Seconds since last grounded, for coyote time. */ airTime: 0,
   /** Vertical distance absorbed by step-up/snap this tick; smooth the camera with it. */ stepOffset: 0,
   /** Downward speed at the moment of landing this tick, else 0. */ landSpeed: 0,
@@ -132,7 +133,7 @@ export const makeBody = (o = {}) => ({
 });
 
 export class Physics {
-  constructor(events) { /** Metres a body has been pushed out from under a car this tick. */ this._slid = 0; this.events = events; this.platforms = []; this.byId = new Map(); this.groundY = 0; this.time = 0; }
+  constructor(events) { /** Metres a body has been pushed out from under a car this tick. */ this._slid = 0; this.events = events; this.platforms = []; this.byId = new Map(); this.groundY = 0; this.time = 0; /** Moving air: gusts, jets, risers. */ this.draughts = new Draughts(this); }
   addPlatform(p) { this.platforms.push(p); this.byId.set(p.id, p); return p; }
   removePlatform(p) { this.platforms = this.platforms.filter((x) => x !== p); this.byId.delete(p.id); }
   platform(id) { return this.byId.get(id); }
@@ -162,6 +163,7 @@ export class Physics {
     }
     // A belt works like a small platform: its speed is added for the move and taken off again at the end if the body is still on one. Whoever leaves it keeps the speed.
     if (body.belt && body.belt.enabled && body.platform?.belts.includes(body.belt)) body.vel.add(body.platform.dirToWorld(body.belt.along, body.beltVel).multiplyScalar(body.belt.speed)); else if (body.grounded) body.beltVel.set(0, 0, 0); body.belt = null;
+    const { push } = body, blown = push && (push.x !== 0 || push.z !== 0), ownX = body.vel.x, ownZ = body.vel.z; if (blown) { body.vel.x += push.x; body.vel.z += push.z; }
     const lifts = this._lifts(body, dt), steps = Math.max(1, Math.ceil(dt / SUB - 1e-6)), h = dt / steps;
     let grounded = false, gPlat = null, gCol = null, settled = false; this._slid = 0;
     const ref = _refVel; if (body.platform) body.platform.velocityAt(body.pos, ref); else ref.set(0, 0, 0);
@@ -217,6 +219,8 @@ export class Physics {
       body.airTime = 0;
     } else { if (body.platform) { body.vel.add(ref); body.platform = null; } body.airTime += dt; }
     if (grounded && gPlat?.belts.length) { const c = gPlat.beltAt(_a.copy(body.pos).applyMatrix4(gPlat.inv)) ?? (gCol?.along ? gCol : null); /* the latter: tipping over its edge */ if (c) { body.belt = gCol = c; body.vel.sub(gPlat.dirToWorld(c.along, _pv).multiplyScalar(c.speed)); } }
+    // The wind is taken off again. What a wall has already taken of it must not come back as a kick the other way.
+    if (blown) { body.vel.x -= push.x; body.vel.z -= push.z; for (const { normal: n } of body.walls) { if (push.x * n.x + push.z * n.z >= 0) continue; const v = body.vel.x * n.x + body.vel.z * n.z, own = Math.max(0, ownX * n.x + ownZ * n.z); if (v > own) { body.vel.x -= n.x * (v - own); body.vel.z -= n.z * (v - own); } } }
     body.grounded = grounded; body.groundCollider = gCol;
     return body;
   }

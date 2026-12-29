@@ -1106,6 +1106,181 @@ const face = () => {
   };
 };
 
+// ───────────────────────────── Part seven: the Underwriter. An airship 430 m long, 400 m over the town, in four sections, each a platform of its own; plus the skiff. See section 19 of docs/ARCHITECTURE.md.
+// Every section is written in its own frame with its LOWEST floor at AD (level 0; levels are ST = 4 m, as in the tower). `at[1]` (LOFT) puts them where they belong in the ship: world y 0 is still the ground, the town's street.
+// World frame: the hull is a round body about the axis x 0, y SHIP.axis, nose towards -z. A floor in here is a `deck`: an open grate 0.3 m thick with nothing under it. Whoever gets below `fall` (local y) of the section they stood on last
+// is overboard (core/overboard.js). What the player can do decides the numbers, as before: 3.15 m up, 11.3 m across at the very most (slide, jump, dash). A gap that needs the skiff is at least 14 m, a wall that needs a vent at least 4 m high.
+// New collider kinds: 'cell' (dynamic: a gas cell; `cell`), 'net' (dynamic, disabled: the netting of a slack cell, walked like steps; `cell`), 'ring' (a ring frame, right across), 'hull', 'canvas' (doped fabric one can walk on, with
+// care: no robots), 'bulkhead' as before, 'saltblock' (ballast as cover, 1.15 m), 'rack' (blocks on a rack, up to the frames), 'cowl' (ventilator, 1.2 m), 'screen' (windbreak, 2.2 m), 'coaming' (0.9 m edge of the arena), 'mast' as before,
+// 'valvebox' (the settling valve), 'gate' (dynamic: a side of the skiff). New marker types: 'plate' (`cell`: a rip panel), 'valve' (`cell`: where the jet comes out), 'anchor' (where a rigger's line is made fast), 'rack' (where an adjuster picks up a
+// block), 'ballast' (a drop bay under the belly), 'blister', 'streamer', 'gauge', 'dock' (`station`: where one steps on and off the skiff).
+// `cells`: {id, kind, slack, to, seconds, panels, valve, lane: {rect: [x0, z0, x1, z1], y0, y1, dir: [x, y, z], open}, net?, axis?}.
+//   kind 'wall' (in the way until it is slack), 'net' (its netting is the way up), 'jet' (only its jet matters), 'riser' (the jet goes up and takes people along), 'flank' (outside, for the approach).
+//   slack 'up': the bottom of the collider rises by `to` metres; 'down': the collider shrinks to `to` metres. No `box`: the cell is inside the hull and has no collider.
+// `gusts`: {id, rect, y0, y1, dir: [x, z], open: true}: a lane in which the wind comes across.
+export const AD = 0.4;    // lowest floor of every section, in its own frame
+/** The hull: radius and height of the axis amidships, where tail and nose end, from where it tapers. */
+export const SHIP = { axis: 421, r: 23, tail: 196, nose: -236, taper: [60, -164] };
+/** Radius of the hull at a world z. */
+export const hullAt = (z) => { const [a, b] = SHIP.taper, k = z > a ? (z - a) / (SHIP.tail - a) : z < b ? (b - z) / (b - SHIP.nose) : 0; return k >= 1 ? 0 : SHIP.r * Math.sqrt(1 - k * k); };
+/** How high each section stands: at[1] of its platform. */
+export const LOFT = { stern: 400, keel: 400, back: 444, bow: 432 };
+/** Gas cells. warn/warnBy: seconds between the panel and the jet, by the player and by anybody else; jet: how long it blows; speed: m/s along the lane, up: of a riser; sag: seconds until it is slack, slack: how long it hangs, fill: until it stands again; robots: what being thrown against something costs. */
+export const GAS = { warn: 0.35, warnBy: 1.2, jet: 1.8, speed: 13, up: 10, riser: 4, sag: 0.8, slack: 16, fill: 2.5, robots: 120 };
+/** Gusts. warn, blow: seconds; rest: [from, to] between two; speed: m/s; crouch: share of it that a crouching body takes; lee: how close behind something solid it does not blow. */
+export const GUST = { warn: 1.4, blow: 1.8, rest: [3.5, 6.5], speed: 6.5, crouch: 0.35, lee: 2.6 };
+/** Ballast: a ten-tonne block. size: edge, r: how close is hit, robots/player: damage. */
+export const BALLAST = { warn: 1.5, size: 1.7, r: 1.7, robots: 260, player: 35 };
+/** Over the side. damage (before difficulty), least: health it always leaves; drop: seconds until she has you, up: seconds on her deck before you are put back, line: metres under the skiff's deck that count as gone. */
+export const OVER = { damage: 25, least: 5, drop: 0.65, up: 0.95, line: 4.5 };
+const GRATE = { surface: 'grate' }, FABRIC = { surface: 'canvas' }, STEEL = { surface: 'metal' };
+const plank = (name, x0, x1, n, z0, z1, o = {}) => span(name, 'deck', x0, x1, lv(n) - 0.3, lv(n), z0, z1, { ...GRATE, level: n, ...o });
+const mass = (name, x, y0, y1, z0, z1) => span(name, 'hull', -x, x, y0, y1, z0, z1, FABRIC);
+const ring = (name, x0, x1, y0, y1, z0, z1) => span(name, 'ring', x0, x1, y0, y1, z0, z1, STEEL);
+/** Rails 1 m high along an edge of level n: along 'x' at that x (from z0 to z1), or along 'z' at that z; `gaps`: [[from, to], ...] left open. */
+const fence = (name, along, at, from, to, n = 0, gaps = []) => { let a = from, i = 0; const out = []; for (const [g0, g1] of [...gaps].sort((p, q) => p[0] - q[0]).concat([[to, to]])) { if (g0 - a > 0.2) out.push(along === 'x' ? span(`${name}_${++i}`, 'rail', at - 0.05, at + 0.05, lv(n), lv(n) + 1, a, g0, STEEL) : span(`${name}_${++i}`, 'rail', a, g0, lv(n), lv(n) + 1, at - 0.05, at + 0.05, STEEL)); a = g1; } return out; };
+const salt = (name, x, z, n = 0, turn = false) => oon(name, 'saltblock', x, z, turn ? 1.2 : 2.4, 1.15, turn ? 2.4 : 1.2, n, { surface: 'rocksalt' });
+const cowl = (name, x, z, n = 0) => { const c = cyl(name, 'cowl', x, z, 0.7, 1.2, { y0: lv(n), ...STEEL }); return c; };
+/** Colliders of the cells: cell_<id>, and net_<id> where there is netting to walk up. */
+const envelopes = (cells) => cells.flatMap((c) => {
+  const out = [], o = dyn({ ...FABRIC, cell: c.id }); if (c.box) { const [x0, y0, z0, x1, y1, z1] = c.box; out.push(c.round ? { ...cyl(`cell_${c.id}`, 'cell', (x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, r3(y1 - y0), { y0, ...o }) } : span(`cell_${c.id}`, 'cell', x0, x1, y0, y1, z0, z1, o)); }
+  if (c.net) out.push({ ...slope(`net_${c.id}`, 'net', ...c.net, dyn({ surface: 'rope', cell: c.id })), enabled: false }); return out;
+});
+const cellData = (cells) => cells.map(({ net, ...c }) => ({ ...c, ...(net ? { net: `net_${c.id}` } : {}), panels: c.panels.map((_, i) => `panel_${c.id}${i ? `_${i + 1}` : ''}`), valve: `valve_${c.id}`, ...(c.box ? { collider: `cell_${c.id}` } : {}) }));
+/** Markers of the cells: every rip panel ([x, y, z, ry]; ry: which way it faces, as for everybody: 0 is -z, 90 is -x) and the mouth of the valve. */
+const panels = (cells) => cells.flatMap((c) => [...c.panels.map(([x, y, z, ry], i) => mk(`panel_${c.id}${i ? `_${i + 1}` : ''}`, 'plate', x, y, z, ry, { cell: c.id })), mk(`valve_${c.id}`, 'valve', ...c.valve, (Math.atan2(-c.lane.dir[0], -c.lane.dir[2]) * 180) / Math.PI, { cell: c.id })]);
+/** A lane a jet blows down: rect on level n, from the valve to the end of it. */
+const lane = (rect, n, dir, open = true, h = 2.6) => ({ rect, y0: r3(lv(n) - 0.6), y1: r3(lv(n) + h), dir, open });
+const dock = (station, x, z, n, ry) => omk(`dock_${station}`, 'dock', x, z, n, ry, { station });
+const amk = (id, type, list, extra = {}) => list.map(([x, y, z, ry = 180], i) => mk(`${id}_${i + 1}`, type, x, y, z, ry, extra));
+/** An end wall with a way 4.4 x 3.2 m in it at level n, and its gate. */
+const airGate = (name, X, y0, y1, z0, z1, n, gate = null) => [span(`${name}_l`, 'bulkhead', -X, -2.2, y0, y1, z0, z1, STEEL), span(`${name}_r`, 'bulkhead', 2.2, X, y0, y1, z0, z1, STEEL), span(`${name}_top`, 'bulkhead', -2.2, 2.2, lv(n) + 3.2, y1, z0, z1, STEEL), ...(lv(n) - 0.3 - y0 > 0.1 ? [span(`${name}_sill`, 'bulkhead', -2.2, 2.2, y0, lv(n), z0, z1, STEEL)] : [span(`${name}_sill`, 'deck', -2.2, 2.2, lv(n) - 0.3, lv(n), z0, z1, { ...GRATE, level: n })]), ...(gate ? [span(gate, 'door', -2.2, 2.2, lv(n), lv(n) + 3.2, z0 + 0.1, z0 + 0.4, dyn(STEEL))] : [])];
+
+// ───────────────────────────── STERN: the freight mouth under the tail, where the cover has been left off the frames. The skiff puts in on the right. Two crews, two cells: one clears a bridge, the next is in the way as well.
+const stern = () => {
+  const L = 48, W = 44, cells = [
+    { id: 's1', kind: 'jet', box: [-13, AD, -5, -7, AD + 8, 5], slack: 'up', to: 4.6, panels: [[-9, AD + 1.7, 5.1, 180]], valve: [-6.8, AD + 1.2, 0], lane: lane([-6.6, -4, 10, 4], 0, [1, 0, 0]) },
+    { id: 's2', kind: 'wall', axis: 'z', box: [-3, AD, -21.4, 3, AD + 7, -18], slack: 'up', to: 3.4, panels: [[-5.8, AD + 1.7, -17.9, 180], [2.6, AD + 1.7, -21.5, 0]], valve: [-9.3, AD + 1.2, -13], lane: lane([-9.1, -15, 14, -11], 0, [1, 0, 0]) },
+  ];
+  return {
+    id: 'stern', name: 'The Freight Mouth', size: [W, AD, L], in: 0, fall: -4, cells: cellData(cells), gusts: [], blisters: [], climb: [],
+    colliders: [
+      plank('stage', -8, 8, 0, 10, 23.4), plank('bridge', -2, 2, 0, -6, 10), plank('porch', -9, 9, 0, -23.4, -6), ...airGate('wall_front', 15.6, -3, 13.4, -24, -23.4, 0, 'gate'),
+      mass('cover', 13, 10.4, 11, -24, 24), mass('hull_1', 18, 11, 28, -24, 24), mass('hull_2', 11.4, 28, 40, -24, 24),
+      ...fence('rail_sl', 'x', -7.95, 10, 23.4), ...fence('rail_sr', 'x', 7.95, 10, 23.4, 0, [[14, 18]]), ...fence('rail_sb', 'z', 23.35, -8, 8), ...fence('rail_sf', 'z', 10.05, -8, 8, 0, [[-2, 2]]), ...fence('rail_bl', 'x', -1.95, -6, 10, 0, [[-4, 4]]), ...fence('rail_br', 'x', 1.95, -6, 10, 0, [[-4, 4]]),
+      ...fence('rail_pf', 'z', -6.05, -9, 9, 0, [[-2, 2]]), ...fence('rail_pl', 'x', -8.95, -23.4, -6, 0, [[-15, -11]]), ...fence('rail_pr', 'x', 8.95, -23.4, -6, 0, [[-15, -11]]),
+      ring('ring_l', -13, -3, -1, 9.4, -21.4, -18), ring('ring_r', 3, 13, -1, 9.4, -21.4, -18), ring('ring_top', -3, 3, AD + 7, 9.4, -21.4, -18), ...envelopes(cells),
+      salt('block_1', -4.4, 14.6), salt('block_2', 3.6, 12.4), salt('block_3', -5.4, 20.6, 0, true), salt('block_4', -5.6, -8.6), salt('block_5', 5.4, -9.4), salt('block_6', 6.6, -16.6, 0, true), cowl('cowl_1', 6.2, 21.4), cowl('cowl_2', -7.6, -16.8),
+    ],
+    markers: [
+      omk('stern_start', 'spawn', 5.6, 16), omk('cp_stern', 'checkpoint', 5.6, 16), omk('cp_stern_mid', 'checkpoint', 0, 11.4), omk('gate_stern', 'objective', 0, -22.4), dock('stage', 6.8, 16, 0, -90), ...panels(cells),
+      ...ofoes('stern', [[-6.2, 12], [0, 16.4], [-1.4, 20], [5.9, 11.4], [-7.4, -7.8], [7.4, -7.6], [-2.8, -8.4]]), ...ofoes('stern_lane', [[-0.9, 2.4], [0.9, 0.8], [-0.9, -1.4], [0.9, -2.8]]), ...ofoes('stern_porch', [[-5.4, -13], [-2.2, -12.4], [1.6, -13.8], [5, -12.6]]), omk('stern_heavy', 'enemy', 0, -9, 0, 180), omk('stern_heavy_2', 'enemy', 0, -15.8, 0, 180),
+      ...hatches('stern', [[-6.8, 17], [2.4, 20.8], [-6.6, -10.2], [6.8, -13.4], [2.8, -16.4]]), ...drops('stern', 10, [[-5.4, 17.6], [2.4, 18.6], [4.2, -7.6], [-3.4, -16]]), ...amk('stern_air', 'air', [[15, 4, 14], [-14, 5, 17], [16, 3, -8]]),
+      ...amk('anchor', 'anchor', [[-7.6, 9.8, 12], [7.6, 9.8, 12], [-6, 9.8, -9], [6, 9.8, -9]]), ...amk('rack', 'rack', [[7, lv(0), 19.6]]),
+      ...opickups('st', [[-2.4, 22.2], [7.2, 12.8], [-8.2, -10]], [[7.2, 19], [8, -7]]), omk('barrel_st1', 'barrel', -7, 11), omk('barrel_st2', 'barrel', 7.8, -17.4),
+      ...lamps([[-6, 9.4, 18], [6, 9.4, 18], [0, 9.4, 11], [-5, 9.4, -8], [5, 9.4, -8], [0, 9.4, -15.6], [-1.2, 5.4, -22.6], [1.2, 5.4, -22.6], [-7.8, 3.2, 10.2], [7.8, 3.2, 10.2]]), cam('cam_stern', 7, 5, 22.4, [-1, 1, 0]), cam('cam_stern_2', -7.4, 2, 12, [2, 1.5, -14]),
+    ],
+  };
+};
+
+// ───────────────────────────── KEEL: inside, between the cells. A walk down the middle with the belly of the ship under it, one thickness of doped cotton. A cell in the way, netting to climb, a gallery over a gap, a riser, and a door in the side.
+const keel = () => {
+  const L = 72, W = 44, I = 15.2, H = 12.8, y1 = lv(1), cells = [
+    { id: 'k1', kind: 'wall', axis: 'z', box: [-3, AD, 5, 3, AD + 6, 9], slack: 'up', to: 3.4, panels: [[1.9, AD + 1.7, 9.1, 180], [1.9, AD + 1.7, 4.9, 0]], valve: [11.6, AD + 1.2, 14], lane: lane([-15, 12, 11.4, 16], 0, [-1, 0, 0]) },
+    { id: 'k2', kind: 'net', box: [-9, AD, -4.4, -6, H, 1.4], slack: 'up', to: 6.6, net: [-7.5, 2.4, 0.4, lv(0), -4.5, y1], panels: [[-5.9, AD + 1.7, 0.8, -90]], valve: [-5.8, AD + 1.2, -1.9], lane: lane([-5.6, -4, 15, 0.2], 0, [1, 0, 0]) },
+    { id: 'k3', kind: 'wall', axis: 'z', box: [-12, y1, -16, -7, y1 + 5, -12], slack: 'up', to: 3.2, panels: [[-9.5, y1 + 1.7, -11.9, 180], [-9.5, y1 + 1.7, -16.1, 0]], valve: [-5.8, y1 + 1.2, -9.7], lane: lane([-15, -11.6, -6.1, -7.8], 1, [-1, 0, 0]) },
+    { id: 'k4', kind: 'riser', seconds: GAS.riser, panels: [[8.65, AD + 1.7, -25.4, 90]], valve: [6.2, AD - 0.3, -29.4], lane: { rect: [4.6, -31, 7.8, -27.8], y0: AD - 0.3, y1: r3(y1 + 1), dir: [0, 1, 0], open: false } },
+    { id: 'f1', kind: 'flank', panels: [[23.3, 24, 20, -90]], valve: [23.6, 26, 17.6], lane: { rect: [22.4, -4, 32, 17], y0: 21, y1: 31, dir: [0, 0, -1], open: true } },
+    { id: 'f3', kind: 'flank', panels: [[-23.3, 24, -24, 90]], valve: [-23.6, 26, -21.6], lane: { rect: [-32, -21, -22.4, 0], y0: 21, y1: 31, dir: [0, 0, 1], open: true } },
+  ];
+  return {
+    id: 'keel', name: 'The Keel', size: [W, AD, L], in: 0, fall: -4, cells: cellData(cells), gusts: [], blisters: [{ id: 'blister_1', at: [22.6, 26, 8], side: 1, cell: 'f1' }, { id: 'blister_3', at: [-22.6, 26, -12], side: -1, cell: 'f3' }], climb: [{ deck: 'gallery_l', from: 'floor_b' }, { deck: 'gallery_r', from: 'floor_c' }],
+    colliders: [
+      // The shell: nothing below the walks but the cover, and that does not hold.
+      span('side_l', 'hull', -15.6, -I, -2.6, H, -36, 36, FABRIC), span('side_r1', 'hull', I, 15.6, -2.6, H, -28.8, 36, FABRIC), span('side_r2', 'hull', I, 15.6, -2.6, H, -36, -31.2, FABRIC), span('side_r3', 'hull', I, 15.6, -2.6, y1 - 0.3, -31.2, -28.8, FABRIC), span('side_r4', 'hull', I, 15.6, y1 + 2.6, H, -31.2, -28.8, FABRIC), span('side_door', 'door', I + 0.05, 15.5, y1, y1 + 2.6, -31.2, -28.8, dyn(STEEL)),
+      span('wall_front', 'bulkhead', -15.6, 15.6, -2.6, H, -36, -35.4, STEEL), span('roof', 'hull', -15.6, 15.6, H, 13.4, -36, 36, FABRIC), mass('hull_1', 20, 13.4, 30, -36, 36), mass('hull_2', 12.6, 30, 40, -36, 36),
+      // Way in, the walk, the cross walk with the first crew on it, the first ring.
+      plank('deck_in', -6, 6, 0, 26, 36), plank('walk_1', -2, 2, 0, 17, 26), plank('cross_1', -12, 12, 0, 11, 17), plank('walk_2', -3, 3, 0, 3, 11), ring('ring_1l', -I, -3, -2.6, H, 5, 9), ring('ring_1r', 3, I, -2.6, H, 5, 9), ring('ring_1t', -3, 3, AD + 6, H, 5, 9),
+      ...fence('rail_i1', 'z', 26.05, -6, 6, 0, [[-2, 2]]), ...fence('rail_il', 'x', -5.95, 26, 36), ...fence('rail_ir', 'x', 5.95, 26, 36), ...fence('rail_wl', 'x', -1.95, 17, 26), ...fence('rail_wr', 'x', 1.95, 17, 26), ...fence('rail_cb', 'z', 16.95, -12, 12, 0, [[-2, 2]]), ...fence('rail_cf', 'z', 11.05, -12, 12, 0, [[-3, 3]]), ...fence('rail_ce', 'x', 11.95, 11, 17), 
+      // The second chamber, its netting, the gallery on the left over the gap, the second ring.
+      plank('floor_b', -9, 9, 0, -10, 3), plank('gallery_l', -13, -6, 1, -25, -4.5), ring('ring_2l', -I, -12, -2.6, H, -16, -12), ring('ring_2r', -7, 0, -2.6, H, -16, -12), ring('ring_2t', -12, -7, y1 + 5, H, -16, -12), ring('ring_2b', -12, -7, -2.6, y1 - 0.3, -16, -12),
+      ...fence('rail_bf', 'z', -9.95, -9, 9), ...fence('rail_bl', 'x', -8.95, -10, 3), ...fence('rail_br', 'x', 8.95, -10, 3, 0, [[-4, 0.2]]), ...fence('rail_gl', 'x', -12.95, -25, -16, 1), ...fence('rail_gl2', 'x', -12.95, -12, -4.5, 1, [[-11.6, -7.8]]), ...fence('rail_gr', 'x', -6.05, -25, -16, 1), ...fence('rail_gr2', 'x', -6.05, -12, -4.5, 1), ...fence('rail_gb', 'z', -4.55, -13, -9, 1),
+      // The third chamber: the riser, the gallery on the right, the door in the side and the landing outside it.
+      plank('floor_c', -10, 10, 0, -35.4, -24), slope('ladder_1', 'ladder', -9, 1.8, -29.6, lv(0), -25, y1, GRATE), plank('gallery_r', 9, I, 1, -34, -26), span('post_k4', 'pillar', 8.75, 9.15, AD, y1 - 0.3, -25.6, -25.2, STEEL), span('door_sill', 'deck', I, 15.6, y1 - 0.3, y1, -31.2, -28.8, { ...GRATE, level: 1 }), plank('landing_out', 15.6, 19.4, 1, -33, -27),
+      ...fence('rail_fb', 'z', -24.05, -10, 10), ...fence('rail_fr', 'x', 9.95, -35.4, -24), ...fence('rail_fl', 'x', -9.95, -35.4, -24), ...fence('rail_g2l', 'x', 9.05, -34, -26, 1, [[-31.4, -27.4]]), ...fence('rail_g2b', 'z', -26.05, 9, I, 1), ...fence('rail_g2f', 'z', -33.95, 9, I, 1), ...fence('rail_o', 'x', 19.35, -33, -27, 1, [[-32, -28]]), ...fence('rail_ob', 'z', -27.05, 15.6, 19.4, 1), ...fence('rail_of', 'z', -32.95, 15.6, 19.4, 1),
+      ...envelopes(cells), salt('block_1', -4.4, 28.4), salt('block_2', 4.4, 28.8), salt('block_4', 4.2, 1.9), oon('block_5', 'saltblock', 3.2, -7.4, 2.4, 0.8, 1.2, 0, { surface: 'rocksalt' }), oon('block_6', 'saltblock', -3.4, -7.8, 2.4, 0.8, 1.2, 0, { surface: 'rocksalt' }), salt('block_7', -3.6, -27.6), oon('block_8', 'saltblock', 1.6, -31.6, 2.4, 0.8, 1.2, 0, { surface: 'rocksalt' }), salt('block_9', -4.6, -33.8), cowl('cowl_1', -11.9, -18.4, 1),
+      span('rack_1', 'rack', 7.4, 8.8, AD, H, -9.8, -7.4, { surface: 'rocksalt' }), span('rack_2', 'rack', -5.8, -4.4, AD, H, -26.4, -24.4, { surface: 'rocksalt' }),
+    ],
+    markers: [
+      omk('cp_keel', 'checkpoint', 0, 33), omk('cp_keel_mid', 'checkpoint', 0, 3), omk('cp_keel_big', 'checkpoint', -9.6, -21, 1), omk('gate_keel', 'objective', 14, -30, 1, -90), dock('keel_out', 18.2, -30, 1, -90), ...panels(cells),
+      ...ofoes('keel', [[0, 22], [-3.4, 26.9], [3.6, 26.9], [7.4, 13], [-0.6, 12.6], [4.4, -8.4], [-4.4, -9.2], [7.8, -5.6]]), ...ofoes('keel_lane', [[-9.8, 12.8], [-4.6, 14.8], [-1, 13.4], [3.4, 14.8]]), ...ofoes('keel_lane_k2', [[-2.8, -2.6], [0.4, -1.4], [3.2, -2.8], [6, -0.6]]), ...ofoes('keel_up', [[-8, -8.8, 1], [-11, -10, 1], [-8.4, -18.6, 1], [-10.6, -23.4, 1], [12.4, -32.4, 1], [12.4, -27.6, 1]]), ...ofoes('keel_big', [[-7, -31.6], [-1, -26], [2.2, -28.4], [3.4, -34.2], [8.6, -33.2], [-1.2, -33.8], [-7.6, -34.2]]),
+      omk('keel_heavy', 'enemy', -2.2, -30, 0, 180), omk('keel_heavy_2', 'enemy', 5.6, -25.6, 0, 180), omk('keel_heavy_3', 'enemy', 1.4, -5, 0, 180), ...hatches('keel', [[-5, 31.6], [10.4, 12.4], [-10.6, 15.6], [7.8, -6], [-6.4, -33], [8.8, -31.9]]), ...drops('keel', H - HD, [[2.8, 31], [-3.6, 13], [1.6, -8.6], [-0.4, -30.4], [6.4, -32.6]]), ...amk('keel_air', 'air', [[0, 8, -17], [5, 7, -20], [0, 8.6, 14]]),
+      ...amk('anchor', 'anchor', [[-6, 12.6, 14], [6, 12.6, 14], [3, 12.6, -2], [3, 12.6, -17], [-9, 12.6, -20], [0, 12.6, -29]]), ...amk('rack', 'rack', [[6.7, lv(0), -8.6, -90], [-3.7, lv(0), -25.4, -90]]),
+      ...opickups('ke', [[-5.2, 34.4], [11, 16], [-8, -8.8], [-12.2, -20.6, 1], [-9.4, -34.6], [14.4, -33, 1]], [[5.2, 34.4], [-11, 12], [8.2, 2.2], [9.2, -24.8]]), omk('barrel_ke1', 'barrel', -5.2, 27), omk('barrel_ke2', 'barrel', 8.4, 1.8), omk('barrel_ke3', 'barrel', 3.6, -24.8), omk('barrel_ke4', 'barrel', -12.2, -23.8, 1),
+      ...lamps([[-4, 6, 31], [4, 6, 31], [0, 6, 22], [-8, 6, 14.6], [8, 6, 14.6], [-5, 7, -2], [5, 7, -2], [0, 7, -8], [-9.5, 10, -9], [-9.5, 10, -20], [-5, 7, -30], [4, 7, -33], [12, 8, -30], [17.4, 7.6, -30]]), cam('cam_keel', 5, 5, 34.4, [-1, 1.4, 14]), cam('cam_keel_2', 8, 5.6, 1.6, [-5, 1, -20]),
+    ],
+  };
+};
+
+// ───────────────────────────── BACK: outside, on top. The spine walk, canvas falling away on both sides, the wind across it. A swollen cell right across, a stretch where the walk is gone and the skiff is the way, and the bulkhead of the bow.
+const back = () => {
+  const L = 72, W = 52, cells = [
+    { id: 'b1', kind: 'wall', axis: 'z', box: [-13.4, -5, 2, 13.4, AD + 4.2, 7], slack: 'down', to: 5.4, panels: [[-1.8, AD + 1.7, 7.1, 180], [-1.8, AD + 1.7, 1.9, 0]], valve: [4.4, AD + 1.2, 11], lane: lane([-16, 9, 4.2, 13], 0, [-1, 0, 0]) },
+    { id: 'b2', kind: 'jet', panels: [[-9, AD + 1.7, -34.9, 180]], valve: [-12.6, AD + 1.2, -32.8], lane: lane([-12.4, -34.6, 17, -31], 0, [1, 0, 0]) },
+    { id: 'f2', kind: 'flank', panels: [[23.3, -20, 24, -90]], valve: [23.6, -18, 21.6], lane: { rect: [22.4, 0, 32, 21], y0: -23, y1: -13, dir: [0, 0, -1], open: true } },
+  ], gust = (id, z0, z1, d, X0, X1) => ({ id, rect: [X0, z0, X1, z1], y0: -3.2, y1: AD + 3, dir: [d, 0], open: true }), gusts = [gust('w1', 18, 23, 1, -14, 14), gust('w2', -7, -1, 1, -14, 17), gust('w3', -23.6, -8.4, 1, 6, 24), gust('w4', -26.6, -24.4, -1, -17, 14)];
+  /** Canvas on both sides of the walk, along the round of the hull. */
+  const shoulders = (n, z0, z1) => [-1, 1].flatMap((s) => [[4, 0.05, 10.4, -2.5], [10.4, -2.5, 14, -4.75], [14, -4.75, 19, -10]].map(([xa, ya, xb, yb], i) => { const l = Math.hypot(xb - xa, yb - ya), a = Math.atan2(yb - ya, xb - xa), t = 0.2; return { name: `canvas_${n}${s < 0 ? 'l' : 'r'}${i + 1}`, type: 'box', kind: 'canvas', c: [r3(s * ((xa + xb) / 2 + Math.sin(a) * (t / 2))), r3((ya + yb) / 2 - Math.cos(a) * (t / 2)), r3((z0 + z1) / 2)], s: [r3(l), t, r3(z1 - z0)], rz: r3(s * a), ...FABRIC }; }));
+  return {
+    id: 'back', name: 'The Back of the Ship', size: [W, AD, L], in: 0, fall: -3, cells: cellData(cells), gusts, blisters: [{ id: 'blister_2', at: [22.6, -18, 12], side: 1, cell: 'f2' }], climb: [],
+    colliders: [
+      plank('spine_1', -4, 4, 0, -8, 36), plank('wing_in', 4, 13, 0, 26, 34), plank('wing_a', 4, 13, 0, -8, 0), plank('wing_l', -12, -4, 0, -8, 0), plank('deck_c', -13, 13, 0, -35.4, -24), ...shoulders(1, -8, 36), ...shoulders(2, -36, -24), ...airGate('wall_front', 13, -5, 5.6, -36, -35.4, 0, 'gate'), span('wall_rear', 'bulkhead', -4, 4, -1, 3.6, 35.4, 36, STEEL),
+      mass('hull_1', 13, -42, -6, -36, 36), mass('hull_2', 20, -31, -14, -36, 36),
+      ...fence('rail_l1', 'x', -3.95, -8, 35.4, 0, [[-8, 0], [2, 7], [9, 13], [18, 23]]), ...fence('rail_r1', 'x', 3.95, -8, 35.4, 0, [[-8, 0], [2, 7], [9, 13], [18, 23], [26, 34]]), ...fence('rail_wb', 'z', 33.95, 4, 13), ...fence('rail_wf', 'z', 26.05, 4, 13), ...fence('rail_wr', 'x', 12.95, 26, 34, 0, [[28, 32]]),
+      ...fence('rail_ab', 'z', -0.05, 4, 13), ...fence('rail_af', 'z', -7.95, -12, 13), ...fence('rail_ar', 'x', 12.95, -8, 0, 0, [[-6, -2]]), ...fence('rail_lb', 'z', -0.05, -12, -4), ...fence('rail_ll', 'x', -11.95, -8, 0), ...fence('rail_cb', 'z', -24.05, -13, 13), ...fence('rail_cr', 'x', 12.95, -35.4, -24, 0, [[-34.6, -31], [-30, -26.6]]), ...fence('rail_cl', 'x', -12.95, -35.4, -24, 0, [[-26.6, -24.4]]),
+      ...envelopes(cells), cowl('cowl_1', -2.2, 29.4), cowl('cowl_2', 2.2, 25.2), cowl('cowl_3', -2.4, 14.8), cowl('cowl_4', 2.4, 15.6), cowl('cowl_5', 8.4, 30.8), cowl('cowl_6', -5.4, -28.2), cowl('cowl_7', 3.6, -25.6),
+      // Windbreaks: what the wind does not get round, nor the jets.
+      span('screen_1', 'screen', -2.8, -2.65, AD, AD + 2.2, 19, 22, STEEL), span('screen_2', 'screen', -3.6, -3.45, AD, AD + 2.2, -6, -2, STEEL), span('screen_3', 'screen', 5.2, 5.35, AD, AD + 2.2, -6.6, -4, STEEL), salt('block_1', -8.2, -4, 0, true), salt('block_2', 9.8, -1.4), salt('block_3', -7.4, -25.6), salt('block_4', 8.6, -25.4), salt('block_5', -2.8, -28.8, 0, true), salt('block_6', 6.8, -29.6, 0, true), salt('block_7', 0.4, 32.6),
+    ],
+    markers: [
+      omk('cp_back', 'checkpoint', 10.6, 30), omk('cp_back_mid', 'checkpoint', 1.4, -0.4), omk('cp_back_big', 'checkpoint', 10.8, -28.8), omk('gate_back', 'objective', 0, -34.2), dock('back_in', 11.8, 30, 0, -90), dock('gap_a', 11.8, -4, 0, -90), dock('gap_b', 11.8, -28, 0, -90), ...panels(cells),
+      ...ofoes('back', [[1.8, 28.4], [-1.2, 24.4], [2.6, 17], [-3, 16.6], [-7, -5.8], [6.6, -2.2], [-10.6, -2], [0, -6.4], [2.8, -3.6]]), ...ofoes('back_lane', [[-2.4, 11.4], [0, 10.2], [2.4, 12], [0.4, 12.6]]), ...ofoes('back_gust', [[-1, 20.4], [1.4, 21.4], [2.8, 19.2], [0.6, 18.8]]), ...ofoes('back_big', [[-10.4, -28.6], [-5, -30], [1.4, -25.4], [5, -31.6], [8.6, -33], [-10.8, -34.2], [-1, -32.6], [2.2, -34.4]]), omk('back_heavy', 'enemy', 0, -30.6, 0, 180), omk('back_heavy_2', 'enemy', -9, -30.8, 0, 180), omk('back_heavy_3', 'enemy', -1.6, -4.6, 0, 180),
+      ...hatches('back', [[-2.8, 26.8], [2.6, 13.6], [-10.8, -6.8], [-11.6, -32.2], [11.6, -34.4], [3, -28.4]]), ...amk('back_drop', 'drop', [[0, lv(0), 16.4], [-6, lv(0), -1.8], [0, lv(0), -26.2], [8.2, lv(0), -34]], { from: 14 }), ...amk('back_air', 'air', [[-15, 6, 20], [16, 6, 8], [0, 7, -16], [-16, 6, -28], [17, 7, -20]]),
+      ...amk('anchor', 'anchor', [[-3.9, lv(0) + 0.9, 24], [3.9, lv(0) + 0.9, 16], [-11.9, lv(0) + 0.9, -4], [4, lv(0) + 0.9, -24.1], [-4, lv(0) + 0.9, -24.1], [-12.9, lv(0) + 0.9, -33]]), ...amk('rack', 'rack', [[-9.8, lv(0), -1.2], [-11.8, lv(0), -33.4]]), ...amk('ballast', 'ballast', [[0, -46, -8], [0, -46, 0.2], [0, -46, 3.8], [0, -46, 12]]), ...amk('streamer', 'streamer', [[-3.9, 2.4, 23.4], [3.9, 2.4, 17.6], [-11.9, 2.4, -7.9], [12.9, 2.4, -7.9], [-12.9, 2.4, -24.1], [12.9, 2.4, -24.1]]), mk('gauge_1', 'gauge', -3.9, AD + 1.5, 24.4, 90), mk('gauge_2', 'gauge', 4.1, AD + 1.5, -0.1, 180), mk('gauge_3', 'gauge', -4, AD + 1.5, -35.3, 180),
+      ...opickups('ba', [[5, 33.2], [-3.4, 34.4], [-11.2, -0.8], [12.2, -0.8], [12.2, -34.8]], [[-3.2, 25.4], [3.3, 7.8], [-4.8, -7.2], [-12.2, -34.6]]), omk('barrel_ba1', 'barrel', -3.2, 28), omk('barrel_ba2', 'barrel', 6, -7.2), omk('barrel_ba3', 'barrel', -6.6, -34.6),
+      ...lamps([[-3.9, 1.6, 30], [3.9, 1.6, 24], [-3.9, 1.6, 14.6], [3.9, 1.6, 8], [-3.9, 1.6, 1], [12.9, 1.6, 26], [12.9, 1.6, -1], [-11.9, 1.6, -0.2], [-12.9, 1.6, -24], [12.9, 1.6, -24.4], [-2.4, 4.4, -35.2], [2.4, 4.4, -35.2]]), cam('cam_back', 6, 6, 35, [-1, 0, 8]), cam('cam_back_2', -10, 3.4, -1, [2, 0.6, -30]),
+    ],
+  };
+};
+
+// ───────────────────────────── BOW: the Underwriter's arena, 40 m wide. The hull is cut open here for the trim gear: a deck between four cells under the sky, no walls at the sides but a coaming. One comes in on a ledge three levels up and drops down.
+const bow = () => {
+  const L = 76, W = 52, X = 20.2, y3 = lv(3), round = (id, x, z, lz, d) => ({ id, kind: 'jet', round: true, box: [x - 3, AD, z - 3, x + 3, AD + 7, z + 3], slack: 'down', to: 1.2, panels: [[x - Math.sign(x) * 3.05, AD + 1.7, z, x < 0 ? -90 : 90]], valve: [x - Math.sign(x) * 3.2, AD + 1.2, lz], lane: lane(d > 0 ? [-9.6, lz - 2, 23, lz + 2] : [-23, lz - 2, 9.6, lz + 2], 0, [d, 0, 0]) });
+  // The panels face the middle of the deck. The lanes of c1 and c2 cross the back half, those of c3 and c4 the place where the head comes down.
+  const cells = [round('c1', -13, 14, 14, 1), round('c2', 13, 22, 22, -1), round('c3', -13, -26, -26, 1), round('c4', 13, -17, -17, -1)].map((c) => { const [x, y, z, ry] = c.panels[0], s = Math.sign(c.box[0] + c.box[3]); /* above the mouth of the valve, so that nobody has to stand in the lane to see it */ return { ...c, panels: [[x, y + 1.6, z, ry]], valve: [c.valve[0], c.valve[1], z], side: s < 0 ? 'l' : 'r' }; });
+  const doors = [[1, 14], [1, -14], [-1, 14], [-1, -14]].map(([s, z], i) => ({ id: `door_${i + 1}`, at: [s * 14.8, -28.6, z], side: s, cell: `h${i + 1}` })), flank = doors.map((d) => ({ id: d.cell, kind: 'flank', panels: [[d.side * 19.6, -23.4, d.at[2] + 5.4, d.side * -90]], valve: [d.side * 18.4, -25.6, d.at[2] + 4.4], lane: { rect: d.side > 0 ? [13, d.at[2] - 8, 25, d.at[2] + 4] : [-25, d.at[2] - 8, -13, d.at[2] + 4], y0: -34, y1: -23, dir: [0, 0, -1], open: true } }));
+  const all = [...cells, ...flank], edge = (s, k) => fence(`coaming_${k}`, 'x', s * (X - 0.2), -37.4, 37.4, 0, [[12, 16], [20, 24], [-28, -24], [-19, -15], [6.5, 10.5]]).map((c) => ({ ...c, kind: 'coaming', s: [0.4, 0.9, c.s[2]], c: [c.c[0], AD + 0.45, c.c[2]] }));
+  return {
+    id: 'bow', name: 'The Trim Deck', size: [W, AD, L], in: 3, fall: -4, cells: cellData(all), gusts: [], blisters: [], doors, climb: [],
+    colliders: [
+      span('floor', 'deck', -X, X, AD - 0.6, AD, -37.4, 37.4, STEEL), ...airGate('wall_rear', X, AD - 0.6, 16.4, 37.4, 38, 3), span('wall_front', 'bulkhead', -X, X, AD - 0.6, 9, -38, -37.4, STEEL), plank('ledge', -5, 5, 3, 31, 37.4), ...fence('rail_le1', 'x', -4.95, 31, 37.4, 3), ...fence('rail_le2', 'x', 4.95, 31, 37.4, 3), ...edge(-1, 'l'), ...edge(1, 'r'),
+      mass('hull_1', 16, -27.4, -0.7, -38, 38), mass('hull_2', 20.4, -20, -2.4, -38, 38), mass('hull_3', 10, -31.6, -27.4, -38, 38),
+      ...[-1, 1].flatMap((s) => { const k = s < 0 ? 'l' : 'r', q = (a, b) => (s < 0 ? [-b, -a] : [a, b]); return [plank(`gallery_${k}`, ...q(14.6, X), 1, -8, 4), slope(`ladder_${k}`, 'ladder', s * 16.4, 1.8, 8.6, lv(0), 4, lv(1), GRATE), ...fence(`rail_g${k}`, 'x', s * 14.65, -8, 4, 1, [[-3.4, -0.6]]), ...fence(`rail_go${k}`, 'x', s * (X - 0.05), -8, 4, 1), ...fence(`rail_gf${k}`, 'z', -7.95, ...q(14.6, X), 1), ...fence(`rail_gb${k}`, 'z', 3.95, ...q(17.4, X), 1), span(`post_${k}`, 'pillar', ...q(14.7, 15), AD, lv(1) - 0.3, -7.8, -7.5, STEEL)]; }),
+      ...envelopes(all), span('mast', 'mast', -3, 3, AD, AD + 22, -37, -31, STEEL), oon('settle_valve', 'valvebox', 7, -36.4, 1.6, 1.5, 0.9, 0, STEEL),
+      salt('block_1', -5, 27.6), salt('block_2', 5.6, 28.4), salt('block_3', -6.4, 18.2), salt('block_4', 3.4, 18), salt('block_5', 5.8, 9.4), salt('block_6', -4.4, 8.2, 0, true), salt('block_7', 0.4, 1.4), salt('block_8', 4.6, -9.6), salt('block_9', -4.8, -10.8, 0, true), salt('block_10', -15.4, -14.6), salt('block_11', 15, -10.8), salt('block_12', -16.6, 26.6, 0, true), salt('block_13', 15.6, -29.8),
+    ],
+    markers: [
+      omk('cp_bow', 'checkpoint', 0, 34.4, 3), omk('cp_underwriter', 'checkpoint', 0, 27.6), omk('settle', 'objective', 7, -35, 0, 180), dock('bow_r', 18.8, 8.5, 0, -90), dock('bow_l', -18.8, 8.5, 0, 90), ...panels(all),
+      mk('underwriter_home', 'rail', 0, AD, -34, 180), mk('underwriter_eye', 'camera', 0, AD + 17, -30.6, 180), mk('beam_pivot', 'fx', 0, AD + 19, -4, 180), mk('underwriter_head', 'fx', 0, AD + 2.6, -21.5, 180), mk('pan_l', 'governor', -10.6, AD, -4), mk('pan_r', 'governor', 10.6, AD, -4), ...doors.map((d) => mk(d.id, 'governor', ...d.at, d.side * -90, { cell: d.cell })),
+      ...ofoes('bow', [[-9, 30], [9, 31], [-8.6, 9.6], [9.4, 13.8], [-2.8, 14.4], [2.4, 5.6], [-8.6, -13], [9.4, -14], [-2, -15], [11, -32.6], [-11, -33]]), ...ofoes('bow_up', [[-17.4, 2, 1], [17.4, 2, 1], [-17.4, -5.6, 1], [17.4, -5.6, 1]]), omk('bow_heavy', 'enemy', -7.8, -30.6, 0, 180), omk('bow_heavy_2', 'enemy', 8.6, -29, 0, 180), omk('bow_heavy_3', 'enemy', 0, 10.4, 0, 180),
+      ...hatches('bow', [[-17.8, 19.6], [17.8, 14.6], [-17.8, -11.4], [17.6, -23], [-8, -34.6], [11.4, -9.8]]), ...amk('bow_drop', 'drop', [[-8.8, lv(0), 25], [8.4, lv(0), 17.8], [-9.4, lv(0), 3.2], [8.6, lv(0), 2.6], [-2, lv(0), -30]], { from: 20 }), ...amk('bow_air', 'air', [[-24, 6, 10], [24, 6, -6], [0, 12, 12]]),
+      ...amk('anchor', 'anchor', [[-14.7, lv(1) + 0.9, -2], [14.7, lv(1) + 0.9, -2], [-5, lv(3) + 0.9, 31.1], [5, lv(3) + 0.9, 31.1], [-3, 16, -30.9], [3, 16, -30.9]]), ...amk('rack', 'rack', [[-17.6, lv(0), 33.6], [17.6, lv(0), 33.6], [-17.6, lv(0), -34.6]]), ...amk('streamer', 'streamer', [[-20.1, 2.4, 36], [20.1, 2.4, 36], [-20.1, 2.4, -36], [20.1, 2.4, -36]]),
+      ...opickups('bo', [[-19, 30], [19, 29], [-19, -21.4], [19, -12.6], [-19.2, -1, 1], [16.6, -35.8]], [[-13, 35.8], [13, 35.8], [18.8, -33], [-19, -33], [19.2, -1, 1]]),
+      ...lamps([[-4.6, 15, 31.2], [4.6, 15, 31.2], [-19.9, 1.4, 28], [19.9, 1.4, 28], [-19.9, 1.4, 18], [19.9, 1.4, 18], [-14.7, 5.4, 3.8], [14.7, 5.4, 3.8], [-14.7, 5.4, -7.8], [14.7, 5.4, -7.8], [-19.9, 1.4, -21.6], [19.9, 1.4, -21.6], [-3.1, 6, -31], [3.1, 6, -31], [7, 3, -37.2]]), cam('cam_bow', 8, 9, 34, [-1, 3, -20]), cam('cam_bow_2', -8, 1.8, 6, [2, 9, -31]),
+    ],
+  };
+};
+
 const GAP = 3.5;
 /** Line cars up nose to tail from z = 104 forwards. Both trains use the same stretch of the world; only one is on stage at a time (ctx.convoy.setTrain). */
 const lineUp = (cars, train, gap = GAP) => { let z = 104; return cars.map((c) => { const L = c.size[2]; const at = z - L / 2; z -= L + gap; return { ...c, train, at: [0, 0, at] }; }); };
@@ -1120,6 +1295,8 @@ export const CARS4 = lineUp([halt(), rows(), works(), square()], 4, 0);
 export const CARS5 = lineUp([lobby(), records(), counting(), boardroom()], 5, 0).map((c) => ({ ...c, at: [0, RISE[c.id], c.at[2]] }));
 /** Number One Pit (chapter 6): four districts, handled like the halls, but each stands lower than the last (at[1]). */
 export const CARS6 = lineUp([landing(), beltroad(), rooms(), face()], 6, 0).map((c) => ({ ...c, at: [0, DEPTH[c.id], c.at[2]] }));
+/** The Underwriter (chapter 7): four sections of an airship, handled like the halls; at[1] is where each lies in the ship. The first is under the tail, the third on top of the hull, the fourth cut into the top of the bow. */
+export const CARS7 = lineUp([stern(), keel(), back(), bow()], 7, 0).map((c) => ({ ...c, at: [0, LOFT[c.id], c.at[2]] }));
 export const OUTRIDERS = [
   { ...outrider('outrider_a', 'cargo'), at: [60, 0, 60] },
   { ...outrider('outrider_b', 'gunner'), at: [70, 0, 40] },
@@ -1138,4 +1315,35 @@ export const LIFTS = [
   ...Array.from({ length: LIFT.cars }, (_, i) => ({ id: `lift_${i + 1}`, name: 'Hoist car', train: 5, lift: 'car', noNav: true, size: [LIFT.car, 0, LIFT.car], at: [0, 0, 0], colliders: [box('floor', 'liftcar', 0, -LIFT.floor / 2, 0, LIFT.car, LIFT.floor, LIFT.car, { surface: 'wood' })], markers: [mk('plate', 'plate', 0, -LIFT.floor - 0.25, 0)] })),
   ...Array.from({ length: LIFT.weights }, (_, i) => ({ id: `weight_${i + 1}`, name: 'Counterweight', train: 5, lift: 'weight', noNav: true, size: [LIFT.weight[0], 0, LIFT.weight[2]], at: [0, 0, 0], colliders: [box('floor', 'liftweight', 0, -LIFT.weight[1] / 2, 0, ...LIFT.weight, { surface: 'metal' })], markers: [] })),
 ];
-export const LAYOUT = { deckY: D, outriderDeckY: OD, yardY: YD, trackHalf: TRACK_HALF, townY: TD, bucket: BUCKET, officeY: HD, storey: ST, rise: RISE, lift: LIFT, bay: BAY, pitY: PD, depth: DEPTH, belt: BELT, roof: ROOF, cage: CAGE, gap: GAP, cars: CARS, cars2: CARS2, cars3: CARS3, cars4: CARS4, cars5: CARS5, cars6: CARS6, buckets: BUCKETS, lifts: LIFTS, outriders: OUTRIDERS };
+/**
+ * Lark's skiff (train 7): a platform of its own in convoy.pooled, flown by src/world/skiff.js. The origin is the middle of the deck. It never turns: she keeps her head to the wind (-z), whichever way she flies.
+ * w, l: the deck; rail: the plates round it, cover for whoever crouches; gate: half of the opening amidships on both sides (colliders gate_l, gate_r shut it in flight); speed, slow (last metres to a landing), accel: m/s; gap: between the deck and a landing.
+ */
+export const SKIFF = {
+  id: 'skiff', w: 4, l: 7, rail: 0.95, gate: 1.3, speed: 9, slow: 3, accel: 4, gap: 0.2,
+  /** Where she puts in: the middle of her deck, in the world; side: which side of the skiff lies at the landing; platform: whose landing it is. */
+  stations: [
+    { id: 'stage', platform: 'stern', at: [10.2, 400.4, 96], side: 'l' }, { id: 'keel_out', platform: 'keel', at: [21.6, 404.4, -10], side: 'l' }, { id: 'back_in', platform: 'back', at: [15.2, 444.4, -22], side: 'l' }, { id: 'gap_a', platform: 'back', at: [15.2, 444.4, -56], side: 'l' }, { id: 'gap_b', platform: 'back', at: [15.2, 444.4, -80], side: 'l' },
+    { id: 'bow_r', platform: 'bow', at: [22.4, 432.4, -117.5], side: 'l' }, { id: 'bow_l', platform: 'bow', at: [-22.4, 432.4, -117.5], side: 'r' },
+  ],
+  /** From one station to another, and back the same way: pts are the points between them. */
+  links: [{ a: 'keel_out', b: 'back_in', pts: [[31, 406, -11], [38, 424, -16], [31, 441, -21]] }, { a: 'gap_a', b: 'gap_b', pts: [[19, 445.2, -62], [19, 445.2, -74]], speed: 5 }],
+  /**
+   * Ways she flies, in the world. holds: points of the way (index into pts) where she stops until go(); `dock`: the station it ends at; closed: goes round and round.
+   * approach: up the right side past two blisters, under the belly where the ballast comes down, up the left side past the third, round the tail to the freight mouth. orbit: round the bow, under it and back, for the second phase.
+   */
+  routes: [
+    { id: 'approach', dock: 'stage', pts: [[47, 384, 206], [45, 402, 150], [42, 416, 100], [40, 424, 55], [39, 426, 28], [39, 425, -8], [39, 425, -40], [33, 402, -64], [15, 386, -72], [0, 383, -62], [0, 383, -50], [0, 383, -30], [-15, 386, -16], [-33, 402, -8], [-39, 426, 8], [-39, 418, 48], [-31, 398, 92], [-14, 387, 116], [10, 387, 124], [28, 394, 112], [27, 400, 99]], holds: [{ id: 'blister_1', at: 4 }, { id: 'blister_2', at: 6 }, { id: 'belly', at: 10 }, { id: 'blister_3', at: 14 }] },
+    { id: 'orbit', closed: true, speed: 8, pts: [[36, 424, -112], [37, 421, -138], [28, 400, -146], [0, 383, -142], [-28, 400, -146], [-37, 421, -138], [-36, 424, -112], [-28, 400, -104], [0, 383, -108], [28, 400, -104]], holds: [] },
+  ],
+};
+const [sw, sl] = [SKIFF.w / 2, SKIFF.l / 2], plate7 = (name, kind, x0, x1, z0, z1, o = {}) => span(name, kind, x0, x1, 0, SKIFF.rail, z0, z1, { surface: 'armor', ...o });
+export const SKIFF_DEF = {
+  id: SKIFF.id, name: 'The Skiff', train: 7, skiff: true, noNav: true, size: [SKIFF.w, 0, SKIFF.l], at: [0, 0, 0],
+  colliders: [
+    span('deck', 'deck', -sw, sw, -0.3, 0, -sl, sl, STEEL), plate7('rail_lb', 'rail', -sw, -sw + 0.12, SKIFF.gate, sl), plate7('rail_lf', 'rail', -sw, -sw + 0.12, -sl, -SKIFF.gate), plate7('rail_rb', 'rail', sw - 0.12, sw, SKIFF.gate, sl), plate7('rail_rf', 'rail', sw - 0.12, sw, -sl, -SKIFF.gate), plate7('rail_b', 'rail', -sw + 0.12, sw - 0.12, sl - 0.12, sl),
+    plate7('gate_l', 'gate', -sw, -sw + 0.12, -SKIFF.gate, SKIFF.gate, dyn()), plate7('gate_r', 'gate', sw - 0.12, sw, -SKIFF.gate, SKIFF.gate, dyn()), span('cabin', 'cabin', -sw + 0.12, sw - 0.12, 0, 1.5, -sl, -sl + 1.3, { surface: 'armor' }),
+  ],
+  markers: [mk('skiff_start', 'spawn', 0, 0, 1.2), mk('catch', 'fx', 0, 0, 0.9), mk('pilot', 'camera', 0, 1.7, -2.9), mk('skiff_ammo', 'fx', 1.4, 0, 2.7), mk('skiff_health', 'fx', -1.4, 0, 2.7)],
+};
+export const LAYOUT = { deckY: D, outriderDeckY: OD, yardY: YD, trackHalf: TRACK_HALF, townY: TD, bucket: BUCKET, officeY: HD, storey: ST, rise: RISE, lift: LIFT, bay: BAY, pitY: PD, depth: DEPTH, belt: BELT, roof: ROOF, cage: CAGE, gap: GAP, cars: CARS, cars2: CARS2, cars3: CARS3, cars4: CARS4, cars5: CARS5, cars6: CARS6, airY: AD, ship: SHIP, loft: LOFT, gas: GAS, gust: GUST, ballast: BALLAST, over: OVER, cars7: CARS7, buckets: BUCKETS, lifts: LIFTS, skiff: SKIFF, skiffDef: SKIFF_DEF, outriders: OUTRIDERS };
