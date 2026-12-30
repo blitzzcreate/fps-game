@@ -9,7 +9,8 @@ const FILES = [
   [/^convoy\/pit_headframe/, [4, 5, 6]], [/^convoy\/office_(?!tower)|^office_|^chairman\//, [5]],
   [/^convoy\/pit_|^pit_|^numberone\//, [6]],
   [/^convoy\/ship_far/, [7, 8, 10]], [/^convoy\/ship_|^ship_|^underwriter\//, [7]],
-  [/^convoy\/cut_far/, [8, 9]], [/^convoy\/(cut_|barge_|lock_)|^cut_|^barge_|^receiver\//, [8]],
+  /* two of them lie at the wharf during breakfast in the town */ [/^convoy\/barge_/, [4, 8]],
+  [/^convoy\/cut_far/, [8, 9]], [/^convoy\/(cut_|lock_)|^cut_|^barge_|^receiver\//, [8]],
   [/^convoy\/(works_|mole_|ice_|blocks|boats|frost)|^works_|^trustee\//, [9]],
   [/^convoy\/(station_|crystal)|^station_|^charge\//, [10]],
 ];

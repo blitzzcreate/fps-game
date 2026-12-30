@@ -20,7 +20,7 @@ export class WorksArt {
       for (const [name, o] of a.locators) { if (/^FLY_/.test(name)) this.wheels.push({ o, rest: o.quaternion.clone(), rate: o.userData.rate ?? 3, a: 0, k: 0, fan: /fan/.test(name), P }); else if (/^DRIP_/.test(name)) this.drips.push({ P, pos: new Vector3().setFromMatrixPosition(o.matrixWorld), t: 0 }); }
     }
     /** Pieces that are out of sight unless one looks into the section: all but its outside (static_1<n>), where it has one. */ this.inner = this.arts.map((a) => (a.parts.some((p) => this._shell(p)) ? { meshes: a.parts.filter((p) => p.z && !this._shell(p)).flatMap((p) => p.meshes), full: true } : null));
-    for (const l of this.lamps.list) if (l.platform?.def.train === TRAIN && /^lamp_\d+$/.test(l.name ?? '')) { const p = l.platform.position; this.spots.push({ x: p.x + l.local.x, y: p.y + l.local.y, z: p.z + l.local.z, power: l.platform.def.roofed ? 8 : 5 }); } this.dist = new Float32Array(this.spots.length); this.pick = new Int16Array(SPOTS + 1);
+    for (const l of this.lamps.list) if (l.platform?.def?.train === TRAIN && /^lamp_\d+$/.test(l.name ?? '')) { const p = l.platform.position; this.spots.push({ x: p.x + l.local.x, y: p.y + l.local.y, z: p.z + l.local.z, power: l.platform.def.roofed ? 8 : 5 }); } this.dist = new Float32Array(this.spots.length); this.pick = new Int16Array(SPOTS + 1);
   }
   _shell(p) { return /^static_1\d$/.test(p.meshes[0]?.parent?.name ?? ''); }
   /** Icicles near a place come down, `n` of them at most. */

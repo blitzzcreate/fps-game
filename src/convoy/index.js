@@ -20,7 +20,7 @@ export function create(ctx) {
   }
   const api = {
     /** Used by the game when the story comes to a later part. */ part,
-    arts, lamps, couplings, portals,
+    arts, lamps, portals, couplings: { /** Of both trains. */ get links() { return [...couplings.links, ...couplings2.links]; } },
     /** Slide a door fully open or shut. Returns the duration in seconds. */
     door: (id, name, open = true, seconds = 1.6) => door(id, name, open ? 'open' : 'shut', seconds),
     /** Same, but shutting leaves the last 1.05 m open so the player can slide under. */

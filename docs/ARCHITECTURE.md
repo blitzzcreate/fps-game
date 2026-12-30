@@ -782,3 +782,13 @@ A **breaker** makes its bar live: for `warn` seconds (`VOLT.warn` = 0.35 by the 
 - Others are working in the same tree. Test with your module real and the rest stubbed; do not "fix" someone else's half-finished file.
 - Look at your own screenshots critically and iterate. The bar is a real game's vertical slice, not a tech demo.
 - Finish with `docs/handoff/<module>.md`: what exists, API additions, how to test it, known gaps, requests. Under 80 lines.
+
+## Parts on demand
+
+`src/core/parts.js` says which model files, bosses and beats belong to which part (= train). In a browser only part one and what every part shares load at the start; `?parts=all` or `?shot` loads everything, and so do the tests unless they ask for `parts: 'lazy'`.
+
+- `assets.loadModel(name)` of a later part only notes the file; its promise waits for `assets.open(n)`. Asking for `instance()` or `scene()` before that is an error in the console and in `assets.early`: build such things in `own` of `src/convoy/index.js`, not in a constructor or on the first tick.
+- `game.ensure(parts)` fetches and builds; `game.wait(parts, then)` does it while the game stands still. The runner waits before every beat, `game.start()` before a checkpoint, Night Shift before a car, and the main loop if a script goes to a train nobody announced.
+- `game.ahead(beat)` downloads the part after the one that is played. Until a part is there its modules are asleep: `update`, `lateUpdate` and `reset` do nothing.
+- **A new part** needs a row in `FILES`, `BOSSES`, `UNDER` (if it stands in the street of the town) and `STAGE` (its first beat and the bridge to it), `LAST`, and its modules in `own`. `tests/parts.test.js` fails if a model is left over for the start.
+
