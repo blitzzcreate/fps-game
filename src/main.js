@@ -11,7 +11,7 @@ if (!shot && !document.createElement('canvas').getContext('webgl2')) fail('No We
 // The browser takes the graphics context away when the card runs out of memory or is busy for too long; what is left is a white page with a sad face.
 // Say so, and what was being done at the time. Never reload by itself: after a few crashes the browser switches graphics off for every page.
 canvas.addEventListener('webglcontextlost', () => {
-  if (shot) return; const at = `${stage}, ${Math.round(performance.now() / 1000)} s, ${params.get('q') ?? game.ctx.settings.quality}, ${game.ctx.render?.gpu || 'unknown card'}`; stored((s) => s.setItem(CRASH, at)); game.pause(); document.exitPointerLock?.();
+  if (shot) return; const at = `${stage}, ${Math.round(performance.now() / 1000)} s, ${params.get('q') ?? game.ctx.settings.quality}, ${game.ctx.render?.compact ? 'compact hands, ' : ''}${game.ctx.render?.gpu || 'unknown card'}`; stored((s) => s.setItem(CRASH, at)); game.pause(); document.exitPointerLock?.();
   const b = Object.assign(document.createElement('div'), { id: 'boot' }), again = Object.assign(document.createElement('button'), { textContent: 'Try again on low quality', onclick: () => location.reload() }); boot?.remove(); document.getElementById('boot')?.remove();
   b.append(Object.assign(document.createElement('b'), { textContent: 'Picture lost' }), Object.assign(document.createElement('p'), { className: 'fail', textContent: 'The graphics card stopped drawing the game. Close other tabs and games that use it before you try again. Your last save is kept.' }), Object.assign(document.createElement('p'), { className: 'fail', textContent: `Stopped at: ${at}` }), again); document.body.append(b);
 });
