@@ -96,3 +96,14 @@ export function* standInCharge(m, phase = 1) {
   }
   e.emit('charge:dying', { pos }); yield 10; e.emit('charge:dead', {});
 }
+/** And for the Crown. The water does what it would do in the fight, and in the end the roof is off. */
+export function* standInCrown(m, phase = 1) {
+  const e = m.ctx.events, A = m.ctx.convoyArt, P = m.ctx.convoy.get('crossing'), pos = P.markerWorld('crown_eye'), at = (n) => P.markerWorld(n), part = (name) => e.emit('crown:part', { name, pos: at(name) }), open = (name, on, time = 5, cause = 'stream') => e.emit('crown:open', { name, on, time, pos: at(name), cause }), run = (id) => m._try(() => A.spouts?.run?.('crossing', id, 'script'), 'spout'), wet = function* (id) { let hit = false; const off = e.on('spout:run', (q) => { if (q.platform === 'crossing' && q.on) hit = true; }); try { if (!(yield* m.until(() => hit, 9))) { run(id); yield* m.until(() => hit, 3); } } finally { off(); } }; console.warn('[mission] crown not available, using a timed stand-in'); e.emit('crown:start', {});
+    for (let p = phase; p <= 3; p++) {
+      e.emit('crown:phase', { phase: p }); m._try(() => A.stones?.deluge?.('crossing', p === 3 ? 6 : 0), 'deluge');
+      if (p === 1) for (const i of [1, 2, 3, 4]) { yield* wet(`g_x${i}`); open(`rib_${i}`, true); yield 3; open(`rib_${i}`, false); part(`rib_${i}`); yield 0.6; }
+      if (p === 2) for (const i of [1, 2, 3, 4, 5]) { yield* wet(`g_x${i + 3}`); open(`arch_${i}`, true, 4); yield 4; open(`arch_${i}`, false); part(`arch_${i}`); if (i === 2) { e.emit('crown:tribute', { stage: 'warn', time: 1, pos }); yield 1; e.emit('crown:tribute', { stage: 'end', time: 0, pos }); } }
+      if (p === 3) for (let i = 1; i <= 3; i++) { e.emit('crown:attack', { name: 'coronation', stage: 'telegraph', time: 1.2, pos }); yield 5; e.emit('crown:stagger', { on: true }); open('vacancy', true, 5, 'altar'); yield 4; e.emit('crown:stagger', { on: false }); open('vacancy', false); } yield 1.2;
+    }
+  e.emit('crown:dying', { pos }); yield 10; e.emit('crown:dead', {});
+}

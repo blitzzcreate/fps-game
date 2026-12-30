@@ -30,6 +30,10 @@
   CHARGE   THE CHARGE. The voice every bank has on the telephone, and nobody has ever met: warm, smooth, in no hurry, neither quite a man nor quite a woman, and pleased with everything you do. It comes out of the works telephone
            bells, so there is a gong in it and nothing under 300; the line hums, and spits a little on every s (`switchboard`). From charge_boss_1 on it is close by, between two hundred glass jars, with the needle of a meter ticking
            whenever it is not speaking (`jars`). In charge_die the hum stops behind it, and it is a small voice in an open place
+  CROWN    THE CROWN. An old lady who has never been interrupted: high, exact, tired of it all and far too well brought up to say so. She says "we", and it is so: an octave under her somebody else says the same words at the same
+           moment, very quietly. From the letter on it is a proclamation, read out from the tower to a whole town in the open air after two trumpets where there should be three (`proclaimed`). From crown_nave on it is in the big wet
+           room (`enthroned`), and from crown_boss_1 on close by, with an iron cage round it and chains that take the weight when it stops. In crown_die the other one is gone, the room goes too, and there is one drop
+  Part eleven otherwise: OFFICE opens the letter at the table under the awning, is on the trunk line while the player is up the hill, and taps an egg at the end
   Part ten otherwise: OFFICE is in the room for the telephone (`office_demand`: it rings behind her) and again at the end, out in the rain; in between she is on the trunk line
 Usage: python voice.py <id> ...   (no ids: everything, and the older lines come out as other takes. Do not.)   Raw takes are cached in $HP_AUDIO_TMP/raw. Writes public/assets/audio/voice/*.mp3 and durations.json."""
 import hashlib, json, sys
@@ -113,7 +117,15 @@ LARK = dict(
     lark_yard_condenser=D(1.09, 0.45, (0.18, 0.34)), lark_yard_feet=D(1.08, 0.35, (0.20, 0.36)), lark_yard_chain=D(1.05, 0.1, (0.26, 0.44)), lark_yard_run=D(1.07, 0.5, (0.26, 0.36)), lark_yard_clear=D(1.05, 0, (0.26, 0.44)), lark_tunnel=D(1.03, 0.1, (0.30, 0.52)),
     lark_charge_1=D(1.10, 0.5, (0.16, 0.32)), lark_charge_hit=D(1.10, 0.6, (0.18, 0.34)), lark_charge_2=D(1.10, 0.5, (0.16, 0.32)), lark_charge_surge=D(1.12, 0.65, (0.15, 0.28)), lark_charge_3=D(1.11, 0.55, (0.15, 0.30)),
     lark_win10_1=D(1.03, 0.1, (0.30, 0.54)), lark_earth=D(0.97, 0, (0.46, 0.80)), lark_win10_2=D(0.97, 0, (0.38, 0.68)),
-    lark_shock_1=D(1.18, 1.0, (0.10, 0.16)), lark_shock_2=D(1.15, 0.85, (0.12, 0.20)), lark_shock_3=D(1.16, 0.9, (0.12, 0.20)), lark_hurt_bolt=D(1.08, 0.3, (0.22, 0.34)), lark_hurt_fix=D(1.10, 0.45, (0.18, 0.30)), lark_hurt_strike=D(1.06, 0.2, (0.24, 0.40)), lark_respawn_10=D(1.03, 0, (0.28, 0.46)))
+    lark_shock_1=D(1.18, 1.0, (0.10, 0.16)), lark_shock_2=D(1.15, 0.85, (0.12, 0.20)), lark_shock_3=D(1.16, 0.9, (0.12, 0.20)), lark_hurt_bolt=D(1.08, 0.3, (0.22, 0.34)), lark_hurt_fix=D(1.10, 0.45, (0.18, 0.30)), lark_hurt_strike=D(1.06, 0.2, (0.24, 0.40)), lark_respawn_10=D(1.03, 0, (0.28, 0.46)),
+    # Part eleven. A wet afternoon and nothing left to be afraid of: she is enjoying herself, and the jokes are drier than anything else in the street. What water does is told slowly; robots are quick; when the rain stops she hardly speaks at all
+    lark_letter_1=D(1.02, 0, (0.30, 0.56)), lark_letter_2=D(1.04, 0.05, (0.26, 0.46)), lark_letter_3=D(1.04, 0.1, (0.28, 0.50)),
+    lark_close=D(1.04, 0.05, (0.26, 0.48)), lark_close_spout=D(1.05, 0.05, (0.24, 0.44)), lark_close_open=D(1.03, 0.1, (0.34, 0.50)), lark_close_tomb=D(1.07, 0.25, (0.20, 0.36)), lark_close_awning=D(1.05, 0.05, (0.24, 0.42)), lark_close_clear=D(1.04, 0, (0.28, 0.54)),
+    lark_nave=D(1.04, 0.05, (0.26, 0.44)), lark_nave_drop=D(1.09, 0.5, (0.22, 0.34)), lark_nave_crypt=D(1.04, 0.05, (0.26, 0.44)), lark_nave_vergers=D(1.11, 0.5, (0.18, 0.34)), lark_nave_big=D(1.10, 0.4, (0.18, 0.34)), lark_nave_gallery=D(1.06, 0.1, (0.22, 0.42)), lark_nave_clear=D(1.03, 0, (0.30, 0.50)),
+    lark_chapter_bells=D(1.05, 0.05, (0.26, 0.44)), lark_chapter_ring=D(1.07, 0.45, (0.30, 0.42)), lark_chapter_mason=D(1.08, 0.3, (0.22, 0.42)), lark_chapter_coat=D(1.09, 0.4, (0.18, 0.34)), lark_stair=D(1.03, 0, (0.30, 0.52)),
+    lark_crown_1=D(1.10, 0.45, (0.16, 0.32)), lark_crown_hit=D(1.11, 0.65, (0.18, 0.34)), lark_crown_2=D(1.11, 0.5, (0.16, 0.32)), lark_crown_tribute=D(1.15, 0.85, (0.12, 0.20)), lark_crown_3=D(1.11, 0.55, (0.15, 0.30)),
+    lark_win11_1=D(1.03, 0.05, (0.30, 0.54)), lark_quiet=D(0.96, 0, (0.60, 0.95)), lark_mirror=D(0.98, 0, (0.40, 0.66)), lark_win11_2=D(0.97, 0, (0.42, 0.74)),
+    lark_spout_1=D(1.07, 0.25, (0.22, 0.34)), lark_spout_2=D(1.13, 0.75, (0.16, 0.26)), lark_hurt_load=D(1.06, 0.2, (0.24, 0.38)), lark_hurt_great_seal=D(1.06, 0.25, (0.22, 0.34)), lark_hurt_writ=D(1.07, 0.25, (0.24, 0.40)), lark_respawn_11=D(1.03, 0, (0.28, 0.46)))
 # Lines that can fall while one stands on the skiff: on the way in, in the crossings, under the ship, and after she has caught somebody
 DECK = ('lark_skiff_1', 'lark_skiff_blister', 'lark_skiff_blister_hit', 'lark_skiff_belly', 'lark_skiff_stern', 'lark_back', 'lark_back_adjusters', 'lark_back_gap', 'lark_writer_2', 'lark_writer_doors', 'lark_over_1', 'lark_over_2', 'lark_over_3', 'lark_hurt_ballast', 'lark_respawn_7')
 # He is in no hurry. Everybody comes to him in the end. The pauses are where a hand would be laid on one's arm
@@ -141,7 +153,9 @@ OFF = dict(office_notice=D(0.98, 0, (0.40, 0.56)), office_halt=D(1.0, 0, (0.42, 
     office_frost=D(0.95, 0, (0.50, 0.72)), office_frost_2=D(0.94, 0, (0.54, 0.80)), office_mole=D(0.95, 0, (0.52, 0.78)), office_tankroom=D(0.95, 0, (0.50, 0.70)), office_store=D(0.94, 0, (0.52, 0.76)), office_plant=D(0.95, 0, (0.50, 0.72)),
     office_trustee_3=D(0.95, 0, (0.50, 0.80)), office_thaw=D(0.92, 0, (0.62, 0.92)),
     office_demand=D(0.94, 0, (0.52, 0.78)), office_demand_2=D(0.94, 0, (0.52, 0.76)), office_pans=D(0.95, 0, (0.50, 0.74)), office_cellhouse=D(0.95, 0, (0.50, 0.72)), office_yard=D(0.95, 0, (0.52, 0.80)), office_tunnel=D(0.94, 0, (0.52, 0.78)),
-    office_charge_3=D(0.95, 0, (0.50, 0.76)), office_earth=D(0.92, 0, (0.58, 0.88)), office_rain=D(0.90, 0, (0.66, 0.96)))
+    office_charge_3=D(0.95, 0, (0.50, 0.76)), office_earth=D(0.92, 0, (0.58, 0.88)), office_rain=D(0.90, 0, (0.66, 0.96)),
+    office_letter=D(0.94, 0, (0.52, 0.78)), office_letter_2=D(0.92, 0, (0.60, 0.88)), office_close=D(0.95, 0, (0.50, 0.74)), office_nave=D(0.95, 0, (0.50, 0.76)), office_chapter=D(0.94, 0, (0.52, 0.80)), office_stair=D(0.94, 0, (0.54, 0.82)),
+    office_crown_3=D(0.96, 0, (0.46, 0.68)), office_disclaim=D(0.92, 0, (0.58, 0.90)), office_mirror=D(0.90, 0, (0.70, 1.00)))
 # Numbers are said as one writes them. gap: the stroke of a pencil, always about the same; `receiver_p2` is the only time it is not
 LOTS = dict(receiver_notice=D(1.24, 0, (0.26, 0.32)), receiver_notice_2=D(1.24, 0, (0.26, 0.32)), receiver_flight=D(1.24, 0, (0.26, 0.32)), receiver_dock=D(1.24, 0, (0.26, 0.32)), receiver_boss_1=D(1.26, 0, (0.26, 0.32)), receiver_p1=D(1.22),
     receiver_boss_2=D(1.26, 0, (0.25, 0.30)), receiver_p2=D(1.26, 0, (0.26, 0.62)), receiver_boss_3=D(1.27, 0, (0.25, 0.30)), receiver_die=D(1.0, 0, (1.15, 1.15)))
@@ -152,6 +166,9 @@ KEPT = dict(trustee_notice=D(0.84, 0, (0.55, 0.75)), trustee_notice_2=D(0.83, 0,
 # Every caller gets the same time. gap: long enough to be sure that you have been listened to; never a different one, not even at the end
 HOLD10 = dict(charge_notice=D(0.93, 0, (0.46, 0.60)), charge_notice_2=D(0.92, 0, (0.48, 0.62)), charge_cellhouse=D(0.94, 0, (0.44, 0.56)), charge_yard=D(0.93, 0, (0.46, 0.58)), charge_boss_1=D(0.94, 0, (0.42, 0.54)), charge_taunt_1=D(0.95, 0, (0.40, 0.50)), charge_p1=D(0.94, 0, (0.46, 0.54)),
     charge_boss_2=D(0.92, 0, (0.48, 0.62)), charge_taunt_2=D(0.95, 0, (0.40, 0.50)), charge_p2=D(0.92, 0, (0.50, 0.62)), charge_boss_3=D(0.92, 0, (0.48, 0.60)), charge_die=D(0.88, 0, (0.95, 0.95)))
+# Nobody has ever hurried it. gap: as long as it takes everybody present to have agreed
+THRONE = dict(crown_notice=D(0.90, 0, (0.55, 0.75)), crown_notice_2=D(0.90, 0, (0.55, 0.78)), crown_nave=D(0.91, 0, (0.52, 0.70)), crown_chapter=D(0.91, 0, (0.50, 0.68)), crown_boss_1=D(0.92, 0, (0.46, 0.62)), crown_taunt_1=D(0.92, 0, (0.60, 0.66)), crown_p1=D(0.90, 0, (0.66, 0.74)),
+    crown_boss_2=D(0.90, 0, (0.50, 0.66)), crown_taunt_2=D(0.93, 0, (0.46, 0.60)), crown_p2=D(0.88, 0, (0.80, 0.90)), crown_boss_3=D(0.91, 0, (0.50, 0.66)), crown_die=D(0.86, 0, (1.05, 1.15)))
 OLD = dict(chair_boss_1=D(0.84, 0, (0.55, 0.75)), chair_governor_1=D(0.86, 0, (0.5, 0.5)), chair_governor_2=D(0.86, 0, (0.5, 0.5)), chair_item_1=D(0.86, 0, (0.45, 0.6)), chair_boss_2=D(0.85, 0, (0.5, 0.65)), chair_housing_1=D(0.88), chair_housing_2=D(0.88), chair_item_2=D(0.86, 0, (0.45, 0.6)),
     chair_boss_3=D(0.86, 0, (0.45, 0.45), 'Item three. Any other business. There being none. The timetable will resume. New paragraph. There being none. There being none.'), chair_order=D(0.88, 0, (0.4, 0.4)), chair_die=D(0.86, 0, (0.55, 0.7)))
 VAULT = [l['id'] for l in SCRIPT if l['speaker'] == 'OFFICE']; VAULT = set(VAULT[VAULT.index('office_boss_1'):VAULT.index('office_closed') + 1]) if 'office_boss_1' in VAULT else set()  # part four only
@@ -416,7 +433,7 @@ def trunk(x, d, r, i):
     """The secretary, put through from the tower to the set in the skiff: a good microphone on a long line. Wider than Lark's radio and without its spit; the room she sits in is still round her. Where she quotes the policy she turns the page first."""
     from sfx_office import leaves
     from sfx_chairman import chamber
-    x = comp(hp(x, 90), -25, 4, 0.004, 0.1); x = x / np.percentile(np.abs(x), 99.7); page = i in ('office_stern', 'office_keel', 'office_writer_3', 'office_cut_2', 'office_receiver_3', 'office_frost_2', 'office_trustee_3', 'office_charge_3', 'office_earth'); pre = 0.62 if page else 0.16; n = N(pre) + len(x) + N(0.75); y = np.zeros(n); add(y, x, pre)
+    x = comp(hp(x, 90), -25, 4, 0.004, 0.1); x = x / np.percentile(np.abs(x), 99.7); page = i in ('office_stern', 'office_keel', 'office_writer_3', 'office_cut_2', 'office_receiver_3', 'office_frost_2', 'office_trustee_3', 'office_charge_3', 'office_earth', 'office_close', 'office_chapter', 'office_crown_3', 'office_disclaim'); pre = 0.62 if page else 0.16; n = N(pre) + len(x) + N(0.75); y = np.zeros(n); add(y, x, pre)
     if page: q = leaves(r, 0.55, np.sin(np.pi * T(0.55) / 0.55), 26); add(y, q / np.abs(q).max(), 0.10, 0.20)
     y = y + 0.11 * unit(conv(hp(y, 150), chamber(.9, 71))[:n]) * rms(y); y = sat(y, 1.15, 0.06); y = speaker(y, 230, 5000, ((420, 1.5, 1.0), (1700, 1.5, 1.2), (3000, 4, 1.1))); L = n / SR; pk = np.abs(y).max(); add(y, lp(counter(r, 1500), 4200), 0.0, 0.13 * pk); add(y, lp(counter(r, 1300), 3600), L - 0.62, 0.10 * pk)
     line = bp(white(L, r), 400, 3600) * 0.0028 + (sine(50, L) * 0.4 + sine(150, L)) * 0.0006; return limit(hp(tail(y + line * curve(L, (0, 0), (0.02, 1), (L - 0.62, 1), (L - 0.6, 0), (L, 0)), -50, 0.2), 90, 2), -1.0)
@@ -546,6 +563,53 @@ def raindrops(r, dur, e):
     from sfx_cut import bubbles
     x = unit(bubbles(r, dur, 260 * e + 2, 900, 5200)) * 0.5 + unit(bp(pink(dur, r), 500, 5200)) * e * 0.35; [add(x, modal(0.2, [q, q * 1.52, q * 2.3], [1, .6, .3], [.05, .03, .02], .4), t, r.uniform(.6, 2.0)) for t in np.sort(r.uniform(0, dur - 0.25, int(2.2 * dur))) for q in (r.uniform(1100, 1500),)]; return x * e
 
+# ── Part eleven ──────────────────────────────────────────────────────────────
+HILL = {'office_close', 'office_nave', 'office_chapter', 'office_stair', 'office_crown_3', 'office_disclaim'}
+def royal(text, d, r, alone=False):
+    """The voice, and the other one. The lead is taken down two tones and a half and most of the interest is taken out of it: each sentence starts where it likes and is let down at the end. Under it the same breath is spoken again by somebody
+    an octave lower with a longer throat, so the two are never apart by so much as a consonant. alone: only the first is left, a little higher and thinner."""
+    import warnings; warnings.simplefilter('ignore'); import pyworld as pw
+    x = A(sentences(text, {'bf_alice': 0.60, 'bf_lily': 0.40}, d['speed'], d['gap'], r)); f, t = pw.harvest(x, SR, f0_floor=90, f0_ceil=460); f = pw.stonemask(x, f, t, SR); sp, ap = pw.cheaptrick(x, f, t, SR), pw.d4c(x, f, t, SR); v = f > 0; m = np.median(np.log(f[v])); k = np.arange(len(f)) * 0.005
+    e = follow(x, 0.01, 0.12); lvl = np.interp(k, T(len(x) / SR)[:len(x)], e); on = lvl > np.percentile(e, 90) * 0.03; fall = np.zeros(len(f)); i = 0
+    while i < len(on):
+        if on[i]:
+            j = i
+            while j < len(on) and on[j:j + 60].any(): j += 1  # a sentence: up to the next 0.3 s of nothing
+            u = np.linspace(0, 1, j - i); fall[i:j] = 0.35 - 2.2 * u ** 2.2; i = j
+        else: i += 1
+    g = f.copy(); g[v] = np.exp(m + np.clip((np.log(f[v]) - m) * 0.66, -0.42, 0.42)) * 2 ** ((fall[v] + (-1.4 if alone else -2.5)) / 12) * (1 + 0.006 * np.sin(2 * np.pi * 5.2 * k[v])); y = fit(pw.synthesize(g, sp, np.clip(ap ** 0.96, 0, 1), SR), len(x))
+    if alone: return y
+    q = np.arange(sp.shape[1]); w = np.minimum(q / 0.87, sp.shape[1] - 1); lowsp = np.stack([np.interp(w, q, s) for s in sp]).copy(order='C'); z = fit(pw.synthesize(g * 0.5, lowsp, np.clip(ap ** 0.85, 0, 1), SR), len(x)); z = lp(z, 3200); out = y.copy(); add(out, z * rms(y) / max(rms(z), 1e-9), 0.009, 0.24); return out[:len(x)]
+def trumpets(r):
+    """Two notes for three trumpets, and one of them has the wrong day."""
+    from instruments import brass
+    b = np.zeros(N(1.5)); [add(b, mono(brass(r, n, L, 0.025, 0.12, 0.95, 1, rasp=1.1)), t) for n, t, L in ((('B4', 'G4'), 0.0, 0.20), (('B4', 'G4'), 0.25, 0.14), (('E5', 'B4'), 0.42, 0.72))]; return b / np.abs(b).max()
+def outdoors11(dur=2.6):
+    """A hill, and a town at the bottom of it that hears everything twice."""
+    return taps(dur, [(t, g, f, 0) for t, g, f in ((0.021, .20, 5200), (0.067, .16, 4300), (0.173, .24, 3600), (0.231, .16, 3000), (0.412, .17, 2300), (0.56, .10, 1900), (0.83, .08, 1500), (1.24, .045, 1100))], 1)
+def proclaimed(x, d, r):
+    """Read out from the top of the tower in the rain, to whom it may concern. No horn and no wire: it has been listened to for so long that it carries. What is missing is the bottom, and what is added is the town."""
+    x = comp(hp(x, 150), -27, 4.5, 0.004, 0.11); x = highshelf(peak(peak(x, 1500, 2.5, 0.8), 2900, 5, 0.9), 6500, -2); x = x / np.percentile(np.abs(x), 99.7); pre, post = 1.75, 2.1; n = N(pre) + len(x) + N(post); y = np.zeros(n); add(y, sat(x * 0.7, 1.35, 0.05), pre); lv = rms(y[N(pre):N(pre) + len(x)]); add(y, lp(hp(trumpets(r), 260), 4200), 0.05, 0.38 * np.abs(y).max())
+    y = lp(y, 6800, 2); w = conv(hp(y, 260), outdoors11())[:n]; L = n / SR; rain = raindrops(r, L, curve(L, (0, 0), (0.5, 1), (L - 1.2, 1), (L, 0))); return limit(hp(tail(y + w * 0.62 + hp(rain, 700) / np.percentile(np.abs(rain), 99.9) * 0.16 * lv, -46, 0.5), 120, 2), -1.0)
+def enthroned(x, d, r, near=True, dying=False):
+    """Inside. Forty metres of wet salt and granite give every word back a little later and a good deal grander. near: it is overhead, so there is iron round the words, eight hoops that hum with the vowels, and chains that shift when it stops. dying: after the
+    first sentence the hoops are only hoops, the room lets go of the voice from the back to the front, and what is left is as big as a person; then a drop."""
+    from sfx_minster import naveir, drop11
+    from sfx_yard import chainrun
+    x = comp(hp(x, 95), -26, 4, 0.004, 0.11); x = highshelf(peak(peak(x, 260, 1.5, 0.9), 3000, 4.5, 0.8), 7000, 1.5); x = x / np.percentile(np.abs(x), 99.7); pre, post = 0.35, 4.2 if dying else 2.6; n = N(pre) + len(x) + N(post); y = np.zeros(n); add(y, sat(x * 0.6, 1.2, 0.05), pre); L = n / SR; Lx = len(x) / SR; lv = rms(y[N(pre):N(pre) + len(x)])
+    e = smooth(np.minimum(follow(y, 0.006, 0.12) / np.percentile(np.abs(y[N(pre):N(pre) + len(x)]), 97), 1), 0.02); big = naveir(3.4, 1190, 1); w = unit(conv(hp(y, 200), big)[:n]) * lv * (0.30 if near else 0.52); life = np.ones(n) if not dying else curve(L, (0, 1), (pre + 0.42 * Lx, 1), (pre + 0.80 * Lx, 0.12), (pre + Lx, 0.0), (L, 0))
+    if near: hoops = 208 * np.array([1, 1.004, 1.51, 1.52, 2.24, 2.26, 3.11, 4.02]); w = w + 0.13 * unit(ring(hp(y, 160), (hoops, np.array([1, .9, .8, .7, .6, .5, .35, .25]), np.array([.55, .52, .45, .42, .32, .30, .2, .14])))) * lv
+    if near and not dying:
+        c = np.zeros(n); t = 0.05
+        while t < L - 1.0:
+            if e[min(n - 1, N(t + 0.15))] > 0.12: t += 0.06; continue
+            q = lp(norm(chainrun(r, 0.7, 5, (420, 1300), .07), 0), 2600); add(c, q, t, r.uniform(0.5, 1)); t += r.uniform(0.9, 1.6)
+        w = w + c * 0.55 * lv * (1 - 0.85 * e)
+    dr = np.zeros(n)
+    for t in ([pre + Lx + 1.75] if dying else np.sort(r.uniform(0.1, L - 0.9, int(0.9 * L)))): add(dr, drop11(r, r.uniform(700, 1500) if not dying else 940), t, 1 if dying else r.uniform(0.2, 1))
+    dr = dr + 0.8 * unit(conv(dr, big)[:n] + 1e-12) * rms(dr); wet_ = dr / max(np.abs(dr).max(), 1e-9) * (0.55 if not dying else 0.9) * lv; return limit(hp(tail(y + w * life + wet_, -48 if not dying else -56, 0.5), 70, 2), -1.0)
+OUTSIDE = {'crown_notice', 'crown_notice_2'}; ROOMY = {'crown_nave', 'crown_chapter'}
+
 SHIPSIDE = {'office_ship', 'office_ship_2', 'office_stern', 'office_keel', 'office_back', 'office_writer_3'}
 def render(l):
     i, who = l['id'], l['speaker']; r = rng('voice', i); d = (LARK if who == 'LARK' else FORE).get(i) or D(1.1 if who == 'LARK' else 0.96); text = d['say'] or l['text']
@@ -554,7 +618,7 @@ def render(l):
     if who == 'OFFICE':
         d = OFF.get(i) or D(0.97, 0, (0.42, 0.54)); die = i == 'office_die'; v = {'bf_emma': 1.0}; raw = sentences(text, v, d['speed'], d['gap'], r) if die else speak(text, v, d['speed'], 'en-gb'); x = raw if die else pauses(raw, *d['gap'])
         if i in BELOW: return raw, tannoy(x, d, r)
-        if i in SHIPSIDE or i in CUTLINE or i in FROSTLINE or i in STATIONLINE: return raw, trunk(x, d, r, i)
+        if i in SHIPSIDE or i in CUTLINE or i in FROSTLINE or i in STATIONLINE or i in HILL: return raw, trunk(x, d, r, i)
         if i == 'office_sign': y = at_table(x, d, r, i); q = signing(r); at = max(0.0, len(y) / SR - 0.55); z = np.zeros(max(len(y), N(at + 1.7))); add(z, y); add(z, lp(q, 6500), at, 0.11 * np.abs(y).max()); return raw, z
         if i == 'office_last': from sfx_office import ream; y = at_table(x, d, r, i); q = lp(ream(r, 1.3, .6), 5200); at = max(0.0, len(y) / SR - 0.25); z = np.zeros(N(at + 0.75)); add(z, y); add(z, q, at, 0.20 * np.abs(y).max() / np.abs(q).max()); return raw, z  # and shuts it
         if i == 'office_thaw':  # she says that she has stood up, and she has: one hears it between the first sentence and the second
@@ -568,6 +632,16 @@ def render(l):
             import re
             S = [pauses(speak(t.strip(), v, d['speed'], 'en-gb'), 0.18, 0.30) for t in re.findall(r'[^.!?]+[.!?]', text)]; G = [0.95] * (len(S) - 2) + [1.55, 0.02]; x = np.concatenate([np.concatenate([s, np.zeros(N(g))]) for s, g in zip(S, G)]); y = at_table(x, d, r, i); L = len(y) / SR + 1.1; z = np.zeros(N(L)); add(z, y, 0.35); add(z, lp(stood(r), 4200), 0.35 + 0.05 + sum(len(s) / SR + g for s, g in zip(S[:-1], G)) - 1.42, 0.15 * np.abs(y).max())
             q = raindrops(r, L, curve(L, (0, 0), (0.6, 0.8), (L - 1.0, 1), (L, 0))); return x, limit(z + hp(q, 300) / np.percentile(np.abs(q), 99.9) * 0.085 * np.abs(y).max(), -1.0)
+        if i in ('office_letter', 'office_letter_2'):  # under the awning, which drums: the seal goes, and the letter is opened out; and a penny is put down on the table where everybody can see it
+            y = at_table(x, d, r, i); pre = 1.15 if i == 'office_letter' else 0.25; L = pre + len(y) / SR + 0.9; z = np.zeros(N(L)); add(z, y, pre); pk = np.abs(y).max()
+            if i == 'office_letter': from sfx_office import leaves; q = lp(leaves(r, 0.75, np.sin(np.pi * T(0.75) / 0.75), 34), 6000); add(z, clack(r, 1500, .02, .0004, 300, .6, .2, .06, 2), 0.10, 0.12 * pk); add(z, q, 0.30, 0.17 * pk / np.abs(q).max())
+            else: from sfx_minster import penny; add(z, lp(penny(r, 1.1), 7000), pre + len(speak(text.split('. ')[0] + '.', v, d['speed'], 'en-gb')) / SR + 0.10, 0.10 * pk)
+            q = hp(raindrops(r, L, curve(L, (0, 0), (0.6, 0.8), (L - 1.0, 1), (L, 0))), 300); return raw, limit(z + q / np.percentile(np.abs(q), 99.9) * 0.085 * pk, -1.0)
+        if i == 'office_mirror':  # out of doors, and nothing drips. The egg is a boiled one
+            import re
+            S = [pauses(speak(t.strip(), v, d['speed'], 'en-gb'), 0.18, 0.30) for t in re.findall(r'[^.!?]+[.!?]', text)]; G = [0.85, 1.5] + [0.9] * (len(S) - 3) + [0.02]; x = np.concatenate([np.concatenate([s, np.zeros(N(g))]) for s, g in zip(S, G)]); y = at_table(x, d, r, i); at = 0.05 + len(S[0]) / SR + G[0] + len(S[1]) / SR + 0.42
+            for k in range(3): add(y, mix((modal(.06, np.array([1650, 2900, 4300]) * r.uniform(.97, 1.03), [1, .6, .3], [.010, .007, .004], .4), 1), (hp(white(.02, r), 2500) * dec(.02, .004), .3 + .25 * k)), at + .19 * k, 0.16 * np.abs(y).max())
+            return x, y
         if i in TABLE: return raw, at_table(x, d, r, i)
         if i.startswith('office_hq_'): return raw, tower_pa(x, d, r)
         return raw, office_boss(x, d, r, {'office_die': 'die', 'office_closed': 'empty'}.get(i, '')) if i in VAULT else office(x, d, r)
@@ -581,6 +655,7 @@ def render(l):
     if who == 'RECEIVER': d = LOTS.get(i) or D(1.24, 0, (0.26, 0.32)); x = clerk(text, d, r); return x, harbour(x, d, r) if i in FAR else wheelhouse(x, d, r, i == 'receiver_die')
     if who == 'TRUSTEE': d = KEPT.get(i) or D(0.89, 0, (0.55, 0.75)); x = solicitor(text, d, r); return x, works_horn(x, d, r) if i in MOLE else presshead(x, d, r, i == 'trustee_die')
     if who == 'CHARGE': d = HOLD10.get(i) or D(0.93, 0, (0.46, 0.58)); x = teller(text, d, r); return x, switchboard(x, d, r) if i in BELLS else jars(x, d, r, i == 'charge_die')
+    if who == 'CROWN': d = THRONE.get(i) or D(0.91, 0, (0.50, 0.68)); die = i == 'crown_die'; x = royal(text, d, r, die); return x, proclaimed(x, d, r) if i in OUTSIDE else enthroned(x, d, r, i not in ROOMY, die)
     if who == 'CHAIR': d = OLD.get(i) or D(0.86, 0, (0.5, 0.6)); y = chairman(d['say'] or l['text'], d, r, i == 'chair_die'); return y, y
     if who == 'DISPATCH':
         d = DISP.get(i) or D(1.0, 0, (0.45, 0.52)); raw = sentences(text, {'bm_fable': 0.6, 'bm_daniel': 0.4}, d['speed'], d['gap'], r); x = exact(raw, 0.62, 3.6); return raw, dispatch_boss(x, d, r, i == 'dispatch_die') if i in TOWER else dispatch(x, d, r)

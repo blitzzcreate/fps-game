@@ -92,3 +92,5 @@ import './bargemat.js';
 import './worksmat.js';
 // ── The electric works.
 import './stationmat.js';
+// ── The minster.
+import './minstermat.js';

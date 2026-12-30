@@ -1,4 +1,4 @@
-// What plays when. The stems are rendered by tools/audio/music.py (part one, in E), music_char.py (part two, in D) music_yard.py (part three, in G), music_town.py (part four, in C, until the whistle) music_office.py (part five, on B, until the gavel), music_pit.py (part six, on A, until the bell) music_air.py (part seven, on an F sharp that nobody plays, until the valve), music_cut.py (part eight, in E minor going down to an E it does not reach, until the sea gate; then in the major) music_works.py (part nine, one chord over a B that may not move, until the thaw) and music_station.py (part ten, tuned to the mains, until they stop): 96 BPM, 4/4, all on the same grid.
+// What plays when. The stems are rendered by tools/audio/music.py (part one, in E), music_char.py (part two, in D) music_yard.py (part three, in G), music_town.py (part four, in C, until the whistle) music_office.py (part five, on B, until the gavel), music_pit.py (part six, on A, until the bell) music_air.py (part seven, on an F sharp that nobody plays, until the valve), music_cut.py (part eight, in E minor going down to an E it does not reach, until the sea gate; then in the major) music_works.py (part nine, one chord over a B that may not move, until the thaw), music_station.py (part ten, tuned to the mains, until they stop) and music_minster.py (part eleven, a hymn in F minor with a hole in it, until it is disclaimed): 96 BPM, 4/4, all on the same grid.
 // level: loudness in dB LUFS at the music bus. In a state, a number is an offset to that level; {db, heat: [from, to]} fades the layer in
 // as the fight heats up (0 calm .. 1 mayhem). when: 'skiff' | 'open' | 'basin' | 'snap' | 'surge' lets a layer in only while the player is on Lark's deck, outside, as far as the Receiver's basin is full, or as near as the Trustee's next cold snap or the Charge's next demand is (air.js, cut.js, works.js and station.js say how far). tip: the state leans left and right with `underwriter:tip`. cue: a one-shot instead of loops. hit: a one-shot on top at the change.
 // on: where the change lands ('bar' default, 'beat', 'now'). top: the grid starts anew with it, so it is heard from its first bar. next: states worth decoding in advance; it is no rule, any state may follow any other.
@@ -46,10 +46,14 @@ export const STEMS = {
   demand: { level: -23 }, pans_hum: { level: -29.5 }, pans_reeds: { level: -27.5 }, pans_brush: { level: -29 }, pans_pulse: { level: -26.5 }, pans_stinger: { level: -18.5 },
   pans_drums: { level: -21.5 }, pans_bass: { level: -25.5 }, pans_strings: { level: -24.5 }, pans_hi: { level: -26.5 },
   ch1_drums: { level: -21.5 }, ch1_low: { level: -25.5 }, ch1_top: { level: -22.5 }, ch2_drums: { level: -21.5 }, ch2_low: { level: -25 }, ch2_top: { level: -23 }, ch2_surge: { level: -23.5 }, ch3_drums: { level: -21.5 }, ch3_bass: { level: -25 }, ch3_top: { level: -22 }, earth: { level: -21.5 },
+  // Part eleven: the letter, the minster, the Crown, disclaimed. One hymn tune in all of them; the organ has water in it and stays behind, the band stands in front
+  dissolved: { level: -22.5 }, min_low: { level: -28 }, min_organ: { level: -27 }, min_drops: { level: -31 }, min_pulse: { level: -26.5 }, min_stinger: { level: -18.5 },
+  min_drums: { level: -21.5 }, min_bass: { level: -25.5 }, min_brass: { level: -24 }, min_hi: { level: -26.5 },
+  cr1_drums: { level: -21.5 }, cr1_low: { level: -25.5 }, cr1_top: { level: -23.5 }, cr1_trumpets: { level: -26 }, cr2_drums: { level: -21.5 }, cr2_low: { level: -25 }, cr2_top: { level: -22.5 }, cr3_drums: { level: -21.5 }, cr3_bass: { level: -25 }, cr3_top: { level: -22 }, disclaim: { level: -20.5 },
   aud_clock: { level: -24.5 }, aud1_drums: { level: -22 }, aud1_low: { level: -24 }, aud2_drums: { level: -21.5 }, aud2_low: { level: -25 }, aud2_top: { level: -23 }, aud3_drums: { level: -21.5 }, aud3_bass: { level: -24.5 }, aud3_top: { level: -22 },
 };
 /** Between two shifts of a Night Shift the next car may be on either train, in the town, in the tower, in the pit, in the ship, on the Cut, in the ice works or on the pan fields: these are kept ready then (the _high states use the same stems). */
-export const RUN_NEXT = ['combat', 'char_combat', 'town_combat', 'office_combat', 'pit_combat', 'air_combat', 'cut_combat', 'mole_combat', 'pans_combat', 'death'];
+export const RUN_NEXT = ['combat', 'char_combat', 'town_combat', 'office_combat', 'pit_combat', 'air_combat', 'cut_combat', 'mole_combat', 'pans_combat', 'minster_combat', 'death'];
 export const STATES = {
   menu: { layers: { drone: 0, guitar: 0 }, next: ['intro', 'explore'] },
   intro: { layers: { drone: 0, intro_swell: 0, guitar: -5 }, next: ['explore', 'combat'] },
@@ -140,7 +144,16 @@ export const STATES = {
   charge_1: { layers: { ch1_drums: 0, ch1_low: 0, ch1_top: 0, pans_hi: { db: -2, heat: [0.5, 0.9] } }, hit: 'pans_stinger', top: true, next: ['charge_2'] },
   charge_2: { layers: { ch2_drums: 0, ch2_low: 0, ch2_top: 0, ch2_surge: { db: 0, when: 'surge' } }, next: ['charge_3'] },
   charge_3: { layers: { ch3_drums: 0, ch3_bass: 0, ch3_top: 0 }, next: ['earth', 'pans_explore', 'death'] },
-  earth: { layers: { earth: 0 }, on: 'beat', top: true, cut: 0.4, next: ['victory'] },
+  earth: { layers: { earth: 0 }, on: 'beat', top: true, cut: 0.4, next: ['victory', 'dissolved'] },
+  // The minster. A hymn in a slow four, by an organ with nobody at it; when somebody shoots a brass band has it, one man short, and nobody covers for him. The Crown is the same tune as a coronation march: two trumpets in phase one, no trumpets in two, no brass in three. `disclaim` lets the last chord sink by a semitone, and that is where the first car's tune was all the time.
+  dissolved: { layers: { dissolved: 0 }, top: true, next: ['minster_explore', 'minster_combat'] },
+  minster_explore: { layers: { min_low: 0, min_organ: 0, min_drops: 0, min_pulse: { db: -1, heat: [0.06, 0.4] } }, next: ['minster_combat', 'minster_combat_high'] },
+  minster_combat: { layers: { min_drums: 0, min_bass: 0, min_brass: { db: -0.5, heat: [0.05, 0.45] }, min_low: -3, min_hi: { db: -1, heat: [0.45, 0.9] } }, hit: 'min_stinger', on: 'beat', next: ['minster_combat_high', 'minster_explore'] },
+  minster_combat_high: { layers: { min_drums: 1, min_bass: 0.5, min_brass: 0.5, min_hi: 0 }, next: ['minster_combat', 'minster_explore'] },
+  crown_1: { layers: { cr1_drums: 0, cr1_low: 0, cr1_top: 0, cr1_trumpets: 0, min_hi: { db: -2, heat: [0.5, 0.9] } }, hit: 'min_stinger', top: true, next: ['crown_2'] },
+  crown_2: { layers: { cr2_drums: 0, cr2_low: 0, cr2_top: 0, min_hi: { db: -2, heat: [0.5, 0.9] } }, next: ['crown_3'] },
+  crown_3: { layers: { cr3_drums: 0, cr3_bass: 0, cr3_top: 0 }, next: ['disclaim', 'minster_explore', 'death'] },
+  disclaim: { layers: { disclaim: 0 }, on: 'beat', top: true, cut: 1.2, next: ['victory'] },
   victory: { layers: {}, cue: 'victory', on: 'beat', cut: 0.6 },
   death: { layers: {}, cue: 'death', on: 'now', cut: 0.5 },
 };

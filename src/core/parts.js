@@ -8,26 +8,27 @@ const FILES = [
   /* the deck of Lark's skiff and the people at supper: that is in the street of the town */ [/^convoy\/(town_|skiff_deck|people|breakfast)|^town_|^boss\/paymaster/, [4]],
   [/^convoy\/pit_headframe/, [4, 5, 6]], [/^convoy\/office_(?!tower)|^office_|^chairman\//, [5]],
   [/^convoy\/pit_|^pit_|^numberone\//, [6]],
-  [/^convoy\/ship_far/, [7, 8, 10]], [/^convoy\/ship_|^ship_|^underwriter\//, [7]],
+  [/^convoy\/ship_far/, [7, 8, 10, 11]], [/^convoy\/ship_|^ship_|^underwriter\//, [7]],
   /* two of them lie at the wharf during breakfast in the town */ [/^convoy\/barge_/, [4, 8]],
   [/^convoy\/cut_far/, [8, 9]], [/^convoy\/(cut_|lock_)|^cut_|^barge_|^receiver\//, [8]],
   [/^convoy\/(works_|mole_|ice_|blocks|boats|frost)|^works_|^trustee\//, [9]],
   [/^convoy\/(station_|crystal)|^station_|^charge\//, [10]],
+  [/^convoy\/(minster_|stones)|^minster_|^crown\//, [11]],
 ];
-export const LAST = 10;
+export const LAST = 11;
 /** The parts that want a file, or null if it comes at the start. */
 export const partsOf = (path) => FILES.find(([re]) => re.test(path))?.[1] ?? null;
 /** Modules of the game (their folder) that sleep until their part is there: the bosses. */
-export const BOSSES = { auditor: 2, dispatch: 3, paymaster: 4, chairman: 5, numberone: 6, underwriter: 7, receiver: 8, trustee: 9, charge: 10 };
+export const BOSSES = { auditor: 2, dispatch: 3, paymaster: 4, chairman: 5, numberone: 6, underwriter: 7, receiver: 8, trustee: 9, charge: 10, crown: 11 };
 /** Parts whose modules stand in the street of another. */
-const UNDER = { 7: [4], 8: [4], 9: [4], 10: [4] };
+const UNDER = { 7: [4], 8: [4], 9: [4], 10: [4], 11: [4] };
 /** A list of parts with what they stand on, in the order they have to be built. */
 export const withBase = (list) => [...new Set(list.flatMap((n) => [...(UNDER[n] ?? []), n]))].filter((n) => n > 1).sort((a, b) => a - b);
 
 /** Which parts a beat of the campaign puts on stage, from the beat named until the next one that is: the bridges between two parts want both. tests/parts.test.js plays them. */
 const STAGE = {
   tail: [1], crossing: [1, 2], slagcar: [2], call: [2, 3], throat: [3], breakfast: [3, 4], halt: [4], meeting: [4, 5], lobby: [5], subsidence: [4, 5, 6], landing: [6], shadow: [4, 5, 7], skiff: [7],
-  midnight: [4, 8], wharf: [8], frost: [4, 9], mole: [9], demand: [4, 10], panfield: [10], ending: [4, 10],
+  midnight: [4, 8], wharf: [8], frost: [4, 9], mole: [9], demand: [4, 10], panfield: [10], letter: [4, 11], close: [11], ending: [4, 11],
 };
 /** beats: ids in the order of the story. */
 export function partsAt(id, beats) { let i = beats.indexOf(id); if (i < 0) i = 0; for (; i >= 0; i--) if (STAGE[beats[i]]) return withBase(STAGE[beats[i]]); return []; }

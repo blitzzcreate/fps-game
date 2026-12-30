@@ -253,6 +253,39 @@
 - **Gaps**: never played by a person. Night Shift in the two new places was played by the script only, never with the controls. The pilot's test of part nine (`part nine, real player`) fails now and then because the pilot shoots the first crew before the hopper; it did so in 1 of 5 runs of the code before part ten as well.
 - **For audio**: the stove shot of `demand` begins when `lark_win9_2` has been said (6 s at least, about 8). It was not moved in time; only its camera now looks at the stove (-3.72, 24.05) and no longer at the pot.
 - **Requests to the lead**: none.
+## Part eleven
+**Lines, for the audio agent**: no line of `script.json` was changed or added. All 57 from `lark_letter_1` to `lark_respawn_11` are used.
+- **Beats** (`sections/close.js, nave.js, chapter.js, crown.js`, shared bits in `minster.js`; `crossing.js` was taken by part two): `letter, close, close_mid, nave, nave_mid, nave_big, chapter, chapter_mid, chapter_big, stairfoot, crown, crown_2, crown_3, disclaim, ending`. `letter` saves as `close`. The ending moved from `cinematics10.js` to `cinematics11.js`; `office_rain` and `lark_win10_2` open `letter`. Chapters 43 to 46.
+- **What each is for**: `close` a wall that is a door; `close_mid` a crew without its tomb, the causeway under an awning (or the steps), the far yard; `nave` a row of slabs under a crew; `nave_mid` the first verger, then up to the gallery; `nave_big` two waves from the gallery, the screen (its plate is seen from up there only), the quire; `chapter` a bell; `chapter_mid` the first mason, then the wall of the round room; `chapter_big` the ringing chamber, the foot of the tower; `stairfoot` the watch, the dial, the gate; `disclaim` the penny.
+- **`minster.js`**: `onMinster` (fresh start), `strikesMe`, `ripe`, `plateOf`/`inSight`/`aimPlate`, `rainGuide` and `fight` (the marker sits on the spout that would do most: floor, load, water, cover, by `melt.reach()`), `gift` (a crew in deep doze), `open` (a wall with a spout over it), `below` and `astray` (up out of the crypt, back from the section before), `spare` (stones the rain leaves alone until their lesson), `aid` (a med kit after a death and always on hard), `LEFT` (the dial by beat). `FROM` in the section files: where each plate is seen from.
+- **No script waits for a stone.** `melted()` counts for a wall whoever has washed it away and whenever. A test plays every beat with every stone gone from the first moment, and checks that nobody arrives where there is no floor (`encounters._bare`, `_granite`).
+- **Vocabulary** (`index.js`): `stone, stoneTo, spout, awning, saltLeft, gutters, washed, mirror`. Goals can carry `spout` or `awning` (the plate shown, an id). Hints: `spout, awning, load, floor, crypt, verger, mason, tribute, corona, dais`.
+- **Lines by event**: first verger, first mason, first block thrown (or 10 s after the mason came), first robot through a floor, first bell, first time in the crypt, `lark_spout_1|2` on `player:wet` `stream` (at most one every 20 s, in turn), `load`, `crown_seal`, `crown_writ`, first tribute, first rib.
+- **Stats**: `spouts`, `stones`, `loads`; robots through a floor count in `dropped`, together with those through the ice (part nine), as section 23 has it. **Saves**: `v: 11`; whoever had finished part ten finds chapters 1 to 43 open and "Continue" at the close.
+- **The Crown**: `crown.start(phase)` comes after `run:start` and `run:respawn`. The mission leaves deluge and spouts of the crossing alone during the fight. Phase one looks for a spout whose ring it hangs in, phase two for a ring one of its arches stands in or a saint over it, else for an awning as bait. `standInCrown` plays the events if the module does not start.
+- **Cutscenes** (`cinematics11.js`): `letter` 10 shots, `crownArrives`, `crownDescends`, `crownAbeyance`, `crownFalls`, `disclaim` 4 shots (minster only), `ending` 5 shots on the mirror. The music `disclaim` starts with the penny and runs through the ending; `victory` comes with the last page. The last shot follows `convoyArt.mirror.table` and `.cam`; without them it is the table under the awning. For that shot the table was moved to (285, -61) in `src/convoy/stonetown.js`, with leave.
+- **Tests**: `npx vitest run tests/mission.minster.test.js` (31 tests, a few minutes). `HP_REAL=mission,ui,player,weapons,enemies,convoy,crown HP_LEVEL=normal HP_LOG=x.txt npx vitest run tests/mission.minster.test.js -t "real player"` plays it with the real modules; `HP_FROM=<beat>` starts later. Pilot: `mission.minster.js` (the grid with slabs), `_minster`, `_feet11`, `_usher` in `mission.pilot.js`.
+- **Pilot, real modules, cutscenes skipped, one run each.** Seconds, deaths in brackets:
+
+| beat | story | normal | hard |
+|---|---|---|---|
+| `close` | 27 (0) | 55 (0) | 147 (4) |
+| `close_mid` | 100 (0) | 131 (1) | 196 (1) |
+| `nave` | 29 (0) | 40 (0) | 73 (1) |
+| `nave_mid` | 42 (0) | 74 (1) | 135 (2) |
+| `nave_big` | 162 (0) | 231 (3) | 212 (2) |
+| `chapter` | 49 (0) | 145 (3) | 135 (3) |
+| `chapter_mid` | 21 (0) | 16 (0) | 58 (0) |
+| `chapter_big` | 76 (0) | 142 (4) | 224 (2) |
+| `stairfoot` | 23 (0) | 24 (0) | 37 (1) |
+| `crown` | 32 (0) | 62 (0) | 27 (0) |
+| `crown_2` | 70 (0) | 48 (0) | 36 (0) |
+| `crown_3` | 56 (0) | 44 (0) | 54 (0) |
+| all of it | 11 min, 0 | 17 min, 12 | 22 min, 16 |
+
+  - Normal and hard are put together from two runs each: up to `nave_mid` from one before, from `nave_big` on from one after `nave_big` and `chapter_big` were made easier (no bulwark in `nave_big` below hard, more air between arrivals, med kits). On hard the first run gave up in `nave_big` after 33 deaths there. On normal that change made no difference one could measure: 3 deaths instead of 4 there, 4 instead of 3 in `chapter_big`. Most of the damage is drudges'.
+- **Tests changed**: part ten's now end at `letter` where they ended at the victory, and what they said about the ending is said in `mission.minster.test.js`. Night Shift has 26 and 37 shifts instead of 24 and 34, so that every place still comes up. `Night Shift waits for the car it is sent to` (`parts.test.js`) put its own bag in after the first car had been drawn; it does so before now.
+- **Gaps**: never played by a person, never on a GPU; the cutscenes were seen in one still a shot, not moving, and without sound. The ending in quality `low` was not looked at.
 ## Night Shift (`src/mission/run/`)
 - `index.js` the loop, score and end of a run; `waves.js` budget, problems, inspections (pure functions, easy to tune); `arenas.js` start, weather, hazards and entrances per car, the shuffled bag. It uses the campaign's runner, encounters and dialogue. Nothing in it reacts while `run.active` is false.
 - `mission.startRun()`, `mission.run` (always the same object): `{active, round, car, kind, score, kills, time, multiplier, picking, scrip, best}`. After a death the numbers stay for the report; `reset()` clears them. `best` during a run is the record from before it.
@@ -284,12 +317,15 @@
   - Not verified: never played by a person. The pilot never dropped a hopper in there, so salt on a sealer in Night Shift is untried. The store was seen in one still, the tank room in none.
 - **Part ten, the electric works** (`cellhouse`, `switchyard`; twenty-three places in the bag). `volt` in an arena means: jumpers and condensers, jumpers instead of menders, pans at rest, gates shut, the station on, the dial at `stored`. Problems `leads` (from 2) and `jars` (from 4) and the inspection `earthing` only there. Jumpers come in on `spark` markers. Condensers come one at a time until round 12.
   - `cellhouse` is the three aisles behind the wall (`chambers: [-2.1]`, the walkway hangs on a breaker on the other side). `switchyard` starts between `y2` and the chain; the player can open the bus tunnel, which ends at the shut gate and has a breaker inside, and whoever is left behind its shutter comes round (`_follow`).
+- **Part eleven, the minster** (`nave`, `chapter`; twenty-five places in the bag). `minster` in an arena means: vergers and masons, stones laid (`stones.relay()` at every start of a shift), spouts and awnings at rest, gates shut, gutters on. Problems `sidesmen` (from 2) and `scaffold` (from 4) and the inspection `matins_wet` only there. Masons come one at a time until round 12.
+  - `nave` starts in the right aisle; the quire behind the screen is a chamber. `chapter` starts under the bells; its two walls can be washed away, so all three rooms have entrances, and whoever is left behind comes round (`_follow`). Entrances on slabs that have gone are not used.
+  - Played by the script only (stubs, and every real module on story and hard, 11 shifts each), never with the controls.
 - **Tests:** `tests/mission.run.test.js` (stubs, plus two runs with every real module, one of 34 shifts, and hand-overs of the pit, the ship and the ice works; `HP_FULL=1` for all of it). `playShift()` in `mission.bot.js` kills what spawns; `flyShift()` in `mission.pilot.js` plays with the real controls.
 - **Pilot, final numbers, real modules, upgrades picked at random:** normal, 8 runs: rounds 5, 5, 5, 6, 6, 6, 7, 7 (2 to 5.5 min); story, 4 runs: 7, 11, 11, 12; hard, 4 runs: 5, 5, 7, 8. It hardly uses med kits, picks badly and handles bulwarks badly, so a person should get further, but nobody has played it. Nothing beyond round 12 has been fought with the controls, only by the script (23 rounds without an error).
 - **Tuning:** first `budget`, `crowd` and `toughness` in `waves.js`, then `ease` in `index.js` `enter()`. `mission.shift.begin(n)` starts a run at round n, for measuring.
 
 ## Lines and wording
-The 57 lines of part ten, the 53 of part nine and the 50 of part eight are used as they are. The 32 lines of part two, the 33 of part three and the 34 of part four are used as they are.
+The 57 lines of part eleven, the 57 of part ten, the 53 of part nine and the 50 of part eight are used as they are. The 32 lines of part two, the 33 of part three and the 34 of part four are used as they are.
 
 ## Known gaps
 - Never played by a person or on a real GPU. Pacing and difficulty come from the pilot, and its results vary a lot from run to run. Try first: the two bulwark fights, the first fight on hard, how long the raider waves feel.

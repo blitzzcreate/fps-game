@@ -58,18 +58,21 @@ vec2 hpSunShadow2(sampler2DShadow m, vec2 size, vec3 c0, vec3 n) {
 }
 `;
 
+/** hpShelter() by itself, for shaders that want nothing else; needs SHADOW_GLSL. */
+export const SHELTER_GLSL = /* glsl */`/** Share of the sky that reaches a world point: 1 outdoors, less under the roof of a hall, least in the middle of it. */
+float hpShelter(vec3 p) {
+  if (uHpLight[8].x <= 0.0) return 1.0; float dx = uHpLight[7].y - abs(p.x - uHpLight[7].x), dz = min(p.z - uHpLight[7].z, uHpLight[7].w - p.z); if (min(dx, dz) < -3.0) return 1.0;
+  float in_ = smoothstep(0.0, 0.35, dx) * smoothstep(-3.0, 1.5, dz) * (1.0 - smoothstep(-0.1, 0.1, p.y - uHpLight[8].x)); return mix(1.0, mix(uHpLight[8].z, uHpLight[8].y, smoothstep(0.0, 14.0, dz) * smoothstep(-2.0, 5.0, dx)), in_);
+}
+`;
+
 export const BOUNCE_GLSL = /* glsl */`
 ${SHADOW_GLSL}
 ${ROOM_GLSL}
 ${SHIP_GLSL}
 ${PIT_GLSL}
 ${CANAL_GLSL}
-/** Share of the sky that reaches a world point: 1 outdoors, less under the roof of a hall, least in the middle of it. */
-float hpShelter(vec3 p) {
-  if (uHpLight[8].x <= 0.0) return 1.0; float dx = uHpLight[7].y - abs(p.x - uHpLight[7].x), dz = min(p.z - uHpLight[7].z, uHpLight[7].w - p.z); if (min(dx, dz) < -3.0) return 1.0;
-  float in_ = smoothstep(0.0, 0.35, dx) * smoothstep(-3.0, 1.5, dz) * (1.0 - smoothstep(-0.1, 0.1, p.y - uHpLight[8].x)); return mix(1.0, mix(uHpLight[8].z, uHpLight[8].y, smoothstep(0.0, 14.0, dz) * smoothstep(-2.0, 5.0, dx)), in_);
-}
-/** Fraction of the open salt's upward light that reaches a world point: 1 out on the flats, about 0.3 in the middle of a deck. */
+${SHELTER_GLSL}/** Fraction of the open salt's upward light that reaches a world point: 1 out on the flats, about 0.3 in the middle of a deck. */
 float hpBounce(vec3 p) {
   if (uHpLight[4].w >= 0.0) return uHpLight[4].w;
   float W = uHpLight[5].y, h = p.y - uHpLight[5].x, inZ = smoothstep(uHpLight[5].z - 3.0, uHpLight[5].z + 1.0, p.z) * (1.0 - smoothstep(uHpLight[5].w - 1.0, uHpLight[5].w + 3.0, p.z)); if (inZ <= 0.0) return 1.0;

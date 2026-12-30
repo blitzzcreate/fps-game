@@ -27,7 +27,7 @@ export class Movement {
     if (p.dashCharges < p.dashMax) { p.dashRecharge += dt / mod(ctx, 'player.dashCooldown', T.dash.recharge); if (p.dashRecharge >= 1) { p.dashCharges++; p.dashRecharge = p.dashCharges < p.dashMax ? 0 : 1; } }
     const act = p.alive && !this.tumble, mx = act ? I.move.x : 0, my = act ? I.move.y : 0, sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
     this.wish.set(-sy * my + cy * mx, 0, -cy * my - sy * mx); this.wishLen = Math.min(1, this.wish.length()); if (this.wishLen > 1e-3) this.wish.normalize(); else this.wishLen = 0;
-    if (this.tumble) return this._tumble(dt); p.currentTick(dt); p.iceTick(dt); if (p.held) { this.wishLen = 0; this.jumpBuf = this.slideBuf = 0; if (p.sliding) this._slideEnd(); } p.waterTick(dt); if (p.overboardTick(dt)) { this.lastPlat = null; this.airRef.set(0, 0, 0); return; }
+    if (this.tumble) return this._tumble(dt); p.currentTick(dt); p.meltTick(dt); p.iceTick(dt); if (p.held) { this.wishLen = 0; this.jumpBuf = this.slideBuf = 0; if (p.sliding) this._slideEnd(); } p.waterTick(dt); if (p.overboardTick(dt)) { this.lastPlat = null; this.airRef.set(0, 0, 0); return; }
     if (this.mantle) return this._mantle(dt);
     if (act) { if (I.pressed('jump') && !p.held) this.jumpBuf = T.buffer; if (I.pressed('slide') && !p.held) this.slideBuf = 0.25; if (I.pressed('dash')) this.dashBuf = 0.16; if (p.swimming) { this.dashAir = this.jumped = false; this.airJumps = 0; this.airRef.set(0, 0, 0); } if ((p.swimming || p.wading) && p.sliding) this._slideEnd(); if (this.dashBuf > 0) this._dashStart(); }
     const wasGrounded = b.grounded; if (wasGrounded) { this.dashAir = false; this.jumped = false; this.assist = 0; this.airJumps = 0; }
@@ -41,7 +41,7 @@ export class Movement {
     if (!b.grounded && p.alive && !p.swimming) this._leapAssist(dt);
     this._blow(dt); const vyBefore = b.vel.y; ctx.physics.moveBody(b, dt); p.yaw += b.carryYaw;
     if (p.swimming) this.lastPlat = null; else if (b.grounded) this._grounded(dt, wasGrounded, vyBefore); else if (wasGrounded) this._leave();
-    if (b.onSalt && p.alive && !ctx.game.cinematic) return ctx.convoy.train === 10 ? this._offField() : this._saltStart();
+    if (b.onSalt && p.alive && !ctx.game.cinematic) return ctx.convoy.train === 10 || ctx.convoy.train === 11 ? this._offField() : this._saltStart();
     if (p.alive && !p.dashing) this._tryMantle(dt, I);
   }
 
@@ -229,8 +229,8 @@ export class Movement {
     const s = (this.p.lastSafe ??= { platform: P, local: new Vector3(), yaw: 0 }); s.platform = P; P.toLocal(b.pos, s.local); s.yaw = this.p.yaw;
   }
 
-  /** Past the palings of the electric works, which nobody can get over: put back at once, and it costs nothing. */
-  _offField() { const { p, ctx } = this, s = p.lastSafe, P = s?.platform?.enabled && s.platform.def.train === 10 ? s.platform : ctx.convoy.trainCars()[0], m = P === s?.platform ? null : P.markersOf('checkpoint')[0]; p.teleport(P.toWorld(m ? m.pos : s.local, _w).setY(_w.y + 0.03), m ? m.ry : s.yaw, 0); }
+  /** Past the palings of the electric works or the walls of the minster, which nobody can get over: put back at once, and it costs nothing. */
+  _offField() { const { p, ctx } = this, s = p.lastSafe, P = s?.platform?.enabled && s.platform.def.train === ctx.convoy.train ? s.platform : ctx.convoy.trainCars()[0], m = P === s?.platform ? null : P.markersOf('checkpoint')[0]; p.teleport(P.toWorld(m ? m.pos : s.local, _w).setY(_w.y + 0.03), m ? m.ry : s.yaw, 0); }
 
   // ── the salt
   _saltStart() {

@@ -22,6 +22,8 @@ It is morning, breakfast is on the table, and Lark pours the coffee. It does not
 
 At noon the stove gives Lark a shock. It runs on coal. Then the telephone rings, which has been on the wall for sixty years and was never connected to anything. It is the bank, and it is so glad to have reached you. It never needed the court, as it turns out. Sixty years ago it lent the company the money for the first train, and it took a floating charge in return: a charge on everything the company has, whatever that happens to be from one day to the next. It floats until somebody defaults, and then it fixes on whatever is there. The Charge has been in the company's electric works all this time, out on the pan fields behind the town, two hundred glass jars in a steel frame, kept topped up and never used. Everybody took it for the building. It reads things one way, like the others. Brine carries a current, so it has put itself on the mains, with a thunderstorm paying in, and it is in every rail and fork in Basin Nine. Where it has been the brine dries to crystal, and there is some of that on the breakfast. The skiff will not go up under that cloud, and Lark is staying in the chair, on a rubber mat. So you walk: over the pans, through the cell house and the switchyard, to the old crystallising beds, where the Charge goes round overhead on four strings of china and touches nothing, because a charge that touches the ground is spent. You had better introduce them. Behind it on a wall there is a big switch that says earth, and you throw that one by hand. After that it rains, which nobody in Basin Nine can remember it doing. There is an awning. Breakfast is served under it, and this time you get to eat it.
 
+It goes on raining. The salt cellar is empty, and then the salt heaps are gone from the street, and then a letter comes, by hand, with a seal on it. The company has paid everybody and has been struck off: it is dissolved. Whatever a dissolved company leaves behind belongs to nobody, and whatever belongs to nobody belongs to the Crown. What the company left behind was one penny, and the secretary has it in her pocket. The Crown has only ever read things one way. The order says dissolved, it has looked out at four o'clock, and the town is still standing, so it is having that seen to. It has been on top of the minster for sixty years, up the hill, where the company built its people a church out of the one thing it had plenty of. It had never rained, so nobody saw anything wrong with that. There is a gilded thing on the tower, and everybody took it for the ornament. It has every gutter of those roofs in its hand. You go up through the churchyard, the nave and the chapter house to the crossing under the open tower, and everything white on the way is melting: the headstones you hide behind, the walls, and the floor. The dark stone stays. There are two kinds of amber plate again. One opens a spout, and whatever salt stands under it goes. The other lets out an awning, and whatever is under that stays. The Crown keeps itself very dry, and there is a reason for that. When it stops raining the flats are a hand deep in still water, all the way to the edge, and supper is outside.
+
 ![The engine of the Meridian pushing through the salt](docs/images/engine.jpg)
 
 | | |
@@ -42,7 +44,7 @@ npm install
 npm run dev
 ```
 
-Then open http://127.0.0.1:5173. A first run takes about three and a half hours, and progress is saved at every checkpoint.
+Then open http://127.0.0.1:5173. A first run takes somewhat under four hours, and progress is saved at every checkpoint.
 
 | | Keyboard and mouse | Gamepad |
 |---|---|---|
@@ -59,7 +61,7 @@ Then open http://127.0.0.1:5173. A first run takes about three and a half hours,
 | Cap lamp on and off, in the pit | T | d-pad down |
 | Pause | Esc or P | Start |
 
-**Night Shift**, on the title screen, is the other way to play: no story, one life. You clear a car, pick one of three upgrades, and get moved to the next car, which has more robots on it than the last one did. There are twenty-three places it can send you. The yard, the town, two halls of Head Office, two districts of the pit, two sections of the airship, two stretches of the canal, two rooms of the ice works and two parts of the electric works count as cars here, so some nights you end up in the rows or at the brine works, some nights you are filed under Records, some nights you are down on the belt road or in the old rooms with a lamp on your head, some nights you are four hundred metres up, in the keel or out on the back in the wind, some nights you are beside the water, on the lower locks of the flight or on the floor of the graving dock, which does not stay a floor, some nights you are in the tank room or the cold store, where the floor is only a floor for as long as nobody salts it, and some nights you are in the cell house or the switchyard, where it matters a good deal which piece of floor you are on. Every fifth car is an inspection, which is what the company calls sending the heavy machines. It goes on until you die. Your best round and score are kept, and the campaign's progress is not touched.
+**Night Shift**, on the title screen, is the other way to play: no story, one life. You clear a car, pick one of three upgrades, and get moved to the next car, which has more robots on it than the last one did. There are twenty-five places it can send you. The yard, the town, two halls of Head Office, two districts of the pit, two sections of the airship, two stretches of the canal, two rooms of the ice works, two parts of the electric works and two halls of the minster count as cars here, so some nights you end up in the rows or at the brine works, some nights you are filed under Records, some nights you are down on the belt road or in the old rooms with a lamp on your head, some nights you are four hundred metres up, in the keel or out on the back in the wind, some nights you are beside the water, on the lower locks of the flight or on the floor of the graving dock, which does not stay a floor, some nights you are in the tank room or the cold store, where the floor is only a floor for as long as nobody salts it, some nights you are in the cell house or the switchyard, where it matters a good deal which piece of floor you are on, and some nights you are in the nave or under the bells, where the floor does not last the shift. Every fifth car is an inspection, which is what the company calls sending the heavy machines. It goes on until you die. Your best round and score are kept, and the campaign's progress is not touched.
 
 You go in with one gun. More turn up in crates along the way, up to three. The company pays in scrip, more for a longer run, and scrip buys four more guns at the company store on the title screen. Every gun also keeps count of what it has destroyed: use one long enough and it gets better parts, and in the end a paint job. Those parts work in the campaign too.
 
@@ -137,6 +139,15 @@ A few things worth knowing:
 - A condenser has china feet, so a live pan does nothing to it. It drinks the current and throws it back at you in one go. Break two of its feet and then offer it the same again.
 - The dial beside the objective is what the storm has paid in. It is not a countdown.
 - The Charge trails four chains just over the brine. Wet the pan in front of it, wait until it is over the top, and fire the bar. Once it is down, open the pipe before the breaker. When frames come up round every pan at once, be on the boards.
+- In the minster white stone is salt and dark stone is granite. Rain wears the white away slowly and a spout does it in two seconds. Cover that is getting round at the edges, or that you can see light through, is on its way out.
+- The round amber plate is on a spout. Shoot it and a ring on the floor shows where two tonnes of water a second are about to land: a wall becomes a door, a tomb stops being cover, and a floor drops whoever is standing on it. The sign beside the crosshair says what it will take. A tick means it will catch somebody, and a cross means that is you.
+- The square one lets out an awning. Use it to keep your own cover, or the bridge you were about to cross.
+- Under every white floor is a crypt. The fall does not hurt, and there are always stone stairs back up. They work for the robots too.
+- Bells and saints hang on corbels of salt. Wet the corbel and stand somewhere else.
+- A verger's umbrella is lead and stops bullets from the front. Go for the legs or get behind it, or fill the umbrella from above and wait until it has to kneel.
+- A mason wears a coat of salt that takes everything you fire at it. Water takes it off. It also puts back the walls you have opened.
+- The dial beside the objective is how much salt is left under the town. It is not a countdown.
+- The Crown is not gold all the way through. Get it wet, and shoot where the white shows. It cannot resist an awning.
 - Reset game, on the title and pause screens, erases your progress and settings after asking once.
 - If it runs badly, lower the quality in the settings. On automatic it adjusts the resolution by itself.
 
@@ -150,15 +161,16 @@ src/world      the layout of the train and how it moves
 src/render     lighting, post-processing, worn-metal materials
 src/environment  salt flats, the Char, the yard, the town, the view from Head Office, the pit, the town
                from four hundred metres up, the way down to the sea, the frozen sea, the pan fields
-               and the thunderstorm over them, sky, weather
+               and the thunderstorm over them, the hill of the minster and the flooded flats, sky, weather
 src/convoy     the train itself: tracks, doors, gantry, steam, barrels, slag, hammers, wagons, ropeway,
                and Head Office: hoists, rolling stacks, a floor that moves; and the pit: props and falls,
                belts, lighting mains, the cage; and the airship: gas cells, gusts, ballast, gun
                blisters, the deck of the skiff; and the canal: locks, races, barges, pumps, the sea gate;
                and the ice works: sheets of ice, cold plates, salt hoppers, frost; and the electric works
-               (src/convoy/current): pans, bars, breakers, standpipes, motors, pillars of salt
+               (src/convoy/current): pans, bars, breakers, standpipes, motors, pillars of salt; and the minster
+               (src/convoy/rain): stones that melt, spouts, awnings, bells and saints
 src/player, src/weapons, src/enemies, src/turrets, src/boss, src/auditor, src/dispatch, src/paymaster,
-src/chairman, src/numberone, src/underwriter, src/receiver, src/trustee, src/charge
+src/chairman, src/numberone, src/underwriter, src/receiver, src/trustee, src/charge, src/crown
 src/fx, src/audio, src/ui, src/mission
 tools          Blender, texture and sound scripts, screenshot and test tools
 docs           architecture, notes per module, credits

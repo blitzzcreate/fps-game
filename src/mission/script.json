@@ -510,7 +510,7 @@
     { "id": "lark_spout_1", "speaker": "LARK", "text": "You were under that one. It is two tonnes of water. Stand beside the ring." },
     { "id": "lark_spout_2", "speaker": "LARK", "text": "Out of the ring, Breaker! It is a gutter, not a bath." },
     { "id": "lark_hurt_load", "speaker": "LARK", "text": "That was a bell, and it was not for you. When there is a ring on the floor, look up. Then do not stay to look." },
-    { "id": "lark_hurt_seal", "speaker": "LARK", "text": "That was the great seal, and you have been approved. Get off the bay when it is framed in gold." },
+    { "id": "lark_hurt_great_seal", "speaker": "LARK", "text": "That was the great seal, and you have been approved. Get off the bay when it is framed in gold." },
     { "id": "lark_hurt_writ", "speaker": "LARK", "text": "That was a writ. They fly flat, so get something solid in between. Something dark." },
     { "id": "lark_respawn_11", "speaker": "LARK", "text": "White goes, dark stays, and you decide where it rains. Again." },
     { "id": "lark_hurt_wagon", "speaker": "LARK", "text": "That was a wagon. They don't stop. That's rather the point of them." },

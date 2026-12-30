@@ -52,6 +52,10 @@ export const SCHEMES = { // core: colour of the glowing core, orange unless give
   // current itself, vitriol blue, and only while there is any: robots drive uState.w for it.
   jumper: { paint: 0x2b2926, dark: 0x141414, accent: 0xb5763a, own: { warn: 0x8c2611, hull: 0xe2d8bf, heat: 0x5e2c14, brass: 0xc2703a }, skin: { warn: [0.62, 0, 0.12, 0], heat: [0.14, 0, 0.1, 0] }, wear: 0.8, grime: 0.55, dust: 0.22, core: new Color(0.023, 0.107, 1.0) },
   condenser: { paint: 0x474d52, dark: 0x17191b, accent: 0xa87a34, own: { warn: 0xb02c12, hull: 0xeee6d2, heat: 0x5e2c14, brass: 0xb5702f }, skin: { hull: [0.13, 0, 0.14, 0], heat: [0.14, 0, 0.1, 0] }, wear: 0.8, grime: 0.55, dust: 0.22, core: new Color(0.023, 0.107, 1.0) },
+  // The minster's, seen in the rain and by lamplight against white salt: dark, and wet, with no dust on them. The verger in a gown of violet-black with a purple facing, white bands and brass; its umbrella (surface heat) is lead, the grey of the roofs. The mason in tarred timber and rust over a leather apron;
+  // what it wears (surface hull) is salt stone like the walls, and the lantern on its hod is a warm one.
+  verger: { paint: 0x2c1b38, dark: 0x131217, accent: 0x7a3a8c, own: { heat: 0x6d767d, hull: 0xe4e0d6, warn: 0x4a2a14, brass: 0xb98a3a, glass: 0x1c2a30 }, skin: { heat: [0.46, 0.45, 0.1, 0.0], warn: [0.4, 0, 0.2, 0] }, wear: 0.45, grime: 0.45, dust: 0.0 },
+  mason: { paint: 0x6a3d20, dark: 0x191817, accent: 0xb98d2e, own: { hull: 0xe9eae6, heat: 0x4a3423, warn: 0x8c2611 }, skin: { hull: [0.5, 0, 0, 0], heat: [0.7, 0, 0.25, 0] }, wear: 0.9, grime: 0.75, dust: 0.0, core: new Color(1.0, 0.66, 0.34) },
 };
 const _c = new Color(), EYE = new Color(1.0, 0.045, 0.004), LAMP = new Color(1.0, 0.76, 0.48), CORE = new Color(1.0, 0.3, 0.03);
 

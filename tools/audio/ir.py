@@ -1,7 +1,7 @@
 """Impulse responses for the reverb sends: open flats, between steel, down in the service trench; for Basin Nine a street between plastered houses and a
 room in one of them; for Head Office a hall in marble and concrete, and the boardroom; for Number One Pit a
 roadway in salt and the old rooms; for the Underwriter the inside of a hull made of cloth; for the Cut a lock chamber open to the sky, and the graving dock; for the ice works a mole in
-a frozen sea, a tank room in wet brick, and a store lined with cork; for the electric works the cell house, brick, slate and glass. python ir.py [name ...]"""
+a frozen sea, a tank room in wet brick, and a store lined with cork; for the electric works the cell house, brick, slate and glass; for the minster the nave, and the crypt under it. python ir.py [name ...]"""
 from parts import *
 import dsp
 def trench(r):
@@ -58,8 +58,14 @@ def store(r):
 def cellhouse(r):
     from sfx_station import cells
     return np.array(cells(2.3, 1040, 2))
+def nave11(r):
+    from sfx_minster import naveir
+    return np.array(naveir(4.4, 1290, 2))
+def crypt11(r):
+    from sfx_minster import cryptir
+    return np.array(cryptir(1.8, 1291, 2))
 if __name__ == '__main__':
-    import sys; want = sys.argv[1:]; out = {'open': flats(2.8, 900, 0.8, 2.2, 1.15), 'steel': steelroom(1.1, 901, 150, 2), 'trench': trench(rng('trench')), 'street': street(rng('street')), 'house': house(rng('house')), 'hall': hall(rng('hall')), 'board': board(rng('board')), 'road': roadway(rng('roadway')), 'cavern': cavern(rng('cavern')), 'hull': hull(rng('hull')), 'lock': chamber8(rng('lock')), 'graving': graving(rng('graving')), 'floe': frozen(rng('floe9')), 'vat': tankroom(rng('vat9')), 'cork': store(rng('cork9')), 'cells': cellhouse(rng('cells10'))}
+    import sys; want = sys.argv[1:]; out = {'open': flats(2.8, 900, 0.8, 2.2, 1.15), 'steel': steelroom(1.1, 901, 150, 2), 'trench': trench(rng('trench')), 'street': street(rng('street')), 'house': house(rng('house')), 'hall': hall(rng('hall')), 'board': board(rng('board')), 'road': roadway(rng('roadway')), 'cavern': cavern(rng('cavern')), 'hull': hull(rng('hull')), 'lock': chamber8(rng('lock')), 'graving': graving(rng('graving')), 'floe': frozen(rng('floe9')), 'vat': tankroom(rng('vat9')), 'cork': store(rng('cork9')), 'cells': cellhouse(rng('cells10')), 'nave': nave11(rng('nave11')), 'crypt': crypt11(rng('crypt11'))}
     for k, x in out.items():
         if want and k not in want: continue
         x = fades(norm(x, -1), 0, 0.05); e = dict(files=[f'ir/{k}.mp3'], dur=[round(x.shape[-1] / SR, 4)]); mp3(OUT / f'ir/{k}.mp3', x, 3); write_wav(TMP / 'wav' / f'ir_{k}.wav', x); dsp._pending[k] = e

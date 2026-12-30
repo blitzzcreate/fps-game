@@ -189,3 +189,15 @@ The campaign's interface is described in `mission.md`. This is what the run mode
 
 **Requests to the lead**
 - `src/stubs/current.js`, `dangers()` (line 73): with a jumper's lead lying, `reach()` names the lead (`lead_1`), `panOf()` finds no such pan, and `danger()` throws while a bar with a lead on it is in its warning. Skip what `panOf` does not know, as the real hazards do.
+## Part eleven: the Crown
+Files: `minsterplan.js` (plan), `rainsign.js` (sign at the plates), `rainhud.js` (word by the health, warning, edge, arrow to the stairs, rain dial, hints), `regalia.js` (boss bar); section "The Crown" at the end of `style.css`. Nothing loads for it.
+
+- **Boss bar** `bossBar({boss: 'crown'})`, comes up by itself on `crown:start`: eight arches over a gold line, an arch an eighth of `health`. Phases "In state", "In person", "In abeyance"; chips `rib_1..4`, `arch_1..8` (shown as 1 to 8), `vacancy`. A chip is lit by the part's `open`, or by `crown:open` / `crown:gild`, with a line for the time left.
+- **Plan** `minsterPlan({boss, scale})`, `trackMinster(s, ctx)`: stones white, grey, dashed, gone by stage; slabs that are gone are black; rings, awnings, loads, gates; vault and stairs of the crypt only while the player is in it. Chapters 43 to 46.
+- **Sign** (`ret.rain`): `takesOf()` asks `physics.melt.reach()`, so it says what the water will do. Pictures for walls, floors, loads with a number. Cross: the player is in the ring, on a slab that goes, or under the load. Tick: a robot is, or the Crown (`canopy` in phase one, `gilt` in phase two, led by its speed). For an awning: what it keeps dry, "It likes to keep dry" in phase two. The plates by the altar (`crown.plates`, `crown.plate`) in phase three. It reads the lists of `convoyArt`, never a target's `of`.
+- **Word** by the health: Under a stream, In the crypt, Under cover. **Warning** over the crosshair from `convoyArt.danger()`: OUT OF THE RING, THE FLOOR IS GOING, IT IS COMING DOWN, arrow to the nearest clear place. In the crypt a pale arrow and the metres to the foot of the nearest stairs.
+- **Rain dial** beside the objective from checkpoint `stairfoot` on (or in `crossing` without a mission), not in the Night Shift. It shows `convoyArt.minster.left`, moves only when that does, no numbers.
+- **Hints** `RAIN_HINTS`: `spout, awning, floor, crypt, verger, mason, tribute`. They give way to the mission's and count what it has told or taught under the same names.
+- **Report**: heading "Disclaimed" when `stats.spouts` exists; cells for `spouts` with `stones`, and `loads`; `dropped` becomes "Dropped, through ice and floor", as the mission counts both in it. Causes for `spout` (and `by: 'crown'`), `load`, `verger`, `mason`, `crown_*`. Speaker THE CROWN, `--sovereign`.
+- **Test**: `npx vitest run tests/ui.minster.test.js` (Node, and a browser at seven window sizes; one test in Node with the real rain). `HP_SHOTS=<folder>` keeps pictures.
+- **Known gaps.** Never played by hand. Seen with the real Crown, sections and rain in stills only. The sign promises what `reach()` says at the moment of looking: a robot that walks on is not led, only the Crown is.

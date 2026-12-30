@@ -279,6 +279,36 @@ Files: `volt.js` (bars, pans, pipes, pillars, rounds, leads, jars; vitriol blue)
 - **Test**: `npx vitest run tests/fx.station.test.js`. **Look**: `/dev/fx.html?shot&real=fx,render,environment,convoy&train=10&biome=pans&weather=sultry&place=panfield:-2,0.62,20`, then `fxg.c.convoyArt.bars.fire('panfield', 'b_p1', 'player')`. Every name has a button in `dev/fx.js`; `shock_view`, `crystal_wall_*` and `sky_forks` are buttons only.
 - **Known gaps.** Never on a GPU, never played by hand. Seen with the real works, render and environment: a breaker to dry pan, a standpipe, a pillar, a fix, the bare strings and the fuse of the real Charge. The other names against flat stand-ins. Tested, not looked at: `corona`, `tier_crack`, `link_earth`, `blue_die`, `meter_fall`, `earthed_arc`, `foot_break`, `muzzle_spark`, `bolt_charge`, `brine_rain`, `heat_shimmer`, `impact_board`, `impact_slate`, the projectiles, and leads and jars on the real robots. The new buttons of `dev/fx.js` were not clicked. `dust_devil` hangs over the ground more than it stands on it; the environment has better ones. Nothing here spawns `pan_frame`, `sweep_frame`, `fix_circle`, `brine_rain`, `dust_devil`, `heat_shimmer`, `crystal_chip` or `foot_break` by itself.
 - **Requests.** environment: keep the name `env_bolt`, or tell me. Lead: `lightning` now carries `far`, `sheet` and `cloud`; section 22 does not say so.
+## Part eleven: the Crown
+Files: `melt.js` (streams, stones, floors, awnings, loads, robots, rounds), `crown.js` (gold, the Crown, the penny), `meltgl.js` (marks on the floor, telegraph types 40 to 46, and the stream, line type 16), `minster.js` (what plays by itself). No texture, no file and no draw call of its own but three solid shapes (`sawn`, `gilt`, `writ`), each only while in use.
+
+**Who draws what.** Here: the falling water from the mouth to wherever it ends, its foot, the wet floor, drips, everything that flies, the mark of the seal. The hazards: stones, plates, gargoyles, cloth, loads **and the ring under a spout** (a telegraph). Please draw no column of water: it would stand in this one. The Crown: its body and its other telegraphs. The environment: rain from a few metres off and through the holes.
+
+| name | options (besides pos, dir, normal, node, platform, scale) |
+|---|---|
+| `spout_run` (4 s, or until stopped) | `from`/`pos` the mouth, `to` the middle of the ring, `radius` of the ring. It finds what stops it by itself: floor, awning, `physics.melt.covers`, the crypt when the floor has gone. After `stop()` its tail comes down |
+| `spout_ring` (0.4 s), `spout_splash {soft}` | `radius` 1.6 |
+| `stone_worn / _thin / _gone / _lay`, `stone_drip {rate}` | `pos` the middle, `size: [x, y, z]` in metres |
+| `floor_crack {seconds 0.6}`, `floor_gone`, `awning_out / _tear / _run {rate}` | `rect: [x0, z0, x1, z1]` with `pos`, or `width`, `length` |
+| `load_creak` (1.2 s), `load_fall {size}`, `load_land {radius, kind: 'bell'}` | |
+| `bell_wave` | `radius` 7, `who` 0 a fallen bell, 1 a verger, 2 the Crown |
+| `rain_shaft {width, length, height}`: the splashes at its foot, the real environment draws the shaft. `rain_stop {radius 12, seconds 7}` | |
+| `seal_mark` (1.2 s), `seal_land` | `radius` 4.2 |
+| `tribute_line` (1 s) | `pos` who pays, `to` the Crown, `width` 3 |
+| `corona_sweep` (2.4 s) | `pos` at the height it sweeps, `radius` 7, `from` 0.35 (how far in it begins), `angle` of the gap in radians (0 = +x, towards +z), `set({angle})` every tick or `spin` rad/s. The gap is 0.42 rad to either side |
+| `rib_glow {dir, length 3}`, `vacancy_glow {radius 1}`, `plate_melt {dir, radius 0.8}` (8 s) | until stopped |
+| `canopy_sag / _tear {radius 6}`, `crown_die`, `crown_run_off` (9 s) `{radius 5, height 6}` | |
+| plain | `spout_ping, awning_ping, umbrella_full, umbrella_break, block_take {normal}, block_throw {dir}, block_land {radius 2}, coat_wash, robot_drench, robot_fall, impact_saltstone / granite / lead / oak / gilt, writ {dir}, writ_cut, rib_break {dir}, gild_flake {normal}, gild_on, plate_break {normal}, penny_drop` |
+
+- **Projectiles** `writ`, and `block` on train 11 (white and wet; part six's comes hot off the shearer).
+- **Sovereign**: `SOVEREIGN` in `crown.js`, #ffb400. Pass that colour (blue at 0) to a `telegraph_*`, a beam or a tracer: it covers what is behind it and has a pale yellow heart. Plate amber keeps its orange one.
+- **Listens to**, only on train 11: every event of section 23 and `floor:crack`; `crown:gild {part, on: false}` starts `plate_melt` by itself, `crown:open` `rib_glow` and `vacancy_glow`. `stone:laid` without a `stone` shows nothing. Anywhere: the weather `steady` (rain at the eye). Read every tick: `stones.list[].wet` (the nearest six drip), awnings that are out.
+- **Owners may spawn the same thing at the same place**: it is drawn once. `corona_sweep` is spawned here only for the stand-in: the real Crown has to.
+- **Light**: in a `roofed` section sprites, marks and water lose the sun and get an even light instead (`light()` in `minster.js`).
+- **Twenty stones at once share** one amount (`share()` in `melt.js`), streams near the camera another (`fx.streamShare`).
+- **Costs**: see the line `worst case in the crossing` of the test (eight streams, a bay every half second, the sweep, the seal, rain).
+- **Test**: `npx vitest run tests/fx.minster.test.js` (one case also with the real rain). **Look**: `/dev/fx.html?shot&real=fx,render,environment,convoy&train=11&biome=minster&weather=steady&place=nave:0,0.62,12`, then `fxg.c.convoyArt.spouts.run('nave', 'g_n2', 'player')`. Every name has a button in `dev/fx.js`.
+- **Known gaps.** Never on a GPU, never played by hand. Seen with the real sections, rain, render, environment and Crown: a stream over two bays of the nave and the floor going, from above and from the crypt, `robot_drench`, `umbrella_break`, `block_take`, the block in flight, `canopy_sag`, `stone_lay`, the vacancy and tribute in phase three. The rest against the white boxes of the stand-ins. `gild_on` is faint against a bright wall. Tested, not looked at: `robot_fall`, `block_throw`, `rain_stop`, `stone_drip`, `load_creak` close up, steps and slides, and all of vergers and masons on the real robots. Nothing spawns `corona_sweep` in the real fight: the Crown throws chains instead.
 ## Feel pass
 Tests: `tests/fx.feel.test.js`, `tests/enemies.parts.test.js`, `feel` in `tests/player.test.js`. No number that decides a fight is read or written here.
 - **Store guns:** `slag_stream {from, dir, speed 22, gravity 9, life, width}` (`set({from, dir})` every tick, ends 0.3 s after the last call), `slag_pool {radius, seconds}`, `arc_beam {from, to, power, link}` (link 0 main arc, 1.. jumps), `rivet {pos, dir, node}` (until `stop()`, at most 64), `muzzle_riveter / ladle / notice / splicer` (from `weapon:fire`; `stream: true` means no flash), `casing_notice {count}`, `impact_brick`, `slag_splat`, `splice`, `part_off {robot}`, `punch`. Every `casing_*` takes `view`.

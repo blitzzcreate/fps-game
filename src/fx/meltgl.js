@@ -1,0 +1,59 @@
+// Part eleven: how water that falls, salt that runs and the Crown's gold look. Flat marks (marks.js, types 40 to 46) next to those of the current (voltgl.js), and the column of a stream (lines.js, type 16). No draw call of their own.
+// Salt is a warm, plain white: rime (icegl.js) is blue-white with ferns in it, crystal has blue in its depth, milk has neither. Sovereign gold covers what is under it, like vitriol: added to a white floor it would be white. It is yellower and paler than the amber of the plates, whose heart is orange.
+
+export const MELT_HEAD = /* glsl */`const vec3 SOVEREIGN = vec3(1.0, 0.50, 0.030), SOVPALE = vec3(1.0, 0.84, 0.40);
+/** Slabs that have broken: how far to the nearest joint between the pieces (0: on it), and a number for the piece. */
+vec2 shards2(vec2 q) { vec2 c = floor(q), f = q - c; float a = 9.0, b = 9.0, id = 0.0; for (int j = -1; j < 2; j++) for (int i = -1; i < 2; i++) { vec2 g = vec2(float(i), float(j)), h = hash2(c + g); float d = length(g + 0.15 + 0.7 * h - f); if (d < a) { b = a; a = d; id = h.x; } else if (d < b) b = d; } return vec2(b - a, id); }
+/** Noise round a circle that runs outward. No seam: it goes round a whole number of times, and the level is given. */
+vec4 outward(vec2 p, float R, float n, float k, float v, float seed) { return textureLod(tNoise, vec2(atan(p.y, p.x) * n / 6.28318 + seed, length(p) * R * k - uTime * v), 1.5); }
+`;
+
+/** In TFRAG, before the current. vP: -1..1 over the quad, vS: half sizes and type, vC: four numbers, see below. */
+export const MELT_MARKS = /* glsl */`
+  if (vS.z > 39.5) {
+    vec2 m = vP * vS.xy; float ty = floor(vS.z + 0.5), vis = uHasDepth > 0.5 ? smoothstep(-0.32, -0.16, sceneZ() - vZ) * (1.0 - smoothstep(0.35 + 0.012 * vZ, 0.60 + 0.02 * vZ, sceneZ() - vZ)) : 1.0 /* and nothing hangs over a hole */, r = length(vP), R = vS.x, white = 0.0, dark = 0.0, gold = 0.0, pale = 0.0, cover = 0.0, H = 0.0, red = 0.0; vec4 n1, n2;
+    if (ty < 40.5) { // 40: the floor under a stream. vC: grown (0..1), seed, opacity, how hard it runs (0: only drops, before it comes). The stream comes down in the middle; the quad is twice the ring
+      n1 = outward(vP, R, 3.0, 0.16, 0.42, vC.y); n2 = outward(vP, R, 7.0, 0.42, 1.05, vC.y * 1.7); vec4 n3 = texture2D(tNoise, m * 0.23 + vC.y); float rag = r + (n3.r - 0.5) * 0.42 + (n1.g - 0.5) * 0.16, reach = 0.25 + 0.75 * vC.x;
+      float churn = exp(-pow(r * 3.1, 2.0)) * (0.7 + 0.6 * n2.g), web = smoothstep(0.50, 0.72, n1.r * 0.45 + n2.g * 0.62) * smoothstep(0.95 * reach, 0.18, rag), lip = exp(-pow((rag - 0.80 * reach) * 11.0, 2.0)) * smoothstep(0.38, 0.62, n2.r), wave = pow(0.5 + 0.5 * sin(r * R * 7.0 - uTime * 15.0 + n1.r * 5.0), 6.0) * smoothstep(0.85 * reach, 0.2, r);
+      white = clamp(churn + 0.70 * web + 0.40 * lip + 0.28 * wave, 0.0, 0.95) * vC.w * vC.z; dark = 0.50 * smoothstep(0.98 * reach, 0.45 * reach, rag) * vC.z * (0.55 + 0.45 * vC.w); H = 0.014 * web * vC.w * smoothstep(14.0, 5.0, vZ); }
+    else if (ty < 41.5) { // 41: what is left of a stone: brine as white as milk. vC: how far it has run (0..1), seed, opacity, how thick (1: slush with lumps in it)
+      n1 = texture2D(tNoise, m * 0.19 + vC.y * 3.1); n2 = texture2D(tNoise, m * 0.74 - vC.y * 5.3); vec2 q = abs(m) - (vS.xy - min(vS.x, vS.y)); float d = (length(max(q, 0.0)) + min(max(q.x, q.y), 0.0)) / min(vS.x, vS.y), rag = d / max(0.12, 0.35 + 0.65 * vC.x) + (n1.r - 0.5) * 0.80 + (n2.g - 0.5) * 0.24, body = 1.0 - smoothstep(0.66, 0.72, rag), rim = smoothstep(0.44, 0.68, rag) * body, lumps = smoothstep(0.56, 0.72, n2.a * 0.6 + n2.r * 0.5) * vC.w;
+      white = body * (0.40 + 0.26 * rim + 0.34 * n1.g + 0.40 * lumps) * vC.z; dark = 0.50 * smoothstep(0.92, 0.70, rag) * vC.z; H = 0.045 * body * (1.0 - rim) + 0.05 * lumps * body; }
+    else if (ty < 42.5) { // 42: a slab that is about to go: joints that open, crumbs along them, and it hangs in the middle. vC: how far (0..1), seed, opacity
+      n1 = texture2D(tNoise, m * 0.4 + vC.y); vec2 s = shards2(m * 0.62 + (n1.rg - 0.5) * 0.45 + vC.y * 7.0); float from = max(abs(vP.x), abs(vP.y)), run = smoothstep(0.0, 0.25, vC.x * 1.5 - from + (n1.b - 0.5) * 0.5), w = mix(0.012, 0.085, vC.x * vC.x), aa = max(fwidth(s.x), 0.004), gap = (1.0 - smoothstep(w, w + aa, s.x)) * run, crumb = (1.0 - smoothstep(w + 0.02, w + 0.10, s.x)) * run * smoothstep(0.35, 0.65, n1.g);
+      vec2 rim = vS.xy - abs(m); float edge = (1.0 - smoothstep(w * 1.2, w * 1.2 + 0.05, min(rim.x, rim.y))) * step(0.3, vC.x); dark = clamp(0.92 * max(gap, edge) + 0.34 * vC.x * smoothstep(1.0, 0.2, from) * (0.7 + 0.6 * s.y), 0.0, 0.95) * vC.z; white = 0.55 * crumb * (1.0 - max(gap, edge)) * vC.z; H = -0.10 * gap; }
+    else if (ty < 43.5) { // 43: a ring of sound going out over the floor. vC: how far (0..1), seed, opacity, whose: 0 a bell that has fallen (pale), 1 a verger's (red-orange), 2 the Crown's (gold)
+      float a = 0.0, aa = max(fwidth(r) * R, 0.008); for (int i = 0; i < 3; i++) { float d = (r - vC.x * (1.0 - 0.09 * float(i))) * R; a += (1.0 - 0.33 * float(i)) * (band(d, 0.045, aa) + 0.35 * exp(-d * d * 14.0)); } n1 = outward(vP, R, 5.0, 0.2, 0.5, vC.y); a *= (0.65 + 0.7 * n1.r) * vC.z * step(r, 1.0); if (vC.w < 0.5) white = clamp(a * 0.7, 0.0, 0.8); else if (vC.w < 1.5) red = a; else { gold = a; pale = 0.4 * a; } cover = clamp(a, 0.0, 0.9) * step(0.5, vC.w); }
+    else if (ty < 44.5) { // 44: the great seal: a ring, eight arches and a ball. vC: how far the warning is, seed, opacity, 0 while it is a warning, 1 + heat once it has been struck
+      float a = atan(vP.y, vP.x), aa = max(fwidth(r), 0.004), s8 = abs(fract(a * 8.0 / 6.28318 + 0.5) - 0.5) * 6.28318 / 8.0 * r; float hit = step(0.5, vC.w), heat = max(0.0, vC.w - 1.0);
+      float o = band(r - 0.95, 0.022, aa) + band(r - 0.87, 0.008, aa) + band(r - 0.30, 0.012, aa) + (1.0 - smoothstep(0.085, 0.085 + aa, r)); float arch = length(vec2(s8, max(0.0, r - 0.55))) - 0.19; o += band(arch, 0.014, aa) * step(0.55, r) * step(r, 0.86) + band(s8 - 0.19, 0.014, aa) * step(0.36, r) * step(r, 0.55); o += band(vP.x, 0.016, aa) * step(0.11, vP.y) * step(vP.y, 0.27) + band(vP.y - 0.20, 0.014, aa) * step(abs(vP.x), 0.055); o = clamp(o, 0.0, 1.0);
+      n1 = texture2D(tNoise, m * 0.31 + vC.y); float fill = smoothstep(1.0 - vC.x - 0.02, 1.0 - vC.x + 0.02, r) * step(r, 0.95), front = exp(-pow((r - 1.0 + vC.x) * R * 5.0, 2.0)) * step(r, 0.95), bl = 0.76 + 0.24 * sin(uTime * mix(9.0, 34.0, vC.x * vC.x));
+      gold = mix((o * (0.75 + 0.35 * fill) + 0.18 * fill + 0.6 * front) * bl, o * heat * 1.3 + 0.35 * heat * exp(-r * 2.5), hit) * vC.z; pale = mix(0.35 * o * fill * bl, 0.5 * o * heat, hit) * vC.z; cover = clamp(gold * 1.1 + 0.16 * step(r, 0.95) * (1.0 - hit), 0.0, 0.92) * vC.z; dark = mix(0.30 * step(r, 0.95), 0.72 * o * (0.6 + 0.6 * n1.r) + 0.30 * step(r, 0.95) * n1.g, hit) * vC.z; H = -0.05 * o * hit; }
+    else if (ty < 45.5) { // 45: tribute is taken: a strip that runs towards the Crown (+y). vC: how far the warning is, seed, opacity
+      float aa = max(fwidth(m.x) + fwidth(m.y), 0.006), side = band(abs(m.x) - (vS.x - 0.09), 0.05, aa), ch = fract((m.y + abs(m.x) * 0.9) / 1.7 - uTime * mix(1.1, 3.4, vC.x)), chev = smoothstep(0.0, 0.03 + aa, ch) * (1.0 - smoothstep(0.26, 0.29 + aa, ch)) * smoothstep(vS.x, vS.x - 0.25, abs(m.x)); n1 = texture2D(tNoise, vec2(m.x * 0.9 + vC.y, m.y * 0.10 - uTime * 0.9)); float thread = smoothstep(0.55, 0.75, n1.r) * 0.55, ends = smoothstep(1.0, 0.86, abs(vP.y)); gold = (side + chev * (0.35 + 0.6 * vC.x) + thread) * ends * vC.z; pale = 0.35 * side * vC.z; cover = clamp(gold + 0.14, 0.0, 0.9) * ends * vC.z; }
+    else { // 46: the sweep of its arches: a wide ring with one gap in it. vC: where the gap is (radians), half its width, opacity, how wide the hole in the middle is (0..1)
+      float a = atan(vP.y, vP.x) - vC.x; a = abs(mod(a + 3.14159, 6.28318) - 3.14159); float aa = max(fwidth(r), 0.004), in_ = smoothstep(vC.w, vC.w + aa, r) * (1.0 - smoothstep(0.985, 0.985 + aa, r)), solid = smoothstep(0.0, 0.05, a - vC.y), jamb = exp(-abs(a - vC.y) * r * R * 5.0); n1 = texture2D(tNoise, vec2(r * R * 0.35 + vC.y, (atan(vP.y, vP.x) - vC.x) * 0.7)); float spoke = pow(0.5 + 0.5 * cos((atan(vP.y, vP.x) - vC.x) * 8.0), 9.0);
+      gold = in_ * (solid * (0.16 + 0.22 * n1.r + 0.55 * spoke + 0.8 * band(r - 0.97, 0.012, aa) + 0.5 * band(r - vC.w - 0.015, 0.010, aa)) + 0.9 * jamb) * vC.z; pale = in_ * 0.45 * jamb * vC.z; cover = clamp(gold * 1.1, 0.0, 0.88) * vC.z; }
+    vec3 N = vec3(0.0, 1.0, 0.0), light = uAmbM; if (H != 0.0) { vec3 dx = dFdx(vW), dy = dFdy(vW), r1 = cross(dy, N), r2 = cross(N, dx); float det = dot(dx, r1); vec3 g = sign(det) * (dFdx(H) * r1 + dFdy(H) * r2); N = normalize(max(abs(det), 1e-9) * N - g * smoothstep(22.0, 6.0, vZ)); }
+    light += uSunCol * (0.25 + 0.75 * max(dot(N, uSunDir), 0.0)); for (int i = 0; i < 4; i++) { float l = length(uLP[i].xyz - vW), a = max(0.0, 1.0 - l / max(uLP[i].w, 0.01)); light += uLC[i] * a * a / (0.35 + l * l * 0.25); }
+    white = clamp(white, 0.0, 1.0) * vis; dark = clamp(dark, 0.0, 1.0) * vis; cover = clamp(cover, 0.0, 0.94) * vis; float A = dark; vec3 V = normalize(cameraPosition - vW), c = (vec3(0.030, 0.034, 0.036) * light + uAmbM * 0.30 * pow(1.0 - max(dot(N, V), 0.0), 4.0)) * dark; c = c * (1.0 - white) + vec3(0.93, 0.92, 0.89) * light * white; A = A + white - A * white;
+    c = c * (1.0 - cover) + (SOVEREIGN * min(gold, 1.7) + SOVPALE * min(pale, 0.7) * 1.7 + vec3(1.0, 0.10, 0.014) * min(red, 1.4) * 1.5) * vis * mix(uHot, 1.0, 0.5); A = A + cover - A * cover; if (A < 0.004) discard; c = mix(c, vHaze.rgb * A, vHaze.a * 0.7); gl_FragColor = vec4(c, A);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    return;
+  }
+`;
+
+/** In LINE_FRAG, before the water of the Cut. 16: a stream, straight down: glass in the middle, white threads that run through it, torn to foam towards its foot. vCol: brightness, share of sun, opacity. time: how fast it falls, amp: 1 its head is on the way down, 2 its tail is, 3 both. vLit.z: height in the world, so that the pattern falls with the water and not with the ends. */
+export const MELT_LINE = /* glsl */`
+  if (t > 15.5) {
+    float y = vUv.y, u = vUv.x, l = u * vLen, q = vLit.z + uTime * vD.y; vec3 k = vCol / max(uHot, 1e-3); vec4 n1 = texture2D(tNoise, vec2(y * 0.20 + vSeed, q * 0.042)), n2 = texture2D(tNoise, vec2(y * 0.78 - vSeed, q * 0.105 + 0.3)), n3 = texture2D(tNoise, vec2(y * 2.3 + vSeed * 2.0, q * 0.036 + 0.6)); float r = n1.r - 0.5, f = n2.g - 0.5, torn = smoothstep(0.35, 1.0, u);
+    float e = 0.84 - abs(y) + (r * 0.75 + f * 0.55) * (0.22 + 0.60 * torn), body = smoothstep(0.0, 0.10 + 0.22 * torn, e), thread = smoothstep(0.47, 0.66, n3.r * 0.55 + n2.g * 0.48), rim = smoothstep(0.42, 0.10, e) * body, foam = smoothstep(0.52, 0.86, n2.r * 0.5 + n1.g * 0.35 + 0.42 * torn);
+    float head = mod(vD.z, 2.0) > 0.5 ? smoothstep(0.0, 1.3, vLen - l + f * 2.6 - y * y * 1.4) : 1.0, tail = vD.z > 1.5 ? smoothstep(0.0, 1.8, l + r * 3.4 - y * y * 1.2) : smoothstep(0.0, 0.10, l); float white = clamp(thread * 0.85 + rim * 0.45 + foam * 0.9, 0.0, 1.0), foot = smoothstep(0.0, 0.35, vLen - l + f * 0.8);
+    a = body * (0.34 + 0.62 * white) * head * tail * foot * k.b * softFade(vZ, vD.w) * smoothstep(0.3, 1.6, vZ); a = clamp(a, 0.0, 0.96); if (a < 0.004) discard; float ny = clamp(y * 1.05 + (r + f) * 0.9, -0.98, 0.98), sun = max(0.0, (vLit.x * ny + vLit.y * sqrt(1.0 - ny * ny) + 0.5) / 1.5) + 0.9 * max(0.0, -vLit.y) * (1.0 - 0.6 * foam); /* against the light it shines */
+    vec3 lit = uSunCol * k.g * (0.18 + 0.82 * sun) + uAmbM * (0.80 + 0.30 * white); c = k.r * mix(vec3(0.20, 0.26, 0.26), vec3(0.95, 0.98, 0.98), white) * vec3(0.86, 0.94, 0.98) * lit; c = mix(c, vHaze.rgb, vHaze.a) * a; gl_FragColor = vec4(c, a);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    return;
+  }
+`;

@@ -1,8 +1,8 @@
 // Draws everything in ctx.combat.projectiles: glowing bolts, missile bodies with exhaust and smoke, grenades, plasma.
 import { Vector3 } from 'three';
-import { LINE } from './lines.js'; import { O } from './puffs.js'; import { T, K, sparks, tongue } from './effects.js';
+import { LINE } from './lines.js'; import { O } from './puffs.js'; import { T, K, burst, sparks, tongue } from './effects.js';
 import { MORTAR_TRAIL } from './foundry.js';
-import { rnd, rr } from './util.js'; import { INK } from './coin.js'; import { WAX, WAX_TRAIL } from './wax.js'; import { STARBOARD, TAG_TRAIL } from './tag.js'; import { PURPLE, STAMP_TRAIL } from './stamp.js'; import { VITRIOL } from './volt.js';
+import { rnd, rr } from './util.js'; import { INK } from './coin.js'; import { WAX, WAX_TRAIL } from './wax.js'; import { STARBOARD, TAG_TRAIL } from './tag.js'; import { PURPLE, STAMP_TRAIL } from './stamp.js'; import { VITRIOL } from './volt.js'; import { SOVEREIGN } from './crown.js';
 
 const RED = [1, 0.2, 0.045], ORANGE = [1, 0.42, 0.1], GOLD = [1, 0.62, 0.26], CYAN = [0.3, 0.8, 1], MOLTEN = [1, 0.4, 0.07];
 const STYLE = {
@@ -29,16 +29,18 @@ const STYLE = {
   /** A packer's rivets on the pass: thin, long, red-orange, with a dark thread behind them, or they would be lost on ice in the sun. */ burst: { color: RED, width: 0.05, tail: 2.1, core: 11, halo: 0.34, glow: 2.2, trail: { life: 0.22, step: 0.8, w0: 0.02, w1: 0.07, alpha: 0.4, color: [0.12, 0.05, 0.04] } },
   /** What a jumper's spark pistol fires: a short blue thread that crackles. */ spark: { color: VITRIOL, width: 0.055, tail: 1.5, core: 6, halo: 0.42, glow: 1.6, crackle: 1 },
   /** A charge thrown as one: a ball of it, for whoever does not draw a `bolt`. */ boltshot: { color: VITRIOL, width: 0.16, tail: 3.2, core: 6, halo: 1.3, glow: 1.8, crackle: 3 },
+  /** A block a mason has pulled out of a wall: wet and white, it drags slush behind it. (Part six's `block` comes hot off the shearer.) */ sawn: { body: 'sawn', spin: 2.2, size: 1.7, drip: 26, trail: { life: 0.5, step: 0.35, w0: 0.10, w1: 0.26, alpha: 0.6, color: [0.96, 0.95, 0.9] } },
+  /** A writ: a gold disc that skims flat and turns as it goes. */ writ: { body: 'writ', flat: 13, size: 1, color: SOVEREIGN, width: 0.10, tail: 2.6, core: 4.5, halo: 0.42, glow: 0.8, trail: { life: 0.28, step: 0.6, w0: 0.03, w1: 0.10, alpha: 0.5, color: [0.9, 0.55, 0.12] } },
   debris: { body: 'lump', spin: 7, size: 1, trail: { life: 1.2, step: 0.5, w0: 0.08, w1: 0.4, alpha: 0.8, hot: 0.2, color: [0.13, 0.12, 0.11] } },
 };
 const _d = new Vector3(), _a = new Vector3(), _b = new Vector3();
 export class Projectiles {
   constructor(ctx, fx) { this.ctx = ctx; this.fx = fx; this.open = new Set(); ctx.events.on('projectile:spawn', ({ p }) => this._begin(p)); ctx.events.on('projectile:end', ({ p }) => this._end(p)); }
-  _begin(p) { if (p._fx) return p._fx; const st = p.kind === 'bolt' && p.source?.type === 'hewer' ? STYLE.chip : STYLE[p.kind] ?? STYLE.bolt, f = (p._fx = { st, trail: null, start: p.pos.clone(), roll: rnd() * 6.28, acc: rnd(), last: 0 }); if (st.trail) { f.trail = this.fx.trails.open(p.pos, { ...st.trail, sun: 1 }); if (f.trail) this.open.add(f.trail); } return f; }
+  _begin(p) { if (p._fx) return p._fx; const st = p.kind === 'bolt' && p.source?.type === 'hewer' ? STYLE.chip : p.kind === 'block' && (this.ctx.convoy.train === 11 || p.source?.type === 'mason') ? STYLE.sawn : STYLE[p.kind] ?? STYLE.bolt, f = (p._fx = { st, trail: null, start: p.pos.clone(), roll: rnd() * 6.28, acc: rnd(), last: 0 }); if (st.trail) { f.trail = this.fx.trails.open(p.pos, { ...st.trail, sun: 1 }); if (f.trail) this.open.add(f.trail); } return f; }
   _end(p) { const f = p._fx; if (f?.trail) { this.fx.trails.move(f.trail, p.pos); this.fx.trails.close(f.trail); this.open.delete(f.trail); f.trail = null; } }
   reset() { this.open.clear(); }
   update(dt) {
-    for (const p of this.ctx.combat.projectiles) { const f = p._fx ?? this._begin(p); if (f.trail) { _a.copy(p.pos); if (f.st.body === 'missile') _a.addScaledVector(_d.copy(p.vel).normalize(), -0.62 * f.st.size); this.fx.trails.move(f.trail, _a); } f.roll += dt * (f.st.spin ?? 3); }
+    for (const p of this.ctx.combat.projectiles) { const f = p._fx ?? this._begin(p); if (f.trail) { _a.copy(p.pos); if (f.st.body === 'missile') _a.addScaledVector(_d.copy(p.vel).normalize(), -0.62 * f.st.size); this.fx.trails.move(f.trail, _a); } f.roll += dt * (f.st.flat ?? f.st.spin ?? 3); }
   }
   _dot(p, size, emit, c) { const P = this.fx.puffs; const o = P.emit(T.glow, p.x, p.y, p.z, 0, 0, 0, this.fx.E.reset(), size); if (o >= 0) { const d = P.d; d[o + O.EMIT] = emit; d[o + O.LIFE] = 1e-4; d[o + O.TINT] = c[0]; d[o + O.TINT + 1] = c[1]; d[o + O.TINT + 2] = c[2]; P.ink(o, c); } }
   /** Streaks and glows; called between lines.begin() and lines.end(). */
@@ -52,9 +54,10 @@ export class Projectiles {
       if (s.arcs) for (let i = 0; i < 2; i++) { const a = time * 9 + i * 3; _a.set(Math.sin(a + i), Math.cos(a * 1.3), Math.sin(a * 0.7)).multiplyScalar(0.34 * big).add(p.pos); L.add(LINE.arc, p.pos.x, p.pos.y, p.pos.z, _a.x, _a.y, _a.z, 0.02, 0.008, 14, 7, 2, i * 7 + f.roll, time, 0.12, 0.02); }
       if (s.crackle && dist < 60) for (let i = 0; i < s.crackle; i++) { const a = time * 11 + i * 2.7 + f.roll; _a.set(Math.sin(a + i), Math.cos(a * 1.3), Math.sin(a * 0.7)).multiplyScalar((0.16 + 0.1 * s.crackle) * big).add(p.pos); L.add(LINE.arc, p.pos.x, p.pos.y, p.pos.z, _a.x, _a.y, _a.z, 0.014, 0.008, 0.16, 0.74, 6.4, i * 7 + f.roll, time, 0.08 * s.crackle, 0.02); }
       if (s.ember && dt > 0) { f.acc += dt * s.ember * this.fx.q; while (f.acc > 1) { f.acc -= 1; this.fx.E.reset(); sparks(this.fx, K.ember, 1, p.pos, _d, 2, 0.3, 1.6); } }
+      if (s.drip && dt > 0) { f.acc += dt * s.drip * this.fx.q; while (f.acc > 1) { f.acc -= 1; this.fx.E.reset(); burst(this.fx, rnd() < 0.6 ? T.slushDrop : T.saltBits, 1, p.pos, _d, 2, 0.3, 1.4, 0.9, 0.15); } }
       if (p.kind === 'missile' && dt > 0 && rnd() < dt * 14) { this.fx.E.reset(); sparks(this.fx, K.fine, 1, _a, _b, 0.2, 4, 12); }
     }
   }
   /** Solid bodies; called between debris.begin() and debris.end(). */
-  bodies() { for (const p of this.ctx.combat.projectiles) { const s = p._fx?.st; if (!p.alive || !s?.body) continue; _d.copy(p.vel); if (_d.lengthSq() < 1e-6) _d.set(0, 0, -1); else _d.normalize(); if (s.spin && s.body !== 'missile' && s.body !== 'rivet') { const a = p._fx.roll * 1.7; _d.set(Math.sin(a) * Math.cos(a * 0.6), Math.cos(a), Math.sin(a * 0.6) + 0.01).normalize(); } this.fx.debris.put(s.body, p.pos, _d, s.size * (p.scale ?? 1), p._fx.roll); } }
+  bodies() { for (const p of this.ctx.combat.projectiles) { const s = p._fx?.st; if (!p.alive || !s?.body) continue; _d.copy(p.vel); if (_d.lengthSq() < 1e-6) _d.set(0, 0, -1); else _d.normalize(); if (s.flat) { const a = p._fx.roll; this.fx.debris.put(s.body, p.pos, _d.set(Math.sin(a), 0, Math.cos(a)), s.size * (p.scale ?? 1)); continue; } if (s.spin && s.body !== 'missile' && s.body !== 'rivet') { const a = p._fx.roll * 1.7; _d.set(Math.sin(a) * Math.cos(a * 0.6), Math.cos(a), Math.sin(a * 0.6) + 0.01).normalize(); } this.fx.debris.put(s.body, p.pos, _d, s.size * (p.scale ?? 1), p._fx.roll); } }
 }

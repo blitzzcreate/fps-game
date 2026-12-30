@@ -1,6 +1,6 @@
 # Audio: handoff
 
-Everything the player hears: 806 effects, 472 lines (15 of them a second time without the radio), 202 music stems and cues, 16 reverbs, and the runtime that mixes them. 174.0 MB (2951 files), all rendered by scripts in `tools/audio`; no samples used. The second train, Night Shift, the armoury, the Terminus, Basin Nine (part four), Head Office (part five), Number One Pit (part six), the Underwriter (part seven), the Receiver (part eight), the Trustee (part nine) and the Charge (part ten) have their own sections at the end.
+Everything the player hears: 878 effects, 529 lines (15 of them a second time without the radio), 223 music stems and cues, 18 reverbs, and the runtime that mixes them. 194.4 MB (3250 files), all rendered by scripts in `tools/audio`; no samples used. The second train, Night Shift, the armoury, the Terminus, Basin Nine (part four), Head Office (part five), Number One Pit (part six), the Underwriter (part seven), the Receiver (part eight), the Trustee (part nine), the Charge (part ten) and the Crown (part eleven) have their own sections at the end.
 
 **Requests to the lead:** none that block. See "For others" in the Terminus section and "Requests" in part six.
 
@@ -414,3 +414,44 @@ Added: 91 effects (`sfx_station.py`, `sfx_charge.py`; 273 files, 9.0 MB), 21 ste
 **Requests.**
 - Charge: `src/charge/attacks.js` line 54 plays `charge_strike`, which is no name in section 22. Audio answers it with `lightning_strike`; please write that.
 - Lead: `tools/pack-audio.mjs` was changed for the two packs, as in part nine.
+
+## Part eleven: the Crown
+Added: 72 effects (`sfx_minster.py`, `sfx_crown.py`), 21 stems (`music_minster.py`), 57 lines, 2 reverbs (`ir.py nave crypt`). 20.4 MB in 299 files; total 194.4, budget in the test now 196. No older file changed (checksums; only `voice/durations.json` grew), and no older manifest entry either.
+
+**Lines rendered**: the 57 from `lark_letter_1` to `lark_respawn_11`, and no others. **One id changed**: the script had `lark_hurt_seal` twice (part nine's and this one); part eleven's is `lark_hurt_great_seal`, for weapon `crown_seal`. If a line is reworded: `voice.py <id>`, always with the id.
+
+**What sounds when** (`src/audio/minster.js`, called from `reactions.js`; `beds.js`, `index.js`):
+| event or state | sound |
+|---|---|
+| train 11 | a bed a section: `close_amb_loop`, `nave_amb_loop`, `chapter_amb_loop`, `crossing_amb_loop`; `crypt_amb_loop` instead while `player.inCrypt` (or the camera is under the floor). Reverb `nave` and `crypt`. `minster.active`: `gutters_loop`. `rain_loop` of part ten outside, far off inside. Now and then a soft `stone_slump` or `load_creak` |
+| weather `steady` or `downpour` on train 4 | `rain_loop`, `gutter_loop` |
+| `convoyArt.mirror`, biome `mirror`, weather `clear_evening` | `mirror_amb_loop` instead of the town's bed |
+| `spout:ping`; `spout:warn`; `spout:run` | `spout_ping` (a C); `spout_open`, started so that its water lands when `time` is up; `spout_loop` while it runs, `spout_shut` |
+| `stone:stage`; `stone:gone`; `stone:laid`; a stone with `wet: 'stream'` (polled) | `stone_slump`; `stone_gone`; `stone_lay`, unless a mason says it; `stone_fizz_loop` at the nearest one |
+| `floor:crack`; `floor:gone` | `floor_crack`; `floor_gone`, never `stone_gone` |
+| `awning:ping`; an awning that says `warn` (polled); `awning:out`; `awning:tear` | `awning_ping` (an F, short); `awning_out`, snapping tight as it is out; `awning_rain_loop`, then `awning_in`; `awning_tear` instead of `awning_in` |
+| `load:warn`, `fall`, `land` | `load_creak`, `load_fall`, `bell_land` if the def says `bell`, else `load_land` |
+| `player:wet` stream; `player:crypt` | `water_in` and dull ears; a splash. Weapons `spout`, `load`, `mason`, `crown_seal`, `_sweep`, `_tribute` add a blow to the grunt |
+| `verger`, `mason` | `enemy:umbrella`, `coat`, `block` (the adjuster's `enemy:block` is still `air.js`), `verger_bell` for its fire, `mason_maul` for a `mason` fire that was no throw, `mason_block_land` for projectile kind `block` |
+| `enemy:drenched`, `enemy:fell` | `robot_drenched`, `robot_fall_crypt`; light ones that die of `fall` make no other sound |
+| `crown:*` | the Crown plays its own fanfare, writs, seal, tribute, sweep, steps, gilt, canopy, ribs, plates and loops; audio fills in what is missing, and stretches `crown_seal_warn` (1.9 s), `crown_sweep` (run-up 1.9 s) and `crown_tribute` (breath 1.0 s) to the `time` of the last `crown:attack` telegraph |
+| `crown:dying` | `crown_die`, cut to `TIMES` in `src/crown/finale.js` (home 2.4, arches 3.0 to 6.6, ring 6.8 to 8.6, lamp 9). Tell audio if those change |
+| `altar:pay` | `penny_dish`; about a second later `rain_stop` (14 s), the streams, the gutters and the rain go. After that nothing falls |
+
+On train 11 `door_move` and `gate_move` become `minster_gate`, `door_slam` a dull `stone_lay`. Surfaces `saltstone`, `saltwet`, `granite`, `lead`, `oak`, `puddle` have a `step_*`; a shot puddle is `imp_water`, `gilt` is hit as `imp_gilt` and walked on as granite.
+
+**Music.** One hymn tune in F minor, in a slow four. The organ has water in its pipes: late, gurgling, a little flat on every long note. The brass band is a trumpet short, and where the third trumpet had the tune there is a hole. For the Crown it is a coronation march: two trumpets in phase one (`cr1_trumpets`), none in two, no brass at all in three. `disclaim` holds the last F while the water runs out of it and it sinks to E; a bar and a half of nothing; then the first car's tune, sixteen bars in the major, handed from guitar to glass, gong, zither, telephone bell, men, fiddle, beam, bowed plate, piano and dry organ; then its second half with all of them and three trumpets. It is 80 s long and begins with that chord, so start it as the Crown is dead or the penny falls. `python music_minster.py [stem] [--jobs 2]`.
+
+**Voices.** `CROWN`: `bf_alice` 0.6 and `bf_lily` 0.4, down 2.5 semitones, melody at 0.66, every sentence let down at the end; an octave under it the same take again, very quietly, so that it is a "we". `proclaimed` (two trumpets, open air, the town answers) for `crown_notice` and `crown_notice_2`; `enthroned` in the wet nave for `crown_nave` and `crown_chapter`, nearer and with hoops and chains round it from `crown_boss_1` on. In `crown_die` the lower voice is gone, the room fades out from under it, and there is one drop. `OFFICE`: at the table in the rain for the two letters (the seal; a penny put down), on the trunk line up the hill, and an egg in `office_mirror`.
+
+**Loading.** `MINSTER` in `defs.js` and `tools/pack-audio.mjs` (`sfx-minster.bin`, `voice-minster.bin`), fetched at the `dissolved` music, the biomes `minster` and `mirror` or train 11. `STATION` now leaves out `rain_stop`; its rain and gutter stay loaded. `minster_combat` is in `RUN_NEXT`.
+
+**Tests.** `npx vitest run tests/audio.test.js tests/audio.runtime.test.js` (four new: names, groups and packs; every event with the stand-ins; a wall, a floor, a bell and an awning, counted; the real rain and the real Crown to its end).
+
+**Measured, not heard.** Music, all layers: explore -22.1 LUFS, fights -18.0 and -17.3, the Crown -17.4, -17.6 and -17.9, `dissolved` -21.5, `disclaim` -19.3. Intelligibility without the mix (STOI, own implementation): the proclamation 0.91, the nave 0.84, close by 0.87 to 0.89, `crown_die` 0.90, Office 0.87 to 0.95, Lark 0.86 to 0.87 (9 of 12 of the Crown's lines, 4 of 9, 3 of 36). `check.py` on the new files: no remarks (three sounds that swell by design are excused from its rule about late starts).
+
+**Known gaps.** Nobody has listened to any of it, and it was not captured in Chrome. Start with `crown_notice` (is the second voice a "we" or a fault?), `min_organ` for two minutes, `spout_open` at the player's 0.4 s (it starts in the middle of the file), `floor_gone` with three bays in it, `nave_amb_loop` under `rain_loop`, `disclaim`. The mission's cutscenes were not run with sound.
+
+**Requests.**
+- Hazards: nothing open. Three sounds hang on things section 23 does not name and `src/convoy/rain` has: `floor:crack`, `wet: 'stream'` on the stones, `state: 'warn'` with `t` on the awnings.
+- Mission: `crown_seal` damage plays `lark_hurt_great_seal`. Nothing else has to be called; `rain_stop` comes with `altar:pay`.

@@ -1,7 +1,7 @@
 // Files on demand: fetch and decode in the background, a few at a time, most wanted first. Nothing here ever throws into the game;
 // a missing file is a silent sound and one warning.
 import manifest from './manifest.json';
-import { FIRST, LATE, CHAR, STORE, YARD, TOWN, OFFICE, PIT, AIR, CUT, WORKS, STATION } from './defs.js';
+import { FIRST, LATE, CHAR, STORE, YARD, TOWN, OFFICE, PIT, AIR, CUT, WORKS, STATION, MINSTER } from './defs.js';
 
 const BASE = 'assets/audio/';
 const LANES = 4;
@@ -35,11 +35,11 @@ export class Bank {
   forget(re) { for (const n in this.sfx) if (re.test(n)) for (const f of this.sfx[n].files) this.drop(f); }
   /** Seconds to skip at the start when a decoder leaves the MP3 encoder's delay in place. */
   lead(buffer, seconds) { return buffer.duration - seconds > 0.018 ? Math.min(0.0251, buffer.duration - seconds) : 0; }
-  /** Everything the first cars need; 'late' adds the gun deck and Foreman, 'char' the second train, 'store' the bought guns, 'yard' the Terminus, 'town' Basin Nine, 'office' Head Office, 'pit' Number One Pit, 'air' the Underwriter, 'cut' the Cut, 'works' the ice works, 'station' the electric works. only: a pattern, for a part of a group. Each follows once the player gets near it. */
+  /** Everything the first cars need; 'late' adds the gun deck and Foreman, 'char' the second train, 'store' the bought guns, 'yard' the Terminus, 'town' Basin Nine, 'office' Head Office, 'pit' Number One Pit, 'air' the Underwriter, 'cut' the Cut, 'works' the ice works, 'station' the electric works, 'minster' the minster. only: a pattern, for a part of a group. Each follows once the player gets near it. */
   preloadSounds(act = 'first', only = null) {
     const names = Object.keys(this.sfx), seen = new Set(), order = []; const take = (n) => { if (!seen.has(n)) { seen.add(n); order.push(n); } };
     for (const p of FIRST) { if (p.endsWith('*')) { const k = p.slice(0, -1); for (const n of names) if (n.startsWith(k)) take(n); } else if (this.sfx[p]) take(p); }
-    names.forEach(take); order.forEach((n, i) => { if (only && !only.test(n)) return; if ((STATION.test(n) ? 'station' : WORKS.test(n) ? 'works' : CUT.test(n) ? 'cut' : AIR.test(n) ? 'air' : PIT.test(n) ? 'pit' : OFFICE.test(n) ? 'office' : TOWN.test(n) ? 'town' : YARD.test(n) ? 'yard' : CHAR.test(n) ? 'char' : LATE.test(n) ? 'late' : STORE.test(n) ? 'store' : 'first') !== act) return; for (const f of this.sfx[n].files) this.load(f, 50 - i * 0.1); });
+    names.forEach(take); order.forEach((n, i) => { if (only && !only.test(n)) return; if ((MINSTER.test(n) ? 'minster' : STATION.test(n) ? 'station' : WORKS.test(n) ? 'works' : CUT.test(n) ? 'cut' : AIR.test(n) ? 'air' : PIT.test(n) ? 'pit' : OFFICE.test(n) ? 'office' : TOWN.test(n) ? 'town' : YARD.test(n) ? 'yard' : CHAR.test(n) ? 'char' : LATE.test(n) ? 'late' : STORE.test(n) ? 'store' : 'first') !== act) return; for (const f of this.sfx[n].files) this.load(f, 50 - i * 0.1); });
   }
 }
 const byPrio = (a, b) => b.prio - a.prio;

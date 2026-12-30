@@ -6,7 +6,7 @@ from multiprocessing import Pool
 import dsp, parts
 from voicing import POST
 import importlib
-for m in ('sfx_guns', 'sfx_foley', 'sfx_robots', 'sfx_machines', 'sfx_ui', 'sfx_char', 'sfx_auditor', 'sfx_run', 'sfx_armoury', 'sfx_yard', 'sfx_dispatch', 'sfx_town', 'sfx_paymaster', 'sfx_office', 'sfx_chairman', 'sfx_pit', 'sfx_numberone', 'sfx_air', 'sfx_writer', 'sfx_cut', 'sfx_receiver', 'sfx_works', 'sfx_trustee', 'sfx_station', 'sfx_charge'):
+for m in ('sfx_guns', 'sfx_foley', 'sfx_robots', 'sfx_machines', 'sfx_ui', 'sfx_char', 'sfx_auditor', 'sfx_run', 'sfx_armoury', 'sfx_yard', 'sfx_dispatch', 'sfx_town', 'sfx_paymaster', 'sfx_office', 'sfx_chairman', 'sfx_pit', 'sfx_numberone', 'sfx_air', 'sfx_writer', 'sfx_cut', 'sfx_receiver', 'sfx_works', 'sfx_trustee', 'sfx_station', 'sfx_charge', 'sfx_minster', 'sfx_crown'):
     try: importlib.import_module(m)
     except ModuleNotFoundError as e:
         if e.name != m: raise

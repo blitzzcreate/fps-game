@@ -4,9 +4,10 @@
 //   - Up to four lamps of machines (the Receiver's lantern, a diver's helmet): ctx.render.canal.add({node | pos, dir, length, angle, color, power}), the same handle as render.pit.add().
 // The cold store of the ice works (part nine) is the one other place that lives by its lamps: the same field, worked out for it alone, while train 9 is on stage (`site`). The rest of the works stands in the sun.
 // The cell house of the electric works (part ten) is another: `site` SITES[10] while train 10 is on stage. Daylight comes into it from the sawtooth roof as well, so its lamps are only half of what is seen there; `mains` dims them.
+// The minster (part eleven) is the third, all four sections of it with the crypt: SITES[11]. Its walls melt, so nothing of salt stands in the light here; what glows because it is thin is saltstone.js's business.
 // None of this is a three.js light.
 import { DataUtils, Quaternion, Vector3 } from 'three';
-import { CARS10, CARS8, CARS9, CUT, STATION, WORKS } from '../world/layout.js'; import { clamp } from '../core/math.js'; import { MACHINES, cut, pitField, pitState } from './pit.js'; import { lampPower } from './water.js';
+import { CARS10, CARS11, CARS8, CARS9, CUT, KD, MELT, STATION, WORKS } from '../world/layout.js'; import { clamp } from '../core/math.js'; import { MACHINES, cut, pitField, pitState } from './pit.js'; import { lampPower } from './water.js';
 
 const NX = 36, NY = 18, NZ = 204, X0 = -32, X1 = 32, LOW = 0.35, /** Metres between two layers. */ DY = 1.15;
 /** Sections as the light sees them, world metres, rear to front. */
@@ -21,8 +22,14 @@ const HOUSE = CARS10.find((c) => c.roofed), roof10 = HOUSE.colliders.find((c) =>
 export const CELLHOUSE = { id: HOUSE.id, half: HOUSE.size[0] / 2, z0: HOUSE.at[2] - HOUSE.size[2] / 2, z1: HOUSE.at[2] + HOUSE.size[2] / 2, floor: STATION.y, top: STATION.y + roof10.c[1] - roof10.s[1] / 2, at: HOUSE.at, def: HOUSE };
 /** Is a world point under its roof? margin: metres it may be outside. */
 export const inHouse = (p, margin = 0) => p.y < CELLHOUSE.top + 0.6 && Math.abs(p.x - CELLHOUSE.at[0]) < CELLHOUSE.half + margin && p.z > CELLHOUSE.z0 - margin && p.z < CELLHOUSE.z1 + margin;
+/** The sections of the minster, in the same form, from the churchyard to the crossing; the floor of the field is that of the crypt. */
+export const REACHES11 = CARS11.map((c) => ({ id: c.id, half: c.size[0] / 2, z0: c.at[2] - c.size[2] / 2, z1: c.at[2] + c.size[2] / 2, floor: KD - MELT.crypt, at: c.at, def: c }));
+/** What is under its roofs, as one room: nave, chapter house and crossing. open(k): the roof of the crossing has gone, 0..1, and with more than half of it gone the sky comes in there. shed: as setShelter() takes it; left: what is left of the sky in there, which is more than in a cellar: there are windows, and holes. */
+export const MINSTER_ROOM = (() => { const [, nave, chapter, last] = REACHES11, half = Math.max(nave.half, last.half), top = Math.max(...last.def.roofs.map((r) => r.y)); const o = { at: [0, 0, 0], half, floor: KD - MELT.crypt, top, z1: nave.z1, z0: last.z0, gone: 0, left: { deep: 0.17, mouth: 0.36 }, shed: null, open(k) { o.gone = k; o.z0 = k > 0.5 ? chapter.z0 : last.z0; o.shed = { x: 0, half, z0: o.z0, z1: o.z1, top: top + 0.3 }; } }; o.open(0); return o; })();
+/** Is a world point under its roof? margin: metres it may be outside. */
+export const inMinster = (p, margin = 0) => p.y < MINSTER_ROOM.top + 0.6 && Math.abs(p.x) < MINSTER_ROOM.half + margin && p.z > MINSTER_ROOM.z0 - margin && p.z < MINSTER_ROOM.z1 + margin;
 /** Places with a field of their own: the train, the stretch of z it covers, its reaches. */
-export const SITES = { 8: { train: 8, Z0: REACHES.at(-1).z0, Z1: REACHES[0].z1, reaches: REACHES }, 9: { train: 9, Z0: COLDSTORE.z0, Z1: COLDSTORE.z1, reaches: [COLDSTORE], /** Lit while it is on stage; nobody sets `share`. */ own: true }, 10: { train: 10, Z0: CELLHOUSE.z0, Z1: CELLHOUSE.z1, reaches: [CELLHOUSE], own: true } };
+export const SITES = { 8: { train: 8, Z0: REACHES.at(-1).z0, Z1: REACHES[0].z1, reaches: REACHES }, 9: { train: 9, Z0: COLDSTORE.z0, Z1: COLDSTORE.z1, reaches: [COLDSTORE], /** Lit while it is on stage; nobody sets `share`. */ own: true }, 10: { train: 10, Z0: CELLHOUSE.z0, Z1: CELLHOUSE.z1, reaches: [CELLHOUSE], own: true }, 11: { train: 11, Z0: REACHES11.at(-1).z0, Z1: REACHES11[0].z1, reaches: REACHES11, own: true } };
 for (const s of Object.values(SITES)) for (const D of s.reaches) Object.defineProperty(D, 'site', { value: s });
 /** Whose field stands in the cells. */ let site = SITES[8];
 const U = new Float32Array(6 * 4), world = new Float32Array(6 * 4), view = new Float32Array(6 * 4);

@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeAll } from 'vitest'; import { Vector3 } from 'three';
 import { bootHeadless, errorsDuring } from './helpers.js'; import { TYPES } from '../src/enemies/types.js'; import { hullGap } from '../src/enemies/ship.js'; import { AD, GAS, ST } from '../src/world/layout.js';
 
-const SHIP = ['stern', 'keel', 'back', 'bow'], FLY = ['wasp', 'mender'], lv = (n) => AD + ST * n, WALK = Object.keys(TYPES).filter((t) => !FLY.includes(t)), HEAVY = ['bulwark', 'coupler', 'bailiff', 'registrar', 'hewer', 'sealer', 'condenser'], LIGHT = Object.keys(TYPES).filter((t) => !HEAVY.includes(t) && t !== 'adjuster');
+const SHIP = ['stern', 'keel', 'back', 'bow'], FLY = ['wasp', 'mender'], lv = (n) => AD + ST * n, WALK = Object.keys(TYPES).filter((t) => !FLY.includes(t)), HEAVY = ['bulwark', 'coupler', 'bailiff', 'registrar', 'hewer', 'sealer', 'condenser', 'mason'], LIGHT = Object.keys(TYPES).filter((t) => !HEAVY.includes(t) && t !== 'adjuster');
 let g, c, E, S, A, K;
 const immortal = () => { const p = c.player; p.health = 1e9; p.alive = p.target.alive = true; };
 const step = (n = 1, until = null) => { for (let i = 0; i < n; i++) { immortal(); g.step(1); if (until?.()) return i + 1; } return until ? -1 : n; };

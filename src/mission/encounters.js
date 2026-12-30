@@ -4,7 +4,7 @@ import { Vector3 } from 'three';
 
 export const MAX_ALIVE = 12;
 const LEVEL = { story: 0, normal: 1, hard: 2 };
-/** Who comes instead when the robots module does not know a type yet. */ const INSTEAD = { lineman: 'drudge', bailiff: 'bulwark', usher: 'drudge', registrar: 'bulwark', shotfirer: 'drudge', hewer: 'bulwark', rigger: 'drudge', adjuster: 'bulwark', legger: 'wasp', diver: 'stoker', packer: 'drudge', sealer: 'bulwark', jumper: 'drudge', condenser: 'bulwark' }, HEAVY = new Set(['bulwark', 'bailiff', 'registrar', 'hewer', 'adjuster', 'diver', 'sealer', 'condenser']);
+/** Who comes instead when the robots module does not know a type yet. */ const INSTEAD = { lineman: 'drudge', bailiff: 'bulwark', usher: 'drudge', registrar: 'bulwark', shotfirer: 'drudge', hewer: 'bulwark', rigger: 'drudge', adjuster: 'bulwark', legger: 'wasp', diver: 'stoker', packer: 'drudge', sealer: 'bulwark', jumper: 'drudge', condenser: 'bulwark', verger: 'drudge', mason: 'bulwark' }, HEAVY = new Set(['bulwark', 'bailiff', 'registrar', 'hewer', 'adjuster', 'diver', 'sealer', 'condenser', 'mason']);
 const MIN_DIST = { stand: 6.5, drop: 5, climb: 3.5, fly: 8, surface: 7, dive: 4 };
 const _w = new Vector3(), _d = new Vector3();
 
@@ -42,7 +42,7 @@ export class Encounters {
       if (p.type === 'legger' && !this._afloat(P, p.marker)) { if ((p.waited += dt) < 10) continue; const own = P.markers.get(p.marker)?.pos, mk = own && P.markersOf('surface').find((k) => k.pos.distanceTo(own) < 14 && this._afloat(P, k.name) && this._clear(P, k, 7))?.name; if (!mk) { p.done = true; continue; } p.marker = mk; }
       if (P.def.train === 9 && !this._firm(P, P.markers.get(p.marker)) && !this._place(P, p)) { /* the ice it was to stand on is open, or the water it was to stand in has set: that passes */ if ((p.waited += dt) > 22) p.done = true; continue; }
       const mk = this._place(P, p); if (!mk && (p.waited += dt) < (HEAVY.has(p.type) ? 9 : 3)) continue; // too close to the player: wait for a better moment, then spawn anyway
-      alive++; this._send(P, p, mk ?? p.marker);
+      alive++; this._send(P, p, mk ?? (P.def.train === 11 ? this._granite(P, p) : p.marker));
     }
     if (this.pending.some((p) => p.done)) this.pending = this.pending.filter((p) => !p.done);
   }
@@ -88,9 +88,13 @@ export class Encounters {
     let best = null, bd = 14; for (const m of P.markers.values()) { if (m.type !== own.type || m === own || (own.type === 'surface' && !this._afloat(P, m.name)) || this._wet(P, m) || Math.abs(m.pos.y - own.pos.y) > 0.6 || /heavy|sniper/.test(m.name) || !this._clear(P, m, min + 1.5)) continue; const d = m.pos.distanceTo(own.pos); if (d < bd) { bd = d; best = m.name; } } return best;
   }
   /** Would somebody on foot stand in the water here? */
-  _wet(P, mk) { if (P.def.train === 9) return !this._firm(P, mk); return P.def.train === 8 && mk.type !== 'surface' && mk.type !== 'air' && this.ctx.physics.waters.sunk(P.toWorld(mk.pos, _w)) > 0.5; }
+  _wet(P, mk) { if (P.def.train === 11) return this._bare(P, mk); if (P.def.train === 9) return !this._firm(P, mk); return P.def.train === 8 && mk.type !== 'surface' && mk.type !== 'air' && this.ctx.physics.waters.sunk(P.toWorld(mk.pos, _w)) > 0.5; }
   /** On the ice works: is a marker on a sheet where somebody can stand there now? One at the level of the ice needs it to be whole, one on the bed needs it to be open. */
   _firm(P, mk) { if (!mk || mk.type === 'air') return true; const s = P.def.sheets?.find((q) => mk.pos.x > q.box[0] && mk.pos.x < q.box[2] && mk.pos.z > q.box[1] && mk.pos.z < q.box[3]); if (!s || mk.pos.y > s.level + 0.2) return true; const q = this.ctx.physics.ice.at(P.toWorld(_w.copy(mk.pos), _w).setY(_w.y + 0.1)); if (!q) return true; const up = mk.pos.y > s.level - 0.2; return up ? q.solid && q.state === 'ice' && !(this.m.sheet(P.id, s.id)?.holes ?? []).some((h) => (h.rect ? mk.pos.x > h.rect[0] - 0.8 && mk.pos.x < h.rect[2] + 0.8 && mk.pos.z > h.rect[1] - 0.8 && mk.pos.z < h.rect[3] + 0.8 : Math.hypot(h.x - mk.pos.x, h.z - mk.pos.z) < h.r + 0.8)) : !q.solid && q.state === 'water'; }
+  /** The marker, or if its floor has gone the nearest one of its kind that still has some. */
+  _granite(P, p) { const own = P.markers.get(p.marker); if (!own || !this._bare(P, own)) return p.marker; let best = null, bd = 1e9; for (const m of P.markers.values()) { if (m.type !== own.type || Math.abs(m.pos.y - own.pos.y) > 0.6 || this._bare(P, m) || !this._clear(P, m, 4)) continue; const d = m.pos.distanceTo(own.pos); if (d < bd) { bd = d; best = m.name; } } return best ?? p.marker; }
+  /** In the minster: is there no floor under a marker any more, or is water about to come down there? */
+  _bare(P, mk) { if (mk.type === 'air' || mk.pos.y < 0 /* in the crypt */) return false; if (mk.pos.y < 1 && !this.ctx.physics.melt.holds(P.id, mk.pos.x, mk.pos.z)) return true; return (this.m._try(() => this.ctx.convoyArt.danger?.(P.id), 'danger') ?? []).some((d) => (d.ring ? Math.hypot(d.ring[0] - mk.pos.x, d.ring[1] - mk.pos.z) < d.ring[2] + 0.4 : d.rect && mk.pos.x > d.rect[0] && mk.pos.x < d.rect[2] && mk.pos.z > d.rect[1] && mk.pos.z < d.rect[3])); }
   _clear(P, mk, min) { P.toWorld(mk.pos, _w); if (_w.distanceTo(this.ctx.player.body.pos) < min) return false; for (const e of this.ctx.enemies.alive ?? []) { if (e.platform !== P || !e.root) continue; if (_d.setFromMatrixPosition(e.root.matrixWorld).distanceTo(_w) < 1) return false; /* the crew at a pit stands 1.05 m apart */ } return true; }
   /**
    * The last one or two robots of a fight, and nothing happening: first they are told where the player is, then a marker points at them.

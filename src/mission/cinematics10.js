@@ -1,4 +1,4 @@
-// The cutscenes of part ten, added to Cinematics, and the ending of the game. World frame as before; the street is y 0. Two places: Basin Nine (train 4), at noon and again in the rain, and the electric works on the pan fields (train 10), at the level of the street and 640 m further on. Everything changes behind a cut. Coordinates given with a `frame` are those of that section.
+// The cutscenes of part ten, added to Cinematics. World frame as before; the street is y 0. Two places: Basin Nine (train 4), at noon and again in the rain, and the electric works on the pan fields (train 10), at the level of the street and 640 m further on. Everything changes behind a cut. Coordinates given with a `frame` are those of that section.
 import { Vector3 } from 'three';
 import { clamp01, lerp, smoothstep } from '../core/math.js';
 import { SD } from '../world/layout.js';
@@ -97,25 +97,5 @@ export const partTenScenes = {
       ]);
       dir.release(0); if (dir.skipped) m.dialogue.clear(); street(); yield 0.03;
     } finally { ctx.weapons.setHidden?.(true); dir.finish(); }
-  },
-
-  // ── Ending ── As it was, in the rain, two days and some after the tail of the Meridian. The crystal goes off everything, and the last thing one sees is a table under an awning, and it is only hot.
-  *ending() {
-    const { m, ctx, dir } = this, lines = {}, street = () => { if (ctx.convoy.train !== 4 || ctx.environment.weather !== 'downpour') town(m, { weather: 'downpour', crust: 0.8, rain: true, cloud: 0.4 }); }, wreck = () => m._try(() => ctx.paymaster?.wreck?.(), 'wreck'); dir.begin(); ctx.weapons.setHidden?.(true); this.getSkiff().visible = false;
-    try {
-      yield* dir.play([
-        // Back the way we came: over the wall of the town to the yard, and to a train on the horizon that ought not to be there.
-        { dur: 8.4, cam: [[-9, 17, 62], [-8, 21, 70]], look: [[4, 12, 240], [6, 13, 500]], fov: [46, 34], hand: 0.25, start: () => { street(); wreck(); m.crust(0, 24); m.thunder(0.1, 20); }, wait: () => !lines.end?.done, cues: [[0.8, () => { lines.end = m.say('lark_end'); }]] },
-        // The whole town in the first rain in anybody's memory, and an announcement that nobody has switched off.
-        { dur: 8.4, cam: [[-16, 22, 118], [-20, 34, 150]], look: [[27, 14, 4], [44, 19, -53]] /* Head Office on the right, all of it */, fov: [50, 42], hand: 0.2, wait: () => !lines.all?.done, cues: [[1.4, () => { lines.all = m.say('pa_terminus'); }]] },
-        // The window in the tower. The chair has gone.
-        { dur: 6.4, cam: [[-9, 17, 62], [-8.6, 17.6, 61]], look: [[269, 64, -231], [269, 70, -231]], fov: [26, 20], hand: 0.2, wait: () => !lines.rain?.done, cues: [[0.4, () => { lines.rain = m.say('office_rain'); }]] },
-        // The street with its shutters up, and the gutters running.
-        { dur: 5.6, frame: 'halt', cam: [[1.75, 1.66, 7.8], [1.6, 1.8, 5.8]], look: [[4.2, 1.6, 17], [3.6, 1.8, 17]], fov: [46, 50], hand: 0.25 },
-        // The table. Eat.
-        { dur: 9.4, frame: 'halt', cam: [[-5.7, 1.95, 26.4], [-5.2, 1.76, 25.8]], look: [[-4.9, 1.2, 23.4], [-4.9, 1.1, 23.2]], fov: [54, 49], hand: 0.3, dof: { focus: [1.62, 1.36], aperture: 0.5 }, start: () => { m.crust(0, 0.1); m.grade('breakfast', 0); /* it is dry and warm under there */ }, wait: () => !lines.last?.done, cues: [[0.5, () => { lines.last = m.say('lark_win10_2', { priority: 'key' }); }]] },
-      ]);
-      street(); if (dir.skipped) m.dialogue.clear();
-    } finally { ctx.ui.letterbox?.(false); ctx.ui.skippable?.(false); }
   },
 };

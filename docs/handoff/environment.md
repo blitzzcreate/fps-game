@@ -243,3 +243,31 @@ Part one (sky, storm, salt, ruts, far haulers) is described in `render.md`.
 - **Audio**: `thunder` is not played for strikes under the cloud; `src/audio/station.js` answers the event itself (`cloud`, `far`, `sheet`) and has to keep doing so, or they are silent. In every other weather `storm.js` still plays `thunder`.
 - **FX**: dust devils on the flats and rain from 5 m outwards are drawn here. Keep `dust_devil*` for close ones and `rain_sheet*` for drops and splashes at the eye. The heat over far ground is here too.
 - **Section art**: outer faces of fences and walls are seen from the high cameras.
+
+## Part eleven: the hill and the still water
+**API**
+- `setBiome('minster', s)`: the four sections stand on a hill 8 m (`HILL`) over the flats, which are drawn lower for it; Basin Nine, the tower, the headframe behind (+Z), the works on the horizon in the west, the airship in the east (if `convoy/ship_far` is loaded: part eleven has to be in its row in `parts.js`). Physics knows nothing of the hill. Use cuts.
+- `setBiome('mirror', s)`: the biome `town` with the flats, and the streets outside the sections, a hand under water to the horizon. The renderer looks at the world twice while it is on, so use it for the ending only.
+- `setWeather('steady')` (grade `vesperal`; indoors the renderer makes it `minster`) and `'clear_evening'` (grade `mirror`). The same low sun in the west for both, so one fades into the other: rain thins, the last drops fall wide apart for 26 s, the water rises to cover everything (`flood`). 20 to 30 s is right for that. Both work in `town` too.
+- `unroof(sectionId, 0..1, seconds)`: a roof goes: rain, light and grade follow. Undone by a reset. `roofed(worldPoint)`: `'roof'`, `'hole'` or null, as the rain sees it. `WATER` in `minster.js`: levels of the water, flats 0.13, street `TD + 0.06`.
+- New number in every weather: `flood`. New event `environment:stage`: land came on stage without a change of train; the main loop has its shaders drawn one at a time first.
+
+**Where things are**: `minster.js` (hill, graves, path, far works, `Flood`), `minsterair.js` (rain and shafts, from the sections' `roofs`). All of it is built by `environment.part11()`: at `part:ready` of part eleven, or when a script first asks for one of the two biomes. Nothing at the start, no pictures of its own.
+- The rain never falls under a roof, seen from anywhere; through each hole comes a shaft down to the floor, or to the crypt where the floor has gone.
+- The street of the town under water is the hazards' (`convoyArt.mirror`): a level sheet at `WATER.street` with `render.mirror.material({kind: 'puddle'})`.
+
+**The last picture**: from the flats in the east, `(330, 1.7, -60)` towards `(0, 6, -60)`: the sun goes down behind the roofs, all of it twice. From behind the town, `(-210, 2.2, -420)` towards `(0, 14, -60)`: the tower and the white houses in the light, blue sky. Keep the camera under 3 m: the lower, the more mirror.
+
+**Cost**: under 60k triangles and 12 draws for the hill, two more for the rain, one for the water. Worked out in 0.05 s; the lamps of the four sections in 0.17 s, once, when train 11 comes on.
+
+**Testing**: `npx vitest run tests/environment.minster.test.js`. In the page: `const e = __game.ctx.environment; e.setBiome('mirror', 0); e.setWeather('clear_evening', 0)`, then step a second.
+
+**Known gaps**
+- The hill ends in the water without a shore of its own; from inside the churchyard its walls hide nearly all of it and of the town.
+- The way up the hill (`pathAt(z)`) has no collision; it is for the camera.
+- With wet lead under the low sun the roof of the cloister can flare.
+
+**Requests**
+- **Hazards, crown**: whoever takes the roof off the crossing calls `environment.unroof('crossing', 1, seconds)`; it also happens by itself at `crown:phase` 3.
+- **Mission**: `setWeather('clear_evening', 25)` when the penny is paid; `setBiome('mirror', 0)` with `convoyArt.mirror(true)` behind the cut to the town.
+- **FX**: shafts of rain in the holes and rain from 5 m outwards are drawn here; keep `rain_shaft*` for splashes at their feet.

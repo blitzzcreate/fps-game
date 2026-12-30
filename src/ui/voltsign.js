@@ -48,12 +48,12 @@ export function voltWords(kind, { state, why, n = 0 }) { const t = state === 'lo
 
 /** Outlines over the picture: the pans a shot would run through, and thinner the dry ones it stops at. */
 export class RunFrame {
-  constructor(root) { this.el = svg('svg.bayframe.voltframe', { 'aria-hidden': 'true', style: 'display:none' }); root.append(this.el); this.pool = []; this.on = false; }
+  constructor(root, kind = 'voltframe') { this.el = svg(`svg.bayframe.${kind}`, { 'aria-hidden': 'true', style: 'display:none' }); root.append(this.el); this.pool = []; this.on = false; }
   hide() { if (this.on) { this.on = false; this.el.style.display = 'none'; } }
-  /** list: [{box, y, cls}] on the platform P. */
+  /** list: [{box or pts: [[x, z], ...], y, cls}] on the platform P. */
   show(ctx, P, list, w, h) {
     if (!P || !(w > 0) || !list.length) return this.hide(); const cam = ctx.camera, f = h / 2 / Math.tan((cam.fov * Math.PI) / 360);
-    for (let i = 0; i < Math.max(list.length, this.pool.length); i++) { const n = (this.pool[i] ??= this.el.appendChild(svg('path'))), q = list[i]; let d = ''; if (q) { const [x0, z0, x1, z1] = q.box, c = clip([[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([x, z]) => P.toWorld(new Vector3(x, q.y, z)).applyMatrix4(cam.matrixWorldInverse))); if (c.length > 2) d = `M${c.map((v) => `${(w / 2 + (v.x * f) / -v.z).toFixed(1)} ${(h / 2 - (v.y * f) / -v.z).toFixed(1)}`).join('L')}Z`; } if (n._d !== d) { n._d = d; n.setAttribute('d', d); } const k = q ? q.cls : ''; if (n._k !== k) { n._k = k; n.setAttribute('class', k); } }
+    for (let i = 0; i < Math.max(list.length, this.pool.length); i++) { const n = (this.pool[i] ??= this.el.appendChild(svg('path'))), q = list[i]; let d = ''; if (q) { const pts = q.pts ?? [[q.box[0], q.box[1]], [q.box[2], q.box[1]], [q.box[2], q.box[3]], [q.box[0], q.box[3]]], c = clip(pts.map(([x, z]) => P.toWorld(new Vector3(x, q.y, z)).applyMatrix4(cam.matrixWorldInverse))); if (c.length > 2) d = `M${c.map((v) => `${(w / 2 + (v.x * f) / -v.z).toFixed(1)} ${(h / 2 - (v.y * f) / -v.z).toFixed(1)}`).join('L')}Z`; } if (n._d !== d) { n._d = d; n.setAttribute('d', d); } const k = q ? q.cls : ''; if (n._k !== k) { n._k = k; n.setAttribute('class', k); } }
     if (!this.on) { this.on = true; this.el.style.display = ''; }
   }
 }

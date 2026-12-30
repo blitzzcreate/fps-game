@@ -29,6 +29,10 @@ const HINTS = {
   // Part ten.
   breaker: { keys: ['LMB'], text: 'Shoot the round plate and the bar goes live, with every wet pan it touches', times: 5 }, standpipe: { keys: ['LMB'], text: 'Shoot the square plate and the pan fills. Wet carries, dry does not', times: 5 }, boards: { keys: [], text: 'Wood, rubber and air do not carry. Stand on the boards, or jump', times: 3 },
   lead: { keys: ['Q'], text: 'Dash across the lead to part it', times: 4 }, feet: { keys: [], text: 'It drinks the current. Break two of its feet, then try again', times: 3 }, surge: { keys: ['Space'], text: 'Be on the boards when it comes, or in the air', times: 3 }, link: { keys: ['LMB'], text: 'The plate on its flank puts it to earth', times: 3 },
+  // Part eleven.
+  spout: { keys: ['LMB'], text: 'Shoot the round plate and the gutter runs. White goes, dark stays', times: 5 }, awning: { keys: ['LMB'], text: 'Shoot the square plate and the awning runs out. Whatever is under it stays dry', times: 5 }, load: { keys: [], text: 'It hangs on a white stone. Wash the stone away and it comes down', times: 3 },
+  floor: { keys: [], text: 'The slab is going. Get onto the dark stone', times: 4 }, crypt: { keys: [], text: 'The granite stairs lead back up', times: 2 }, verger: { keys: [], text: 'The umbrella stops bullets. Go for the legs, or fill it with a spout', times: 2 }, mason: { keys: [], text: 'Its coat is salt. A spout takes it off', times: 3 },
+  tribute: { keys: ['Q'], text: 'Dash across the line to break it', times: 3 }, corona: { keys: ['Space', 'C'], text: 'Jump over the low arches, crouch under the high ones', times: 3 }, dais: { keys: ['LMB'], text: 'The amber plates by the altar drop the lead cloth on it', times: 3 },
   mender: { keys: [], text: 'Green beams mend. Shoot the menders first', times: 2 }, mortar: { keys: [], text: 'Leave the circle before the shell lands, or get in close', times: 2 },
 };
 /** Boss attacks that have one right answer. Each cue is shown twice, then the player knows. */
