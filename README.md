@@ -20,11 +20,15 @@ Supper is on the table when it strikes twelve. That is the end of the company's 
 
 It is morning, breakfast is on the table, and Lark pours the coffee. It does not come out of the pot. The Receiver is wound up, so there is nobody left to carry out its order, and in the meantime the bank has gone back to the court for a freezing order: nothing belonging to the company is to be moved, sold or otherwise dealt with until the hearing. A Trustee is appointed to hold it all as it stands. It has been at the end of the harbour mole for sixty years, in the company's ice works, keeping the floors glazed so the blocks would run. Everybody took it for part of the plant. It has only ever read things one way. An ice works is the one place where the company's salt makes cold, so the Trustee is running the compressors flat out and sending the brine up the mains of the canal, and the frost is walking up the hill: the sea gate, the dock, the flight, the coffee. The order says persons too. The skiff is frozen to its mooring, and Lark's chair is frozen to the street with Lark in it. You go down the canal the quick way, sitting down, and out along the mole on foot, over the fish quay, through the tank room and the cold store, to the pond behind the engine house, where the Trustee goes round and round on four runners to see that nothing moves. There are two kinds of amber plate out there. One makes ice and one lets it go, and it is worth looking what stands where before you shoot. When it is over you shut a valve by hand. Breakfast goes back on the stove.
 
+At noon the stove gives Lark a shock. It runs on coal. Then the telephone rings, which has been on the wall for sixty years and was never connected to anything. It is the bank, and it is so glad to have reached you. It never needed the court, as it turns out. Sixty years ago it lent the company the money for the first train, and it took a floating charge in return: a charge on everything the company has, whatever that happens to be from one day to the next. It floats until somebody defaults, and then it fixes on whatever is there. The Charge has been in the company's electric works all this time, out on the pan fields behind the town, two hundred glass jars in a steel frame, kept topped up and never used. Everybody took it for the building. It reads things one way, like the others. Brine carries a current, so it has put itself on the mains, with a thunderstorm paying in, and it is in every rail and fork in Basin Nine. Where it has been the brine dries to crystal, and there is some of that on the breakfast. The skiff will not go up under that cloud, and Lark is staying in the chair, on a rubber mat. So you walk: over the pans, through the cell house and the switchyard, to the old crystallising beds, where the Charge goes round overhead on four strings of china and touches nothing, because a charge that touches the ground is spent. You had better introduce them. Behind it on a wall there is a big switch that says earth, and you throw that one by hand. After that it rains, which nobody in Basin Nine can remember it doing. There is an awning. Breakfast is served under it, and this time you get to eat it.
+
 ![The engine of the Meridian pushing through the salt](docs/images/engine.jpg)
 
 | | |
 |---|---|
 | ![Crew units on the cargo car](docs/images/deck.jpg) | ![Foreman holding on to the gun deck](docs/images/boss.jpg) |
+| ![A crew in a wet pan at the wrong moment](docs/images/panfield.jpg) | ![The aisles of the cell house, on the mains](docs/images/cellhouse.jpg) |
+| ![Pillars of salt in the switchyard](docs/images/switchyard.jpg) | ![The Charge on its ring over the beds](docs/images/charge.jpg) |
 
 ## Playing it
 
@@ -38,7 +42,7 @@ npm install
 npm run dev
 ```
 
-Then open http://127.0.0.1:5173. A first run takes a little over three hours, and progress is saved at every checkpoint.
+Then open http://127.0.0.1:5173. A first run takes about three and a half hours, and progress is saved at every checkpoint.
 
 | | Keyboard and mouse | Gamepad |
 |---|---|---|
@@ -55,7 +59,7 @@ Then open http://127.0.0.1:5173. A first run takes a little over three hours, an
 | Cap lamp on and off, in the pit | T | d-pad down |
 | Pause | Esc or P | Start |
 
-**Night Shift**, on the title screen, is the other way to play: no story, one life. You clear a car, pick one of three upgrades, and get moved to the next car, which has more robots on it than the last one did. There are twenty-one places it can send you. The yard, the town, two halls of Head Office, two districts of the pit, two sections of the airship, two stretches of the canal and two rooms of the ice works count as cars here, so some nights you end up in the rows or at the brine works, some nights you are filed under Records, some nights you are down on the belt road or in the old rooms with a lamp on your head, some nights you are four hundred metres up, in the keel or out on the back in the wind, some nights you are beside the water, on the lower locks of the flight or on the floor of the graving dock, which does not stay a floor, and some nights you are in the tank room or the cold store, where the floor is only a floor for as long as nobody salts it. Every fifth car is an inspection, which is what the company calls sending the heavy machines. It goes on until you die. Your best round and score are kept, and the campaign's progress is not touched.
+**Night Shift**, on the title screen, is the other way to play: no story, one life. You clear a car, pick one of three upgrades, and get moved to the next car, which has more robots on it than the last one did. There are twenty-three places it can send you. The yard, the town, two halls of Head Office, two districts of the pit, two sections of the airship, two stretches of the canal, two rooms of the ice works and two parts of the electric works count as cars here, so some nights you end up in the rows or at the brine works, some nights you are filed under Records, some nights you are down on the belt road or in the old rooms with a lamp on your head, some nights you are four hundred metres up, in the keel or out on the back in the wind, some nights you are beside the water, on the lower locks of the flight or on the floor of the graving dock, which does not stay a floor, some nights you are in the tank room or the cold store, where the floor is only a floor for as long as nobody salts it, and some nights you are in the cell house or the switchyard, where it matters a good deal which piece of floor you are on. Every fifth car is an inspection, which is what the company calls sending the heavy machines. It goes on until you die. Your best round and score are kept, and the campaign's progress is not touched.
 
 You go in with one gun. More turn up in crates along the way, up to three. The company pays in scrip, more for a longer run, and scrip buys four more guns at the company store on the title screen. Every gun also keeps count of what it has destroyed: use one long enough and it gets better parts, and in the end a paint job. Those parts work in the campaign too.
 
@@ -122,6 +126,17 @@ A few things worth knowing:
 - A sealer wears a coat of rime, and most of what you fire stays in the coat. Salt takes it off. The tank on its back is worth shooting, because a sealer that has lost it freezes itself. It also goes round shutting your holes.
 - The dial beside the objective is how far up the hill the cold has got. You will have guessed that it is not a countdown.
 - What the Trustee means to keep it stamps, in purple. Keep moving and the stamps miss. It weighs sixty tonnes and it stops no better on ice than you do, so put a hole in its way, or stand where there is a bank behind you and then do not stand there. When the dial jumps, get something solid between you and it.
+- Brine conducts. Dry salt does not. A pan that shines like a mirror is wet, and one that is matt and cracked is dry. So look what you are standing in.
+- The electric works have two amber plates as well. The round one, on a post beside a copper bar, is a breaker: it puts the bar on the mains, and every wet pan the bar runs through goes with it, and every bar those pans touch, for as far as there is brine. The square one, on a standpipe, wets a pan.
+- Light machines caught in a live pan are left standing as pillars of salt, which make good cover until they fall down. Heavy ones are only stunned, but they take more from your gun while it lasts.
+- Beside the crosshair there is a small square for every pan the current will reach, filled in if the pan is wet. A tick means somebody is standing in one, and a cross means it is you.
+- Current boils the brine off, so a pan that has been live is dry afterwards. If a crew has found itself a dry pan, open the pipe first and then fire the breaker.
+- Boards, rubber mats, crystal and air insulate. Get up on something when a frame lights round your pan, or jump at the right moment. Gravel carries nothing either. Keep a metre away from a live bar wherever you stand.
+- Whatever hangs on a bar runs while the bar is live and about nine seconds longer. That is how the shutters go up and how the walkway comes out. If you cannot reach the right breaker, wet the pan between that bar and one you can reach.
+- Jumpers clamp a cable to a bar and lay the other end across your boards, and then the boards count as brine. Dash across the cable, shoot it, or get off.
+- A condenser has china feet, so a live pan does nothing to it. It drinks the current and throws it back at you in one go. Break two of its feet and then offer it the same again.
+- The dial beside the objective is what the storm has paid in. It is not a countdown.
+- The Charge trails four chains just over the brine. Wet the pan in front of it, wait until it is over the top, and fire the bar. Once it is down, open the pipe before the breaker. When frames come up round every pan at once, be on the boards.
 - Reset game, on the title and pause screens, erases your progress and settings after asking once.
 - If it runs badly, lower the quality in the settings. On automatic it adjusts the resolution by itself.
 
@@ -134,14 +149,16 @@ src/core       physics on moving vehicles, combat, camera, input, game loop
 src/world      the layout of the train and how it moves
 src/render     lighting, post-processing, worn-metal materials
 src/environment  salt flats, the Char, the yard, the town, the view from Head Office, the pit, the town
-               from four hundred metres up, the way down to the sea, the frozen sea, sky, weather
+               from four hundred metres up, the way down to the sea, the frozen sea, the pan fields
+               and the thunderstorm over them, sky, weather
 src/convoy     the train itself: tracks, doors, gantry, steam, barrels, slag, hammers, wagons, ropeway,
                and Head Office: hoists, rolling stacks, a floor that moves; and the pit: props and falls,
                belts, lighting mains, the cage; and the airship: gas cells, gusts, ballast, gun
                blisters, the deck of the skiff; and the canal: locks, races, barges, pumps, the sea gate;
-               and the ice works: sheets of ice, cold plates, salt hoppers, frost
+               and the ice works: sheets of ice, cold plates, salt hoppers, frost; and the electric works
+               (src/convoy/current): pans, bars, breakers, standpipes, motors, pillars of salt
 src/player, src/weapons, src/enemies, src/turrets, src/boss, src/auditor, src/dispatch, src/paymaster,
-src/chairman, src/numberone, src/underwriter, src/receiver, src/trustee
+src/chairman, src/numberone, src/underwriter, src/receiver, src/trustee, src/charge
 src/fx, src/audio, src/ui, src/mission
 tools          Blender, texture and sound scripts, screenshot and test tools
 docs           architecture, notes per module, credits
@@ -155,7 +172,7 @@ docs           architecture, notes per module, credits
 npm test
 ```
 
-The tests boot the real game without a screen. One of them walks every route through the level, one mashes random buttons to look for places to get stuck, and one plays the campaign. For a full campaign with every module on every difficulty (allow three and a half hours):
+The tests boot the real game without a screen. One of them walks every route through the level, one mashes random buttons to look for places to get stuck, and one plays the campaign. For a full campaign with every module on every difficulty (allow four hours):
 
 ```bash
 HP_FULL=1 npx vitest run tests/mission.test.js
