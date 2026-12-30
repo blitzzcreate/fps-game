@@ -3,9 +3,10 @@
 //     A shader with the lamps baked in says `hpLampsBaked = 1.0;` before the lights, as in the pit, and is left alone.
 //   - Up to four lamps of machines (the Receiver's lantern, a diver's helmet): ctx.render.canal.add({node | pos, dir, length, angle, color, power}), the same handle as render.pit.add().
 // The cold store of the ice works (part nine) is the one other place that lives by its lamps: the same field, worked out for it alone, while train 9 is on stage (`site`). The rest of the works stands in the sun.
+// The cell house of the electric works (part ten) is another: `site` SITES[10] while train 10 is on stage. Daylight comes into it from the sawtooth roof as well, so its lamps are only half of what is seen there; `mains` dims them.
 // None of this is a three.js light.
 import { DataUtils, Quaternion, Vector3 } from 'three';
-import { CARS8, CARS9, CUT, WORKS } from '../world/layout.js'; import { clamp } from '../core/math.js'; import { MACHINES, cut, pitField, pitState } from './pit.js'; import { lampPower } from './water.js';
+import { CARS10, CARS8, CARS9, CUT, STATION, WORKS } from '../world/layout.js'; import { clamp } from '../core/math.js'; import { MACHINES, cut, pitField, pitState } from './pit.js'; import { lampPower } from './water.js';
 
 const NX = 36, NY = 18, NZ = 204, X0 = -32, X1 = 32, LOW = 0.35, /** Metres between two layers. */ DY = 1.15;
 /** Sections as the light sees them, world metres, rear to front. */
@@ -15,8 +16,13 @@ const STORE = CARS9.find((c) => c.roofed), roof9 = STORE.colliders.find((c) => c
 export const COLDSTORE = { id: STORE.id, half: STORE.size[0] / 2, z0: STORE.at[2] - STORE.size[2] / 2, z1: STORE.at[2] + STORE.size[2] / 2, floor: WORKS.y + STORE.sheets[0].bed - 0.4, top: WORKS.y + roof9.c[1] - roof9.s[1] / 2, at: STORE.at, def: STORE };
 /** Is a world point under its roof? margin: metres it may be outside. */
 export const inStore = (p, margin = 0) => p.y < COLDSTORE.top + 0.6 && Math.abs(p.x) < COLDSTORE.half + margin && p.z > COLDSTORE.z0 - margin && p.z < COLDSTORE.z1 + margin;
+const HOUSE = CARS10.find((c) => c.roofed), roof10 = HOUSE.colliders.find((c) => c.kind === 'roof');
+/** The cell house, in the same form. */
+export const CELLHOUSE = { id: HOUSE.id, half: HOUSE.size[0] / 2, z0: HOUSE.at[2] - HOUSE.size[2] / 2, z1: HOUSE.at[2] + HOUSE.size[2] / 2, floor: STATION.y, top: STATION.y + roof10.c[1] - roof10.s[1] / 2, at: HOUSE.at, def: HOUSE };
+/** Is a world point under its roof? margin: metres it may be outside. */
+export const inHouse = (p, margin = 0) => p.y < CELLHOUSE.top + 0.6 && Math.abs(p.x - CELLHOUSE.at[0]) < CELLHOUSE.half + margin && p.z > CELLHOUSE.z0 - margin && p.z < CELLHOUSE.z1 + margin;
 /** Places with a field of their own: the train, the stretch of z it covers, its reaches. */
-export const SITES = { 8: { train: 8, Z0: REACHES.at(-1).z0, Z1: REACHES[0].z1, reaches: REACHES }, 9: { train: 9, Z0: COLDSTORE.z0, Z1: COLDSTORE.z1, reaches: [COLDSTORE] } };
+export const SITES = { 8: { train: 8, Z0: REACHES.at(-1).z0, Z1: REACHES[0].z1, reaches: REACHES }, 9: { train: 9, Z0: COLDSTORE.z0, Z1: COLDSTORE.z1, reaches: [COLDSTORE], /** Lit while it is on stage; nobody sets `share`. */ own: true }, 10: { train: 10, Z0: CELLHOUSE.z0, Z1: CELLHOUSE.z1, reaches: [CELLHOUSE], own: true } };
 for (const s of Object.values(SITES)) for (const D of s.reaches) Object.defineProperty(D, 'site', { value: s });
 /** Whose field stands in the cells. */ let site = SITES[8];
 const U = new Float32Array(6 * 4), world = new Float32Array(6 * 4), view = new Float32Array(6 * 4);
@@ -65,8 +71,8 @@ export function lampsAt(p, out = [0, 0, 0, 0]) { out[0] = out[1] = out[2] = out[
 const MACH = 14 * 4, _v = new Vector3(), _q = new Quaternion(), cos = (a) => Math.cos((a * Math.PI) / 180);
 /** One per renderer; ctx.render.canal. The environment switches it on with `share` (0..1) and says how bright the lamps look with `strength`. */
 export class CanalLight {
-  constructor() { /** Whose lamps: SITES[8], the Cut, or SITES[9], the cold store. The renderer says so when the works come on stage; then `share` need not be set. */ this.site = SITES[8]; this.share = 0; this.strength = 1; this.lamps = []; this.baked = null; this.here = [0, 0, 0, 0]; this.lent = false; U.fill(0); }
-  get on() { return this.share > 0 || this.site === SITES[9]; }
+  constructor() { /** Whose lamps: SITES[8], the Cut, or SITES[9], the cold store. The renderer says so when the works come on stage; then `share` need not be set. */ this.site = SITES[8]; this.share = 0; this.strength = 1; /** The cell house: how much its lamps burn, 0..1; the renderer sets it. */ this.mains = 1; this.lamps = []; this.baked = null; this.here = [0, 0, 0, 0]; this.lent = false; U.fill(0); }
+  get on() { return this.share > 0 || !!this.site.own; }
   /** A machine's lamp. o: {node, or pos and dir (Vector3, kept by reference), length = 30, angle = 40 (full cone, degrees), color = [1, 1, 1], power = 6}. A node shines along its own -Z, or along `dir` in its own frame. Returns a handle: {level 0..1, power, off()}; off() and a reset take it down, a level above 0 hangs it up again. The four that matter most are lit; nothing throws a shadow in them. */
   add(o) { const L = this.lamps, h = { length: 30, angle: 40, color: [1, 1, 1], power: 6, node: null, pos: null, dir: null, at: new Vector3(), to: new Vector3(0, 0, -1), score: 0, ...o, off: () => { const i = L.indexOf(h); if (i >= 0) L.splice(i, 1); } }; let level = 0; Object.defineProperty(h, 'level', { get: () => level, set: (v) => { level = v; if (v > 0 && !L.includes(h)) L.push(h); } }); h.level = o.level ?? 1; return h; }
   reset() { this.lamps.length = 0; }
@@ -75,15 +81,16 @@ export class CanalLight {
     if (!this.on) { if (this.lent) { this.lent = false; pitField.image.data = this.pits; pitField.needsUpdate = true; U.fill(0); world.fill(0); for (let i = 0; i < MACHINES; i++) pitState[MACH + i * 12 + 3] = 0; } return; }
     if (this.baked !== this.site || site !== this.site) { this.baked = this.site; for (const D of this.site.reaches) bakeReach(D); if (this.lent) pitField.needsUpdate = true; } // once, behind the cut to the wharf or to the mole
     if (!this.lent) { this.lent = true; this.pits = pitField.image.data; pitField.image.data = texel; pitField.needsUpdate = true; }
-    const e = camera.position, K = CANAL_LOOK, f = lampsAt(e, this.here), R = this.site.reaches, share = this.site === SITES[9] ? 1 : this.share; for (let i = 0; i < 3; i++) world[i] = R[i + 1] ? R[i].z0 : -1e6; world[3] = share * this.strength; for (let i = 0; i < 4; i++) world[4 + i] = (R[i] ?? R[0]).floor; world[20] = site.Z0; world[21] = site.Z1; world.set(K.lamp, 8); world[11] = K.even; world[16] = 0; let n = 0;
+    const e = camera.position, K = CANAL_LOOK, f = lampsAt(e, this.here), R = this.site.reaches, share = this._share; for (let i = 0; i < 3; i++) world[i] = R[i + 1] ? R[i].z0 : -1e6; world[3] = share * this.strength; for (let i = 0; i < 4; i++) world[4 + i] = (R[i] ?? R[0]).floor; world[20] = site.Z0; world[21] = site.Z1; world.set(K.lamp, 8); world[11] = K.even; world[16] = 0; let n = 0;
     for (const l of this.lamps) { if (l.node) { l.node.updateWorldMatrix(true, false); l.at.setFromMatrixPosition(l.node.matrixWorld); l.dir ? l.to.copy(l.dir) : l.to.set(0, 0, -1); l.to.transformDirection(l.node.matrixWorld); } else { if (l.pos) l.at.copy(l.pos); if (l.dir) l.to.copy(l.dir).normalize(); } l.score = (l.level * l.power * l.length) / (12 + l.at.distanceTo(e)); }
     if (this.lamps.length > 1) this.lamps.sort(byScore); const P = pitState; for (let i = 0; i < MACHINES; i++) { const l = this.lamps[i], o = MACH + i * 12; if (!l || l.level <= 0) { P[o + 3] = 0; continue; } n++; const h = Math.min(l.angle / 2, 176), k = l.power * l.level * share; P[o] = l.at.x; P[o + 1] = l.at.y; P[o + 2] = l.at.z; P[o + 3] = l.length; P[o + 4] = l.to.x; P[o + 5] = l.to.y; P[o + 6] = l.to.z; P[o + 7] = cos(h * 0.72); P[o + 8] = l.color[0] * k; P[o + 9] = l.color[1] * k; P[o + 10] = l.color[2] * k; P[o + 11] = cos(Math.min(h * 1.12, 180)); }
     world[17] = n; P[7 * 4 + 1] = 0; U.set(world);
     // The hands and the gun live in the camera's own space: one answer for all of them, seen from there.
     view.set(world); _q.copy(camera.quaternion).invert(); _v.set(f[0], f[1], f[2]).applyQuaternion(_q); view[12] = _v.x; view[13] = _v.y; view[14] = _v.z; view[15] = f[3]; view[16] = 1; view[17] = 0;
   }
+  get _share() { return this.site === SITES[10] ? Math.max(this.mains, 0.02) : this.site.own ? 1 : this.share; }
   /** Radiance of a white grain at p in the light of the lamps, for effects and for skyLight. */
-  airAt(p, out = [0, 0, 0]) { const f = lampsAt(p, _f), k = (this.on ? this.strength * (this.site === SITES[9] ? 1 : this.share) : 0) * 0.16 * f[3]; for (let i = 0; i < 3; i++) out[i] = CANAL_LOOK.lamp[i] * k; return out; }
+  airAt(p, out = [0, 0, 0]) { const f = lampsAt(p, _f), k = (this.on ? this.strength * this._share : 0) * 0.16 * f[3]; for (let i = 0; i < 3; i++) out[i] = CANAL_LOOK.lamp[i] * k; return out; }
 }
 const _f = [0, 0, 0, 0], byScore = (a, b) => b.score - a.score;
 /** The first-person layer, and back. */

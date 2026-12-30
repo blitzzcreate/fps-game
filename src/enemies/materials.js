@@ -48,6 +48,10 @@ export const SCHEMES = { // core: colour of the glowing core, orange unless give
   // its coat (surface hull) is rime.
   packer: { paint: 0x9c2f12, dark: 0x15181a, accent: 0xe0a010, own: { hull: 0xd9d2be, warn: 0x7d1a12 }, wear: 0.9, grime: 0.6, dust: 0.0 },
   sealer: { paint: 0x1f3a34, dark: 0x121516, accent: 0xd8a010, own: { hull: 0xd6e4ee, warn: 0xc23a0a }, skin: { hull: [0.72, 0, 0, 0] }, wear: 0.85, grime: 0.6, dust: 0.0, core: new Color(1.0, 0.45, 0.06) },
+  // The electric works', seen on white ground under a black sky and in a brown hall. The jumper in lamp-black with red rubber to the elbows and the knees and copper on its back, brown porcelain for a head. The condenser in slate with brass on it, its feet in ivory glaze: that is where to shoot. What glows on both is the
+  // current itself, vitriol blue, and only while there is any: robots drive uState.w for it.
+  jumper: { paint: 0x2b2926, dark: 0x141414, accent: 0xb5763a, own: { warn: 0x8c2611, hull: 0xe2d8bf, heat: 0x5e2c14, brass: 0xc2703a }, skin: { warn: [0.62, 0, 0.12, 0], heat: [0.14, 0, 0.1, 0] }, wear: 0.8, grime: 0.55, dust: 0.22, core: new Color(0.023, 0.107, 1.0) },
+  condenser: { paint: 0x474d52, dark: 0x17191b, accent: 0xa87a34, own: { warn: 0xb02c12, hull: 0xeee6d2, heat: 0x5e2c14, brass: 0xb5702f }, skin: { hull: [0.13, 0, 0.14, 0], heat: [0.14, 0, 0.1, 0] }, wear: 0.8, grime: 0.55, dust: 0.22, core: new Color(0.023, 0.107, 1.0) },
 };
 const _c = new Color(), EYE = new Color(1.0, 0.045, 0.004), LAMP = new Color(1.0, 0.76, 0.48), CORE = new Color(1.0, 0.3, 0.03);
 

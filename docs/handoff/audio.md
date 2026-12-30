@@ -1,6 +1,6 @@
 # Audio: handoff
 
-Everything the player hears: 715 effects, 415 lines (15 of them a second time without the radio), 181 music stems and cues, 15 reverbs, and the runtime that mixes them. 152.0 MB (2599 files), all rendered by scripts in `tools/audio`; no samples used. The second train, Night Shift, the armoury, the Terminus, Basin Nine (part four), Head Office (part five), Number One Pit (part six), the Underwriter (part seven), the Receiver (part eight) and the Trustee (part nine) have their own sections at the end.
+Everything the player hears: 806 effects, 472 lines (15 of them a second time without the radio), 202 music stems and cues, 16 reverbs, and the runtime that mixes them. 174.0 MB (2951 files), all rendered by scripts in `tools/audio`; no samples used. The second train, Night Shift, the armoury, the Terminus, Basin Nine (part four), Head Office (part five), Number One Pit (part six), the Underwriter (part seven), the Receiver (part eight), the Trustee (part nine) and the Charge (part ten) have their own sections at the end.
 
 **Requests to the lead:** none that block. See "For others" in the Terminus section and "Requests" in part six.
 
@@ -373,3 +373,44 @@ Water on this train is `cut.js`: wading, swimming and splashes work as on the Cu
 **Requests.** Convoy, mission: if a block of ice is ever moved, play `block_slide_loop` and `block_hit`. Lead: section 21 lists `salt_fall` and `imp_brick`, see above.
 
 **After integration.** `frost_creep` is played by the mission at the pot. `block_slide_loop` stays unused: no block of ice moves, and one that did would have to be solid. Section 21 names `hopper_load` now. Nobody has listened to it yet.
+
+## Part ten: the Charge
+Added: 91 effects (`sfx_station.py`, `sfx_charge.py`; 273 files, 9.0 MB), 21 stems (`music_station.py`, 9.1 MB), 57 lines (4.0 MB), 1 reverb (`ir.py cells`). 22.0 MB; total 174.0, budget in the test now 175. No older file changed (checksums; only `voice/durations.json` grew). `unspoken` is gone from `tests/audio.test.js`.
+
+**Lines rendered**: the 57 from `lark_demand_1` to `lark_respawn_10`, once, and no others. If one of them is reworded: `voice.py <id>`, always with the id.
+
+**What sounds when** (`src/audio/station.js`, called from `reactions.js`; `beds.js`, `index.js`):
+| event or state | sound |
+|---|---|
+| train 10 | a bed a section: `pans_amb_loop`, `cell_amb_loop`, `yard_hum_loop`, `beds_amb_loop`; now and then `pan_dry`, or a spit overhead. `station.active`: `station_loop`, louder with `station.charge`. Reverb `cells` in the cell house and the bus tunnel. `convoyArt.crust.v` on train 4: `yard_hum_loop`, dull |
+| `breaker:ping`; `bar:warn`; `bar:live` | `breaker_ping` (a D); `breaker_buzz` at the nearest board, started as far in as leaves `time`, so its end is the strike; `breaker_throw` for the bar whose breaker it was, `bar_live` at the nearest point of every bar until it is off |
+| `pan:live`; `pan:state` | `pan_live`, `pan_boil` 0.45 s later; dry: `pan_dry`; wet by its own drain: a soft `pan_flood` |
+| `pipe:ping`; a pipe that says `warn` (polled); `pipe:run` | `pipe_ping` (a B); `pipe_wheel`; `pipe_gush`, `pan_flood` |
+| `pillar:stand`, `fall`; `motor:run` | `pillar_grow`, `pillar_break`; `shutter_up`, `shutter_down`, `walkway_out` both ways, `motor_loop` between on and off |
+| `player:shock`; damage of type `shock` on train 10 or from `charge_*`, `condenser`, `jumper` | `shock_hit`, never `shock_hurt`; `charge_fix`: `imp_crystal`. `player:held` by `fix`: `charge_fix_hold` until it lets go, then `pillar_break`, small |
+| `enemy:shock`; death by `shock` | `robot_shock`; light ones make no other sound, the pillar follows |
+| `enemy:lead` clamp, lay, part | `jumper_clamp` and `jumper_reel_loop`; `jumper_lead_loop`; `jumper_snap` |
+| `enemy:drink`, `earthed`, `bolt`; `enemy.charged` (polled) | `condenser_drink`, `condenser_earthed`, `condenser_bolt_charge`, `condenser_bolt`; `condenser_jars_loop`. Fire of a condenser is `condenser_rod` |
+| `charge:attack` and the rest | bolt, ring, fix, wall, sweep, strike only where `src/charge` has not played them; the second and later circles of a strike get their own `charge_strike_warn`. `charge:surge`: `charge_surge_warn` (ends on the blow), `charge_surge`, and the breakers in it stay quiet. `charge:sweep`: each breaker is a `charge_sweep`. `charge:open`: a high `breaker_ping` for a string, `charge_tier_crack`, `charge_recharge` and `charge_fuse_loop` |
+| `charge:dying` | `charge_die`, cut to `TIMES` in `src/charge/finale.js` (needle 2.2, rows 2.6 to 7.4, lamps 8.6). `charge_dark` is played there, each a tone under the last. Tell audio if those times change |
+| `interact:progress` with a label that says "earth"; `earthswitch:throw` | `earth_switch_loop`; `earth_switch_home` at 0.28 s (the blade in `gear.js`), `earth_stroke`, `station_stop`. After that nothing hums |
+| `lightning` with `cloud: true` | `thunder_near` under 700 m, `thunder_far` beyond or for a `sheet`, from its bearing, late by its distance (5 s at most) |
+| weather `downpour`, or `pans.raining` on train 10 | `rain_start` once, `rain_loop`, `rain_on_brine_loop`; on train 4 `gutter_loop`. Dull under the roof |
+
+**Names.** All 91 names of section 22 have files and a level. Surfaces `pan`, `brine`, `board`, `crystal`, `slate` have `step_*` and `imp_*`; `rubber` steps, `porcelain` is hit (`imp_porcelain`, step as slate). On train 10 `door_move` and `gate_move` become `station_gate`, `door_slam` a `shutter_down`. `thunder` under a sky of part ten becomes one of the two. `charge_strike` is `lightning_strike` (see Requests). Rubber is a mat only on train 10; elsewhere it steps like salt, as before. Played only by their owners: `condenser_foot_break`, `condenser_jar_burst`, `charge_chain_arc`, `charge_drop`, `charge_meter` in cutscenes.
+
+**Music.** Everything is tuned to fifty cycles (`mains_`), a G a third of a semitone sharp, in whole-number ratios, with the fifth a hair wide. The tune goes up the overtones and leaves out the octave. The needle is the pulse of the three phases, on G, A and B. `ch2_surge` has `when: 'surge'`. `earth` is at normal pitch: a bar of nothing, then the tune of the first car on a piano. `demand` has its shock 8 s in, to meet the stove in `cinematics10.js`. `python music_station.py [stem] [--jobs 2]`.
+
+**Voices.** `CHARGE`: `af_bella` 0.6 and `am_michael` 0.4, down 0.6 semitones, melody at 0.8; `switchboard` (telephone bells, hum, a crackle on every s) before `charge_boss_1`, `jars` (near, the needle ticks in the gaps) from there on; in `charge_die` the hum stops behind it. It is in `voice.py`, where the other officers are; `voicing.py` holds only the tone of effects. `OFFICE` is in the room for `office_demand` (the telephone rings behind her), `office_demand_2` and `office_rain` (rain, and the chair), otherwise on the trunk line. Directions: `HOLD10`, `LARK`, `OFF`.
+
+**Loading.** `STATION` in `defs.js` and `tools/pack-audio.mjs` (`sfx-station.bin`, `voice-station.bin`), fetched at the `demand` music, the biomes `pans` and `station` or train 10. The patterns `LATE`, `YARD`, `TOWN`, `PIT` and `AIR` now leave out the names of part ten that began like theirs. `pans_combat` is in `RUN_NEXT`.
+
+**Tests.** `npx vitest run tests/audio.test.js tests/audio.runtime.test.js` (four new: names, groups and packs; every event with the stand-ins; a pan, a bar and a motor, counted; the real current and the real Charge to its end).
+
+**Measured, not heard.** Music, all layers: explore -22.4 LUFS, fights -18.2 and -17.4, the Charge -17.8, -17.1 (with the surge; less without) and -17.9, `demand` -23.0, `earth` -21.5. Intelligibility without the mix (STOI, own implementation): the Charge on the bells 0.82 to 0.85, close by 0.90 to 0.92, `charge_die` 0.73, Lark 0.85 to 0.87, Office 0.88 to 0.96 (4 of 9, 3 of 36 of Lark's, 9 of 12 of the Charge's were measured). `check.py`: 2951 files, 174.0 MB, no remarks (`pan_boil` and `condenser_drink`, which swell by design, are excused from its rule about late starts).
+
+**Known gaps.** Nobody has listened to any of it, and it was not captured in Chrome. Start with `charge_notice`, `breaker_buzz` into `breaker_throw` at the player's 0.35 s (it starts in the middle of the file), `pan_live` with `pan_boil`, `cell_amb_loop` and `station_loop` together for a minute, `charge_surge` with five bars in it, `pans_reeds` and `ch1_top` (pure ratios, meant to be a little off), `earth`. The mission's cutscenes were not run with sound.
+
+**Requests.**
+- Charge: `src/charge/attacks.js` line 54 plays `charge_strike`, which is no name in section 22. Audio answers it with `lightning_strike`; please write that.
+- Lead: `tools/pack-audio.mjs` was changed for the two packs, as in part nine.

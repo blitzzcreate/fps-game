@@ -2,7 +2,7 @@
 
 What the ground job left for the modules: layout, current, the player in the pans, stand-ins, lines, tests. Contract: section 22 of `docs/ARCHITECTURE.md`; for places and numbers this note and `layout.js` (`CARS10`, `STATION`, `VOLT`) count.
 
-**Frames.** Every section has its floor at `SD` = 0.6, in its own frame and in the world (`at[1]` = 0). They stand `STATION.z` = -640 further on than the other trains: `at[2]` = -572, -640, -708, -784, `at[0]` = 0. So Basin Nine can stay where it is, behind (+z), its last house 350 m from the first pan. +x right, on along -z; positions here are local x,z. `ry`: 0 looks to -z. `def.entry`, `def.exit`: `[x, floor]`.
+**Frames.** Every section has its floor at `SD` = 0.6, in its own frame and in the world (`at[1]` = 0). They stand `STATION.z` = -640 further on than the other trains: `at[2]` = -572, -640, -708, -784, `at[0]` = 0. So Basin Nine can stay where it is, behind (+z), its last houses 164 m from the first fence. +x right, on along -z; positions here are local x,z. `ry`: 0 looks to -z. `def.entry`, `def.exit`: `[x, floor]`.
 **Heights.** Pans are flush with the ground, boards +0.25, mats +0.02, bars +0.9 (overhead pieces +3.2), breaker plates +1.3, pipe plates +1.7, galleries +3.6. The one trench is 0.4 deep under its grating.
 
 **The sections** (pan box `x0..x1, z0..z1`; w: rests wet, d: dry)

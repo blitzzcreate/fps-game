@@ -24,6 +24,9 @@ export class Drudge extends Robot {
   /** Duck when the crane swings its load over the deck. */
   ducking(dt) { if (!this.sys.load(this)) { if (this.ducked > 0) this.ducked -= dt; return this.ducked > 0; } if (!(this.ducked > 0)) this.eyeBoost = 0.6; this.ducked = 0.25; return true; }
 
+  /** Seconds between raising the gun and the first shot. */
+  aimTime() { return this.rng.range(0.28, 0.45) / this.ctx.difficulty.tempo; }
+
   // ── brain
   set(st) { this.st = st; this.stT = 0; }
   think(dt) {
@@ -39,7 +42,7 @@ export class Drudge extends Robot {
       case 'cover': {
         const s = this.spot; if (!s) { this.set('decide'); break; } this.wantCrouch = s.tall ? 0.18 : 1; this.wantAim = false; this.face = this.bearing; if (!s.hid && this.canSee && this.stT > 0.45) { this.set('decide'); this.hurry = true; break; } if (this.ammo <= 0 && !this.rel && !this.lost.l && this.stT > 0.25) { this.rel = 1e-3; this.sys.sound('kestrel_mag_out', { node: this.root, volume: 0.7, rate: 0.72 }); } if (this.rel || this.stT < this.hold) break;
         if (!s.view && this.stT > this.hold + 1.6) { this.set('decide'); break; } if (this.stT > this.hold + 4) { this.set('decide'); break; } if (this.scare < 0.4 && s.view && D.ask(this, 'rifle')) { this.set('peek'); if (s.tall && s.peek >= 0) { this.px = s.peeks[s.peek]; this.pz = s.peeks[s.peek + 1]; this.go(this.px, s.y, this.pz, 2.3); } } break; }
-      case 'peek': this.wantCrouch = 0; this.face = this.bearing; if (this.canHit && this.stT > 0.28) { this.halt(); this.set('aim'); this.aimT = r.range(0.28, 0.45) / tempo; this.ctx.events.emit('enemy:telegraph', { enemy: this, kind: 'aim', time: this.aimT }); this.eyeBoost = 0.8; } else if (this.stT > 1.0) { if (!this.canSee && this.lostT < 7 && this.shootable() && r.chance(0.7)) { this.halt(); this.set('aim'); this.aimT = 0.25; this.pin = true; } else this.duck(); } break;
+      case 'peek': this.wantCrouch = 0; this.face = this.bearing; if (this.canHit && this.stT > 0.28) { this.halt(); this.set('aim'); this.aimT = this.aimTime(); this.ctx.events.emit('enemy:telegraph', { enemy: this, kind: 'aim', time: this.aimT }); this.eyeBoost = 0.8; } else if (this.stT > 1.0) { if (!this.canSee && this.lostT < 7 && this.shootable() && r.chance(0.7)) { this.halt(); this.set('aim'); this.aimT = 0.25; this.pin = true; } else this.duck(); } break;
       case 'aim': this.face = this.bearing; if (this.stT > this.aimT) { this.set('burst'); if (this.pin) this.fire(r.int(4, 7), 0.16, 1.5); else this.fire(r.int(3, 5), 0.125, 1); this.pin = false; } break;
       case 'burst': this.face = this.bearing; if (this.shots <= 0 && this.shotT <= 0) { if (this.canHit && this.scare < 0.2 && r.chance(0.35) && this.again++ < 1) { this.set('aim'); this.aimT = 0.3 / tempo; } else { this.again = 0; this.bursts++; this.duck(); } } break;
       case 'open': { // nowhere to hide: keep moving sideways and shoot in between

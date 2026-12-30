@@ -5,7 +5,7 @@ import { BufferAttribute, Color, DataTexture, FloatType, MeshBasicMaterial, Near
 import { WearMaterial, ensureWearAttributes, wearGlobals } from '../render/materials.js';
 import { surfaceOfMaterial } from '../core/geometry.js'; import { injectLampLight } from './lamplight.js'; import { injectRoomLight } from './officemat.js'; import { injectPitLight } from './pitmat.js'; import { injectShipLight } from './shipmat.js';
 
-/** Slots of the paint table. The index travels in one byte. The three trains together use about 130. */ const MAX = 224, /** Paint, bare metal, age, then scale and light, then how much rime it takes. */ ROWS = 5, data = new Float32Array(MAX * ROWS * 4), index = new Map();
+/** Slots of the paint table. The index travels in one byte. The three trains together use about 130. */ const MAX = 255, /** Paint, bare metal, age, then scale and light, then how much rime it takes. */ ROWS = 5, data = new Float32Array(MAX * ROWS * 4), index = new Map();
 const table = new DataTexture(data, MAX, ROWS, RGBAFormat, FloatType); table.minFilter = table.magFilter = NearestFilter; table.needsUpdate = true;
 const glowData = new Float32Array(32 * 4), glowIndex = new Map();
 const glowTable = new DataTexture(glowData, 32, 1, RGBAFormat, FloatType); glowTable.minFilter = glowTable.magFilter = NearestFilter; glowTable.needsUpdate = true;

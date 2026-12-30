@@ -1,5 +1,6 @@
 // Sunbeams indoors: dust in the air of a hall, lit wherever the sun map says the sun gets to. A picture of half the size is marched through the hall with a pattern of 4 x 4 offsets, the pattern is
-// averaged away along surfaces of the same depth, and the result is added to the world before the hands and the bloom. Runs only while the camera is in a hall of Head Office and `strength` is above 0.
+// averaged away along surfaces of the same depth, and the result is added to the world before the hands and the bloom. Runs only while the camera is in a hall of Head Office and `strength` is above 0,
+// or in a `house` (part ten: the cell house under its sawtooth roof, see index.js).
 import { Color, CustomBlending, AddEquation, Matrix4, OneFactor, Vector2, Vector3 } from 'three';
 import { Pass, colorTarget } from './fullscreen.js'; import { PCF, lightUniforms } from './lighting.js'; import { hallAt } from './interior.js';
 
@@ -24,7 +25,7 @@ const _m = new Matrix4();
 export class Beams {
   constructor() {
     /** Light scattered per metre of sunlit air, 0 = off; colour of the sun times its strength; how uneven the dust hangs, 0..1; a tiling noise picture. Set by the environment. */
-    this.strength = 0; this.color = new Color(1, 1, 1); this.smoke = 0.6; this.noise = null; const V = () => ({ value: new Vector3() }); this.texel = new Vector2(); this.size = new Vector2(); this.nf = new Vector2();
+    this.strength = 0; this.color = new Color(1, 1, 1); this.smoke = 0.6; this.noise = null; /** Another room than a hall: {half, floor, top, z0, z1, strength, color}, or null. */ this.house = null; const V = () => ({ value: new Vector3() }); this.texel = new Vector2(); this.size = new Vector2(); this.nf = new Vector2();
     this.march = new Pass(MARCH, { ...lightUniforms, tDepth: null, tSun: null, tNoise: null, uSunMat: { value: _m.clone() }, uEye: V(), uRight: V(), uUp: V(), uFwd: V(), uLo: V(), uHi: V(), uSunDir: V(), uTime: 0, uSmoke: 0, uMap: { value: new Vector2() }, uNearFar: { value: this.nf } }, { defines: { STEPS: 18 } });
     this.smooth = new Pass(SMOOTH, { tMap: null, uTexel: { value: this.texel } }); this.add = new Pass(ADD, { tMap: null, tDepth: null, uTexel: { value: this.texel }, uSize: { value: this.size }, uCol: { value: new Vector3() }, uNearFar: { value: this.nf } }, { transparent: true, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneFactor });
   }
@@ -33,9 +34,9 @@ export class Beams {
   setSize(w, h, { steps = 18, shift = 1 } = {}) { this.a?.dispose(); this.b?.dispose(); this.a = this.b = null; this.w = w >> shift; this.h = h >> shift; this.march.define('STEPS', steps); this.texel.set(1 / this.w, 1 / this.h); this.size.set(this.w, this.h); }
   /** Adds the beams to `out`. Returns false when there is nothing to add. */
   render(r, depth, camera, sun, sunDir, time, out) {
-    const h = this.strength > 0 && this.noise && sun?.shadow?.isSunShadow && sun.shadow.map ? hallAt(camera.position) : null; if (!h) return false; this.a ??= colorTarget(this.w, this.h); this.b ??= colorTarget(this.w, this.h);
+    const own = this.house, h = (own ? own.strength : this.strength) > 0 && this.noise && sun?.shadow?.isSunShadow && sun.shadow.map ? own ?? hallAt(camera.position) : null; if (!h) return false; this.a ??= colorTarget(this.w, this.h); this.b ??= colorTarget(this.w, this.h);
     const u = this.march.u, e = camera.matrixWorld.elements, f = Math.tan((camera.fov * Math.PI) / 360); this.nf.set(camera.near, camera.far); u.tDepth.value = depth; u.tSun.value = sun.shadow.map.depthTexture; u.tNoise.value = this.noise; u.uSunMat.value.copy(sun.shadow.matrix); u.uEye.value.copy(camera.position); u.uRight.value.set(e[0], e[1], e[2]).multiplyScalar(f * camera.aspect); u.uUp.value.set(e[4], e[5], e[6]).multiplyScalar(f); u.uFwd.value.set(-e[8], -e[9], -e[10]);
     u.uLo.value.set(-h.half + 0.1, h.floor, h.z0); u.uHi.value.set(h.half - 0.1, h.top, h.z1); u.uSunDir.value.copy(sunDir); u.uTime.value = time % 3600; u.uSmoke.value = this.smoke; this.march.render(r, this.a); this.smooth.u.tMap.value = this.a.texture; this.smooth.render(r, this.b);
-    const a = this.add.u; a.tMap.value = this.b.texture; a.tDepth.value = depth; a.uCol.value.set(this.color.r, this.color.g, this.color.b).multiplyScalar(this.strength); this.add.render(r, out); return true;
+    const a = this.add.u, c = own ? own.color : this.color; a.tMap.value = this.b.texture; a.tDepth.value = depth; a.uCol.value.set(c.r, c.g, c.b).multiplyScalar(own ? own.strength : this.strength); this.add.render(r, out); return true;
   }
 }

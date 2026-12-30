@@ -1,4 +1,4 @@
-// The cutscenes of part nine, added to Cinematics, and the ending of the game. World frame as before; the street is y 0. Three places: Basin Nine (train 4), at breakfast and again at noon, the flight of the Cut under ice (train 8), and the mole (train 9), whose quay lies at y -19 and its frozen sea at -20.5: a camera
+// The cutscenes of part nine, added to Cinematics. World frame as before; the street is y 0. Three places: Basin Nine (train 4), at breakfast and again at noon, the flight of the Cut under ice (train 8), and the mole (train 9), whose quay lies at y -19 and its frozen sea at -20.5: a camera
 // there is below the street and that is right. Everything changes behind a cut. Coordinates given with a `frame` are those of that section.
 // The mole in the pictures is the real one: `convoy/mole_far` is not used, all four sections stand on stage.
 import { Group, Mesh, PlaneGeometry, Vector3 } from 'three';
@@ -110,25 +110,5 @@ export const partNineScenes = {
       ]);
       dir.release(0); sun(); if (dir.skipped) m.dialogue.clear(); street(); yield 0.03;
     } finally { skiff.visible = false; ctx.weapons.setHidden?.(true); dir.finish(); }
-  },
-
-  // ── Ending ── As it was, at noon, two days and some after the tail of the Meridian. Everything drips, the shutters are up, and the last thing one sees is a table, and the pot pours.
-  *ending() {
-    const { m, ctx, dir } = this, lines = {}, street = () => { if (ctx.convoy.train !== 4 || ctx.environment.weather !== 'thaw') town(m, { weather: 'thaw', rime: 0.7 }); }, wreck = () => m._try(() => ctx.paymaster?.wreck?.(), 'wreck'); dir.begin(); ctx.weapons.setHidden?.(true); this.getSkiff().visible = false;
-    try {
-      yield* dir.play([
-        // Back the way we came: over the wall of the town to the yard, and to a train on the horizon that ought not to be there.
-        { dur: 8.4, cam: [[-9, 17, 62], [-8, 21, 70]], look: [[4, 12, 240], [6, 13, 500]], fov: [46, 34], hand: 0.25, start: () => { street(); wreck(); m.rime(0, 24); this._drips(true); }, wait: () => !lines.end?.done, cues: [[0.8, () => { lines.end = m.say('lark_end'); }]] },
-        // The whole town at noon, and an announcement that nobody has switched off.
-        { dur: 8.4, cam: [[-16, 22, 118], [-20, 34, 150]], look: [[27, 14, 4], [44, 19, -53]] /* Head Office on the right, all of it */, fov: [50, 42], hand: 0.2, cues: [[1.4, () => { lines.all = m.say('pa_terminus'); }]] },
-        // Behind the works: the top pound, and it is water.
-        { dur: 5.6, cam: [[-57.5, 5.2, -53.2], [-58.6, 5, -53.5]], look: [[-92, 0, -62.5], [-92, 0, -62.5]], fov: [60, 56], hand: 0.2 },
-        // The street with its shutters up. Water off every edge.
-        { dur: 6, frame: 'halt', cam: [[1.75, 1.66, 7.8], [1.6, 1.8, 5.8]], look: [[4.2, 1.6, 17], [3.6, 1.8, 17]], fov: [46, 50], hand: 0.25, wait: () => !lines.all?.done },
-        // The table. We kept your place.
-        { dur: 9.4, frame: 'halt', cam: [[-5.7, 1.95, 26.4], [-5.2, 1.76, 25.8]], look: [[-4.9, 1.2, 23.4], [-4.9, 1.1, 23.2]], fov: [54, 49], hand: 0.3, dof: { focus: [1.62, 1.36], aperture: 0.5 }, start: () => m.rime(0, 0.1), wait: () => !lines.last?.done, cues: [[0.5, () => { lines.last = m.say('lark_win9_2', { priority: 'key' }); }]] },
-      ]);
-      street(); if (dir.skipped) m.dialogue.clear();
-    } finally { ctx.ui.letterbox?.(false); ctx.ui.skippable?.(false); }
   },
 };

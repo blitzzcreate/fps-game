@@ -211,3 +211,35 @@ Part one (sky, storm, salt, ruts, far haulers) is described in `render.md`.
 **Requests to the lead**: none.
 
 **After integration.** The mission calls `frostline(0, 0)` before the first shot, 0.85 when it goes over the roofs in `frost`, so the far houses and Head Office are white there too, then from 0 to 1 over the Cut and back to 0 at noon. On train 8 only `frostline` writes `uFrost`. The bright patch on the basin in `harbour` with `frost` is left: no shot goes there.
+
+## Part ten: the electric works
+**API**
+- `setBiome('pans', seconds)` and `setBiome('station', seconds)`: the same land under two names, like `mole` and `pond`. Pan fields to the horizon at world y 0 round the works (z -536..-824). Basin Nine, the tower and the headframe stand at their own place behind (+Z), the Underwriter on the flats at x 1136, z -470. Use cuts.
+- `setWeather('sultry' | 'thunderhead' | 'cellroom' | 'downpour')`, each with the grade of its name. All have the light behind on the left, so any of them fades into any other. `cellroom` is `thunderhead` with the grade of the cell house; the renderer changes the grade there by itself, so nobody has to ask for it. `sultry` and `downpour` work in the biome `town`.
+- `thunder(0..1, seconds)`: how far over the cloud has come, `over` is where it is. Below 0.4 the tower stands ahead; at 0.5 the roof is overhead; from about 0.7 it takes the sun; at 1 there is no other sky. Until somebody calls it, it goes with the weather (0.18, 0.55, 1); after a reset too. No cloud in any older weather.
+- `lightning({near, dir, at, power})` returns the bearing in radians, `atan2(x, z)`: `(sin, 0, cos)` is the way there, as `render.flash(power, from)` takes it. `at` (world) strikes a place, for marked circles.
+- The event `lightning {pos, strength}` as in part one. Under the cloud also `bearing`, `far` (m), `sheet` (inside the cloud, no bolt), `cloud: true`.
+- Under the cloud it also speaks by itself while the game is being played, every 34 s at 0 to every 6 s at 1, from 5 km down to 260 m. For those it calls `render.flash` itself; for a `lightning()` on demand the caller does.
+- New numbers in every weather: `cloud`, `over`, `rain`, `devils`. Older weathers have 0. `rain` is written to `wearGlobals.uRain` when it changes.
+
+**Where things are**
+- `pans.js`: the plan of the fields (`PLAN`, `TRACK`, `panAt`), once for the ground shader and once in JS from the same numbers. `flats.js`: banks under the sections, pipe track, battery house behind the switch wall, ricks, heaps, sheds, wind pumps, pylons, wires. `flatsair.js`: dust devils, rain. `thunder.js`: the cloud for dome, environment map and the brine on the ground.
+- `FOOT10` is the sections' own: **what is inside, floors and outer walls included, is theirs.** My clay bank begins at the footprint, 3 cm under the floor. The front of the battery house (z -818 to -824) is the section's, the house behind it is mine.
+- Small hooks elsewhere: `TownScene.fromPans()` (the 400 houses on that side), `stationBoxes()` (shadows of the works on the flats), `uRime.w` (rain on everything that is `rimed`), `Storm.cloudburst()`.
+- On train 10 `cellhouse` is a shelter (0.15 in the middle, 0.34 at the doors, as `render` has it).
+- **Texture**: `tools/textures/env_cloud.py` (thunderhead.webp, 245 KB), a volume marched in numpy, nothing scanned. No models: `tools/blender/flats/` was not needed.
+- **Cost**: under 120k triangles in every view of the test; the most is from 30 m up behind the battery house, looking back at everything.
+
+**Testing**: `npx vitest run tests/environment.station.test.js`. In the page: `const e = __game.ctx.environment; e.setBiome('pans', 0); e.setWeather('thunderhead', 0); e.thunder(0.5, 0)`, then step two seconds.
+
+**Known gaps**
+- The town's last houses are at z -372, 164 m from the first fence, not 350 m as `current.md` says.
+- From the middle of a section the walls hide the near pans; one sees the far ones over the fence.
+- The brine on the flats mirrors the cloud as an outline, without its billows (no texture unit left in that shader).
+- In the biome `town` the works are not drawn on the horizon.
+- Nothing out there has collision.
+
+**Requests**
+- **Audio**: `thunder` is not played for strikes under the cloud; `src/audio/station.js` answers the event itself (`cloud`, `far`, `sheet`) and has to keep doing so, or they are silent. In every other weather `storm.js` still plays `thunder`.
+- **FX**: dust devils on the flats and rain from 5 m outwards are drawn here. Keep `dust_devil*` for close ones and `rain_sheet*` for drops and splashes at the eye. The heat over far ground is here too.
+- **Section art**: outer faces of fences and walls are seen from the high cameras.

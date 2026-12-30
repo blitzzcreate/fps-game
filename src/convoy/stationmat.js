@@ -1,2 +1,95 @@
-// Materials of the electric works (train 10): clay, tarred boards, canvas, slate, copper, brown-glazed porcelain, marble boards, rubber, brick, transformer paint, enamel plates. Imported by materials.js. PLACEHOLDER of the ground job: the section art agent of part ten writes it.
-export {};
+// Materials of the electric works (train 10): clay under its crust of salt, tarred boards, brick, dressed stone, slate and marble, gravel, concrete, thatch and canvas, iron with its paints (copper, brown-glazed porcelain and rubber among them), lamps, panes and cell liquor, roof glass, lettering. Imported by materials.js.
+// Masks of everything here (tools/blender/station/stkit.py): r how much of the open sky gets there, b light of the working lamps (both square roots of a share), g worn edges, a the variant (iron: which paint).
+// Built on the material of the Cut (canalmat.js), as those of the ice works are: sun and sky are live, r only says how much of the sky arrives; lamps are baked. Rain and crystal come from wearGlobals (render). The one blue in here is uLoad: glaze and cell liquor under load, and nothing else.
+import { Color, MeshStandardMaterial, ShaderChunk, Vector4 } from 'three';
+import { defineMaterial, sharedTexture } from '../render/materials.js'; import { CutMaterial, LAMP, SPOTS, cutGlobals } from './canalmat.js';
+
+const PAINTS = { /* in the order of PAINTS in stkit.py: [colour, roughness, metal] */ black: [0x17191b, 0.5, 0.2], iron: [0x34332f, 0.62, 0.5], white: [0xd6d4ca, 0.5, 0], green: [0x1d4438, 0.42, 0.05], /* brown salt glaze */ glaze: [0x4a2412, 0.13, 0], rust: [0x5e3520, 0.9, 0.2], rope: [0x8d7a56, 0.95, 0], brass: [0xb48c42, 0.32, 1], /* galvanised */ lead: [0x82898b, 0.52, 0.6], red: [0x8a2015, 0.45, 0.05], copper: [0x78482e, 0.42, 1], void: [0x050708, 0.12, 0], amber: [0xc88414, 0.5, 0.05], /* transformer grey */ cream: [0x6f756f, 0.5, 0.1], steel: [0x8a8c8c, 0.36, 0.9], /* rubber, tar */ tar: [0x111213, 0.82, 0] };
+/** uCutSpot: the lamps that glint in wet stone, set by stationart.js. uLoad 0..1: how hard the works are at it (stationart.js, from convoyArt.station). */
+export const stationGlobals = { uCutLamp: cutGlobals.uCutLamp, uCutFill: { value: new Color(0.030, 0.0305, 0.032) }, uCutFrom: { value: -1e6 }, uCutSpot: { value: Array.from({ length: SPOTS }, () => new Vector4()) }, uLoad: { value: 0 }, uLoadTime: { value: 0 } };
+const swap = (src, a, b, what) => { if (!src.includes(a)) console.warn('[convoy] station material: shader has changed,', what); return src.replace(a, b); }, DUST = '// Salt dust settles', VITRIOL = 'vec3(0.0232, 0.1070, 1.0)' /* #2a5cff, linear */;
+/** Where no sky gets in no sun does either, whatever the shadow map thinks of the roof. Muzzle flashes and lightning do. */
+const SUN = 'getDirectionalLightInfo( directionalLight, directLight );', sunless = (sky) => swap(ShaderChunk.lights_fragment_begin, SUN, `${SUN} directLight.color *= smoothstep(0.0, 0.02, ${sky});`, 'directional light');
+const WN = 'vec3 wn0 = inverseTransformDirection(normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0), viewMatrix);', PA = 'texture2D(tPatternA, vWearUv * uPatternScale).rgb * 1.7';
+/** Sixty years of salt: white runs down a wall from wherever water has stood, and bloom that creeps up from the ground. k: how much. y: world height. */
+const BLOOM = (k) => `{ float foot = smoothstep(1.5, 0.0, vWearWorld.y - 0.6) * smoothstep(0.9, 0.3, abs(wn0.y)), run = smoothstep(0.56, 0.96, drip.g * 0.62 + far.g * 0.38), b = clamp(${k.toFixed(2)} * (0.55 * run + 0.95 * foot * smoothstep(0.20, 0.72, d1.g * 0.5 + d2.a * 0.5)), 0.0, 0.92); col = mix(col, uSaltColor * (0.80 + 0.24 * d1.r), b); wRough = mix(wRough, 0.95, b); wN *= 1.0 - 0.35 * b; }`;
+const FAR = `${WN} vec4 far = texture2D(tDetail, vWearUv * 0.033 + 0.4), drip = texture2D(tDetail, vec2(vWearUv.x * 0.33, vWearUv.y * 0.045) + 0.2);`;
+class StationMaterial extends CutMaterial {
+  onBeforeCompile(s) {
+    super.onBeforeCompile(s); Object.assign(s.uniforms, stationGlobals); s.fragmentShader = swap(swap(s.fragmentShader, 'M.g = 0.0;', 'M.g = wTide;', 'edges'), '#include <lights_fragment_begin>', sunless('wSky'), 'sun');
+  }
+  /** GLSL laid over the base coat, before dust: it may change col, wRough, wMetal, wN, wWet. */
+  dress(s) { if (this.code) s.fragmentShader = swap(s.fragmentShader, DUST, `${this.code}\n  ${DUST}`, 'dust'); }
+}
+const define = (name, p, code) => { class M extends StationMaterial { constructor() { super(p, name); this.code = code; } clone() { return new M(); } } defineMaterial(name, () => new M()); };
+
+/** a: 1 the banks, clay with its plates and cracks and the salt that has crept out of them, trodden dark where people walk; 0.5 salt, matt and bone-white, as it lies in a rick or a heap. */
+define('M_station_clay', { paint: 0xffffff, rough: 0.92, normal: 0.15, grime: 0.22, pattern: 'station_clay', patternScale: 1 / 3, patternNormal: 1.0, frost: 0.4 }, `{ ${FAR} vec3 pa = texture2D(tPatternA, vWearUv * uPatternScale).rgb; vec4 wide = texture2D(tDetail, vWearUv * 0.011 + 0.7); float k = step(0.75, M.a), white = smoothstep(0.42, 0.62, pa.r), trod = smoothstep(0.44, 0.70, wide.g * 0.6 + far.a * 0.4);
+    vec3 clay = mix(vec3(0.300, 0.250, 0.200), vec3(0.400, 0.345, 0.285), d2.b) * (pa / 0.42) * (0.80 + 0.36 * far.b), crust = uSaltColor * (0.78 + 0.26 * d1.r) * (0.86 + 0.18 * far.b); clay = mix(clay, crust, 0.52 * (1.0 - trod));
+    vec3 bank = mix(clay, crust, white * mix(0.96, 0.52, trod)), salt = uSaltColor * (0.88 + 0.20 * d1.r) * (0.93 + 0.12 * far.b); salt = mix(salt, vec3(0.56, 0.49, 0.41), 0.30 * smoothstep(0.62, 0.95, drip.g));
+    if (k < 0.5 && abs(wn0.y) < 0.28) { vec2 b = vec2(vWearUv.x / 0.62, -vWearUv.y / 0.304); b.x += 0.5 * mod(floor(b.y), 2.0); vec2 f = abs(fract(b) - 0.5), id = floor(b); float j = max(smoothstep(0.474, 0.492, f.x), smoothstep(0.450, 0.485, f.y)); salt *= (1.0 - 0.38 * j) * (0.90 + 0.14 * fract(sin(dot(id, vec2(12.99, 78.23))) * 43758.5)); }
+    col = mix(salt, bank, k); wRough = mix(0.96, mix(0.86, 0.95, white), k); wN = mix((mic.xy * 2.0 - 1.0) * 1.0 + (d2.rg - 0.5) * 0.5, wN, k); wAO = mix(pow(M.r, uAoPower), wAO, k); }`);
+/** a: 1 tarred boards; 0.5 duckboards, tarred and trodden: the darkest thing on any floor; 0 bare wood the sun has turned grey. */
+define('M_station_board', { paint: 0xffffff, rough: 0.72, normal: 0.12, grime: 0.34, pattern: '../models/convoy/yard_wood', patternScale: 0.8, patternNormal: 1.15, frost: 0.6 }, `{ ${FAR} vec3 pa = ${PA}; float k = M.a, worn = smoothstep(0.50, 0.86, d1.g * 0.5 + far.g * 0.5);
+    if (k > 0.75) { col = mix(vec3(0.036, 0.030, 0.026), vec3(0.110, 0.090, 0.072), worn) * pa * (0.75 + 0.5 * far.b); ${BLOOM(0.30)} }
+    else if (k > 0.25) { col = mix(vec3(0.020, 0.0175, 0.016), vec3(0.052, 0.044, 0.037), worn) * pa * (0.75 + 0.5 * far.b); wRough = mix(0.62, 0.85, worn); }
+    else { col = mix(vec3(0.270, 0.225, 0.175), vec3(0.420, 0.380, 0.320), worn) * pa * (0.78 + 0.4 * far.b); } }`);
+/** a: 1 the brick of the works, brown-red under runs of salt; 0.5 blue engineering brick; 0 white glazed brick, as in the bus tunnel and round the switchboards. */
+define('M_station_brick', { paint: 0xffffff, rough: 0.84, normal: 0.12, grime: 0.32, pattern: 'works_brick', patternScale: 1 / 1.8, patternNormal: 1.1, frost: 0.42 }, `{ ${FAR} vec3 pa = ${PA}; float k = M.a;
+    if (k > 0.75) { col = mix(vec3(0.200, 0.080, 0.052), vec3(0.320, 0.150, 0.096), clamp(d1.g * 0.7 + d2.b * 0.4, 0.0, 1.0)) * pa * (0.76 + 0.44 * far.b); ${BLOOM(0.95)} }
+    else if (k > 0.25) { col = mix(vec3(0.080, 0.080, 0.090), vec3(0.145, 0.128, 0.126), d1.r) * pa * (0.8 + 0.4 * far.b); wRough *= 0.82; ${BLOOM(0.42)} }
+    else { float off = smoothstep(0.86, 0.95, d1.g * 0.45 + far.g * 0.45 + 0.16 * M.g); vec3 glz = mix(vec3(0.62, 0.61, 0.55), vec3(0.70, 0.69, 0.64), d2.b) * mix(vec3(1.0), pa, 0.50) * (0.86 + 0.2 * far.b); glz = mix(glz, glz * vec3(0.62, 0.53, 0.40), 0.55 * smoothstep(0.55, 0.95, drip.g)); col = mix(glz, vec3(0.24, 0.15, 0.10) * pa, off); wRough = mix(0.16 + 0.22 * d1.r, 0.9, off); wN *= mix(0.55, 1.1, off); } }`);
+/** Dressed stone of gateways, copings and sills. a: trimmed and pale (0) or the plain wall (1). */
+define('M_station_stone', { paint: 0xa9a397, paint2: 0xc6c0b2, rough: 0.82, normal: 0.12, grime: 0.36, pattern: 'cut_ashlar', patternScale: 1 / 3.6, patternNormal: 1.1, frost: 0.72 }, `{ ${FAR} col *= 0.72 + 0.40 * far.b; col *= 1.0 - 0.28 * smoothstep(0.55, 0.95, drip.g); ${BLOOM(0.55)} }`);
+/** a: 1 the floor, slabs trodden grey with damp in them; 0.75 honed troughs and bases; 0.5 marble; 0.25 roofing slate, laid in courses. */
+define('M_station_slate', { paint: 0xffffff, rough: 0.5, normal: 0.12, grime: 0.30, pattern: 'station_slate', patternScale: 1 / 3.6, patternNormal: 0.9, frost: 0.5 }, `{ ${FAR} vec3 pa = ${PA}; float k = M.a;
+    if (k > 0.87) { float wet = smoothstep(0.54, 0.76, far.a * 0.62 + d2.r * 0.38), crust = smoothstep(0.60, 0.88, far.g * 0.55 + d2.g * 0.45) * (1.0 - wet); col = mix(vec3(0.190, 0.196, 0.205), vec3(0.275, 0.272, 0.265), d2.b) * pa * (0.8 + 0.4 * far.b); col = mix(col, uSaltColor * (0.7 + 0.3 * d1.r), 0.50 * crust); col *= 1.0 - 0.42 * wet; wRough = mix(wRough + 0.12, 0.17 + 0.12 * d1.r, wet); wN *= 1.0 - 0.6 * wet; wWet = wet; }
+    else if (k > 0.62) { vec3 bl = texture2D(tPatternA, vWearUv * 0.19 + 0.3).rgb; col = vec3(0.080, 0.088, 0.100) * (0.75 + 1.1 * bl.g) * (0.8 + 0.4 * far.b); wRough = 0.34 + 0.25 * d1.r; wN = (mic.xy * 2.0 - 1.0) * 0.25; ${BLOOM(0.42)} }
+    else if (k > 0.37) { vec2 q = vWearUv * 1.6 + vec2(0.0, vWearUv.x * 0.9) + (d2.rg - 0.5) * 1.1; float v = sin(q.x * 1.9 + q.y * 1.3 + (far.g - 0.5) * 9.0), w = sin(q.x * 4.7 - q.y * 3.1 + (d2.b - 0.5) * 5.0), vein = smoothstep(0.10, 0.0, abs(v)) * 0.55 + smoothstep(0.05, 0.0, abs(w)) * 0.30; col = mix(vec3(0.66, 0.645, 0.61), vec3(0.20, 0.205, 0.22), vein) * (0.88 + 0.16 * far.b); col = mix(col, col * vec3(0.72, 0.62, 0.46), 0.45 * smoothstep(0.55, 0.95, drip.g)); wRough = 0.16 + 0.12 * d1.r; wN = (mic.xy * 2.0 - 1.0) * 0.10; wAO = pow(M.r, uAoPower); }
+    else { vec2 b = vWearUv / vec2(0.30, 0.24); b.x += 0.5 * mod(floor(b.y), 2.0); vec2 id = floor(b), f = fract(b), px = fwidth(vWearUv) / vec2(0.30, 0.24); float r = fract(sin(dot(id, vec2(12.99, 78.23))) * 43758.5), near = 1.0 - clamp(max(px.x, px.y) * 1.6 - 0.3, 0.0, 1.0), gap = smoothstep(0.0, 0.05 + px.x, f.x) * smoothstep(0.0, 0.05 + px.x, 1.0 - f.x) * smoothstep(0.0, 0.10 + px.y, f.y); col = vec3(0.105, 0.115, 0.130) * mix(0.80, (0.30 + 0.70 * gap) * (0.72 + 0.5 * r), near); wN = vec2(0.0, near * 0.35 * (f.y - 0.5)); wRough = 0.6; wAO = pow(M.r, uAoPower); col = mix(col, uSaltColor * 0.85, 0.75 * smoothstep(0.45, 0.85, d2.g * 0.6 + far.g * 0.4)); } }`);
+/** Three inches of gravel, which carries nothing. */
+define('M_station_gravel', { paint: 0xb4aca0, rough: 0.92, normal: 0.1, grime: 0.2, pattern: '../models/convoy/yard_ballast', patternScale: 1 / 2.4, patternNormal: 1.25, frost: 0.4 }, `{ ${FAR} float path = smoothstep(0.48, 0.72, far.g * 0.6 + d2.b * 0.4); col *= 0.66 + 0.40 * far.b; col = mix(col, vec3(0.235, 0.205, 0.175) * (0.7 + 0.6 * d1.r), 0.45 * path); col = mix(col, uSaltColor * (0.78 + 0.25 * d1.r), 0.62 * smoothstep(0.52, 0.84, far.a * 0.55 + d2.g * 0.45)); wN *= 1.0 - 0.45 * path; }`);
+/** Shuttered concrete: blast walls, kerbs, plinths, the roof of the tunnel. a: 1 grey, 0 painted white. */
+define('M_station_concrete', { paint: 0x8d8a82, paint2: 0xd2cec2, rough: 0.88, normal: 0.12, grime: 0.42, pattern: '../models/convoy/yard_concrete', patternScale: 1 / 3, patternNormal: 1.0, frost: 0.5 }, `{ ${FAR} col *= 0.72 + 0.40 * far.b; col = mix(col, col * vec3(0.60, 0.50, 0.40), 0.5 * smoothstep(0.6, 0.95, drip.g)); vec2 sh = vec2(0.0, abs(fract(vWearUv.y / 0.62) - 0.5)); if (abs(wn0.y) < 0.5) col *= 1.0 - 0.28 * smoothstep(0.485, 0.497, sh.y); ${BLOOM(0.75)} }`);
+/** a: 1 thatch of salt reed, 0 the canvas of sails and tilts. */
+define('M_station_thatch', { paint: 0xffffff, rough: 0.95, normal: 0.2, grime: 0.40, pattern: 'station_thatch', patternScale: 1 / 1.2, patternNormal: 1.3, frost: 0.6 }, `{ ${FAR} vec3 pa = ${PA}; if (M.a > 0.5) { col = mix(vec3(0.255, 0.205, 0.130), vec3(0.400, 0.360, 0.285), far.b) * pa; col = mix(col, uSaltColor * 0.8, 0.40 * smoothstep(0.62, 0.92, d2.g * 0.5 + far.g * 0.5)); }
+    else { col = vec3(0.600, 0.550, 0.455) * (0.80 + 0.30 * far.b) * (0.9 + 0.2 * d1.r); col = mix(col, col * vec3(0.60, 0.50, 0.38), 0.6 * smoothstep(0.55, 0.92, drip.g)); vec2 w = abs(fract(vWearUv / 0.62) - 0.5); col *= 1.0 - 0.18 * smoothstep(0.48, 0.495, w.x); wN = (mic.xy * 2.0 - 1.0) * 0.4 + (d2.rg - 0.5) * 0.6; wAO = pow(M.r, uAoPower); } }`);
+
+/** Every painted or bare metal, copper, porcelain, rubber, rope: one draw, its paint looked up by masks.a. Under load a breath of light stands in the skirts of the porcelain. */
+class IronMaterial extends StationMaterial {
+  constructor() { super({ rough: 0.55, normal: 0.22, grime: 0.38, rust: 0.20, frost: 0.72 }, 'M_station_iron'); const P = Object.values(PAINTS); this.uniforms_.uPaints = { value: P.map(([c, r]) => { const k = new Color(c); return new Vector4(k.r, k.g, k.b, r); }) }; this.uniforms_.uMetals = { value: P.map((p) => p[2]) }; }
+  clone() { return new IronMaterial(); }
+  dress(s) {
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uPaints[16]; uniform float uMetals[16], uLoad, uLoadTime; flat varying int vPaint;'); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nflat varying int vPaint;').replace('#include <project_vertex>', '#include <project_vertex>\nvPaint = int(masks.a * 16.0);');
+    s.fragmentShader = swap(swap(s.fragmentShader, 'vec3 paint = mix(uPaint2, uPaint, step(0.5, M.a));', 'vec4 cp = uPaints[min(vPaint, 15)]; vec3 paint = cp.rgb; bool glazed = vPaint == 4, copper = vPaint == 10, soft = vPaint == 15 || vPaint == 6;', 'paint'), 'wMetal = uBase.y;', 'wMetal = uMetals[min(vPaint, 15)]; wRough = clamp(wRough + cp.a - uBase.x, 0.05, 1.0);', 'metal');
+    /* glaze does not rust and copper goes green, not brown */ s.fragmentShader = swap(s.fragmentShader, DUST, `if (soft) { col = paint * (0.75 + 0.5 * d2.b); wMetal = 0.0; wRough = cp.a; } if (glazed) { col = paint * (0.7 + 0.8 * d2.b); wRough = 0.10 + 0.16 * d1.r; wMetal = 0.0; wN *= 0.25; } if (copper) { float v = smoothstep(0.58, 0.86, d1.g * 0.45 + d2.g * 0.45 + 0.25 * (1.0 - M.r)); col = mix(paint * (0.62 + 0.62 * d2.b), vec3(0.145, 0.255, 0.215), v * 0.8); wMetal = 1.0 - v; wRough = mix(0.30 + 0.25 * d1.r, 0.85, v); wN *= 0.5; }\n  ${DUST}`, 'dust');
+    s.fragmentShader = swap(s.fragmentShader, '#include <emissivemap_fragment>', `#include <emissivemap_fragment>\nif (vPaint == 4 && uLoad > 0.0) { float t = uLoadTime * 9.0 + vWearWorld.x * 1.7 + vWearWorld.z * 2.3, rim = pow(1.0 - abs(dot(normalize(vViewPosition), normalize(vNormal))), 2.5); totalEmissiveRadiance += ${VITRIOL} * uLoad * rim * (0.115 + 0.075 * sin(t) * sin(t * 2.7 + vWearWorld.y * 5.0)); }`, 'corona');
+  }
+}
+defineMaterial('M_station_iron', () => new IronMaterial());
+/** Lenses of lamps (a 1), panes with a lamp somewhere behind them (a 0), and the liquor in a cell (a 0.5): black and still, and lit from below when the works are under load. */
+class LensMaterial extends MeshStandardMaterial {
+  constructor() { super({ color: 0x050505, roughness: 0.12, emissive: new Color(1, 1, 1), emissiveIntensity: 1 }); this.name = 'M_station_lens'; this.userData.keepMasks = true; }
+  clone() { return new LensMaterial(); }
+  onBeforeCompile(s) {
+    Object.assign(s.uniforms, { uLoad: stationGlobals.uLoad, uLoadTime: stationGlobals.uLoadTime }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 masks; varying vec4 vLens;').replace('#include <project_vertex>', '#include <project_vertex>\nvLens = vec4(masks.a, uv.x * 3.1 + uv.y * 1.7, uv);');
+    s.fragmentShader = swap(s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uLoad, uLoadTime; varying vec4 vLens;'), '#include <emissivemap_fragment>', `{ vec3 warm = vec3(1.0, 0.4785, 0.1329); if (vLens.x > 0.75) totalEmissiveRadiance *= warm * 7.0; else if (vLens.x > 0.25) { vec2 p = vLens.zw; float b = sin(p.x * 23.0 + sin(p.y * 17.0 + uLoadTime * 1.3) * 1.5) * sin(p.y * 29.0 - uLoadTime * 2.1); totalEmissiveRadiance *= ${VITRIOL} * uLoad * (0.34 + 0.26 * b * b + 0.10 * sin(uLoadTime * 3.0 + p.x)); } else totalEmissiveRadiance *= warm * (0.70 + 0.22 * sin(vLens.y)); }`, 'lens');
+  }
+  customProgramCacheKey() { return 'stationLens'; }
+}
+defineMaterial('M_station_lens', () => new LensMaterial());
+/** The lights of the sawtooth roof: wired glass, blind with salt but for where the rain ran in some other century. (`glass` in its name lets it stop bullets although it is transparent.) */
+let glass = null;
+defineMaterial('M_station_glass', () => {
+  if (glass) return glass; glass = new MeshStandardMaterial({ color: 0xc9cdc6, roughness: 0.25, metalness: 0, transparent: true, opacity: 0.4, depthWrite: false, emissive: 0xffffff, emissiveIntensity: 0 }); glass.userData.keepMasks = true;
+  glass.onBeforeCompile = (s) => { s.uniforms.tDetail = { value: sharedTexture('wear_detail') }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vPane;').replace('#include <project_vertex>', '#include <project_vertex>\nvPane = uv;'); s.fragmentShader = swap(s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tDetail; varying vec2 vPane;'), '#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n{ vec4 a = texture2D(tDetail, vPane * 0.21), r = texture2D(tDetail, vec2(vPane.x * 0.8, vPane.y * 0.09)); float k = clamp(0.25 + 0.9 * smoothstep(0.30, 0.85, a.g * 0.55 + r.g * 0.45), 0.0, 1.0); diffuseColor.rgb *= 0.75 + 0.3 * a.b; diffuseColor.a = mix(0.10, 0.62, k); roughnessFactor = mix(0.12, 0.9, k); }', 'panes'); };
+  glass.customProgramCacheKey = () => 'stationGlass'; return glass;
+});
+let signs = null;
+defineMaterial('M_decal_e', () => {
+  if (signs) return signs; signs = new MeshStandardMaterial({ map: sharedTexture('station_signs', true), transparent: true, roughness: 0.5, metalness: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  signs.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, stationGlobals); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 masks; varying vec2 vWorks;').replace('#include <project_vertex>', '#include <project_vertex>\nvWorks = masks.rb;'); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nhpLampsBaked = 1.0;').replace('#include <lights_fragment_begin>', sunless('vWorks.x * vWorks.x'));
+    const total = 'vec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;'; s.fragmentShader = swap(s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWorks; uniform vec3 uCutLamp, uCutFill;'), total, `{ float sky = vWorks.x * vWorks.x; reflectedLight.indirectDiffuse = reflectedLight.indirectDiffuse * sky + diffuseColor.rgb * (uCutLamp * vWorks.y * vWorks.y * ${LAMP.toFixed(2)} + uCutFill); reflectedLight.indirectSpecular *= sky; }\n${total}`, 'signs');
+  }; signs.customProgramCacheKey = () => 'stationSigns'; return signs;
+});

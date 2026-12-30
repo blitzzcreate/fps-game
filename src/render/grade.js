@@ -1,6 +1,6 @@
 // The last HDR step: glare, exposure, filmic grade, tone mapping. Output is display-referred sRGB.
 // Grades are plain numbers and cross-fade. The curve is AgX (keeps bright salt from burning out) with a look applied in its log space.
-import { Vector2, Vector3 } from 'three'; import { Pass } from './fullscreen.js';
+import { Vector2, Vector3 } from 'three'; import { Pass } from './fullscreen.js'; import { STORM } from './crystal.js';
 
 /**
  * exposure: stops. wb: white balance gains. slope/offset/power: CDL per channel in AgX log space. sat: saturation.
@@ -49,6 +49,12 @@ export const GRADES = {
   frost: G({ exposure: 0.34, key: -0.9, wb: [1.0, 1.0, 1.015], slope: [1.095, 1.10, 1.105], offset: [-0.012, -0.011, -0.009], power: [1.48, 1.46, 1.42], sat: 1.10, shadow: [0.0006, 0.0024, 0.0080], high: [1.0, 1.0, 1.0], bloom: 0.62, vig: 0.12, chroma: 0.08, grain: 0.25 }),
   coldroom: G({ exposure: 1.45, key: -4.0, wb: [0.99, 1.0, 1.02], slope: [1.085, 1.085, 1.085], offset: [-0.004, -0.004, -0.003], power: [1.32, 1.31, 1.28], sat: 1.16, shadow: [0.0010, 0.0026, 0.0060], high: [1.02, 1.0, 0.97], bloom: 0.75, vig: 0.2, chroma: 0.11, grain: 0.45 }),
   thaw: G({ exposure: 0.14, key: -0.9, wb: [1.01, 1.0, 0.99], slope: [1.105, 1.10, 1.095], offset: [-0.013, -0.012, -0.010], power: [1.52, 1.51, 1.49], sat: 1.28, shadow: [0.0008, 0.0024, 0.0060], high: [1.01, 1.0, 0.975], bloom: 0.75, vig: 0.13, chroma: 0.09, grain: 0.3 }),
+  // Part ten, the electric works. Sultry: white heat, a yellow sun and slate in the shade. Thunderhead: lit ground under a dark sky, so the most contrast of all in the low half: what is two stops under the ground falls away to slate, and the ground stays bright. Downpour: hardly any
+  // contrast, grey-green, wet. Cellroom: the eye open, brown and copper. Vitriol blue (#2a5cff) has to stay blue in all four up to a radiance of 3 and is never pushed towards violet, which is Dispatch's: so blue is lifted in the shade only and nowhere tinted red (tests/render.station.test.js).
+  sultry: G({ exposure: 0.16, key: -0.9, wb: [1.02, 1.0, 0.955], slope: [1.105, 1.10, 1.085], offset: [-0.012, -0.012, -0.010], power: [1.49, 1.50, 1.48], sat: 1.20, shadow: [0.0006, 0.0022, 0.0062], high: [1.02, 1.0, 0.94], bloom: 0.85, vig: 0.15, chroma: 0.10, grain: 0.3 }),
+  thunderhead: G({ exposure: 0.29, key: -1.5, wb: [1.0, 1.0, 0.98], slope: [1.11, 1.11, 1.10], offset: [-0.018, -0.017, -0.014], power: [1.54, 1.53, 1.49], sat: 1.18, shadow: [0.0004, 0.0020, 0.0060], high: [1.025, 1.0, 0.93], bloom: 0.8, vig: 0.18, chroma: 0.11, grain: 0.35 }),
+  cellroom: G({ exposure: 1.42, key: -3.2, wb: [1.0, 1.0, 1.0], slope: [1.085, 1.085, 1.085], offset: [-0.003, -0.003, -0.002], power: [1.30, 1.30, 1.28], sat: 1.14, shadow: [0.0034, 0.0044, 0.0070], high: [1.025, 1.0, 0.95], bloom: 0.75, vig: 0.19, chroma: 0.11, grain: 0.4 }),
+  downpour: G({ exposure: 1.08, key: -2.7, wb: [0.975, 1.005, 0.99], slope: [1.07, 1.075, 1.07], offset: [-0.004, -0.003, -0.003], power: [1.34, 1.33, 1.32], sat: 1.04, shadow: [0.0010, 0.0024, 0.0034], high: [0.99, 1.0, 0.985], bloom: 1.0, vig: 0.19, chroma: 0.11, grain: 0.45 }),
 };
 const KEYS = Object.keys(GRADES.day), flat = (g) => KEYS.flatMap((k) => g[k]), OFF = {}; { let o = 0; for (const k of KEYS) { OFF[k] = o; o += Array.isArray(GRADES.day[k]) ? 3 : 1; } }
 
@@ -85,7 +91,7 @@ void main() {
 export class Grade {
   constructor() {
     this.pass = new Pass(FRAG, { tEye: null, uEye: { value: [-2.6, 0.3, -0.28, 0.5] }, tHDR: null, tBloom: null, tShafts: null, uTexel: { value: new Vector2() }, uLens: { value: new Vector2(0.5, 0.5) }, uExposure: 1, uBloom: 1, uVig: 0, uChroma: 0, uAspect: 1.78, uSat: 1, uShafts: 1, uDesat: 0, uBlur: 0, uFlash: 0, uFade: 1, uWB: { value: new Vector3(1, 1, 1) }, uSlope: { value: new Vector3(1, 1, 1) }, uOffset: { value: new Vector3() }, uPower: { value: new Vector3(1, 1, 1) }, uShadow: { value: new Vector3() }, uHigh: { value: new Vector3(1, 1, 1) }, uFlashCol: { value: new Vector3(1.6, 1.45, 1.2) }, uVigCol: { value: new Vector3(0.05, 0.03, 0.03) } });
-    this.name = 'day'; this.cur = flat(GRADES.day); this.from = this.cur.slice(); this.to = this.cur.slice(); this.t = 1; this.dur = 0; /** Extra stops, set by photo mode. */ this.bias = 0; /** Stops the eye has opened in the dark of the pit; the renderer sets it. */ this.night = 0;
+    this.name = 'day'; this.cur = flat(GRADES.day); this.from = this.cur.slice(); this.to = this.cur.slice(); this.t = 1; this.dur = 0; /** Extra stops, set by photo mode. */ this.bias = 0; /** Stops the eye has opened in the dark of the pit; the renderer sets it. */ this.night = 0; /** How dark the thunderhead makes it, 0..1 (crystal.js), and stops the lightning opens the picture; the renderer sets both. */ this.storm = 0; this.kick = 0;
   }
   get(k, i = 0) { return this.cur[OFF[k] + i]; }
   set(name, seconds = 1) { const g = GRADES[name]; if (!g) return console.warn('[render] unknown grade', name); if (name === this.name && this.t >= 1) return; this.name = name; this.from = this.cur.slice(); this.to = flat(g); this.t = seconds > 0 ? 0 : 1; this.dur = seconds; if (this.t === 1) this.cur = this.to.slice(); }
@@ -96,6 +102,7 @@ export class Grade {
   /** pulse: {chroma, vignette, desat, blur, flash} current values. */
   apply(p) {
     const u = this.pass.u, v = (n, k) => u[n].value.set(this.get(k), this.get(k, 1), this.get(k, 2)); v('uWB', 'wb'); v('uSlope', 'slope'); v('uOffset', 'offset'); v('uPower', 'power'); v('uShadow', 'shadow'); v('uHigh', 'high');
-    u.uExposure.value = 2 ** (this.get('exposure') + this.bias + this.night); u.uEye.value[0] = this.get('key'); u.uBloom.value = this.get('bloom'); u.uVig.value = this.get('vig') + p.vignette; u.uChroma.value = (this.get('chroma') + p.chroma * 6) * 0.02; u.uSat.value = this.get('sat'); u.uDesat.value = p.desat; u.uBlur.value = p.blur * 0.35; u.uFlash.value = p.flash;
+    const S = this.storm; if (S > 0) { const w = u.uWB.value; w.set(w.x * (1 + (STORM.wb[0] - 1) * S), w.y * (1 + (STORM.wb[1] - 1) * S), w.z * (1 + (STORM.wb[2] - 1) * S)); }
+    u.uExposure.value = 2 ** (this.get('exposure') + this.bias + this.night + this.kick + STORM.stops * S); u.uEye.value[0] = this.get('key'); u.uBloom.value = this.get('bloom'); u.uVig.value = this.get('vig') + p.vignette + STORM.vig * S; u.uChroma.value = (this.get('chroma') + p.chroma * 6) * 0.02; u.uSat.value = this.get('sat') + STORM.sat * S; u.uDesat.value = p.desat; u.uBlur.value = p.blur * 0.35; u.uFlash.value = p.flash;
   }
 }

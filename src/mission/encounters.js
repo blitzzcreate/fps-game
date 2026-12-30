@@ -4,7 +4,7 @@ import { Vector3 } from 'three';
 
 export const MAX_ALIVE = 12;
 const LEVEL = { story: 0, normal: 1, hard: 2 };
-/** Who comes instead when the robots module does not know a type yet. */ const INSTEAD = { lineman: 'drudge', bailiff: 'bulwark', usher: 'drudge', registrar: 'bulwark', shotfirer: 'drudge', hewer: 'bulwark', rigger: 'drudge', adjuster: 'bulwark', legger: 'wasp', diver: 'stoker', packer: 'drudge', sealer: 'bulwark' }, HEAVY = new Set(['bulwark', 'bailiff', 'registrar', 'hewer', 'adjuster', 'diver', 'sealer']);
+/** Who comes instead when the robots module does not know a type yet. */ const INSTEAD = { lineman: 'drudge', bailiff: 'bulwark', usher: 'drudge', registrar: 'bulwark', shotfirer: 'drudge', hewer: 'bulwark', rigger: 'drudge', adjuster: 'bulwark', legger: 'wasp', diver: 'stoker', packer: 'drudge', sealer: 'bulwark', jumper: 'drudge', condenser: 'bulwark' }, HEAVY = new Set(['bulwark', 'bailiff', 'registrar', 'hewer', 'adjuster', 'diver', 'sealer', 'condenser']);
 const MIN_DIST = { stand: 6.5, drop: 5, climb: 3.5, fly: 8, surface: 7, dive: 4 };
 const _w = new Vector3(), _d = new Vector3();
 
@@ -108,4 +108,4 @@ export class Encounters {
   touched() { this.quiet = 0; this.quarry = null; }
   reset() { this.pending.length = 0; this.quiet = 0; this.woken = false; for (const f of this.naps) f(); this.naps.length = 0; for (const n of this.deep) n.end(); this.deep.length = 0; this.fresh.length = 0; this.t = 0; this.quarry = null; this.lost.clear(); }
 }
-const DEFAULT_INTRO = { legger: 'surface', diver: 'dive', packer: 'skate', skitter: 'climb', wasp: 'fly', mender: 'fly', pointsman: 'climb' };
+const DEFAULT_INTRO = { legger: 'surface', diver: 'dive', packer: 'skate', jumper: 'spark', skitter: 'climb', wasp: 'fly', mender: 'fly', pointsman: 'climb' };

@@ -240,6 +240,45 @@ Files: `frost.js` (ice, rime, salt, rounds, what holds and shatters, breath, tha
 - **Known gaps.** Never on a GPU, never played by hand. Every name was looked at with the real works, in the sun or in the cold store, but `frost_creep` on a real pot; the Trustee's own attacks with the real module only as it fires a seal, its charge and its end only in Node. Nothing here spawns `vent_steam`, `diamond_dust`, `thaw_*`, `frost_creep`, `icicle_fall`, `block_slide` or `block_burst` by itself. A crack that crosses a bank is drawn over the bank.
 - **Requests.** hazards: `hoppers.list[].pos` of the four on the pond is wrong until they have moved once (it is set before the section has its place): effects here work it out from `fall` and `def.y`, others may read it. `frost.webp` is there for whoever wants grown frost. mission: `thaw_drip`, `thaw_run`, `vent_steam` and `frost_creep` are yours to place in the opening and the thaw.
 - **After integration.** Stamp purple is emitted at 1 at most. `salt_column` leaves the falling body to the hazards when they are real and keeps dust and shadow. The plates of `rime_shed` are a third of what they were. A packer that skates in comes out of a puff of rime. `vent_steam`, `thaw_drip`, `thaw_run` and `icicle_fall` are placed by `convoy/worksart.js`, the drips of the street by `mission/cinematics9.js`. `frost_creep` was tried on the breakfast table and taken out again: its star lies across pot and plates, and the ferns of `frost.glb` do it better. `diamond_dust` stays with the environment, and `block_slide` has nothing to follow: no block moves.
+## Part ten: the current
+Files: `volt.js` (bars, pans, pipes, pillars, rounds, leads, jars; vitriol blue), `voltgl.js` (marks on the floor, telegraph types 30 to 36), `charge.js` (the Charge, lightning, rain), `station.js` (what plays by itself). No texture and no draw call of its own but two solid shapes (`crystal`, `shed`: a bell of an insulator), each only while in use.
+
+| name | options (besides pos, dir, normal, node, platform, scale) |
+|---|---|
+| `bar_hum` (0.35 s), `bar_run` (1.6 s) | `pts`, `over`, `y` as in `layout.js` with `platform`; or `pos` and `to`. `seconds` |
+| `bar_arc` (0.4 s), `chain_arc` (0.9 s) | `pos`, `to` |
+| `pan_hum` (0.35 s), `pan_live`, `pan_boil` (1.6 s), `pan_frame`, `sweep_frame` (1.2 s), `brine_rain` | `rect: [x0, z0, x1, z1]` with `platform` (and `y`, else 0.6), or `pos`, `width`, `length`. `seconds` |
+| `pan_flood` (0.8 s), `surge_front` (0.9 s) | the same, and `from`: the foot of the pipe, the middle of the Charge (may lie outside) |
+| `pipe_gush` (0.8 s) | `dir`, `height` |
+| `shock_body` (0.7 s) | `node` or `pos` of the feet, `radius` 0.4, `height` 1.7 |
+| `pillar_grow` (0.5 s), `pillar_break` | `pos` the foot, `height` 1.5 |
+| `lead_cable` | `pos`/`node`, `to`, `sag` 0.35, `power` 0.35 lying, 1 live (`set({power})`); `pts`: a cable its owner draws, then only the light on it; until stopped |
+| `jar_fill`, `bolt_charge` (0.8 s) | `node` or `pos` of the jars; `radius` 3 of the brine; `height` 0.8 |
+| `bolt` (0.32 s) | `from`, `to` (or `dir`, `length` 22), `width` 0.2, `seconds` |
+| `fix_circle` (1 s), `fix_crust` | `radius` 1.6; the crust stays `seconds` 12 |
+| `blue_die` | takes the blue out of every crystal mark within 1.5 m |
+| `wall_grow`, `wall_break` | part nine's, with `kind: 'crystal'` |
+| `strike` | `radius` 2.2, `height` 70 |
+| `sky_bolt` (0.6 s) | `height` 210; `forks: false` leaves out the stroke itself |
+| `string_glow {height 3}`, `fuse_arc {radius 0.8}`, `corona`, `motor_whirr`, `rain_sheet {rate}`, `rain_splash {rate}`, `dust_devil`, `heat_shimmer` | until stopped |
+| `charge_drop {width 20, length 4.4, dir}`, `tier_crack / tier_burst {width 5, dir}`, `string_break {height 3}`, `shutter_dust {width, along}` | |
+| `earth_stroke` (5 s) | `pos` the switch, `to` what held the charge. `meter_fall` (8 s) `radius` 1 |
+| plain | `breaker_ping, breaker_throw {normal}, pipe_ping, brine_step, crystal_chip, lead_snap, jar_burst, foot_break, earthed_arc, link_earth {normal}, muzzle_spark, spark_slug, impact_pan / brine / board / crystal / slate / porcelain / spark` |
+
+- **Projectiles** `spark` and `boltshot`.
+- **Vitriol**: `VITRIOL` in `volt.js`, #2a5cff. It covers what is behind it, like ink: pass that colour to a `telegraph_*`, a beam or an `electric_arc` and it stays blue on salt. Lightning is white (`WHITE` in `charge.js`).
+- **Listens to**, only on train 10: `breaker:ping`, `bar:warn`, `bar:live`, `pan:live`, `pan:state`, `pipe:ping`, `pipe:run`, `pillar:stand`, `pillar:fall`, `motor:run`, `earthswitch:throw`, `player:shock`, `player:pan`, `enemy:shock`, `enemy:lead`, `enemy:drink`, `enemy:bolt`, `enemy:earthed`, `charge:start / phase / open / lock / fix / wall / surge / sweep / hurt / part / stagger / attack / dying / dead`; and, as the older parts do, `impact`, `explosion`, `enemy:death`, `enemy:fire`, `enemy:step`, `player:step / land / slide`, `convoy:train`. On any train: `lightning` (there only in `sultry`, `thunderhead`, `downpour`). Read every tick, no event: `pans.raining` and the weather `downpour` (rain), `station.active` (corona), `enemy.lead`.
+- **Never lays a telegraph.** Frames round pans, circles and lanes belong to their owners. `charge:sweep` only makes the Charge crackle.
+- **Owners may spawn the same thing at the same place**: it is drawn once.
+- **Deaths**: `info.weapon: 'shock'` on a light robot draws no explosion, the pillar comes with `pillar:stand`. A condenser with `charged` bursts its jars. Blasts with a weapon `charge_strike | _fix | _bolt` or from a condenser are drawn as such.
+- **The player's shock**: `view.shock(k, true)` in blue, chroma and arcs round the boots from `player:shock` on to off. Part three's violet one is off on train 10 (`yard.js`).
+- **Differs, added**: `bar_hum`, `pan_hum`, `pan_frame`, `impact_spark`, `muzzle_spark`, `sky_bolt`. Brine takes no scorch marks and no dust from explosions (`effects.js`).
+- **Steps back for the real modules** (`game.using`): with real convoy and render `pan_live` is the flash of the strike and a fifth of the crawl (`floorLit()` in `volt.js`), since the brine crawls itself; bars keep one strand over the hazards' light; rings of drops and boots are the renderer's; with the real environment there are about half as many threads of rain. A cloud that draws its stroke (`env_bolt`) gets only the branches from here, one with `sheet: true` or further off than 1200 m nothing.
+- **The real Charge** spawns its bolts, `bolt_charge`, strikes, `chain_arc`, `charge_drop`, `meter_fall` and the dark tiers itself; from `charge:attack` and for those things this module acts only for the stand-in (`standin: true`). Strings, tiers, fuse, locks, walls, surges and hurts are drawn here for both.
+- **Costs**: up to 74 lines for rain. The worst case in the beds with the stand-ins is 377 sprites of 1600, 439 lines of 560, 126 marks, fill 3.2. A minute of each phase against the real Charge, works and robots in Node: 163 lines, 611 sprites at most, no error.
+- **Test**: `npx vitest run tests/fx.station.test.js`. **Look**: `/dev/fx.html?shot&real=fx,render,environment,convoy&train=10&biome=pans&weather=sultry&place=panfield:-2,0.62,20`, then `fxg.c.convoyArt.bars.fire('panfield', 'b_p1', 'player')`. Every name has a button in `dev/fx.js`; `shock_view`, `crystal_wall_*` and `sky_forks` are buttons only.
+- **Known gaps.** Never on a GPU, never played by hand. Seen with the real works, render and environment: a breaker to dry pan, a standpipe, a pillar, a fix, the bare strings and the fuse of the real Charge. The other names against flat stand-ins. Tested, not looked at: `corona`, `tier_crack`, `link_earth`, `blue_die`, `meter_fall`, `earthed_arc`, `foot_break`, `muzzle_spark`, `bolt_charge`, `brine_rain`, `heat_shimmer`, `impact_board`, `impact_slate`, the projectiles, and leads and jars on the real robots. The new buttons of `dev/fx.js` were not clicked. `dust_devil` hangs over the ground more than it stands on it; the environment has better ones. Nothing here spawns `pan_frame`, `sweep_frame`, `fix_circle`, `brine_rain`, `dust_devil`, `heat_shimmer`, `crystal_chip` or `foot_break` by itself.
+- **Requests.** environment: keep the name `env_bolt`, or tell me. Lead: `lightning` now carries `far`, `sheet` and `cloud`; section 22 does not say so.
 ## Feel pass
 Tests: `tests/fx.feel.test.js`, `tests/enemies.parts.test.js`, `feel` in `tests/player.test.js`. No number that decides a fight is read or written here.
 - **Store guns:** `slag_stream {from, dir, speed 22, gravity 9, life, width}` (`set({from, dir})` every tick, ends 0.3 s after the last call), `slag_pool {radius, seconds}`, `arc_beam {from, to, power, link}` (link 0 main arc, 1.. jumps), `rivet {pos, dir, node}` (until `stop()`, at most 64), `muzzle_riveter / ladle / notice / splicer` (from `weapon:fire`; `stream: true` means no flash), `casing_notice {count}`, `impact_brick`, `slag_splat`, `splice`, `part_off {robot}`, `punch`. Every `casing_*` takes `view`.

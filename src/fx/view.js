@@ -4,7 +4,7 @@ import { CELL as C, SHEET as S, Env, O, Puffs } from './puffs.js';
 import { damp } from '../core/math.js'; import { spotUniforms } from './spots.js';
 import { perp, rnd, rr, cone } from './util.js';
 
-const HOT = [1, 0.52, 0.2], CYAN = [0.32, 0.82, 1], SLAG = [1, 0.4, 0.07], CASE = { kestrel: 'brass', anvil: 'hull', notice: 'slug' };
+const VITRIOL = [0.0232, 0.107, 1], HOT = [1, 0.52, 0.2], CYAN = [0.32, 0.82, 1], SLAG = [1, 0.4, 0.07], CASE = { kestrel: 'brass', anvil: 'hull', notice: 'slug' };
 const V = {
   star: { sheet: S.glow, cell: C.muzzle, cells: 4, size: 0.1, grow: 1.25, life: [0.028, 0.042], alpha: 0, emit: 22, drag: 0, wind: 0, floor: false, soft: 0.01, out: 0.3, ride: 1, pop: 0.05 },
   tongue: { sheet: S.glow, cell: C.tongue, cells: 4, size: 0.04, grow: 1.3, life: [0.028, 0.045], alpha: 0, emit: 26, drag: 0, wind: 0, floor: false, soft: 0.01, out: 0.3, mode: 1, aspect: 2.2, ride: 1, pop: 0.05 },
@@ -71,10 +71,10 @@ export class ViewFx {
     for (let i = 0, n = Math.ceil(9 * k); i < n && this.puffs.n < 70; i++) { const z = rr(0.35, 0.7); _p.set(rr(-0.8, 0.8) * z, rr(0.1, 0.6) * z, -z); _v.set(rr(-0.15, 0.15), -rr(0.3, 1.2), 0); this._emit(V.grain, _p, _v, rr(0.8, 1.6), null, 0); }
     for (let i = 0, n = Math.ceil(5 * k); i < n && this.puffs.n < 70; i++) { const z = rr(0.4, 0.7); _p.set(rr(-0.7, 0.7) * z, rr(-0.5, 0.5) * z, -z); _v.set(rr(-0.2, 0.2), -rr(0.05, 0.4), 0); this._emit(V.vapour, _p, _v, rr(1, 1.7) * z * 2, [0.8, 0.79, 0.77], 0); }
   }
-  /** Electric shock: violet-white discharge jumps in from the edges of the view, over the hands. k about 0.4 to 1.6. */
-  shock(k = 1) {
-    this.E.platform = -1; for (let i = 0, n = Math.ceil(3 * k); i < n && this.puffs.n < 70; i++) { const z = rr(0.35, 0.6), low = rnd() < 0.55, x = (low ? rr(-0.6, 0.6) : (rnd() < 0.5 ? -1 : 1) * rr(0.6, 0.85)) * z, y = (low ? rr(-0.55, -0.34) : rr(-0.35, 0.45)) * z; _p.set(x, y, -z); this._emit(V.zap, _p, ZERO, z * 2 * rr(0.8, 1.3), null, 0); for (let j = 0; j < 3; j++) { _v.set(rr(-0.8, 0.8), rr(-0.2, 0.9), rr(-0.2, 0.2)); this._emit(V.spit, _p, _v, 1, null, 0); } } this.E.platform = 0;
-    this.light.position.set(rr(-0.2, 0.2), -0.05, -0.3); this.light.color.setRGB(0.66, 0.52, 1); this.lp = 2.4 * k; this.lt = 0; this.ll = 0.12;
+  /** Electric shock: violet-white discharge (blue: vitriol, the works' own) jumps in from the edges of the view, over the hands. k about 0.4 to 1.6. */
+  shock(k = 1, blue = false) {
+    this.E.platform = -1; for (let i = 0, n = Math.ceil(3 * k); i < n && this.puffs.n < 70; i++) { const z = rr(0.35, 0.6), low = rnd() < 0.55, x = (low ? rr(-0.6, 0.6) : (rnd() < 0.5 ? -1 : 1) * rr(0.6, 0.85)) * z, y = (low ? rr(-0.55, -0.34) : rr(-0.35, 0.45)) * z; _p.set(x, y, -z); { const o = this._emit(V.zap, _p, ZERO, z * 2 * rr(0.8, 1.3), blue ? VITRIOL : null, blue ? 0.45 : 0); if (blue) this.puffs.ink(o, VITRIOL); } for (let j = 0; j < 3; j++) { _v.set(rr(-0.8, 0.8), rr(-0.2, 0.9), rr(-0.2, 0.2)); this._emit(V.spit, _p, _v, 1, blue ? VITRIOL : null, 0); } } this.E.platform = 0;
+    this.light.position.set(rr(-0.2, 0.2), -0.05, -0.3); if (blue) this.light.color.setRGB(0.09, 0.24, 1); else this.light.color.setRGB(0.66, 0.52, 1); this.lp = 2.4 * k; this.lt = 0; this.ll = 0.12;
   }
   /** The weapon model's eject locator, found once per model. */
   _eject(m) { let e = this.ejects.get(m); if (e === undefined) { let r = m; while (r.parent && r.parent !== this.ctx.viewScene) r = r.parent; e = r.getObjectByName('eject') ?? null; this.ejects.set(m, e); } return e; }

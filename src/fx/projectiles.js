@@ -2,7 +2,7 @@
 import { Vector3 } from 'three';
 import { LINE } from './lines.js'; import { O } from './puffs.js'; import { T, K, sparks, tongue } from './effects.js';
 import { MORTAR_TRAIL } from './foundry.js';
-import { rnd, rr } from './util.js'; import { INK } from './coin.js'; import { WAX, WAX_TRAIL } from './wax.js'; import { STARBOARD, TAG_TRAIL } from './tag.js'; import { PURPLE, STAMP_TRAIL } from './stamp.js';
+import { rnd, rr } from './util.js'; import { INK } from './coin.js'; import { WAX, WAX_TRAIL } from './wax.js'; import { STARBOARD, TAG_TRAIL } from './tag.js'; import { PURPLE, STAMP_TRAIL } from './stamp.js'; import { VITRIOL } from './volt.js';
 
 const RED = [1, 0.2, 0.045], ORANGE = [1, 0.42, 0.1], GOLD = [1, 0.62, 0.26], CYAN = [0.3, 0.8, 1], MOLTEN = [1, 0.4, 0.07];
 const STYLE = {
@@ -27,6 +27,8 @@ const STYLE = {
   /** One of the Receiver's tickets on its way: starboard green and nothing else. */ tag: { body: 'ticket', spin: 0, size: 1, color: STARBOARD, width: 0.07, tail: 1.6, core: 2, halo: 0.6, glow: 0.9, trail: TAG_TRAIL },
   /** A seal of the Trustee's: a die, face first, in stamp purple. Its streak covers the snow behind it. */ stamp: { body: 'die', spin: 0, size: 1.6, color: PURPLE, width: 0.2, tail: 2.2, core: 1.1, halo: 1.15, glow: 0.5, trail: STAMP_TRAIL },
   /** A packer's rivets on the pass: thin, long, red-orange, with a dark thread behind them, or they would be lost on ice in the sun. */ burst: { color: RED, width: 0.05, tail: 2.1, core: 11, halo: 0.34, glow: 2.2, trail: { life: 0.22, step: 0.8, w0: 0.02, w1: 0.07, alpha: 0.4, color: [0.12, 0.05, 0.04] } },
+  /** What a jumper's spark pistol fires: a short blue thread that crackles. */ spark: { color: VITRIOL, width: 0.055, tail: 1.5, core: 6, halo: 0.42, glow: 1.6, crackle: 1 },
+  /** A charge thrown as one: a ball of it, for whoever does not draw a `bolt`. */ boltshot: { color: VITRIOL, width: 0.16, tail: 3.2, core: 6, halo: 1.3, glow: 1.8, crackle: 3 },
   debris: { body: 'lump', spin: 7, size: 1, trail: { life: 1.2, step: 0.5, w0: 0.08, w1: 0.4, alpha: 0.8, hot: 0.2, color: [0.13, 0.12, 0.11] } },
 };
 const _d = new Vector3(), _a = new Vector3(), _b = new Vector3();
@@ -48,6 +50,7 @@ export class Projectiles {
       if (s.flame && dt > 0) { const k = s.flame * big; _a.copy(p.pos).addScaledVector(_d, -0.62 * s.size); _b.copy(_d).negate(); this.fx.E.reset(); tongue(this.fx, T.tongue, _a, _b, 0.12 * k, 0.75 * k * rr(0.8, 1.15), 30, 1e-4, c); this._dot(_a, 0.75 * k, 3.4 * rr(0.8, 1.1), c); this._dot(_a, 0.16 * k, 26, GOLD); }
       if (s.blink && dt > 0) { const b = (time * (p.fuse !== undefined ? 3 + 9 * Math.max(0, 1 - p.fuse) : 4)) % 1 < 0.4 ? 1 : 0.15; this._dot(p.pos, 0.17, 4 * b, s.blink); }
       if (s.arcs) for (let i = 0; i < 2; i++) { const a = time * 9 + i * 3; _a.set(Math.sin(a + i), Math.cos(a * 1.3), Math.sin(a * 0.7)).multiplyScalar(0.34 * big).add(p.pos); L.add(LINE.arc, p.pos.x, p.pos.y, p.pos.z, _a.x, _a.y, _a.z, 0.02, 0.008, 14, 7, 2, i * 7 + f.roll, time, 0.12, 0.02); }
+      if (s.crackle && dist < 60) for (let i = 0; i < s.crackle; i++) { const a = time * 11 + i * 2.7 + f.roll; _a.set(Math.sin(a + i), Math.cos(a * 1.3), Math.sin(a * 0.7)).multiplyScalar((0.16 + 0.1 * s.crackle) * big).add(p.pos); L.add(LINE.arc, p.pos.x, p.pos.y, p.pos.z, _a.x, _a.y, _a.z, 0.014, 0.008, 0.16, 0.74, 6.4, i * 7 + f.roll, time, 0.08 * s.crackle, 0.02); }
       if (s.ember && dt > 0) { f.acc += dt * s.ember * this.fx.q; while (f.acc > 1) { f.acc -= 1; this.fx.E.reset(); sparks(this.fx, K.ember, 1, p.pos, _d, 2, 0.3, 1.6); } }
       if (p.kind === 'missile' && dt > 0 && rnd() < dt * 14) { this.fx.E.reset(); sparks(this.fx, K.fine, 1, _a, _b, 0.2, 4, 12); }
     }

@@ -4,7 +4,7 @@
 // in Blender (attribute "masks", exported as COLOR_0):  R ambient occlusion · G edge wear · B grime · A primary/secondary paint.
 // Models are UV-mapped in metres, so the same four textures work at every scale.
 import './lighting.js'; // its chunks have to be in place before anything compiles
-import { RIME_PARS, rimeUniforms } from './rime.js';
+import { rimeUniforms } from './rime.js'; import { CRUST_PARS, SKY_OVER, crustUniforms } from './crust.js';
 import { BufferAttribute, Color, MeshStandardMaterial, MeshPhysicalMaterial, MeshBasicMaterial, RepeatWrapping, SRGBColorSpace, NoColorSpace, Texture, TextureLoader, Vector4, FrontSide } from 'three';
 
 const TEX = 'assets/textures/';
@@ -19,7 +19,7 @@ export function sharedTexture(name, srgb = false) {
 export const materialsReady = () => Promise.all(pending);
 
 /** Uniforms shared by all wear materials; change them to restyle everything at once (e.g. storm makes things dustier). */
-export const wearGlobals = { uSaltColor: { value: new Color(0.80, 0.775, 0.74) }, uDustBoost: { value: 0 }, uWet: { value: 0 }, /** 1: the ground goes down below the street here (the Cut), so what stands low is not near the salt. */ uDeep: { value: 0 }, /** 0..1: crystal on edges and undersides, and rain running down everything (part ten; the shader does not know them yet). */ uCrust: { value: 0 }, uRain: { value: 0 }, /** uFrost 0..1: rime on everything (rime.js), with the wind it grew in and its texture. */ ...rimeUniforms };
+export const wearGlobals = { uSaltColor: { value: new Color(0.80, 0.775, 0.74) }, uDustBoost: { value: 0 }, uWet: { value: 0 }, /** 1: the ground goes down below the street here (the Cut), so what stands low is not near the salt. */ uDeep: { value: 0 }, /** uCrust, uRain 0..1: crystal on edges and undersides, rain running down everything (crust.js), with a clock. */ ...crustUniforms, /** uFrost 0..1: rime on everything (rime.js), with the wind it grew in and its texture. */ ...rimeUniforms };
 
 const VERT_PARS = /* glsl */`
 attribute vec4 masks; varying vec4 vMasks; varying vec2 vWearUv; varying vec3 vWearWorld;
@@ -30,11 +30,11 @@ uniform sampler2D tDetail, tMicro, tRustA, tRustNR;
 uniform vec3 uPaint, uPaint2, uBare, uSaltColor; uniform vec4 uBase; // rough, metal, scale, normal strength
 uniform vec4 uAge; // wear, rust, grime, dust
 uniform float uDustBoost, uWet, uAoPower, uDeep, uRimeK;
-${RIME_PARS}
+${CRUST_PARS}
 #ifdef WEAR_PATTERN
 uniform sampler2D tPatternA, tPatternNR; uniform float uPatternScale, uPatternNormal;
 #endif
-float wChip, wRust, wDust, wGrime, wRough, wMetal, wAO; vec2 wN;
+float wChip, wRust, wDust, wGrime, wRough, wMetal, wAO; vec2 wN; vec3 wGlow = vec3(0.0);
 `;
 const MAP = /* glsl */`
 {
@@ -60,9 +60,13 @@ const MAP = /* glsl */`
   wRough = mix(wRough, wRough * 0.35, uWet * up);
   // Rime grows over all of that, never on anything that glows.
   if (uFrost > 0.0 && uRimeK > 0.0) { vec2 b; float rr, r = hpRime(wn, vWearUv, M.r, M.g, uRimeK, b, rr); col = mix(col, hpRimeColor(vWearUv), r * 0.95); wRough = mix(wRough, rr, r); wMetal *= 1.0 - r; wN = mix(wN * (1.0 - 0.7 * r), b, r); }
+  // Part ten: crystal where current has been, and rain over all of it.
+  if (uCrust > 0.0 && uRimeK > 0.0) { vec2 b; float deep, c = hpCrust(wn, vWearUv, M.r, M.g, uRimeK, b, deep); if (c > 0.0) { col = mix(col, hpCrustColor(deep), c * 0.95); wRough = mix(wRough, 0.16, c); wMetal *= 1.0 - c; wN = mix(wN, b, c); wGlow = hpCrustGlow(deep) * c; } }
+  if (uRain > 0.0) { float sky = ${SKY_OVER('vWearWorld')}; hpWet(wn, vWearWorld, vWearUv, sky, col, wRough, wMetal, wN); }
   diffuseColor.rgb = col;
 }
 `;
+const EMIT = 'if (uCrust > 0.0) totalEmissiveRadiance += wGlow;';
 const NORMAL = /* glsl */`
 {
   vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 st0 = dFdx(vWearUv), st1 = dFdy(vWearUv); vec3 q1p = cross(q1, normal), q0p = cross(normal, q0);
@@ -96,7 +100,7 @@ export class WearMaterial extends MeshStandardMaterial {
       #endif
       vWearWorld = (modelMatrix * wp).xyz; }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAG_PARS).replace('#include <map_fragment>', MAP).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = wRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = wMetal;')
-      .replace('#include <normal_fragment_maps>', NORMAL).replace('#include <aomap_fragment>', `
+      .replace('#include <normal_fragment_maps>', NORMAL).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${EMIT}`).replace('#include <aomap_fragment>', `
       reflectedLight.indirectDiffuse *= wAO; reflectedLight.directDiffuse *= mix(1.0, wAO, 0.25);
       #if defined( USE_ENVMAP ) && defined( STANDARD )
       { float dNV = saturate(dot(geometryNormal, geometryViewDir)); reflectedLight.indirectSpecular *= saturate(pow(dNV + wAO, exp2(-16.0 * material.roughness - 1.0)) - 1.0 + wAO); }

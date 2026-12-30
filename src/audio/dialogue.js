@@ -1,4 +1,4 @@
-// Radio, Foreman, the Auditor, Dispatch, Head Office, the Chairman, the Underwriter, the Receiver, the Trustee, deck announcements and the shaft bell: one line at a time, everything else steps back while someone talks.
+// Radio, Foreman, the Auditor, Dispatch, Head Office, the Chairman, the Underwriter, the Receiver, the Trustee, the Charge, deck announcements and the shaft bell: one line at a time, everything else steps back while someone talks.
 import { Vector3 } from 'three';
 import durations from './voice-durations.json';
 const ORDER = Object.keys(durations), _m = new Vector3(), _f = new Vector3();
@@ -26,6 +26,8 @@ export class Speech {
   prefetchCut() { for (const id of ORDER) if (/^(receiver_|lark_(fished_|hurt_race|hurt_tag|respawn_8|wharf_|flight|dock_|receiver_)|office_receiver)/.test(id)) { const f = this.file(id); if (f) this.bank.load(f, 42); } }
   /** The ice works: what Lark says when something happens, and everything the Trustee may have to say, since nobody knows when a box goes. */
   prefetchWorks() { for (const id of ORDER) if (/^(trustee_|lark_(held_|hurt_hopper|hurt_seal|respawn_9|mole|tank_|store_(sealers|sump|lid)|trustee_)|office_trustee)/.test(id)) { const f = this.file(id); if (f) this.bank.load(f, 42); } }
+  /** The electric works: what Lark says when something happens, and everything the Charge may have to say, since nobody knows when a string goes. */
+  prefetchStation() { for (const id of ORDER) if (/^(charge_|lark_(shock_|hurt_bolt|hurt_fix|hurt_strike|respawn_10|pans|cell_|yard_(condenser|feet|run)|charge_)|office_charge)/.test(id)) { const f = this.file(id); if (f) this.bank.load(f, 42); } }
   /** Is Lark three metres away rather than on the set? A jump on her deck does not put her back on the radio. */
   aboard() { const K = this.eng.ctx.convoy?.skiff; if (!K || this.eng.ctx.convoy.train !== 7) return false; const t = this.eng.now; if (K.aboard) this.seen = t; return K.state !== 'hidden' && K.state !== 'catching' && t - (this.seen ?? -9) < 1.2; }
   /** Her mouth: at the controls, in front; for a camera that is somewhere else, just ahead of it. */
@@ -42,4 +44,4 @@ export class Speech {
   pause(on) { const c = this.cur; if (c?.src) c.src.playbackRate.setValueAtTime(on ? 0 : 1, this.eng.now); if (c?.g) { if (on) c.lvl = c.g.gain.value; c.g.gain.setTargetAtTime(on ? 0 : c.lvl, this.eng.now, 0.015); } this.held = on; }
   update(dt, realDt) { const c = this.cur; if (this.eng.live) this.aboard(); if (c?.p) this._face(c.p); if (c && !this.held) { c.left -= realDt; if (c.left <= 0) this.cur = null; } this.eng.speaking = !!this.cur; }
 }
-const LEVEL = { lark: -12.5, foreman: -12, auditor: -12.5, dispatch: -12.5, pa: -14, office: -12.5, chair: -12.5, /* always near */ writer: -12, receiver: -12.5, trustee: -12.5, /* not a voice but a bell: it may be louder than one, and rings in the room */ pit: -11.5 }, LEVEL_VERB = { office: 0.06, foreman: 0.05, auditor: 0.06, dispatch: 0.05, pa: 0.10, chair: 0.05, pit: 0.12, writer: 0.03, receiver: 0.05, trustee: 0.04 };
+const LEVEL = { lark: -12.5, foreman: -12, auditor: -12.5, dispatch: -12.5, pa: -14, office: -12.5, chair: -12.5, /* always near */ writer: -12, receiver: -12.5, trustee: -12.5, charge: -12.5, /* not a voice but a bell: it may be louder than one, and rings in the room */ pit: -11.5 }, LEVEL_VERB = { office: 0.06, foreman: 0.05, auditor: 0.06, dispatch: 0.05, pa: 0.10, chair: 0.05, pit: 0.12, writer: 0.03, receiver: 0.05, trustee: 0.04, charge: 0.03 };

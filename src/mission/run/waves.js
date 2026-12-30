@@ -1,10 +1,10 @@
 // What a shift is made of. A budget grows with the round and is spent on two to four waves; every wave is one problem (a flood, snipers over
 // a crew, a guard that is being mended ...), not a bit of everything. Every fifth round is an inspection, put together by hand.
-export const COST = { skitter: 2, wasp: 2, drudge: 3, mender: 3, lancer: 5, thumper: 5, stoker: 6, bulwark: 11, pointsman: 2, coupler: 7, lineman: 4, bailiff: 9, usher: 4, registrar: 9, shotfirer: 4, hewer: 9, rigger: 4, adjuster: 9, legger: 4, diver: 9, packer: 4, sealer: 9 };
+export const COST = { skitter: 2, wasp: 2, drudge: 3, mender: 3, lancer: 5, thumper: 5, stoker: 6, bulwark: 11, pointsman: 2, coupler: 7, lineman: 4, bailiff: 9, usher: 4, registrar: 9, shotfirer: 4, hewer: 9, rigger: 4, adjuster: 9, legger: 4, diver: 9, packer: 4, sealer: 9, jumper: 4, condenser: 9 };
 /** Points for destroying one, before the multiplier. */
-export const VALUE = { skitter: 40, wasp: 50, drudge: 60, mender: 80, lancer: 120, thumper: 120, stoker: 140, bulwark: 320, pointsman: 50, coupler: 180, lineman: 100, bailiff: 240, usher: 90, registrar: 260, shotfirer: 110, hewer: 260, rigger: 110, adjuster: 270, legger: 100, diver: 270, packer: 110, sealer: 280 };
+export const VALUE = { skitter: 40, wasp: 50, drudge: 60, mender: 80, lancer: 120, thumper: 120, stoker: 140, bulwark: 320, pointsman: 50, coupler: 180, lineman: 100, bailiff: 240, usher: 90, registrar: 260, shotfirer: 110, hewer: 260, rigger: 110, adjuster: 270, legger: 100, diver: 270, packer: 110, sealer: 280, jumper: 110, condenser: 290 };
 /** First round in which a kind may turn up in an ordinary shift. */
-export const UNLOCK = { drudge: 1, skitter: 1, wasp: 2, lancer: 3, stoker: 4, mender: 5, thumper: 6, bulwark: 7, pointsman: 2, coupler: 5, lineman: 2, bailiff: 4, usher: 2, registrar: 4, shotfirer: 2, hewer: 4, rigger: 2, adjuster: 4, legger: 2, diver: 4, packer: 2, sealer: 4 };
+export const UNLOCK = { drudge: 1, skitter: 1, wasp: 2, lancer: 3, stoker: 4, mender: 5, thumper: 6, bulwark: 7, pointsman: 2, coupler: 5, lineman: 2, bailiff: 4, usher: 2, registrar: 4, shotfirer: 2, hewer: 4, rigger: 2, adjuster: 4, legger: 2, diver: 4, packer: 2, sealer: 4, jumper: 2, condenser: 4 };
 const SHARE = { story: 0.75, normal: 1, hard: 1.2 };
 
 export const isInspection = (round) => round > 0 && round % 5 === 0;
@@ -15,11 +15,11 @@ export const waveCount = (round) => (round < 3 ? 2 : round < 8 ? 3 : 4);
 export const toughness = (round) => 0.8 + 0.09 * (round - 1);
 /** How many may be on the car at once, all together and by kind. */
 export const crowd = (round) => Math.min(12, 3 + Math.ceil(round * 0.42));
-export const together = (type, round) => ({ drudge: 2 + Math.floor(round / 2), bulwark: round < 12 ? 1 : 2, lancer: 2, thumper: 2, mender: 2, stoker: round < 10 ? 2 : 3, wasp: 4, coupler: round < 12 ? 1 : 2, pointsman: 2, lineman: round < 8 ? 2 : 4 /* and never more than one or two to a line */, bailiff: round < 10 ? 1 : 2, usher: 2 /* one to a hoist */, registrar: round < 10 ? 1 : 2, shotfirer: 2, hewer: round < 10 ? 1 : 2, rigger: 2, adjuster: round < 10 ? 1 : 2, legger: round < 8 ? 2 : 3, diver: round < 10 ? 1 : 2, packer: round < 8 ? 2 : 3, sealer: round < 12 ? 1 : 2 /* two at once hold the player for good */ })[type] ?? 12;
+export const together = (type, round) => ({ drudge: 2 + Math.floor(round / 2), bulwark: round < 12 ? 1 : 2, lancer: 2, thumper: 2, mender: 2, stoker: round < 10 ? 2 : 3, wasp: 4, coupler: round < 12 ? 1 : 2, pointsman: 2, lineman: round < 8 ? 2 : 4 /* and never more than one or two to a line */, bailiff: round < 10 ? 1 : 2, usher: 2 /* one to a hoist */, registrar: round < 10 ? 1 : 2, shotfirer: 2, hewer: round < 10 ? 1 : 2, rigger: 2, adjuster: round < 10 ? 1 : 2, legger: round < 8 ? 2 : 3, diver: round < 10 ? 1 : 2, packer: round < 8 ? 2 : 3, sealer: round < 12 ? 1 : 2 /* two at once hold the player for good */, jumper: 2, condenser: round < 12 ? 1 : 2 })[type] ?? 12;
 /** A wave may start while this many of the one before are left. */
 export const overlap = (round) => (round < 6 ? 0 : round < 10 ? 1 : round < 14 ? 2 : 3);
 
-/** yard: only where there are roads. town: only where there is a ropeway. office: only in Head Office. pit: only underground. ship: only on the airship. cut: only on the Cut. ice: only in the ice works. far: hard to answer without a gun that reaches. core comes first and always; fill repeats until the money is gone; max limits a kind within one wave. */
+/** yard: only where there are roads. town: only where there is a ropeway. office: only in Head Office. pit: only underground. ship: only on the airship. cut: only on the Cut. ice: only in the ice works. volt: only in the electric works. far: hard to answer without a gun that reaches. core comes first and always; fill repeats until the money is gone; max limits a kind within one wave. */
 export const PROBLEMS = {
   crew: { from: 1, core: ['drudge', 'skitter'], fill: ['drudge', 'skitter', 'drudge'] },
   flood: { from: 2, core: ['skitter', 'skitter', 'skitter'], fill: ['skitter', 'skitter', 'skitter', 'drudge'] },
@@ -45,6 +45,8 @@ export const PROBLEMS = {
   salvage: { from: 4, cut: true, core: ['diver', 'drudge'], fill: ['drudge', 'skitter', 'legger', 'diver'], max: { diver: 3, legger: 2 } },
   runners: { from: 2, ice: true, core: ['packer', 'drudge'], fill: ['drudge', 'skitter', 'packer', 'drudge'], max: { packer: 5 } },
   glaziers: { from: 4, ice: true, core: ['sealer', 'drudge'], fill: ['drudge', 'skitter', 'packer', 'sealer'], max: { sealer: 3, packer: 2 } },
+  leads: { from: 2, volt: true, core: ['jumper', 'drudge'], fill: ['drudge', 'skitter', 'jumper', 'drudge'], max: { jumper: 4 } },
+  jars: { from: 4, volt: true, core: ['condenser', 'drudge'], fill: ['drudge', 'skitter', 'jumper', 'condenser'], max: { condenser: 3, jumper: 2 } },
 };
 export const priceOf = (list) => list.reduce((n, t) => n + COST[t], 0);
 const times = (type, n) => Array(Math.max(0, n)).fill(type);
@@ -56,7 +58,7 @@ export function compose(problem, money, round) {
   return list;
 }
 
-/** Hand-made groups for the inspections; tier 1 is round 5, tier 2 round 10 and so on. high: only on cars with something to stand on; town: only where there are doors for bailiffs. office: only in Head Office. pit: only underground. ship: only on the airship. cut: only on the Cut. ice: only in the ice works. */
+/** Hand-made groups for the inspections; tier 1 is round 5, tier 2 round 10 and so on. high: only on cars with something to stand on; town: only where there are doors for bailiffs. office: only in Head Office. pit: only underground. ship: only on the airship. cut: only on the Cut. ice: only in the ice works. volt: only in the electric works. */
 export const INSPECTIONS = {
   guards: { from: 1, waves: (t) => [['bulwark', 'mender', ...times('drudge', t - 1)], [...times('bulwark', t > 1 ? 2 : 0), 'drudge', 'drudge', ...times('mender', t), ...times('skitter', 2 * t)]] },
   furnace: { from: 1, waves: (t) => [times('stoker', 1 + t), [...times('thumper', Math.min(3, t)), ...times('stoker', t), 'drudge', ...times('mender', t - 1), ...times('skitter', 2 * t)]] },
@@ -67,6 +69,7 @@ export const INSPECTIONS = {
   survey: { from: 1, ship: true, waves: (t) => [['adjuster', 'rigger', 'drudge', ...times('drudge', t - 1)], [...times('adjuster', Math.min(3, 1 + t)), 'rigger', ...times('mender', Math.min(2, t - 1)), ...times('skitter', 2 * t)]] },
   soundings: { from: 1, cut: true, waves: (t) => [['diver', 'legger', 'drudge', ...times('drudge', t - 1)], [...times('diver', Math.min(3, 1 + t)), ...times('legger', Math.min(4, 1 + t)), ...times('skitter', 2 * t)]] },
   standstill: { from: 1, ice: true, waves: (t) => [['sealer', 'packer', 'drudge', ...times('drudge', t - 1)], [...times('sealer', Math.min(3, 1 + t)), ...times('packer', Math.min(4, 1 + t)), ...times('skitter', 2 * t)]] },
+  earthing: { from: 1, volt: true, waves: (t) => [['condenser', 'jumper', 'drudge', ...times('drudge', t - 1)], [...times('condenser', Math.min(3, 1 + t)), ...times('jumper', Math.min(3, 1 + t)), ...times('skitter', 2 * t)]] },
   audit: { from: 3, waves: (t) => [['bulwark', 'bulwark', 'mender', 'mender', ...times('drudge', t)], [...times('stoker', t), 'thumper', 'thumper', 'mender'], ['bulwark', 'bulwark', 'lancer', 'lancer', ...times('skitter', 2 * t)]] },
 };
 
@@ -74,14 +77,14 @@ export const INSPECTIONS = {
  * Everything a shift sends: {kind, name, waves: [{problem, list}]}. arena: the car (for its high ground); last: name of the inspection before this one;
  * short: no gun is carried that reaches far. Then flyers and snipers wait until round 6: by then two guns with more reach have been on offer.
  */
-/** Under a roof mortars are no use: stokers come instead. On a causeway or in a road nobody gets round a shield: something else comes instead of bulwarks. In the ice works packers come instead of menders. */
-const fitted = (p, arena) => { const low = arena?.roof || arena?.hall || arena?.pit || arena?.closed, swap = { ...(low ? { thumper: 'stoker' } : {}), ...(arena?.narrow ? { bulwark: arena.narrow } : {}), ...(arena?.ice ? { mender: 'packer' } : {}) }; if (low || arena?.narrow || arena?.ice) for (const w of p.waves) w.list = w.list.map((t) => swap[t] ?? t); return p; };
+/** Under a roof mortars are no use: stokers come instead. On a causeway or in a road nobody gets round a shield: something else comes instead of bulwarks. In the ice works packers come instead of menders, in the electric works jumpers. */
+const fitted = (p, arena) => { const low = arena?.roof || arena?.hall || arena?.pit || arena?.closed, swap = { ...(low ? { thumper: 'stoker' } : {}), ...(arena?.narrow ? { bulwark: arena.narrow } : {}), ...(arena?.ice ? { mender: 'packer' } : {}), ...(arena?.volt ? { mender: 'jumper' } : {}) }; if (low || arena?.narrow || arena?.ice || arena?.volt) for (const w of p.waves) w.list = w.list.map((t) => swap[t] ?? t); return p; };
 export const plan = (round, rng, o = {}) => fitted(draw(round, rng, o), o.arena);
 function draw(round, rng, { difficulty = 'normal', arena = null, last = null, short = false } = {}) {
   const far = short && round < 6;
-  const money = budget(round, difficulty), open = Object.keys(PROBLEMS).filter((k) => PROBLEMS[k].from <= round && !(far && PROBLEMS[k].far) && (!PROBLEMS[k].yard || arena?.wagons) && (!PROBLEMS[k].town || arena?.lines) && (!PROBLEMS[k].office || arena?.hall) && (!PROBLEMS[k].pit || arena?.pit) && (!PROBLEMS[k].ship || arena?.ship) && (!PROBLEMS[k].cut || arena?.cut) && (!PROBLEMS[k].ice || arena?.ice));
+  const money = budget(round, difficulty), open = Object.keys(PROBLEMS).filter((k) => PROBLEMS[k].from <= round && !(far && PROBLEMS[k].far) && (!PROBLEMS[k].yard || arena?.wagons) && (!PROBLEMS[k].town || arena?.lines) && (!PROBLEMS[k].office || arena?.hall) && (!PROBLEMS[k].pit || arena?.pit) && (!PROBLEMS[k].ship || arena?.ship) && (!PROBLEMS[k].cut || arena?.cut) && (!PROBLEMS[k].ice || arena?.ice) && (!PROBLEMS[k].volt || arena?.volt));
   if (isInspection(round)) {
-    const tier = round / 5, fit = Object.keys(INSPECTIONS).filter((k) => INSPECTIONS[k].from <= tier && (!INSPECTIONS[k].high || (arena?.high?.length && !far)) && (!INSPECTIONS[k].town || arena?.lines) && (!INSPECTIONS[k].office || arena?.hall) && (!INSPECTIONS[k].pit || arena?.pit) && (!INSPECTIONS[k].ship || arena?.ship) && (!INSPECTIONS[k].cut || arena?.cut) && (!INSPECTIONS[k].ice || arena?.ice)), name = rng.pick(fit.filter((k) => k !== last)), waves = INSPECTIONS[name].waves(tier).map((list) => ({ problem: name, list }));
+    const tier = round / 5, fit = Object.keys(INSPECTIONS).filter((k) => INSPECTIONS[k].from <= tier && (!INSPECTIONS[k].high || (arena?.high?.length && !far)) && (!INSPECTIONS[k].town || arena?.lines) && (!INSPECTIONS[k].office || arena?.hall) && (!INSPECTIONS[k].pit || arena?.pit) && (!INSPECTIONS[k].ship || arena?.ship) && (!INSPECTIONS[k].cut || arena?.cut) && (!INSPECTIONS[k].ice || arena?.ice) && (!INSPECTIONS[k].volt || arena?.volt)), name = rng.pick(fit.filter((k) => k !== last)), waves = INSPECTIONS[name].waves(tier).map((list) => ({ problem: name, list }));
     // Later on the heavies alone are not enough: what is left of the money brings a crew along.
     const rest = money - waves.reduce((n, w) => n + priceOf(w.list), 0); if (rest >= 12) waves.splice(1, 0, { problem: 'crew', list: compose('crew', rest, round) }); return { kind: 'inspection', name, waves };
   }

@@ -163,3 +163,29 @@ The campaign's interface is described in `mission.md`. This is what the run mode
 **Requests to the lead**: none.
 
 **After integration.** Nothing had to change. The two plates can be told apart at 30 m by shape alone, in the sun and in the cold store. Stamp purple, the green of a med kit and the amber of the plates were seen together on the pond.
+
+# Part ten: the interface
+
+- **`stationplan.js`**: the electric works from above, from `LAYOUT.cars10`, on the pause and chapters pages when `convoy.train === 10`; ahead is to the right, the player's right is down. `stationPlan({boss, scale})`, `markStation(svg, {pos, yaw, goal, pans, bars, pipes, motors, pillars, soon, boss, section, open})` (world metres), `trackStation(svg, ctx)` reads all of it from the game every frame the page is up, `stationAt(ctx)` gives a section id. Dry pans clay and dashed, wet ones pale, live ones vitriol, a blue frame on those that `danger()` says are next. Bars copper, dashed overhead, blue while live. Breakers round, standpipes square, hollow when spent, grey when locked.
+- **`voltsign.js`**: beside the crosshair at a plate, up to 70 m, not through anything solid. `voltPlateInSight(ctx, eye, dir, out)` gives `{kind: 'breaker' | 'pipe', o}`, `runOf(ctx, bar)` the run (`{bars, pans: [{id, wet, t}]}`, from `current.reach`, plus the dry pans it stops at), `breakerState()`, `pipeState()`, `voltWords()`; all work without a page. States in this order: `locked` and `spent` (a bar), `under` (cross), `hit` (tick), `''`. Under the words a small square a pan, filled if wet. `RunFrame` outlines the pans in the picture, red for the player's own, dashed where it stops.
+  - A condenser that is not earthed gets no tick, nor does anybody else in its pan: "The condenser drinks it".
+  - The Charge gets one when a pan under it goes live (phase one, led by how fast it goes) or a tier that still has its crust stands over one (phase two).
+- **`volthud.js`**
+  - `FootSign`, by the health, where the cap lamp was: "In brine", "Dry pan", "Live", "On a lead", "Insulated" (over a pan, or on boards or a mat); nothing on ordinary ground.
+  - `StrikeWarning`: "Off the brine" or "Away from the bar" with an arrow to the nearest boards, mat or edge, and a blue flicker at the edge, from `convoyArt.danger()`; the full edge from `player:shock` and for `info.weapon` `shock` and `charge_*` on train 10. The violet edge of the live rail is as it was. `charge:surge` `warn` counts for every wet pan (or only its `pans`, if it says so); `charge:sweep` is not listened to, because `danger()` knows the time of each pan.
+  - `Motors`: what the bars of this section are driving, one line a bar, and how much of `VOLT.run` is left; under the objective.
+  - `ChargeDial`: `station.charge`, a square meter beside the objective from the checkpoint `bustunnel` on, not in the Night Shift, without numbers. A surge takes the needle to the end.
+  - `VoltHints`: `breaker, pipe, boards, lead, drink`. The mission's own go first and count (names in `SAME`).
+- **`meter.js`**: the bar of `bossBar({boss: 'charge'})`, which also comes by itself on `charge:start`: the scale of a meter lying flat, a third a phase ("Floating", "Crystallised", "Enforcement"). Amber rim while `open` or `staggered`. Chips `string_1..4`, `tier_1..3`, `fuse`; one that is bared is lit, with a line under it that runs out over the `time` of `charge:open`.
+- **Also**: `CHARGE` on a vitriol plate, `WORKS PA` on train 10, `--vitriol`, warning wedges for `charge:attack` telegraphs, causes of death (by who made it live: "Completed the circuit" is one's own shot), tips, "Secured by" in the credits, "The electric works" in the incident report, `CAR` and `PART_TEN` for chapters 39 to 42 (names and lines come from the mission), the title line, which now ends "one canal, two works" so that it stays on one line.
+- **Report**: `stats.breakers`, `shocked`, `pillars`, `ran`. Headed "Satisfied" as soon as `stats.breakers` exists. Seventeen cells, seven abreast; from fifteen on, and in low windows always, the credits under it stand in two columns.
+- **Tests**: `npx vitest run tests/ui.station.test.js` (95 s on a busy machine), only the interface real. `HP_SHOTS=<folder>` keeps pictures of the main screens.
+- **Needs from others**
+  - *hazards*: `t` on a motor is the seconds it still runs; `dead` on a bar for a plate locked by itself; `danger()` with the time of every pan (all there now).
+  - *enemies*: `enemy.earthed`; `enemy:lead` with `stage: 'part'` also when a jumper dies (its death counts too).
+  - *charge*: `open` and `alive` on the entries of `parts`.
+  - *mission*: the four numbers in `newStats()` (there now) and the checkpoint id `bustunnel`.
+- **Gaps**: judged from still pictures, never played by hand. Seen once against the real hazards and the real Charge while they were half finished (phases one and three standing, no attack); not against the real environment, art, robots or weathers. Leads and condensers tested only with stand-ins. Flicker and needle not judged in motion. Chromium only, simulated gamepad.
+
+**Requests to the lead**
+- `src/stubs/current.js`, `dangers()` (line 73): with a jumper's lead lying, `reach()` names the lead (`lead_1`), `panOf()` finds no such pan, and `danger()` throws while a bar with a lead on it is in its warning. Skip what `panOf` does not know, as the real hazards do.

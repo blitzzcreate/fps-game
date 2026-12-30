@@ -209,7 +209,7 @@ ${WATER_LINE}  if (t > 12.5) { // 13: gas, 14: cloth. vCol = brightness, share o
   else if (t < 4.5) { a = pow(g, 1.5) * smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.55, vUv.x); }                                                         // soft streak
   else if (t > 6.5) { float n = texture2D(tNoise, vec2(vUv.x * vLen * 0.22 - uTime * 1.6, vSeed)).g, pu = 0.5 + 0.5 * sin(vUv.x * vLen * 1.9 - uTime * 13.0 + vSeed * 0.3); pu *= pu * pu; a = (pow(g, 2.4) * 0.30 + pow(g, 9.0) * 1.3) * (0.35 + 0.5 * n + 1.5 * pu) * smoothstep(0.0, 0.03, vUv.x) * smoothstep(1.0, 0.97, vUv.x); } // tether: pulses run to the patient
   else { float n = texture2D(tNoise, vec2(vUv.x * vLen * 0.09 + vSeed, vUv.y * 0.22 + vD.y * 0.12)).r, n2 = texture2D(tNoise, vec2(vUv.x * vLen * 0.24 + vSeed, vUv.y * 0.5 - vD.y * 0.2)).g; a = pow(g, 1.4) * smoothstep(vD.z, vD.z + 0.35, n * 0.6 + n2 * 0.4 + 0.12); a += pow(g, 10.0) * (1.0 - vD.z) * 0.8; } // ion trail left by the coil weapons
-  a *= softFade(vZ, vD.w) * smoothstep(0.02, 0.35, vZ); c = c * a * (1.0 - vHaze.a * 0.85); if (max(c.r, max(c.g, c.b)) < 0.0015) discard; gl_FragColor = vec4(c, max(ink, pen) * clamp(a * (t > 3.5 && t < 4.5 ? 0.55 : 1.6), 0.0, 0.96));
+  a *= softFade(vZ, vD.w) * smoothstep(0.02, 0.35, vZ); c = c * a * (1.0 - vHaze.a * 0.85); if (max(c.r, max(c.g, c.b)) < 0.0015) discard; float vit = step(vCol.g, vCol.b * 0.125) * step(vCol.r, vCol.b * 0.04); /* vitriol blue that fades lets go of what is behind it, or it would end as a dark thread */ gl_FragColor = vec4(c, max(ink * mix(1.0, clamp(vCol.b * 0.4, 0.0, 1.0), vit), pen) * clamp(a * (t > 3.5 && t < 4.5 ? 0.55 : 1.6), 0.0, 0.96));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;

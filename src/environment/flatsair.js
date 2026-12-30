@@ -1,0 +1,41 @@
+// The air over the pan fields (part ten): dust devils that walk over the dry pans in the outflow of the cloud, and the rain when it breaks, as sheets that blow across the flats round whoever looks. One draw each. Drops and splashes close by are the effects' (rain_sheet, rain_splash); the shafts under the far cloud are in its picture (thunder.js).
+import { AdditiveBlending, BufferAttribute, BufferGeometry, DoubleSide, Mesh, ShaderMaterial, Vector3 } from 'three';
+import { ATMO_GLSL, atmoUniforms } from '../render/atmosphere.js'; import { shelterAt } from '../render/lighting.js'; import { RNG, clamp01, smoothstep } from '../core/math.js';
+import { cards } from './cut.js'; import { panAt } from './pans.js';
+
+/** Dust devils: middle of the walk, how far it goes (x, z), height, radius at the top, own number. They keep off the works and the town. */
+export const DEVILS = (() => { const r = new RNG(1077), out = []; for (const [x, z, a, b, h, w] of [[-150, -760, 46, 70, 46, 6], [185, -700, 60, 90, 60, 8], [-330, -930, 110, 60, 95, 13], [90, -1010, 70, 60, 58, 7], [420, -1080, 130, 80, 120, 16], [-110, -520, 36, 40, 34, 5], [240, -540, 60, 30, 48, 6], [-620, -640, 120, 160, 130, 18]]) out.push([x, z, a, b, h, w, r.next(), r.range(0.7, 1.3)]); return out; })();
+/** Where one is at a time (s): a slow figure of eight. */ export const devilAt = ([x, z, a, b, , , n, v], t) => [x + a * Math.sin(t * 0.021 * v + n * 6.3), z + b * Math.sin(t * 0.0137 * v + n * 17.0)];
+export class DustDevils {
+  constructor(group, light, noise) {
+    const P = DEVILS.flatMap((d) => [d[0], d[1], d[4], d[5]]); this.u = { ...atmoUniforms, ...light, tNoise: { value: noise }, uT: { value: 0 }, uAmount: { value: 0 }, uLean: { value: new Vector3() } }; const g = cards({ iPos: [4, P], iOwn: [2, DEVILS.flatMap((d) => [d[6], 1])] }, DEVILS.length); this.pos = g.attributes.iPos; this.own = g.attributes.iOwn;
+    this.mesh = new Mesh(g, new ShaderMaterial({ uniforms: this.u, transparent: true, depthWrite: false, side: DoubleSide, fog: false,
+      vertexShader: /* glsl */`attribute vec4 iPos; attribute vec2 iOwn; uniform vec3 uLean; uniform float uT; varying vec3 vRay, vQ; varying vec2 vUv; varying float vA;
+void main() { float h = position.y * 0.5 + 0.5; vec3 c = vec3(iPos.x, 0.0, iPos.y), r = c - cameraPosition; vec2 side = normalize(vec2(-r.z, r.x) + 1e-4); float bend = sin(h * 5.0 + uT * 0.35 + iOwn.x * 30.0) * iPos.w * 0.45 * h; vec3 p = c + vec3(side.x, 0.0, side.y) * (position.x * iPos.w * 1.6 + bend) + vec3(uLean.x, 0.0, uLean.z) * h * h * iPos.z * 0.07; p.y = h * iPos.z - 0.3; vUv = vec2(position.x * 1.6, h); vQ = vec3(iPos.zw, iOwn.x); vA = iOwn.y; vRay = p - cameraPosition; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
+      fragmentShader: /* glsl */`${ATMO_GLSL} varying vec3 vRay, vQ; varying vec2 vUv; varying float vA; uniform sampler2D tNoise; uniform vec3 uSunCol, uSkyE; uniform float uT, uAmount;
+void main() { float h = vUv.y, wide = 0.16 + 0.84 * pow(h, 0.8) + 0.55 * exp(-h * 26.0), x = vUv.x / wide; if (abs(x) > 1.0) discard; float a = asin(x), s = uT * (1.6 - 0.9 * h) + vQ.z * 40.0; vec2 q = vec2(a / 6.283 + s * 0.16, h * vQ.x / 60.0 - uT * 0.03);
+  float n = texture2D(tNoise, q * vec2(1.0, 0.8) + vec2(h * 0.55, vQ.z)).r * 0.6 + texture2D(tNoise, q * vec2(3.0, 2.1) + vec2(h * 1.4, 0.0)).a * 0.4, tube = 0.55 + 0.45 * abs(x), k = uAmount * vA * smoothstep(0.18, 0.95, n) * (0.35 + 0.65 * tube) * smoothstep(1.0, 0.55, abs(x)) * smoothstep(1.0, 0.25, h) * 0.62 + uAmount * vA * 0.5 * exp(-h * 34.0) * smoothstep(1.0, 0.3, abs(x)); if (k < 0.004) discard;
+  float d = length(vRay); vec3 V = vRay / d, R = normalize(vec3(-V.z, 0.0, V.x)), N = normalize(R * x - V * sqrt(max(1.0 - x * x, 0.0))); float sun = clamp(dot(N, uAtmo[2].xyz) * 0.65 + 0.35, 0.0, 1.0); vec3 c = vec3(0.68, 0.61, 0.50) * 0.3183 * (uSunCol * sun * (0.55 + 0.6 * n) + uSkyE * 0.8); gl_FragColor = vec4(atmoApply(c, vRay), min(k, 0.9) * smoothstep(12.0, 40.0, d)); }` })); this.mesh.name = 'env_flats_devils'; this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.renderOrder = 965; group.add(this.mesh);
+  }
+  /** One is only as strong as the ground under it is dry. */
+  update(t, amount, wind) { this.mesh.visible = amount > 0.01; if (!this.mesh.visible) return; this.u.uT.value = t % 3600; this.u.uAmount.value = amount; if (wind) this.u.uLean.value.copy(wind).clampLength(0, 4); const P = this.pos.array, O = this.own.array; DEVILS.forEach((d, i) => { const [x, z] = devilAt(d, t); P[i * 4] = x; P[i * 4 + 1] = z; const h = panAt(x, z), dry = h[0] < 0 || h[1] > 0.45 ? 1 : 0.45, beat = 0.6 + 0.4 * Math.sin(t * 0.05 * d[7] + d[6] * 9); O[i * 2 + 1] += (dry * beat * clamp01(amount * 8 - i * 0.6) - O[i * 2 + 1]) * 0.02; }); this.pos.needsUpdate = this.own.needsUpdate = true; }
+}
+
+/** Shells of rain round the camera: radius (m), height, how much of it is streaks and how much is only grey. */
+export const SHELLS = [[5, 7, 1], [11, 14, 0.8], [26, 30, 0.45], [70, 60, 0.12]];
+export class Rain {
+  constructor(group, light, noise) {
+    const P = [], K = [], I = [], SEG = 28; SHELLS.forEach(([r, h, s], n) => { const o = P.length / 3; for (let i = 0; i <= SEG; i++) { const a = (i / SEG) * Math.PI * 2; for (const y of [-1, 1]) { P.push(Math.sin(a) * r, y * h, Math.cos(a) * r); K.push(i / SEG, n, s); } } for (let i = 0; i < SEG; i++) { const a = o + i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }); const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(P), 3)); g.setAttribute('k', new BufferAttribute(new Float32Array(K), 3)); g.setIndex(I);
+    this.u = { ...atmoUniforms, ...light, tNoise: { value: noise }, uT: { value: 0 }, uAmount: { value: 0 }, uWind: { value: new Vector3() } };
+    this.mesh = new Mesh(g, new ShaderMaterial({ uniforms: this.u, transparent: true, depthWrite: false, side: DoubleSide, fog: false, blending: AdditiveBlending,
+      vertexShader: /* glsl */`attribute vec3 k; uniform vec3 uWind; varying vec3 vP, vK, vRay; void main() { vec3 p = position; p.xz -= uWind.xz * 0.11 * (p.y / 9.0) * min(1.0, length(p.xz) / 11.0); vRay = p; vP = p + cameraPosition; vK = k; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0); }`,
+      fragmentShader: /* glsl */`${ATMO_GLSL} varying vec3 vP, vK, vRay; uniform sampler2D tNoise; uniform vec3 uSunCol, uSkyE; uniform float uT, uAmount;
+float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+void main() { float r = length(vRay.xz), w = r * 6.2832, s = 0.0; float cols = floor(w / 0.16); // one drop's track every so many centimetres, each with a length and a time of its own
+  for (int i = 0; i < 2; i++) { float x = vK.x * cols * (i == 0 ? 1.0 : 0.61) + float(i) * 0.37 + vK.y * 7.3, c = floor(x), h = hash(vec2(c, vK.y * 13.0 + float(i))), speed = 8.0 + 2.5 * h, len = 1.1 + 1.2 * hash(vec2(c + 91.0, vK.y)), y = (vP.y + uT * speed) / len + h * 17.0, j = hash(vec2(c, floor(y))), f = fract(y), e = abs(fract(x) - 0.5 - 0.3 * (j - 0.5)), px = fwidth(x); s += step(0.35, j) * smoothstep(0.0, 0.12, f) * smoothstep(0.42, 0.12, f) * smoothstep(0.035 + px, 0.0, e) * min(1.0, 0.05 / max(px, 1e-4)); }
+  float sheet = texture2D(tNoise, vec2(vK.x * 2.0 + vK.y * 0.31 - uT * 0.013, vP.y / 90.0 + uT * 0.10)).r * 0.6 + texture2D(tNoise, vec2(vK.x * 5.0 + uT * 0.021, vP.y / 60.0 + uT * 0.16 + vK.y * 0.4)).r * 0.4, gust = smoothstep(0.30, 0.75, sheet);
+  float a = uAmount * (s * vK.z * (0.35 + 0.9 * gust) * 0.42 + (1.0 - vK.z) * 0.085 * gust) * smoothstep(1.0, 0.7, abs(vRay.y) / (r * 1.4)); if (a < 0.002) discard; vec3 V = vRay / max(length(vRay), 1e-3); vec3 c = uSkyE * 0.3183 * 0.9 + uSunCol * 0.05 + atmoFlash(V, 0.0) * 0.8; gl_FragColor = vec4(c, a); }` })); this.mesh.name = 'env_flats_rain'; this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.renderOrder = 975; group.add(this.mesh);
+  }
+  /** at: the camera. Under a roof there is none; the sheets outside a door are left out with it. */
+  update(t, amount, wind, at) { const k = amount * smoothstep(0.62, 0.95, shelterAt(at)); this.mesh.visible = k > 0.01; if (!this.mesh.visible) return; this.u.uT.value = t % 600; this.u.uAmount.value = k; if (wind) this.u.uWind.value.copy(wind); }
+}

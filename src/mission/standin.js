@@ -85,3 +85,14 @@ export function* standInTrustee(m, phase = 1) {
   }
   e.emit('trustee:dying', { pos }); yield 10; e.emit('trustee:dead', {});
 }
+/** And for the Charge. The pans do what they would do in the fight. */
+export function* standInCharge(m, phase = 1) {
+  const e = m.ctx.events, A = m.ctx.convoyArt, P = m.ctx.convoy.get('beds'), pos = P.markerWorld('charge_eye'), at = (n) => P.markerWorld(n), part = (name) => e.emit('charge:part', { name, pos: at(name) }), open = (name, on, time = 5) => e.emit('charge:open', { name, on, time, pos: at(name) }), live = (test = () => true) => { let hit = false; const off = e.on('pan:live', (q) => { if (q.platform === 'beds' && q.on && test(q.pan)) hit = true; }); return { is: () => hit, off }; }, fire = (id) => m._try(() => A.bars?.fire?.('beds', id, 'script'), 'bar'); console.warn('[mission] charge not available, using a timed stand-in'); e.emit('charge:start', {});
+  for (let p = phase; p <= 3; p++) {
+    e.emit('charge:phase', { phase: p }); m.rain(p === 3);
+    if (p === 1) for (const i of [1, 2, 3, 4]) { const q = live(); try { if (!(yield* m.until(q.is, 9))) { fire(['b_n1', 'b_n3', 'b_n9', 'b_n7'][i - 1]); yield* m.until(q.is, 3); } } finally { q.off(); } open(`string_${i}`, true); yield 3; open(`string_${i}`, false); part(`string_${i}`); yield 0.6; }
+    if (p === 2) for (const i of [1, 2, 3]) { const pan = P.marker(`tier_${i}`).pan, q = live((id) => id === pan); try { if (!(yield* m.until(q.is, 9))) { m.panTo('beds', pan, 'wet'); yield 1.2; fire(['b_n7', 'b_n5', 'b_n3'][i - 1]); yield* m.until(q.is, 4); } } finally { q.off(); } open(`tier_${i}`, true, 4); yield 4; open(`tier_${i}`, false); part(`tier_${i}`); if (i < 3) { e.emit('charge:surge', { stage: 'warn', time: 1.2, pos }); yield 1.2; e.emit('charge:surge', { stage: 'blow', time: 0, pos }); } }
+    if (p === 3) for (let i = 1; i <= 3; i++) { e.emit('charge:sweep', { pans: P.def.pans.map((q) => q.id), time: 1.2 }); yield 5; e.emit('charge:stagger', { on: true }); open('fuse', true); yield 4; e.emit('charge:stagger', { on: false }); open('fuse', false); } yield 1.2;
+  }
+  e.emit('charge:dying', { pos }); yield 10; e.emit('charge:dead', {});
+}

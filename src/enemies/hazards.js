@@ -104,6 +104,8 @@ export class Hazards {
   /** Nearest place around a robot for which free(x, z) holds and that it can walk to in a straight line. */
   _exit(r, reach, free) {
     const N = r.nav, p = r.pos; for (let d = 0.6; d < reach * 2 + 4; d += 0.5) { let best = null, bs = 1e9; for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, x = p.x + Math.sin(a) * d, z = p.z + Math.cos(a) * d; if (!free(x, z)) continue; const n = N.node(x, p.y, z); if (n < 0 || !N.pass[r.cls][n] || !N.straight(r.cls, p.x, p.y, p.z, x, p.y, z)) continue; const s = -(Math.sin(a) * r.vel.x + Math.cos(a) * r.vel.z); if (s < bs) { bs = s; best = { x, z, until: 0 }; } } if (best) return best; }
+    // Its feet are where the grid says that nobody fits (hard by a post, in a corner): then no line out of there is straight, and it would stand where it is until the danger is over it. The nearest cell that will do; the walls it slides along on the way are the body's business.
+    let best = null, bs = 1e9; for (let x = -4; x <= 4; x++) for (let z = -4; z <= 4; z++) { const n = N.node(p.x + x * 0.5, p.y, p.z + z * 0.5); if (n < 0 || !N.pass[r.cls][n]) continue; N.nodePos(n, _w); const s = Math.hypot(_w.x - p.x, _w.z - p.z); if (s < bs && s > 0.15 && free(_w.x, _w.z)) { bs = s; best = { x: _w.x, z: _w.z, until: 0 }; } } if (best) return best;
     return { x: p.x + _n.x, z: p.z + _n.z, until: 0 };
   }
 

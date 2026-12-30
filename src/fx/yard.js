@@ -107,7 +107,7 @@ export function yardReactions(ctx, fx, on) {
     if (e.reason === undefined || /^(release|gone|time|replaced)$/.test(e.reason)) return; const c = fx.chains.near(_p, 3); if (c) { fx.chains._snap(c); fx.chains._drop(c); }
   });
   let drag = 0, zap = 0;
-  on('player:damage', (e) => { if (e.info?.type !== 'shock' || zap > 0) return; zap = 0.07; const k = clamp((e.amount ?? 8) / 14, 0.45, 1.6); fx.view.shock(k); if (k > 0.9) ctx.render?.pulse?.({ flash: 0.04 * k, chroma: 0.45 * k, time: 0.2 }); });
+  on('player:damage', (e) => { if (e.info?.type !== 'shock' || zap > 0 || ctx.convoy.train === 10 /* blue there: station.js */) return; zap = 0.07; const k = clamp((e.amount ?? 8) / 14, 0.45, 1.6); fx.view.shock(k); if (k > 0.9) ctx.render?.pulse?.({ flash: 0.04 * k, chroma: 0.45 * k, time: 0.2 }); });
 
   return {
     blast,

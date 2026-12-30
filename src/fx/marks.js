@@ -1,7 +1,7 @@
 // Things painted on surfaces: bullet holes and scorch marks (lit, in the world layer) and attack telegraphs (glowing, in the FX layer).
 import { AddEquation, BufferAttribute, Color, CustomBlending, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, InstancedInterleavedBuffer, InstancedMesh, InterleavedBufferAttribute, Matrix4, Mesh, MeshStandardMaterial, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, ShaderMaterial, Vector3 } from 'three';
 import { DEPTH, SLAG_RAMP } from './shaders.js';
-import { perp, rnd } from './util.js'; import { FOAM_GLSL, WATER_MARKS } from './watergl.js'; import { ICE_HEAD, ICE_MARKS } from './icegl.js';
+import { perp, rnd } from './util.js'; import { FOAM_GLSL, WATER_MARKS } from './watergl.js'; import { ICE_HEAD, ICE_MARKS } from './icegl.js'; import { VOLT_HEAD, VOLT_MARKS } from './voltgl.js';
 
 const _m = new Matrix4(), _x = new Vector3(), _y = new Vector3(), _z = new Vector3(), _p = new Vector3(), _s = new Vector3();
 /** Atlas cells, 4 x 4. */
@@ -54,10 +54,10 @@ void main() { vec3 w = iA.xyz + iB.xyz * (position.x * iA.w) + iC.xyz * (positio
     float u = position.y * 0.5 + 0.5, h = u < 0.5 ? iC.x : iC.y; vec3 d = iB.xyz - iA.xyz, m = vec3(cos(h), 0.0, sin(h)); float L = max(length(d), 1e-4), k = 1.0 / max(0.4, dot(m, normalize(vec3(-d.z, 0.0, d.x)))); w = iA.xyz + d * u + m * (position.x * iA.w * k); vP = vec2(position.x, iB.w + u * L); vS = vec3(iA.w, iC.z, 4.0); } vec4 mv = viewMatrix * vec4(w, 1.0); gl_Position = projectionMatrix * mv; gl_Position.z -= 0.0006 * gl_Position.w * (1.0 / max(1.0, -mv.z * 0.2)); vZ = -mv.z; vHaze = fxHaze(w, cameraPosition); vW = w; }`;
 const TFRAG = SLAG_RAMP + FOAM_GLSL + /* glsl */`uniform vec4 uLP[4]; uniform vec3 uLC[4];
 uniform float uTime, uHot; uniform vec3 uSunDir, uSunCol, uAmbM; uniform sampler2D tNoise; varying vec3 vW; varying vec2 vP; varying float vZ; flat varying vec4 vC; flat varying vec3 vS; varying vec4 vHaze;
-${ICE_HEAD}float band(float x, float w, float aa) { return 1.0 - smoothstep(w - aa, w + aa, abs(x)); }
+${ICE_HEAD}${VOLT_HEAD}float band(float x, float w, float aa) { return 1.0 - smoothstep(w - aa, w + aa, abs(x)); }
 void main() {
   float t = clamp(vC.w, 0.0, 1.0), a = 0.0, e = 0.0; // a darkens the floor, e glows
-${ICE_MARKS}${WATER_MARKS}  if (vS.z > 9.5) { // sealing wax. 10: a puddle, 11: the stamp of the Underwriter, a ring with his scales in it. vC: opacity, seed, heat. It has a thickness and a gloss: that is what tells it from blood and from slag
+${VOLT_MARKS}${ICE_MARKS}${WATER_MARKS}  if (vS.z > 9.5) { // sealing wax. 10: a puddle, 11: the stamp of the Underwriter, a ring with his scales in it. vC: opacity, seed, heat. It has a thickness and a gloss: that is what tells it from blood and from slag
     vec2 m = vP * vS.xy; float R = min(vS.x, vS.y), vis = uHasDepth > 0.5 ? smoothstep(-0.45, -0.25, sceneZ() - vZ) : 1.0, heat = vC.z, al, rim, H; vec4 n1 = texture2D(tNoise, m * 0.21 + vC.y * 3.1), n2 = texture2D(tNoise, m * 0.8 - vC.y * 5.3);
     if (vS.z < 10.5) { vec2 q = abs(m) - (vS.xy - R); float r = (length(max(q, 0.0)) + min(max(q.x, q.y), 0.0)) / R, rag = r + (n1.r - 0.5) * 0.55 + (n2.g - 0.5) * 0.12; al = 1.0 - smoothstep(0.72, 0.75, rag); rim = smoothstep(0.50, 0.72, rag); H = 0.10 * (1.0 - pow(clamp(rag / 0.75, 0.0, 1.0), 5.0)) + 0.030 * n1.g; }
     else {

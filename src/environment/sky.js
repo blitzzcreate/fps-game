@@ -2,7 +2,7 @@
 // so it always agrees with the light. The same shader, minus the sun and with salt below the horizon, feeds the environment map.
 import { BackSide, ClampToEdgeWrapping, Color, CubeCamera, HalfFloatType, LinearFilter, Matrix3, Mesh, NoColorSpace, PMREMGenerator, RepeatWrapping, Scene, ShaderMaterial, SphereGeometry, TextureLoader, Vector3, Vector4, WebGLCubeRenderTarget } from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
-import { ATMO_GLSL, atmoUniforms } from '../render/atmosphere.js';
+import { ATMO_GLSL, atmoUniforms } from '../render/atmosphere.js'; import { THUNDER_GLSL, thunderU } from './thunder.js';
 
 const VERT = /* glsl */`varying vec3 vDir; void main() { vDir = (modelMatrix * vec4(position, 0.0)).xyz; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * vDir, 1.0); gl_Position = p.xyww; }`;
 export const SKY_GLSL = /* glsl */`
@@ -19,6 +19,9 @@ vec3 skyColor(vec3 d) {
 const DOME = /* glsl */`
 varying vec3 vDir; ${ATMO_GLSL} ${SKY_GLSL}
 uniform vec3 uSunCol; uniform float uDisc, uTear, uTime, uDrift, uAnti; uniform vec3 uGroundEnv; uniform vec4 uVeil; uniform sampler2D tNoise; uniform float uStars, uMoon; uniform mat3 uMoonFrame; uniform float uMoonR, uDogs; uniform vec3 uUnder;
+#define CB_TEX
+#define CB_NOISE tNoise
+${THUNDER_GLSL}
 /** 1 straight across the sky from the sun, 0 towards it (by compass). */
 float across(vec3 d) { float o = 0.5 - 0.5 * dot(d.xz, normalize(uAtmo[2].xz)) / max(length(d.xz), 1e-3); return o * o; }
 /** A low sun shines straight at the clouds on the far side of the sky: their bright parts catch the light, the rest cools to slate. */
@@ -60,10 +63,10 @@ vec3 sundogs(vec3 d, float a) {
 void main() {
   vec3 d = normalize(vDir), c = skyColor(d); if (uAnti > 0.0) c = afterglow(c, d);
   #ifdef ENV
-  if (uVeil.a > 0.003 && d.y > 0.0) c = veil(c, d); c = atmoSky(c, vec3(d.x, max(d.y, 0.002), d.z)); { float s = 0.5 + 0.5 * dot(d.xz, normalize(uAtmo[2].xz)); c = mix(uGroundEnv + uUnder * s * s * s * smoothstep(-1.0, -0.1, d.y), c, smoothstep(-0.03, 0.03, d.y)); }
+  if (uVeil.a > 0.003 && d.y > 0.0) c = veil(c, d); if (d.y > -0.05) c = thunderhead(c, d); c = atmoSky(c, vec3(d.x, max(d.y, 0.002), d.z)); { float s = 0.5 + 0.5 * dot(d.xz, normalize(uAtmo[2].xz)); c = mix(uGroundEnv + uUnder * s * s * s * smoothstep(-1.0, -0.1, d.y), c, smoothstep(-0.03, 0.03, d.y)); }
   #else
   float mu = dot(d, uAtmo[2].xyz), a = acos(clamp(mu, -1.0, 1.0)); // disc a little larger than life, with a soft limb and a tight aureole
-  vec3 sun = uSunCol * uDisc * (smoothstep(0.0108, 0.0082, a) * 130.0 + 1.5 * exp(-a * 60.0) + 0.30 * exp(-a * 11.0)); if (uMoon > 0.5) sun = moon(d, mu) * uDisc; c += sun; if (uDogs > 0.0) c += sundogs(d, a); if (uStars > 0.01 && d.y > 0.0) c += stars(d) * uStars * 0.9 * smoothstep(0.02, 0.30, d.y) * (1.0 - uMoon * smoothstep(0.10, 0.03, a)) * exp(-dot(c, vec3(4.0))); if (uVeil.a > 0.003) c = veil(c, d); c = atmoSky(c, d) * (1.0 - uAtmo[5].w);
+  vec3 sun = uSunCol * uDisc * (smoothstep(0.0108, 0.0082, a) * 130.0 + 1.5 * exp(-a * 60.0) + 0.30 * exp(-a * 11.0)); if (uMoon > 0.5) sun = moon(d, mu) * uDisc; c += sun; if (uDogs > 0.0) c += sundogs(d, a); if (uStars > 0.01 && d.y > 0.0) c += stars(d) * uStars * 0.9 * smoothstep(0.02, 0.30, d.y) * (1.0 - uMoon * smoothstep(0.10, 0.03, a)) * exp(-dot(c, vec3(4.0))); if (uVeil.a > 0.003) c = veil(c, d); c = thunderhead(c, d); c = atmoSky(c, d) * (1.0 - uAtmo[5].w);
   #endif
   gl_FragColor = vec4(min(c, vec3(400.0)), 1.0);
 }`;
@@ -71,7 +74,7 @@ void main() {
 const _x = new Vector3(), _y = new Vector3();
 export class Sky {
   constructor(ctx) {
-    this.ctx = ctx; this.u = { ...atmoUniforms, tLoA: { value: null }, tHiA: { value: null }, tLoB: { value: null }, tHiB: { value: null }, tLoC: { value: null }, tHiC: { value: null }, uSkyC: { value: new Vector4(1, 1, 1, 0.03) }, uNight: { value: 0 }, uSkyAzC: { value: 0 }, tLoD: { value: null }, tHiD: { value: null }, uSkyD: { value: new Vector4(1, 1, 1, 0.2) }, uEarly: { value: 0 }, uSkyAzD: { value: 0 }, /** Seconds of wind the clouds of dust have had. */ uDrift: { value: 0 }, uStars: { value: 0 }, uMoon: { value: 0 }, uMoonFrame: { value: new Matrix3() }, /** Its radius, rad. */ uMoonR: { value: 0.036 }, /** Ring and mock suns, 0..1. */ uDogs: { value: 0 }, /** What the environment map shows below the horizon. */ uGroundEnv: { value: new Color(0.7, 0.68, 0.64) }, /** Seen from the airship: more of it from the side of the sun, along the ground. */ uUnder: { value: new Color(0, 0, 0) }, uSkyA: { value: new Vector4(1, 1, 1, 0.3) }, uSkyB: { value: new Vector4(1, 1, 1, 0.3) }, uSkyMix: { value: 0 }, uSkyCap: { value: 0 }, uSkyAzA: { value: 0 }, uSkyAzB: { value: 0 }, uDetail: { value: 1 }, uSunCol: { value: new Color(1, 0.84, 0.66) }, uDisc: { value: 1 }, uVeil: { value: new Vector4(1, 1, 1, 0) }, uTear: { value: 0 }, uAnti: { value: 0 }, uTime: { value: 0 }, tNoise: { value: null }, /** Light a white salt floor would send up; effects recover the sky's light from it, whatever the real ground is. */ uGround: { value: new Color(0.7, 0.68, 0.64) } };
+    this.ctx = ctx; this.u = { ...atmoUniforms, ...thunderU, tLoA: { value: null }, tHiA: { value: null }, tLoB: { value: null }, tHiB: { value: null }, tLoC: { value: null }, tHiC: { value: null }, uSkyC: { value: new Vector4(1, 1, 1, 0.03) }, uNight: { value: 0 }, uSkyAzC: { value: 0 }, tLoD: { value: null }, tHiD: { value: null }, uSkyD: { value: new Vector4(1, 1, 1, 0.2) }, uEarly: { value: 0 }, uSkyAzD: { value: 0 }, /** Seconds of wind the clouds of dust have had. */ uDrift: { value: 0 }, uStars: { value: 0 }, uMoon: { value: 0 }, uMoonFrame: { value: new Matrix3() }, /** Its radius, rad. */ uMoonR: { value: 0.036 }, /** Ring and mock suns, 0..1. */ uDogs: { value: 0 }, /** What the environment map shows below the horizon. */ uGroundEnv: { value: new Color(0.7, 0.68, 0.64) }, /** Seen from the airship: more of it from the side of the sun, along the ground. */ uUnder: { value: new Color(0, 0, 0) }, uSkyA: { value: new Vector4(1, 1, 1, 0.3) }, uSkyB: { value: new Vector4(1, 1, 1, 0.3) }, uSkyMix: { value: 0 }, uSkyCap: { value: 0 }, uSkyAzA: { value: 0 }, uSkyAzB: { value: 0 }, uDetail: { value: 1 }, uSunCol: { value: new Color(1, 0.84, 0.66) }, uDisc: { value: 1 }, uVeil: { value: new Vector4(1, 1, 1, 0) }, uTear: { value: 0 }, uAnti: { value: 0 }, uTime: { value: 0 }, tNoise: { value: null }, /** Light a white salt floor would send up; effects recover the sky's light from it, whatever the real ground is. */ uGround: { value: new Color(0.7, 0.68, 0.64) } };
     this.mesh = new Mesh(new SphereGeometry(10, 48, 24), new ShaderMaterial({ vertexShader: VERT, fragmentShader: DOME, uniforms: this.u, side: BackSide, depthWrite: false, fog: false })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 1000; this.mesh.name = 'sky';
     this.envMat = new ShaderMaterial({ vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: DOME, uniforms: { ...this.u, uDetail: { value: 0 } }, defines: { ENV: 1 }, side: BackSide, depthWrite: false, depthTest: false, fog: false }); this.envScene = new Scene(); this.envScene.add(new Mesh(new SphereGeometry(5, 32, 16), this.envMat));
     this.dirty = true; this.key = '';
