@@ -8,10 +8,17 @@ export const surfaceOfMaterial = (name = '') => (SURFACE_OF.find(([re]) => re.te
 
 /** Collect meshes under root as [{mesh, matrix (relative to root)}], honouring a skip(node) test that prunes whole branches. */
 function collect(root, skip) { root.updateMatrixWorld(true); const inv = new Matrix4().copy(root.matrixWorld).invert(), out = []; const walk = (o) => { if (o !== root && skip?.(o)) return; if (o.isMesh && !o.isSkinnedMesh) out.push({ mesh: o, matrix: new Matrix4().multiplyMatrices(inv, o.matrixWorld) }); for (const c of o.children) walk(c); }; walk(root); return out; }
-/** Bake one mesh into float arrays, transformed. Handles quantised attributes. */
+/** What an attribute's numbers have to be divided by, 1 for floats and for integers that are not normalised. */
+const RANGE = new Map([[Int8Array, 127], [Uint8Array, 255], [Uint8ClampedArray, 255], [Int16Array, 32767], [Uint16Array, 65535], [Int32Array, 2147483647], [Uint32Array, 4294967295]]);
+/** An attribute as {a: array, s: stride, o: offset, k: factor}, so that long loops need no calls. */
+const raw = (x) => { const d = x.isInterleavedBufferAttribute ? x.data : null, a = d ? d.array : x.array; return { a, s: d ? d.stride : x.itemSize, o: d ? x.offset : 0, k: x.normalized ? 1 / (RANGE.get(a.constructor) ?? 1) : 1 }; };
+/** Bake one mesh into float arrays, transformed. Handles quantised attributes. Every vertex of every model goes through here while the game loads. */
 function bake(mesh, matrix, extra) {
-  const g = mesh.geometry, p = g.attributes.position, n = p.count, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), mk = new Float32Array(n * 4), v = new Vector3(), nm = new Matrix4().copy(matrix).invert().transpose(), N = g.attributes.normal, U = g.attributes.uv, M = g.attributes.masks; const flip = matrix.determinant() < 0;
-  for (let i = 0; i < n; i++) { v.fromBufferAttribute(p, i).applyMatrix4(matrix).toArray(pos, i * 3); if (N) v.fromBufferAttribute(N, i).transformDirection(nm).toArray(nor, i * 3); if (U) { uv[i * 2] = U.getX(i); uv[i * 2 + 1] = U.getY(i); } if (M) { mk[i * 4] = M.getX(i); mk[i * 4 + 1] = M.getY(i); mk[i * 4 + 2] = M.getZ(i); mk[i * 4 + 3] = M.itemSize > 3 ? M.getW(i) : 1; } else { mk[i * 4] = 1; mk[i * 4 + 3] = 1; } }
+  const g = mesh.geometry, n = g.attributes.position.count, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), mk = new Float32Array(n * 4), e = matrix.elements, m = new Matrix4().copy(matrix).invert().transpose().elements, { normal: N, uv: U, masks: M } = g.attributes; const flip = matrix.determinant() < 0;
+  { const { a, s, o, k } = raw(g.attributes.position); for (let i = 0, j = o, t = 0; i < n; i++, j += s, t += 3) { const x = Math.max(a[j] * k, k < 1 ? -1 : -Infinity), y = Math.max(a[j + 1] * k, k < 1 ? -1 : -Infinity), z = Math.max(a[j + 2] * k, k < 1 ? -1 : -Infinity), w = 1 / (e[3] * x + e[7] * y + e[11] * z + e[15]); pos[t] = (e[0] * x + e[4] * y + e[8] * z + e[12]) * w; pos[t + 1] = (e[1] * x + e[5] * y + e[9] * z + e[13]) * w; pos[t + 2] = (e[2] * x + e[6] * y + e[10] * z + e[14]) * w; } }
+  if (N) { const { a, s, o, k } = raw(N), low = k < 1 ? -1 : -Infinity; for (let i = 0, j = o, t = 0; i < n; i++, j += s, t += 3) { const x = Math.max(a[j] * k, low), y = Math.max(a[j + 1] * k, low), z = Math.max(a[j + 2] * k, low), X = m[0] * x + m[4] * y + m[8] * z, Y = m[1] * x + m[5] * y + m[9] * z, Z = m[2] * x + m[6] * y + m[10] * z, l = 1 / (Math.sqrt(X * X + Y * Y + Z * Z) || 1); nor[t] = X * l; nor[t + 1] = Y * l; nor[t + 2] = Z * l; } }
+  if (U) { const { a, s, o, k } = raw(U), low = k < 1 ? -1 : -Infinity; for (let i = 0, j = o; i < n; i++, j += s) { uv[i * 2] = Math.max(a[j] * k, low); uv[i * 2 + 1] = Math.max(a[j + 1] * k, low); } }
+  if (M) { const { a, s, o, k } = raw(M), four = M.itemSize > 3; for (let i = 0, j = o, t = 0; i < n; i++, j += s, t += 4) { mk[t] = a[j] * k; mk[t + 1] = a[j + 1] * k; mk[t + 2] = a[j + 2] * k; mk[t + 3] = four ? a[j + 3] * k : 1; } } else for (let t = 0; t < n * 4; t += 4) mk[t] = mk[t + 3] = 1;
   const src = g.index ? g.index.array : null, count = src ? src.length : n, idx = new Uint32Array(count); for (let i = 0; i < count; i += 3) { const a = src ? src[i] : i, b = src ? src[i + 1] : i + 1, c = src ? src[i + 2] : i + 2; idx[i] = a; idx[i + 1] = flip ? c : b; idx[i + 2] = flip ? b : c; } return { pos, nor, uv, mk, idx, n, extra };
 }
 function join(parts, skinned) {
@@ -31,10 +38,14 @@ export function mergeStatic(root, { skip } = {}) {
   for (const { mesh } of items) mesh.removeFromParent(); root.add(...meshes); return { meshes, triangles };
 }
 /** One invisible mesh with a BVH over the given meshes, for physics.raycast({visual:true}). Pass the result to platform.setVisualMesh(). */
-export function buildBulletMesh(meshes, relativeTo) {
-  const items = []; relativeTo.updateMatrixWorld(true); const inv = new Matrix4().copy(relativeTo.matrixWorld).invert(); for (const m of meshes) { if (m.material?.transparent && !/glass/i.test(m.material.name)) continue; m.updateMatrixWorld(true); items.push({ mesh: m, matrix: new Matrix4().multiplyMatrices(inv, m.matrixWorld) }); }
+export const buildBulletMesh = (meshes, relativeTo) => bulletMeshLater(meshes, relativeTo)();
+/** The same, put off: notes what the meshes are now and returns a function that builds it. */
+export function bulletMeshLater(meshes, relativeTo) {
+  const items = []; relativeTo.updateMatrixWorld(true); const inv = new Matrix4().copy(relativeTo.matrixWorld).invert(); for (const m of meshes) { if (m.material?.transparent && !/glass/i.test(m.material.name)) continue; m.updateMatrixWorld(true); items.push({ mesh: { geometry: m.geometry, material: m.material }, matrix: new Matrix4().multiplyMatrices(inv, m.matrixWorld) }); }
+  return () => {
   const parts = items.map((it) => bake(it.mesh, it.matrix)), ends = []; let t = 0; for (let i = 0; i < parts.length; i++) { t += parts[i].idx.length / 3; ends.push([t, surfaceOfMaterial(items[i].mesh.material.name)]); }
   const full = join(parts), g = new BufferGeometry(); g.setAttribute('position', full.attributes.position); g.setIndex(full.index); g.boundsTree = new MeshBVH(g, { indirect: true }); const mesh = new Mesh(g); mesh.matrixAutoUpdate = false; mesh.userData.surfaceAt = (hit) => (ends.find((e) => hit.faceIndex < e[0]) ?? [0, 'metal'])[1]; return mesh;
+  };
 }
 /**
  * Turn a model made of rigid named nodes into one SkinnedMesh per material. The nodes stay in place and keep working as joints:

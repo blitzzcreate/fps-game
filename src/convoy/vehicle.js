@@ -1,7 +1,7 @@
 // Visuals of one vehicle: loads its models, folds them into a few draws, and drives everything that moves by node name.
 // Node names understood (see docs/handoff/convoy.md): DYN_ WHEEL_ FAN_ SWING_ SHAKE_ BEACON_ JOINT_ TRACK_ LINK EMIT_ LIGHT_ CABLE_ CLOTH_ NS_
 import { Box3, Frustum, Group, Matrix4, Object3D, Quaternion, Sphere, Vector3 } from 'three';
-import { mergeStatic as merge, buildBulletMesh, toSkinned } from '../core/geometry.js';
+import { mergeStatic as merge, bulletMeshLater, toSkinned } from '../core/geometry.js';
 import { noise1, Spring, clamp } from '../core/math.js';
 import { palettize } from './palette.js'; import { bare, plain, shadowCaster, simplify, withIndex } from './lod.js'; import { buildCloth, buildTracks, CableSet } from './motion.js'; import { blockout, blockoutMesh } from './blockout.js'; import { addClutterColliders, clutterMeshes } from './clutter.js'; import { deckOf, isYard } from './deck.js'; 
 
@@ -25,8 +25,10 @@ const EXTRA = [['slag', (m) => m.userData.slag], ['gravel', (m) => /ballast|ston
 /** Bullet mesh that also knows molten slag, ballast and concrete: each goes last, so its triangles are one range. */
 function bulletMesh(solid, root) {
   const rest = [], own = EXTRA.map(() => []); for (const m of solid) { const i = EXTRA.findIndex(([, is]) => is(m.material)); (i < 0 ? rest : own[i]).push(m); }
-  const mesh = buildBulletMesh([...rest, ...own.flat()], root); if (!own.some((l) => l.length)) return mesh; const tris = (l) => l.reduce((n, m) => n + m.geometry.index.count / 3, 0), at = mesh.userData.surfaceAt, ends = []; let t = tris(rest); const first = t; own.forEach((l, i) => ends.push([(t += tris(l)), EXTRA[i][0]]));
+  const tris = (l) => l.reduce((n, m) => n + m.geometry.index.count / 3, 0), counts = [tris(rest), own.map(tris)], later = bulletMeshLater([...rest, ...own.flat()], root); return () => {
+  const mesh = later(); if (!own.some((l) => l.length)) return mesh; const at = mesh.userData.surfaceAt, ends = []; let t = counts[0]; const first = t; own.forEach((l, i) => ends.push([(t += counts[1][i]), EXTRA[i][0]]));
   mesh.userData.surfaceAt = (hit) => (hit.faceIndex < first ? at(hit) : ends.find((e) => hit.faceIndex < e[0])?.[1] ?? 'metal'); return mesh;
+  };
 }
 
 export class VehicleArt {

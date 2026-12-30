@@ -92,7 +92,7 @@ export class Platform {
     this.colliders = (def.colliders ?? []).map((c) => (c.kind === 'ice' ? new Lid(c) : new Collider(c))); /** The conveyor belts among them. */ this.belts = this.colliders.filter((c) => c.along);
     this.markers = new Map(); for (const m of def.markers ?? []) this.markers.set(m.name, { ...m, pos: new Vector3(...m.p), ry: m.ry ?? 0 });
     this.matrix = new Matrix4(); this.prev = new Matrix4(); this.inv = new Matrix4(); this.delta = new Matrix4(); this.yawDelta = 0; this.dt = 1 / 60;
-    this.enabled = true; this.visualBVH = null; this.bounds = new Box3(); this.refreshBounds();
+    this.enabled = true; this._visual = null; this.bounds = new Box3(); this.refreshBounds();
   }
   refreshBounds() { this.bounds.makeEmpty(); for (const c of this.colliders) this.bounds.union(c.aabb); if (this.bounds.isEmpty()) this.bounds.set(new Vector3(-1, -1, -1), new Vector3(1, 1, 1)); }
   addCollider(def) { const c = new Collider(def); this.colliders.push(c); if (c.along) this.belts.push(c); this.bounds.union(c.aabb); return c; }
@@ -118,7 +118,8 @@ export class Platform {
   /** Velocity of the platform surface at a world point, m/s in the convoy frame. */
   velocityAt(p, out = new Vector3()) { if (this.dt <= 0) return out.set(0, 0, 0); _w.copy(p).applyMatrix4(this.inv).applyMatrix4(this.prev); return out.subVectors(p, _w).multiplyScalar(1 / this.dt); }
   /** Supply a merged static mesh whose geometry has a boundsTree (three-mesh-bvh) for precise bullet hits. Its transform must be relative to object3D. */
-  setVisualMesh(mesh) { this.visualBVH = mesh; }
+  /** A mesh from buildBulletMesh(), or a function that makes one: it is called when the first bullet needs it, or by whoever reads visualBVH before that. */ setVisualMesh(mesh) { this._visual = mesh; }
+  get visualBVH() { if (typeof this._visual === 'function') this._visual = this._visual(); return this._visual; }
 }
 
 export const makeBody = (o = {}) => ({

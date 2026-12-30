@@ -59,12 +59,12 @@ export async function prewarm(game, onProgress = () => {}, note = () => {}) {
   return { ms: Math.round(performance.now() - t0), programs: [first, programs()], portions: count, mb: Math.round(bytes / MB), lost: dead() };
 }
 
-/** After loading: the shaders of everything else, one at a time, while the menu is up or the game runs. */
+/** After loading: the shaders of everything else, one at a time, while nobody is playing. Each can hold the card up for a good part of a second. */
 export async function trickle(game, note = () => {}) {
   const { ctx } = game, R = ctx.render; if (game.using?.render !== 'real' || !R.renderer) return;
   for (const root of [ctx.scene, ctx.viewScene]) {
     const all = []; root.traverse((o) => { if (drawable(o)) all.push(o); });
-    for (let i = 0; i < all.length; i += 8) { if (R.renderer.getContext().isContextLost()) return; const n = R.renderer.info.programs?.length; await R.compileThings(all.slice(i, i + 8), root, { size: 1, onStep: (_, m, name) => m && name && note(`later shader ${name}`) }); if (R.renderer.info.programs?.length !== n) await new Promise((r) => setTimeout(r, 60)); }
+    for (let i = 0; i < all.length; ) { while (['playing', 'choosing'].includes(game.state)) await new Promise((r) => setTimeout(r, 500)); if (R.renderer.getContext().isContextLost()) return; const n = R.renderer.info.programs?.length; if (await R.compileThings(all.slice(i, i + 8), root, { size: 1, going: () => !['playing', 'choosing'].includes(game.state), onStep: (_, m, name) => m && name && note(`later shader ${name}`) })) i += 8; if (R.renderer.info.programs?.length !== n) await new Promise((r) => setTimeout(r, 60)); }
   }
   note('running');
 }

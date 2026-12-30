@@ -31,9 +31,28 @@ export function reliableFetch(real, { waits = WAITS, unpack = null, tick = 1000 
   };
 }
 
+/**
+ * Keep the game's files on the player's disk between visits. The host lets the browser keep them for ten minutes only, and every release makes all of them look new;
+ * this goes by what is in them. sums: path below the page -> hash (assets.json, written by the build). A file that changed has another key; tidy() drops the old ones.
+ */
+export function keepFiles(real, { store, sums, base }) {
+  const key = (url) => { const u = new URL(url, base), h = sums[decodeURI(u.pathname).slice(new URL(base).pathname.length)]; return h ? `${u.origin}${u.pathname}?v=${h}` : null; };
+  const get = async (input, init) => {
+    const url = typeof input === 'string' ? input : input.url ?? String(input), k = ours(url) && (init?.method ?? input.method ?? 'GET') === 'GET' ? key(url) : null; if (!k) return real(input, init);
+    const hit = await store.match(k).catch(() => null); if (hit) return hit; const r = await real(input, init); if (r.ok) store.put(k, r.clone()).catch(() => {}); /* a full disk only means no copy */ return r;
+  };
+  get.tidy = async () => { const live = new Set(Object.entries(sums).map(([f, h]) => new URL(`${encodeURI(f)}?v=${h}`, base).href)); for (const q of await store.keys()) if (!live.has(q.url)) await store.delete(q); };
+  return get;
+}
+
 /** Send every download through reliableFetch: fetch itself, and the images three.js would otherwise load with bare <img> elements. */
 export function install(ImageLoader) {
-  window.fetch = reliableFetch(window.fetch.bind(window), { unpack: window.__unpack ?? null }); const load = ImageLoader.prototype.load;
+  const real = window.fetch.bind(window), online = reliableFetch(real, { unpack: window.__unpack ?? null }); window.fetch = online;
+  if (import.meta.env?.PROD && !window.__unpack && globalThis.caches) {
+    const base = new URL('.', location.href).href, kept = Promise.all([caches.open('hardpan-files'), real('assets.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))]).then(([store, sums]) => { const f = keepFiles(online, { store, sums, base }); setTimeout(() => f.tidy().catch(() => {}), 60000); return f; }).catch(() => online);
+    window.fetch = async (input, init) => (await kept)(input, init);
+  }
+  const load = ImageLoader.prototype.load;
   ImageLoader.prototype.load = function (url, onLoad, onProgress, onError) {
     const full = this.path === undefined ? url : this.path + url; if (!ours(full)) return load.call(this, url, onLoad, onProgress, onError);
     window.fetch(full).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`${r.status}`)))).then((b) => { const u = URL.createObjectURL(b), path = this.path; this.path = undefined; load.call(this, u, (img) => { URL.revokeObjectURL(u); onLoad?.(img); }, onProgress, (e) => { URL.revokeObjectURL(u); onError?.(e); }); this.path = path; }).catch((e) => onError?.(e));
