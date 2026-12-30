@@ -101,25 +101,48 @@ export async function create(ctx) {
   let warm = shot && !ctx.params.has('prewarm') ? 2 : 0; const passes = [copy, over, bloom.first, bloom.down, bloom.up, grade.pass, final, eye.shrink, eye.follow, ...beams.passes, dust.pass, shafts.mask, shafts.b1, shafts.b2, shafts.tint, dof.d, dof.g, dof.m];
   const known = new Set(), drawn = (o) => (o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material;
   /** What decides the shader of a thing, near enough: things with the same key are compiled once. */ const kind = (o) => [[].concat(o.material).map((m) => m.uuid), o.isSkinnedMesh, o.isInstancedMesh, !!o.instanceColor, o.receiveShadow, Object.keys(o.geometry?.attributes ?? {}), Object.keys(o.geometry?.morphAttributes ?? {})].join();
+  /** Resolves when the card has done everything it was given, or after a minute. */
+  api.finished = async () => { const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (!f) return; gl.flush(); const end = performance.now() + 60000; do await new Promise((ok) => setTimeout(ok, 4)); while (!lost && !gl.isContextLost() && gl.getSyncParameter(f, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() < end); gl.deleteSync(f); };
   /**
-   * Compile the shaders of these things for `root` (the scene or the first-person layer), `size` new programs at a time, each lot finished before the next.
+   * Draw one thing by itself, into the target it will be drawn into in play. On a Mac (ANGLE on Metal) the card's own program is only built at the first draw,
+   * which can take seconds for a large shader; a dozen first draws in one frame hang the graphics process until the browser kills it.
+   */
+  function prime(o, root) {
+    const cam = root === viewScene ? viewCamera : camera, fx = root === scene && !(o.layers.mask & (1 << LAYERS.WORLD)), lights = [], was = [root.children, root.background, root.matrixWorldAutoUpdate, o.children, o.visible, o.frustumCulled, o.count, cam.layers.mask, r.getRenderTarget(), fxUniforms.tDepth.value, r.shadowMap.needsUpdate];
+    root.traverseVisible((l) => { if (l.isLight) lights.push(l); });
+    try {
+      root.children = lights.includes(o) ? lights : [...lights, o]; root.background = null; root.matrixWorldAutoUpdate = false; o.children = []; o.visible = true; o.frustumCulled = false; if (o.isInstancedMesh && !o.count) o.count = 1; cam.layers.enableAll(); r.shadowMap.needsUpdate = false;
+      if (root === viewScene) fxUniforms.tDepth.value = noDepth; r.setRenderTarget(fx ? rtHDR : rtMain); r.render(root, cam);
+    } finally { [root.children, root.background, root.matrixWorldAutoUpdate, o.children, o.visible, o.frustumCulled, , cam.layers.mask] = was; if (o.isInstancedMesh) o.count = was[6]; r.setRenderTarget(was[8]); fxUniforms.tDepth.value = was[9]; r.shadowMap.needsUpdate = was[10]; }
+  }
+  /**
+   * Compile the shaders of these things for `root` (the scene or the first-person layer), `size` new programs at a time, then draw each once, alone, waiting for the card every time.
    * onStep(done, total, name); going() false stops it.
    */
-  api.compileThings = async (things, root = scene, { size = 4, onStep = () => {}, going = () => true } = {}) => {
-    const cam = root === viewScene ? viewCamera : camera, todo = things.filter((o) => { const k = drawn(o) && kind(o); return k && !known.has(k) && known.add(k); }), count = () => r.info.programs?.length ?? 0; let lot = [];
+  api.compileThings = async (things, root = scene, { size = 4, onStep = () => {}, going = () => true, draw = true } = {}) => {
+    if (root === viewScene) { viewScene.environment = scene.environment; viewScene.traverse(patchView); } // as in draw(): both decide the shader
+    const cam = root === viewScene ? viewCamera : camera, todo = things.filter((o) => { const k = drawn(o) && kind(o); return k && !known.has(k) && known.add(k); }), count = () => r.info.programs?.length ?? 0;
+    const stopped = () => lost || gl.isContextLost() || !going(), quit = (from) => { for (const o of todo.slice(from)) known.delete(kind(o)); return false; }, name = (o) => [].concat(o.material)[0].name || o.name || o.material.type;
     for (let i = 0; i < todo.length; ) {
-      if (lost || gl.isContextLost() || !going()) { for (const o of todo.slice(i)) known.delete(kind(o)); return false; }
-      const from = count(), was = r.getRenderTarget(); lot = []; r.setRenderTarget(rtMain); onStep(i, todo.length, [].concat(todo[i].material)[0].name || todo[i].name || todo[i].material.type);
+      if (stopped()) return quit(i); const from = count(), first = i, was = r.getRenderTarget(), jobs = []; r.setRenderTarget(rtMain); onStep(i, todo.length, name(todo[i]));
       // compile() wants a scene; this one holds a single thing and no lights of its own.
-      while (i < todo.length && count() - from < size && lot.length < 40) { const o = todo[i++]; lot.push(r.compileAsync({ traverseVisible() {}, traverse: (f) => f(o) }, cam, root)); }
-      r.setRenderTarget(was); await Promise.race([Promise.all(lot), new Promise((ok) => setTimeout(ok, 20000))]); if (count() > from) await new Promise((ok) => setTimeout(ok, 0));
+      while (i < todo.length && count() - from < size && jobs.length < 40) { const o = todo[i++]; jobs.push(r.compileAsync({ traverseVisible() {}, traverse: (f) => f(o) }, cam, root)); }
+      r.setRenderTarget(was); await Promise.race([Promise.all(jobs), new Promise((ok) => setTimeout(ok, 20000))]);
+      if (draw) for (let j = first; j < i; j++) { if (stopped()) return quit(j); onStep(j, todo.length, `${name(todo[j])}, first draw`); prime(todo[j], root); await api.finished(); } else await new Promise((ok) => setTimeout(ok, 0));
     }
     onStep(todo.length, todo.length, ''); return true;
   };
   /** Everything drawn under `root` that is visible now. */ api.onStage = (root) => { const out = []; root.traverseVisible((o) => { if (drawn(o)) out.push(o); }); return out; };
+  /** Things on stage whose shaders have not been drawn yet: [world, first person]. */ const fresh = () => [scene, viewScene].map((root) => api.onStage(root).filter((o) => !known.has(kind(o))));
+  /** True while prepare() is at work; the game stands still for that long (core/game.js). */ api.holding = false;
+  /** When another part of the world comes on stage: get its shaders ready one at a time before it is drawn. False if there was nothing to do. */
+  api.prepare = () => {
+    if (shot || warm < 2 || lost) return false; const [world, hands] = fresh(); if (!world.length && !hands.length) return false; api.holding = true; const onStep = (i, n, name) => events.emit('render:hold', { on: true, i, n, name });
+    (async () => { try { await api.compileThings(world, scene, { onStep }); await api.compileThings(hands, viewScene, { onStep }); } catch (e) { console.error('[render] prepare', e); } finally { api.holding = false; events.emit('render:hold', { on: false }); } })(); return true;
+  };
   async function warmUp() {
     warm = 1; ctx.environment?.beforeDraw?.(); scene.traverse(lightLayers); const step = (what) => (i, n, name) => events.emit('render:compiling', { what, i, n, name });
-    try { await api.compileThings(passes.map((p) => p.mesh), scene, { onStep: step('passes') }); await api.compileThings(api.onStage(scene), scene, { onStep: step('world') }); await api.compileThings(api.onStage(viewScene), viewScene, { onStep: step('hands') }); } catch (e) { console.error('[render] warm-up', e); }
+    try { await api.compileThings(passes.map((p) => p.mesh), scene, { draw: false, onStep: step('passes') }); await api.compileThings(api.onStage(scene), scene, { onStep: step('world') }); await api.compileThings(api.onStage(viewScene), viewScene, { onStep: step('hands') }); } catch (e) { console.error('[render] warm-up', e); }
     warm = 2; events.emit('render:ready', {});
   }
 

@@ -82,7 +82,8 @@ export class Game {
   draw() { try { this.ctx.render.draw?.(this.ctx.time.realDt); } catch (e) { this._report('render', 'draw', e); } }
 
   loop() {
-    let last = performance.now(); const f = (now) => { this._raf = requestAnimationFrame(f); const dt = (now - last) / 1000; last = now; this.tick(dt); this.draw(); }; this._raf = requestAnimationFrame(f);
+    let last = performance.now(), moved = false; for (const e of ['convoy:train', 'run:start', 'run:respawn']) this.ctx.events.on(e, () => (moved = true)); // another part of the world: its shaders first, then the picture
+    const f = (now) => { this._raf = requestAnimationFrame(f); const dt = (now - last) / 1000; last = now; if (this.ctx.render.holding) return; this.tick(dt); if (moved) { moved = false; if (this.ctx.render.prepare?.()) return; } this.draw(); }; this._raf = requestAnimationFrame(f);
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.pause(); });
   }
   /** Fast-forward without drawing. fn(i) runs before each tick. */
