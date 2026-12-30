@@ -24,7 +24,9 @@ export class Lamps {
   /** Row: {platform, node, moving, name, color, intensity, size, kind:'steady'|'beacon'|'blink'|'flicker'|'alarm', facing} */
   add(o) { const c = new Color(COLORS[o.color] ?? o.color ?? COLORS.white), l = { kind: 'steady', intensity: 1, size: 1.4, moving: false, ...o, col: c, level: 0, boost: 0, on: o.kind !== 'alarm', phase: Math.random() * 6.28, pos: new Vector3(), dir: null, local: new Vector3().setFromMatrixPosition(o.node.matrixWorld) }; if (o.facing) l.dir = new Vector3(0, 0, -1).transformDirection(o.node.matrixWorld); this.list.push(l); return l; }
   /** Lamps by name; Blender numbers duplicates (vent_1, vent_1001). */ find(name, platform = null) { const re = new RegExp(`^${name}(\\d{3})?$`); return this.list.filter((l) => re.test(l.name ?? '') && (!platform || l.platform === platform)); }
+  /** Room for every lamp there is now. Called again when a later part has brought more. */
   build() {
+    if (this.mesh) { if (this.list.length <= this.P.count) return void (this.g.instanceCount = this.list.length); this.mesh.removeFromParent(); this.g.dispose(); this.mat.dispose(); }
     const ctx = this.ctx, n = Math.max(1, this.list.length), g = (this.g = new InstancedBufferGeometry()); g.setAttribute('position', new BufferAttribute(new Float32Array([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('iPos', (this.P = new InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(DynamicDrawUsage))); g.setAttribute('iCol', (this.C = new InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(DynamicDrawUsage))); g.instanceCount = this.list.length;
     this.mat = new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, blending: AdditiveBlending }); this.mesh = new Mesh(g, this.mat); this.mesh.name = 'lampGlare'; this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; ctx.scene.add(this.mesh);
   }

@@ -3,8 +3,8 @@ import { clamp, noise1 } from '../core/math.js'; import { isYard } from './deck.
 /** Half a wagon, and the angle at which a strip lies on its roof. */ const HALF = 3.2, UP = 1.42;
 export class Portals {
   constructor(ctx, arts, wagons) { this.ctx = ctx; this.arts = arts.filter((a) => isYard(a.platform)); this.wagons = wagons; this.list = []; this.t = 0; }
-  build() {
-    for (const a of this.arts) for (const m of a.platform.markersOf('portal')) { const strips = []; for (let i = 0; ; i++) { const n = a.node(`JOINT_flap_${m.name.slice(7)}_${i}`); if (!n) break; strips.push({ n, a: 0, v: 0 }); } if (strips.length) this.list.push({ platform: a.platform, x: strips[0].n.position.x, z: m.pos.z, strips, awake: false }); }
+  build(mine = () => true) {
+    for (const a of this.arts) if (mine(a.platform)) for (const m of a.platform.markersOf('portal')) { const strips = []; for (let i = 0; ; i++) { const n = a.node(`JOINT_flap_${m.name.slice(7)}_${i}`); if (!n) break; strips.push({ n, a: 0, v: 0 }); } if (strips.length) this.list.push({ platform: a.platform, x: strips[0].n.position.x, z: m.pos.z, strips, awake: false }); }
   }
   update(dt) {
     if (dt <= 0 || !this.ctx.convoy.still) return; this.t += dt; const wagons = this.wagons() ?? [];

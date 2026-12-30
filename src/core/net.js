@@ -1,7 +1,10 @@
 // Downloads that survive a bad connection. Requests for the game's own files are retried when they fail or go quiet, and counted for the
 // loading screen. A request only counts as stuck when nothing at all has arrived for a while, so a slow connection is never cut off.
 const RETRY = new Set([408, 425, 429, 500, 502, 503, 504]), WAITS = [500, 1500, 4000], PACKED = /\.(glb|hdr|bin)(?=$|[?#])/;
-export const net = { bytes: 0, waiting: 0, retries: 0, last: 0, idleMs: 15000 };
+export const net = { bytes: 0, waiting: 0, retries: 0, last: 0, idleMs: 15000, /** Every file the build knows of. */ files: [],
+  /** Bring files on to the player's disk for later, one at a time so that nothing else waits for them. A file that fails is fetched again when it is needed. */
+  async ahead(files) { for (const f of files) { try { const r = await fetch(f); await r.arrayBuffer(); } catch { /* later */ } } },
+};
 const now = () => performance.now(), pause = (ms) => new Promise((r) => setTimeout(r, ms));
 /** True for files that ship with the game (not blob:, data: or other sites). */
 export const ours = (url) => !/^(blob|data):/.test(url) && /(^|\/)assets\//.test(url);
@@ -49,7 +52,7 @@ export function keepFiles(real, { store, sums, base }) {
 export function install(ImageLoader) {
   const real = window.fetch.bind(window), online = reliableFetch(real, { unpack: window.__unpack ?? null }); window.fetch = online;
   if (import.meta.env?.PROD && !window.__unpack && globalThis.caches) {
-    const base = new URL('.', location.href).href, kept = Promise.all([caches.open('hardpan-files'), real('assets.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))]).then(([store, sums]) => { const f = keepFiles(online, { store, sums, base }); setTimeout(() => f.tidy().catch(() => {}), 60000); return f; }).catch(() => online);
+    const base = new URL('.', location.href).href, kept = Promise.all([caches.open('hardpan-files'), real('assets.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))]).then(([store, sums]) => { net.files = Object.keys(sums); const f = keepFiles(online, { store, sums, base }); setTimeout(() => f.tidy().catch(() => {}), 60000); return f; }).catch(() => online);
     window.fetch = async (input, init) => (await kept)(input, init);
   }
   const load = ImageLoader.prototype.load;

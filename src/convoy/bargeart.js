@@ -70,10 +70,10 @@ class Float {
 
 export class BargeArt {
   constructor(ctx, arts) { this.ctx = ctx; this.arts = arts; this.t = 0; this.floats = []; for (const k of KINDS) ctx.assets?.loadModel?.(MODEL(k)); this.morning = new Breakfast(ctx); ctx.assets?.loadModel?.('convoy/breakfast'); this.api = { breakfast: this.morning.api }; ctx.events.on('convoy:train', () => this.morning.off()); }
-  build() { this.ctx.convoy.barges.forEach((v, i) => this.floats.push(new Float(this.ctx, v, i))); this.morning.build(); }
+  build() { this.ctx.convoy.barges.forEach((v, i) => this.floats.push(new Float(this.ctx, v, i))); }
   /** The water mirrors every lamp it is told of. Whoever sets a new list there leaves ours out: put them back. */
   _shine() { const L = this.ctx.render?.water?.lamps; if (!Array.isArray(L) || L === this.told) return; this.told = L; for (const f of this.floats) if (f.shine && !L.includes(f.shine)) L.push(f.shine); }
-  update(dt) { this.t += dt; if (this.ctx.convoy.train === 8) { this._shine(); for (const f of this.floats) f.update(this.t); } this.morning.update(dt); }
+  update(dt) { this.t += dt; if (this.ctx.convoy.train === 8) { this._shine(); for (const f of this.floats) f.update(this.t); } }
   reset() { this.morning.off(); for (const f of this.floats) if (f.ropes) f.ropes.y = NaN; }
 }
 

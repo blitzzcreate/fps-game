@@ -5,7 +5,8 @@ export class Vents {
   constructor(ctx, arts) {
     this.ctx = ctx; this.list = []; this.active = new Map(); for (const art of arts) { const P = art.platform, ms = P.markersOf('vent'); if (ms.length) this.active.set(P.id, true); ms.forEach((m, i) => { const node = new Object3D(); node.position.copy(m.pos); node.position.y += 0.06; P.object3D.add(node); this.list.push({ name: m.name, art, platform: P, pos: m.pos.clone(), node, offset: i * 1.35, state: 'idle', t: 0, tick: 0, fx: null, snd: null, hits: new Map() }); }); }
   }
-  build() { for (const v of this.list) { v.lamps = v.art.lamps.find(v.name, v.platform); for (const l of v.lamps) l.idle = 0.18; } this.reset(); }
+  build(mine = () => true) { for (const v of this.list) { if (!mine(v.platform)) continue; v.lamps = v.art.lamps.find(v.name, v.platform); for (const l of v.lamps) l.idle = 0.18; this._rest(v); } }
+  _rest(v) { this._stop(v); v.t = 0.6 + v.offset; }
   setActive(id, on) { this.active.set(id, on); if (!on) for (const v of this.list) if (v.platform.id === id) this._stop(v); }
   _stop(v) { v.fx?.stop?.(); v.snd?.stop?.(0.25); v.fx = v.snd = null; v.state = 'idle'; v.t = IDLE; for (const l of v.lamps ?? []) l.on = false; }
   update(dt) {
@@ -25,5 +26,5 @@ export class Vents {
     const hurt = (t, amount, w) => { const pt = w.clone(), dir = new Vector3(_l.x - v.pos.x, 0, _l.z - v.pos.z); if (dir.lengthSq() < 1e-4) dir.set(0, 0, 1); dir.normalize().transformDirection(P.matrix); ctx.combat.damage(t, { amount, point: pt, normal: new Vector3(0, 1, 0), dir, zone: 'body', weapon: 'steam', team: TEAM.NEUTRAL, source: 'steam', type: 'steam', impulse: 0.5 }); };
     const p = ctx.player; if (p?.alive && !p.mounted && test(_w.copy(p.body.pos).setY(p.body.pos.y + 0.3), 0.3)) hurt(p.target, 5, _w); for (const t of ctx.combat.targets) if (t.alive && t.team === TEAM.ENEMY && t.platform === P) { t.aimPoint ? t.aimPoint(_w) : _w.setFromMatrixPosition(t.root.matrixWorld); if (test(_w, 1.2)) hurt(t, 9, _w); }
   }
-  reset() { for (const v of this.list) { this._stop(v); v.t = 0.6 + v.offset; } for (const id of this.active.keys()) this.active.set(id, true); }
+  reset() { for (const v of this.list) this._rest(v); for (const id of this.active.keys()) this.active.set(id, true); }
 }

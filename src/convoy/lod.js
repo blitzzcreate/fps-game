@@ -7,7 +7,7 @@ export async function simplify(job, background = true) {
   if (background && worker === null && typeof Worker !== 'undefined') { try { worker = new Worker(new URL('./lod.worker.js', import.meta.url), { type: 'module' }); worker.onmessage = ({ data }) => { const w = waiting.get(data.id); waiting.delete(data.id); data.error ? w?.fail(data.error) : w?.ok(data.r); }; worker.onerror = (e) => { console.warn('[convoy] LOD worker failed, using the main thread', e.message ?? ''); worker = false; for (const w of waiting.values()) w.fail('worker'); waiting.clear(); }; } catch { worker = false; } }
   if (background && worker) { try { return await new Promise((ok, fail) => { const id = next++; waiting.set(id, { ok, fail }); worker.postMessage({ id, job }); }); } catch { /* fall through */ } } await ready; return process(job);
 }
-export function endWorker() { if (worker) worker.terminate(); worker = false; }
+/** The next job starts another one. */ export function endWorker() { if (waiting.size) return; if (worker) { worker.terminate(); worker = null; } }
 /** Plain arrays of a merged geometry for a job. */
 export const plain = (g, cast = false, skip = false) => { const A = g.attributes, m = A.masks.array; return { pos: A.position.array, uv: A.uv.array, masks: m instanceof Uint8Array ? m : Uint8Array.from(m, (v) => Math.round(v * 255)), joints: A.skinIndex?.array ?? null, index: g.index.array, cast, skip }; };
 /** Masks for distance: bevels fold into their plates there, so their bare-metal edge wear must not spread over the whole plate. */

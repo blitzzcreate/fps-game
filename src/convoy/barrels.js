@@ -9,8 +9,9 @@ export class Barrels {
       const b = { id: m.name, platform: P, root, collider, health: HP, state: 'ok', fuse: 0, fx: [], snd: null, i: 0, set: null };
       b.target = { id: `barrel:${P.id}:${m.name}`, team: TEAM.NEUTRAL, kind: 'barrel', alive: true, root, platform: P, radius: 0.9, center: new Vector3(0, H / 2, 0), blastRadius: 0.3, hitboxes: [{ node: root, type: 'box', c: [0, H / 2, 0], s: [R * 1.86, H + 0.03, R * 1.86], zone: 'body', mult: 1, surface: 'metal' }], aimPoint: (o) => o.setFromMatrixPosition(root.matrixWorld).addScaledVector(UP, H * 0.6), onDamage: (i) => this._hurt(b, i) }; this.list.push(b); }); }
   }
-  build() {
-    const src = this.ctx.assets.scene('props/drum'), by = new Map(); for (const b of this.list) { if (!by.has(b.platform)) by.set(b.platform, []); by.get(b.platform).push(b); }
+  /** For the drums of some platforms only: mine(platform). */
+  build(mine = () => true) {
+    const src = this.ctx.assets.scene('props/drum'), by = new Map(); for (const b of this.list) { if (b.set || !mine(b.platform)) continue; if (!by.has(b.platform)) by.set(b.platform, []); by.get(b.platform).push(b); }
     const parts = (name) => { const g = new Group(), n = src?.getObjectByName(name); if (n) { const c = n.clone(true); c.position.set(0, 0, 0); g.add(c); palettize(g); mergeStatic(g); return g.children.filter((o) => o.isMesh); } if (name !== 'drum') return []; const geo = new CylinderGeometry(R, R, H, 18); geo.translate(0, H / 2, 0); return [{ geometry: geo, material: new MeshStandardMaterial({ color: 0xb3261a, roughness: 0.5 }) }]; };
     const whole = parts('drum'), burst = parts('drum_burst');
     for (const [P, bs] of by) { const mk = (ms) => ms.map((m) => { const I = new InstancedMesh(m.geometry, m.material, bs.length); I.castShadow = !m.material.transparent; I.receiveShadow = true; I.name = 'drums'; P.object3D.add(I); return I; }); const set = { bs, whole: mk(whole), burst: mk(burst) }; bs.forEach((b, i) => { b.i = i; b.set = set; this._show(b, true); }); for (const I of [...set.whole, ...set.burst]) I.computeBoundingSphere(); this.sets.push(set); }

@@ -47,7 +47,7 @@ export class NightShift {
     const { m, run, ctx } = this;
     for (let round = from; ; round++) {
       ctx.ui?.fade?.(1, round === from ? 0 : 0.35); if (round > from) yield 0.4;
-      run.round = round; this.enter(this.bag.next()); if (round === from) m.go(() => this._leash(), 'leash'); this.plan = plan(round, ctx.rng, { difficulty: ctx.settings.difficulty, arena: ARENAS[run.car], last: this.inspection, short: this.short }); run.kind = this.plan.kind; if (run.kind === 'inspection') this.inspection = this.plan.name;
+      run.round = round; const car = this.bag.next(), train = [ARENAS[car].train]; if (ctx.game.wait?.(train)) yield () => ctx.game.ctx.parts.ready.has(train[0]); this.enter(car); if (round === from) m.go(() => this._leash(), 'leash'); this.plan = plan(round, ctx.rng, { difficulty: ctx.settings.difficulty, arena: ARENAS[run.car], last: this.inspection, short: this.short }); run.kind = this.plan.kind; if (run.kind === 'inspection') this.inspection = this.plan.name;
       ctx.events.emit('shift:start', { round, car: run.car, kind: run.kind }); this._opening(round); m.go(function* () { yield 0.15; ctx.ui?.fade?.(0, 0.6); }, 'fade in');
       const t0 = m.now; yield* this._fight(round); this._cleared(round, m.now - t0); yield 2.8;
       yield* this._pick(round); ctx.player.heal?.(HEAL, 'shift'); yield 0.35;

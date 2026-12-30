@@ -2,6 +2,7 @@
 // Everything a script starts is owned by the runner, so start() and reset() can drop a run at any moment.
 import { Vector3 } from 'three';
 import { CHECKPOINTS, BEATS } from './sections/index.js';
+
 import { Cinematics } from './cinematics.js';
 import { Dialogue, LINES } from './dialogue.js';
 import { Director } from './director.js';
@@ -20,6 +21,7 @@ const _v = new Vector3(), GUNS = new Set(['kestrel', 'anvil', 'longbow']), FLOOR
 /** What Lark says the next time after the yard itself has killed the player. */ const LESSON = { wagon: 'lark_respawn_4', roof: 'lark_respawn_6', breaker: 'lark_respawn_6' };
 /** What Lark shouts when the town hurts the player (part four), by weapon. */ const TOWN_HURT = { brine: 'lark_hurt_brine', steam: 'lark_hurt_steam', salt: 'lark_hurt_salt', bucket: 'lark_hurt_salt' }, /** And the pit (part six). */ PIT_HURT = { roof: 'lark_hurt_roof', breaker: 'lark_hurt_breaker' }, /** And the ship (part seven). */ AIR_HURT = { ballast: 'lark_hurt_ballast' }, /** And the Cut (part eight). */ CUT_HURT = { receiver_tag: 'lark_hurt_tag' }, /** And the ice works (part nine). */ ICE_HURT = { salt: 'lark_hurt_hopper', trustee_seal: 'lark_hurt_seal' }, /** And the electric works (part ten). */ VOLT_HURT = { charge_bolt: 'lark_hurt_bolt', charge_fix: 'lark_hurt_fix', charge_strike: 'lark_hurt_strike' };
 
+const IDS = BEATS.map((b) => b.id);
 export class Mission {
   constructor(ctx) {
     this.ctx = ctx; this.runner = new Runner(); this.dialogue = new Dialogue(ctx); this.spawns = new Encounters(this); this.stage = new Stage(this); this.dir = new Director(this); this.cine = new Cinematics(this); this.hints = new Hints(this); this.leap = new LeapGuide(this); this.props = new Props(this); this.progress = new Progress(CHECKPOINTS.map((c) => c.id));
@@ -32,6 +34,7 @@ export class Mission {
   get lines() { return LINES; }
 
   // ── Module interface ──
+  /** Ids of all beats in the order of the story. */ get beats() { return IDS; }
   init() { if (this.ctx.game.state === 'menu' || this.ctx.game.state === 'loading') this._menu(); }
   /** Begin at a checkpoint id (null: from the top, with the opening). */
   start(checkpoint = null, { respawn = false } = {}) {
@@ -61,7 +64,7 @@ export class Mission {
   *_campaign(i, how) {
     this.ctx.ui?.fade?.(1, 0); this.biome(BEATS[i].biome ?? 'salt'); this._try(() => BEATS[i].setup?.(this, how), `${BEATS[i].id} setup`); this._arm(BEATS[i]); if (how.respawn && !how.intro) { const n = this._respawns++, floor = this._killer; this._killer = null; const lesson = this.ctx.convoy.train === 4 ? (floor && !this.dialogue.heard.has('lark_respawn_3') ? 'lark_respawn_3' : 'lark_respawn_5') : this.ctx.convoy.train === 10 ? 'lark_respawn_10' : this.ctx.convoy.train === 9 ? 'lark_respawn_9' : this.ctx.convoy.train === 8 ? 'lark_respawn_8' : this.ctx.convoy.train === 7 ? 'lark_respawn_7' : this.ctx.convoy.train === 6 ? (this.dialogue.heard.has('lark_pit_roof') ? 'lark_respawn_6' : null) : floor && (LESSON[floor] ?? 'lark_respawn_3'); if (lesson && !this.dialogue.heard.has(lesson)) this.say(lesson, { priority: 'banter', delay: 0.9 }); else if (n % 3 !== 2) this.say(n % 2 ? 'lark_respawn_2' : 'lark_respawn_1', { priority: 'banter', delay: 0.9 }); }
     if (!how.intro) this.go(function* () { yield 0.12; this.ctx.ui?.fade?.(0, 0.7); }.bind(this), 'fade in');
-    for (let k = i; k < BEATS.length; k++) { const b = BEATS[k]; this.beat = b.id; this.dialogue.prune(b.id); if (k > i) { this._clearOffers(); if (b.save !== false) this._save(b.id); else if (b.saveAs) this._save(b.saveAs, true); } yield this.runner.go(() => b.play(this, k === i ? how : { respawn: false, fresh: false, intro: false }), b.id); }
+    for (let k = i; k < BEATS.length; k++) { const b = BEATS[k]; this.beat = b.id; this.dialogue.prune(b.id); if (k > i) { this._clearOffers(); if (b.save !== false) this._save(b.id); else if (b.saveAs) this._save(b.saveAs, true); } const G = this.ctx.game; if (k > i && G.lacking?.(b.id).length) { G.wait(G.lacking(b.id)); yield () => !G.lacking(b.id).length; } G.ahead?.(b.id); yield this.runner.go(() => b.play(this, k === i ? how : { respawn: false, fresh: false, intro: false }), b.id); }
   }
   /** Weapons the player should own at a checkpoint. */
   _arm(b) { const W = this.ctx.weapons; for (const id of b.weapons ?? []) this.owned.add(id); const list = ['kestrel', 'anvil', 'longbow'].filter((id) => this.owned.has(id)); this._try(() => (W.loadout ? W.loadout(list) : list.forEach((id) => W.give?.(id))), 'loadout'); }

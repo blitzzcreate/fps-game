@@ -1,7 +1,7 @@
 // Boots every module, owns the main loop, game state and time scale.
 import { Scene, PerspectiveCamera, Vector3 } from 'three';
 import { Events } from './events.js'; import { Settings } from './settings.js'; import { Input } from './input.js'; import { Physics } from './physics.js'; import { Combat } from './combat.js'; import { CameraRig } from './cameraRig.js'; import { Assets } from './assets.js'; import { RNG, damp, clamp } from './math.js';
-import { ConvoySim } from '../world/convoySim.js'; import { Interact } from './interact.js';
+import { ConvoySim } from '../world/convoySim.js'; import { Interact } from './interact.js'; import { BOSSES, LAST, partAfter, partsAt, sleep, wake, withBase } from './parts.js'; import { net } from './net.js';
 
 /** Multipliers by difficulty. damage: taken by the player; health: robots; accuracy: robots' aim; tempo: how often they attack. */
 export const DIFFICULTY = { story: { damage: 0.45, health: 0.8, accuracy: 0.65, tempo: 0.8 }, normal: { damage: 1, health: 1, accuracy: 1, tempo: 1 }, hard: { damage: 1.3, health: 1.15, accuracy: 1.2, tempo: 1.2 } };
@@ -38,7 +38,8 @@ export class Game {
   hitstop(ms) { this._stop = Math.max(this._stop, ms / 1000); }
 
   async boot(onProgress) {
-    const p = this.params, real = p.get('real'), stub = p.get('stub'); const wantReal = (m) => (real !== null ? real.split(',').includes(m) || real === 'all' : stub !== null ? !(stub === 'all' || stub.split(',').includes(m)) : true);
+    const p = this.params, all = p.get('parts') ?? (this.opts.parts || (this.opts.headless || p.has('shot') ? 'all' : 'lazy')); /** Parts that are there, and whether the later ones wait for the story. */ this.ctx.parts = { lazy: all !== 'all', ready: new Set([1]), busy: new Map() }; if (this.ctx.parts.lazy) this.ctx.assets.parts = new Set([1]); else for (let n = 2; n <= LAST; n++) this.ctx.parts.ready.add(n);
+    const real = p.get('real'), stub = p.get('stub'); const wantReal = (m) => (real !== null ? real.split(',').includes(m) || real === 'all' : stub !== null ? !(stub === 'all' || stub.split(',').includes(m)) : true);
     this.ctx.assets.onProgress = (f) => onProgress?.(f * 0.92, 'assets'); this.using = {};
     for (const [dir, key] of MODULES) {
       const sp = `../stubs/${dir}.js`; let mod = null, kind = 'real';
@@ -48,12 +49,36 @@ export class Game {
       this.ctx[key] = inst; this.using[dir] = kind; this.list.push({ dir, key, inst });
     }
     if (!this.opts.headless || this.ctx.assets.reader) await this.ctx.assets.ready();
-    let i = 0; for (const { inst, dir } of this.list) { try { await inst.init?.(); } catch (e) { console.error(`[game] init of "${dir}" failed`, e); } onProgress?.(0.92 + (0.08 * ++i) / this.list.length, 'init'); }
+    let i = 0; for (const { inst, dir } of this.list) { if (this.ctx.parts.lazy && BOSSES[dir]) { sleep(inst); continue; } try { await inst.init?.(); } catch (e) { console.error(`[game] init of "${dir}" failed`, e); } onProgress?.(0.92 + (0.08 * ++i) / this.list.length, 'init'); }
     this.setState('menu'); this.ctx.events.emit('ready', { using: this.using }); return this;
   }
 
+  // ── Parts (core/parts.js)
+  get _beats() { return this.ctx.mission?.beats ?? []; }
+  /** Parts the beat with this id needs that are not there yet. */ lacking(beat) { return partsAt(beat, this._beats).filter((n) => !this.ctx.parts.ready.has(n)); }
+  /** Fetch and build these parts and what they stand on. Rejects, and may be tried again, if files did not arrive. */
+  async ensure(list) { for (const n of withBase([].concat(list))) if (!this.ctx.parts.ready.has(n)) await this._part(n); }
+  _part(n) {
+    const { parts, assets, convoyArt, events } = this.ctx; let job = parts.busy.get(n); if (job) return job;
+    job = (async () => {
+      const lost = await assets.open(n); if (lost.length && !this.opts.headless) throw new Error(lost[0]); await convoyArt.part?.(n);
+      for (const { dir, inst } of this.list) if (BOSSES[dir] === n) { wake(inst); try { await inst.init?.(); inst.reset?.(); } catch (e) { console.error(`[game] init of "${dir}" failed`, e); } }
+      parts.ready.add(n); events.emit('part:ready', { part: n });
+    })().finally(() => parts.busy.delete(n)); parts.busy.set(n, job); return job;
+  }
+  /** Stand still until these parts are there, then call then(). False if there is nothing to wait for. One wait at a time: a second one gives way. */
+  wait(list, then = () => {}) {
+    const need = withBase(list).filter((n) => !this.ctx.parts.ready.has(n)); if (!need.length) return false; if (this.waiting) return true;
+    this.waiting = true; const { events } = this.ctx; events.emit('part:wait', { on: true, part: need[need.length - 1] });
+    this.ensure(need).then(() => { this.waiting = false; events.emit('part:wait', { on: false }); then(); }, (e) => { console.error('[game] part', e); events.emit('part:lost', { part: need[need.length - 1], file: e.message }); }); return true;
+  }
+  /** Fetch, but do not build, the part after the one that is played, a file at a time. */
+  async ahead(beat) {
+    const n = partAfter(beat, this._beats); if (!n || !this.ctx.parts.lazy || this.opts.headless) return; for (const m of withBase([n])) { if (this.ctx.parts.ready.has(m) || (this._ahead ??= new Set()).has(m)) continue; this._ahead.add(m); await net.ahead(this.ctx.assets.namesOf(m)); }
+  }
+
   /** Begin a new run, or continue from a checkpoint id ("tail", "refinery", "outriders", "crane", "gundeck", "boss", then chapter 2: "crossing", "slagcar", "foundry", "casthouse", "auditor", then chapter 3: "throat", "sorting", "depot", "tower", "dispatch", then chapter 4: "halt", "rows", "works", "square", "paymaster", "whistle", then chapter 5: "lobby", "records", "counting", "boardroom", "chairman", "gavel", then chapter 6: "landing", "beltroad", "rooms", "face", "numberone", "bell", then chapter 7: "skiff", "stern", "keel", "back", "bow", "underwriter", "settlement", then chapter 8: "wharf", "flight", "dock", "basin", "receiver", "ebb", then chapter 9: "mole", "tankroom", "coldstore", "plant", "trustee", "thaw", then chapter 10: "panfield", "cellhouse", "switchyard", "bustunnel", "charge", "earth", ...). */
-  start(checkpoint = null) { this.mode = 'campaign'; this.reset(); this.setState('playing'); this.ctx.events.emit('run:start', { checkpoint }); this.ctx.mission.start(checkpoint); }
+  start(checkpoint = null) { if (this.wait(this.lacking(checkpoint), () => this.start(checkpoint))) return; this.mode = 'campaign'; this.reset(); this.setState('playing'); this.ctx.events.emit('run:start', { checkpoint }); this.ctx.mission.start(checkpoint); }
   /** Begin a Night Shift: the endless mode. One life; respawn() starts a new shift from round 1. */
   startRun() { this.mode = 'run'; this.reset(); this.setState('playing'); this.ctx.events.emit('run:start', { checkpoint: null, mode: 'run' }); this.ctx.mission.startRun(); }
   respawn() { if (this.mode === 'run') return this.startRun(); const cp = this.ctx.mission.checkpoint; this.reset(); this.setState('playing'); this.ctx.events.emit('run:respawn', { checkpoint: cp }); this.ctx.mission.start(cp, { respawn: true }); }
@@ -83,7 +108,7 @@ export class Game {
 
   loop() {
     let last = performance.now(), moved = false; for (const e of ['convoy:train', 'run:start', 'run:respawn']) this.ctx.events.on(e, () => (moved = true)); // another part of the world: its shaders first, then the picture
-    const f = (now) => { this._raf = requestAnimationFrame(f); const dt = (now - last) / 1000; last = now; if (this.ctx.render.holding) return; this.tick(dt); if (moved) { moved = false; if (this.ctx.render.prepare?.()) return; } this.draw(); }; this._raf = requestAnimationFrame(f);
+    const f = (now) => { this._raf = requestAnimationFrame(f); const dt = (now - last) / 1000; last = now; if (this.waiting || this.ctx.render.holding) return; this.tick(dt); if (this.waiting || this.wait([this.ctx.convoy.train])) { moved = true; return; } /* a script went somewhere that nobody had announced */ if (moved) { moved = false; if (this.ctx.render.prepare?.()) return; } this.draw(); }; this._raf = requestAnimationFrame(f);
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.pause(); });
   }
   /** Fast-forward without drawing. fn(i) runs before each tick. */
