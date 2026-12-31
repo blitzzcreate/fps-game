@@ -265,25 +265,28 @@
 - **The Crown**: `crown.start(phase)` comes after `run:start` and `run:respawn`. The mission leaves deluge and spouts of the crossing alone during the fight. Phase one looks for a spout whose ring it hangs in, phase two for a ring one of its arches stands in or a saint over it, else for an awning as bait. `standInCrown` plays the events if the module does not start.
 - **Cutscenes** (`cinematics11.js`): `letter` 10 shots, `crownArrives`, `crownDescends`, `crownAbeyance`, `crownFalls`, `disclaim` 4 shots (minster only), `ending` 5 shots on the mirror. The music `disclaim` starts with the penny and runs through the ending; `victory` comes with the last page. The last shot follows `convoyArt.mirror.table` and `.cam`; without them it is the table under the awning. For that shot the table was moved to (285, -61) in `src/convoy/stonetown.js`, with leave.
 - **Tests**: `npx vitest run tests/mission.minster.test.js` (31 tests, a few minutes). `HP_REAL=mission,ui,player,weapons,enemies,convoy,crown HP_LEVEL=normal HP_LOG=x.txt npx vitest run tests/mission.minster.test.js -t "real player"` plays it with the real modules; `HP_FROM=<beat>` starts later. Pilot: `mission.minster.js` (the grid with slabs), `_minster`, `_feet11`, `_usher` in `mission.pilot.js`.
-- **Pilot, real modules, cutscenes skipped, one run each.** Seconds, deaths in brackets:
+- **Pilot, real modules, cutscenes skipped, from the close to the ending.** Seconds, deaths in brackets:
 
-| beat | story | normal | hard |
+| beat | story | normal, three runs | hard |
 |---|---|---|---|
-| `close` | 27 (0) | 55 (0) | 147 (4) |
-| `close_mid` | 100 (0) | 131 (1) | 196 (1) |
-| `nave` | 29 (0) | 40 (0) | 73 (1) |
-| `nave_mid` | 42 (0) | 74 (1) | 135 (2) |
-| `nave_big` | 162 (0) | 231 (3) | 212 (2) |
-| `chapter` | 49 (0) | 145 (3) | 135 (3) |
-| `chapter_mid` | 21 (0) | 16 (0) | 58 (0) |
-| `chapter_big` | 76 (0) | 142 (4) | 224 (2) |
-| `stairfoot` | 23 (0) | 24 (0) | 37 (1) |
-| `crown` | 32 (0) | 62 (0) | 27 (0) |
-| `crown_2` | 70 (0) | 48 (0) | 36 (0) |
-| `crown_3` | 56 (0) | 44 (0) | 54 (0) |
-| all of it | 11 min, 0 | 17 min, 12 | 22 min, 16 |
+| `close` | 17 (0) | 36 (0) / 38 (0) / 36 (0) | 48 (0) |
+| `close_mid` | 73 (0) | 96 (0) / 112 (0) / 104 (0) | 202 (1) |
+| `nave` | 23 (0) | 40 (0) / 42 (0) / 37 (0) | 81 (1) |
+| `nave_mid` | 32 (0) | 58 (0) / 48 (0) / 96 (0) | 156 (2) |
+| `nave_big` | 103 (0) | 157 (1) / 124 (0) / 180 (1) | 235 (3) |
+| `chapter` | 85 (0) | 141 (0) / 149 (2) / 139 (1) | 108 (2) |
+| `chapter_mid` | 22 (0) | 27 (0) / 59 (0) / 70 (1) | 49 (0) |
+| `chapter_big` | 79 (0) | 108 (1) / 161 (1) / 163 (1) | 121 (0) |
+| `stairfoot` | 61 (0) | 26 (0) / 94 (0) / 41 (0) | 24 (0) |
+| `crown` | 31 (0) | 71 (0) / 76 (0) / 65 (0) | 27 (0) |
+| `crown_2` | 29 (0) | 111 (0) / 65 (0) / 92 (0) | 85 (1) |
+| `crown_3` | 45 (0) | 45 (0) / 44 (0) / 55 (0) | 54 (0) |
+| all of it | 10 min, 0 | 15 min, 2 / 17 min, 3 / 18 min, 4 | 20 min, 10 |
 
-  - Normal and hard are put together from two runs each: up to `nave_mid` from one before, from `nave_big` on from one after `nave_big` and `chapter_big` were made easier (no bulwark in `nave_big` below hard, more air between arrivals, med kits). On hard the first run gave up in `nave_big` after 33 deaths there. On normal that change made no difference one could measure: 3 deaths instead of 4 there, 4 instead of 3 in `chapter_big`. Most of the damage is drudges'.
+  - **Why normal had been too hard** (12 deaths): every hit on the pilot was logged with who, from where, how far and how many could see it. (1) Half of the pilot's hits in `chapter_big` went into a verger's umbrella (130 of about 250) while the drudges behind it fired. (2) A quarter to a third of the damage came from robots behind a tomb, of whom only head and rifle show, and one tomb in the ringing chamber (`h_t4`) no spout reaches. (3) New arrivals came on top of a crew that had just woken, and from both sides: up to ten about, three to five with a clear view of the player. (4) A lancer in the loft looked down the player's back. (5) In the quire the marker put the player in the open gap.
+  - **What was changed**: at most 4 about on normal and 6 on hard before nobody new comes (`encounters.most`); `enemies.ease` 0.5 on normal and 0.3 on hard, so fewer fire at once; the next wave of `close_mid` and `chapter` waits until one of the crew is left; arrivals from in front; the loft only on hard; `nave_big` in three parts that are kept after a death; med kits; no skitter behind the shut screen any more. Story keeps its numbers and its ease; places are the same for all.
+  - **The pilot learnt two things as well**, on train 11 only: the legs of a verger, and the head over a tomb. `HP_BLUNT=1` takes them away again: one whole run on normal like that had 9 deaths. So the numbers above are partly the pilot's better aim, and they cannot be compared one to one with those of the parts before.
+  - Fixed on the way: whoever fell into the drain of the close after crossing it was sent up the nearest steps, also those on the wrong bank, and could go round like that for ever. Now only the steps on the right bank count.
 - **Tests changed**: part ten's now end at `letter` where they ended at the victory, and what they said about the ending is said in `mission.minster.test.js`. Night Shift has 26 and 37 shifts instead of 24 and 34, so that every place still comes up. `Night Shift waits for the car it is sent to` (`parts.test.js`) put its own bag in after the first car had been drawn; it does so before now.
 - **Gaps**: never played by a person, never on a GPU; the cutscenes were seen in one still a shot, not moving, and without sound. The ending in quality `low` was not looked at.
 ## Night Shift (`src/mission/run/`)

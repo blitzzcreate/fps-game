@@ -15,8 +15,9 @@ export const chapter = {
       if (!m.spawns.left('ha')) ringCrew(m); if (!how.respawn) { m.say('crown_chapter', { delay: 0.4 }); yield* m.cine.look('chapter', 'cam_chapter', 'THE CHAPTER HOUSE', 'Silence is requested'); } else yield 0.7;
       m.say('lark_chapter_bells', { once: how.respawn, wait: 40 }); yield* gift(m, 'chapter', 'g_h1', 'ha', 'Wet the stone it hangs on', { over, from: FROM.g_h1, wait: 75, settle: 4.6 }); bellsDown = true;
     }
-    if (!roundDown) {
-      m.music('minster_combat', 1.4); m.wave('hb', 'chapter', spread(m, 1.5, [['drudge', 'chapter_rib_3', { delay: 1 }], ['drudge', 'chapter_rib_4', { delay: 2 }], ['verger', 'chapter_9', { delay: 6 }], ['skitter', 'chapter_hatch_3', { delay: 10 }], ['drudge', 'chapter_ring_4', { delay: 13, min: 1 }], ['drudge', 'chapter_ring_6', { delay: 16 }], ['skitter', 'chapter_hatch_4', { delay: 19, min: 1 }], ['stoker', 'chapter_heavy', { delay: 23, min: 1 }]]));
+    if (!roundDown) { // From the far side and the right: whoever has come in by the door keeps their back free.
+      aid(m, how, 'chapter', 0, KD, 17.2); if (m.spawns.level > 0) yield* fight(m, 'chapter', 'Clear the chapter house', ['ha'], m.cleared('ha', 1));
+      m.music('minster_combat', 1.4); m.wave('hb', 'chapter', spread(m, 1.5, [['drudge', 'chapter_rib_3', { delay: 1 }], ['drudge', 'chapter_rib_4', { delay: 2 }], ['verger', 'chapter_9', { delay: m.spawns.level ? 15 : 6 }], ['skitter', 'chapter_hatch_4', { delay: 10 }], ['drudge', 'chapter_10', { delay: 13, min: 1 }], ['drudge', 'chapter_ring_6', { delay: 16 }], ['skitter', 'chapter_hatch_4', { delay: 19, min: 1 }], ['stoker', 'chapter_heavy', { delay: 23, min: 1 }]]));
       yield* fight(m, 'chapter', 'Clear the chapter house', ['ha', 'hb'], () => m.cleared('ha')() && m.cleared('hb')()); roundDown = true; m.music('minster_explore', 3); supplies(m, 'chapter', [['ammo', -3.8, KD, 9.6], ['health', 3.8, KD, 9.6]]); if (!how.respawn) m.say('office_chapter', { delay: 0.8, priority: 'banter', wait: 30 }); yield 0.6;
     }
     yield* walk(m, 'chapter', 'Go on across the round room', 'cp_chapter_mid', () => over() || m.near('chapter', 'cp_chapter_mid', 2.4)());
@@ -44,12 +45,12 @@ export const chapterBig = {
   setup(m) { onMinster(m, 'chapter_big'); m.put('chapter', 'cp_chapter_big', -45); },
   *play(m, how) {
     if (!how.respawn) firstDown = ringersDown = false; further(m, 'chapter_big'); aid(m, how, 'chapter', -14.6, KD, -2.6); if (how.fresh) yield 0.7; const text = 'Clear the ringing chamber', over = at(m, 'chapter', (l) => l.z < -18.4);
-    if (!firstDown) {
-      m.music('minster_combat_high', 1.4); m.wave('he', 'chapter', spread(m, 2, [['drudge', 'chapter_big_3', { delay: 0.6 }], ['drudge', 'chapter_big_5', { delay: 1.4 }], ['verger', 'chapter_big_2', { delay: 3 }], ['drudge', 'chapter_big_6', { delay: 7 }], ['lancer', 'chapter_gallery_2', { delay: 10, min: 1 }], ['skitter', 'chapter_hatch_6', { delay: 13 }], ['drudge', 'chapter_big_9', { delay: 16, min: 1 }]]));
+    if (!firstDown) { // All of them from the middle and the right of the room, but not from behind the tomb in the far corner: no spout reaches that one, so whoever sits there stays. The loft on the left looks down the back of whoever comes in, so nobody stands there but on hard.
+      m.music('minster_combat_high', 1.4); m.wave('he', 'chapter', spread(m, 2, [['drudge', 'chapter_big_3', { delay: 0.6 }], ['drudge', 'chapter_big_6', { delay: 1.4 }], ['verger', 'chapter_big_8', { delay: 3 }], ['drudge', 'chapter_big_5', { delay: 7 }], ['lancer', 'chapter_gallery_2', { delay: 10, min: 2 }], ['skitter', 'chapter_hatch_6', { delay: 13 }], ['drudge', 'chapter_big_2', { delay: 16, min: 1 }]]));
       yield* fight(m, 'chapter', text, ['he'], () => m.cleared('he', few(m))() || over()); firstDown = true; supplies(m, 'chapter', [['ammo', -9.4, KD, -2.4], ['health', -11.4, KD, -2.4]]);
     }
     if (!ringersDown && !over()) {
-      m.music('minster_combat_high', 1.6); m.wave('hf', 'chapter', spread(m, 2, [['mason', 'chapter_mason_2', { delay: 0.6 }], ['drudge', 'chapter_big_3', { delay: 5 }], ['verger', 'chapter_big_7', { delay: 9 }], ['drudge', 'chapter_big_8', { delay: 13 }], ['skitter', 'chapter_hatch_5', { delay: 17 }], ['stoker', 'chapter_heavy_2', { delay: 21, min: 1 }], ['mason', 'chapter_mason_3', { delay: 30, min: 2 }]]));
+      m.music('minster_combat_high', 1.6); m.wave('hf', 'chapter', spread(m, 2, [['mason', 'chapter_mason_2', { delay: 0.6 }], ['drudge', 'chapter_big_3', { delay: m.spawns.level ? 9 : 5 }], ['verger', 'chapter_big_5', { delay: m.spawns.level ? 14 : 9 }], ['drudge', 'chapter_big_8', { delay: m.spawns.level ? 18 : 13 }], ['skitter', 'chapter_hatch_5', { delay: m.spawns.level ? 22 : 17 }], ['stoker', 'chapter_heavy_2', { delay: 27, min: 1 }], ['mason', 'chapter_heavy_2', { delay: 30, min: 2 }]]));
       yield* fight(m, 'chapter', text, ['he', 'hf'], () => (m.cleared('he')() && m.cleared('hf')()) || over()); ringersDown = true; m.music('minster_explore', 3); supplies(m, 'chapter', [['ammo', 14, KD, -11.8], ['health', 7.4, KD, -11.8]]); yield 0.8;
     }
     m.spawns.dismiss('he'); m.spawns.dismiss('hf'); yield* open(m, 'chapter', { spout: 'g_tower', stone: 'h_tower', from: FROM.g_tower, to: 'cp_stairfoot', texts: { shoot: 'Open the foot of the tower', go: 'Go in to the stair hall' }, over });

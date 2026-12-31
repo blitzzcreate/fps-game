@@ -27,6 +27,7 @@ export const close = {
   },
 };
 
+/** The steps on this bank of the drain, and on the other. */ const NEAR = { of: ([, z]) => z > -7 }, FAR = { of: ([, z]) => z < -7 };
 /** On the far bank. */ const beyond = (m) => at(m, 'close', (l) => l.z < -10.6 && l.y > KD - 0.5), OVER = [5, KD, -13];
 /** Over the drain, by the causeway while it stands (and under an awning if somebody has let one out), by the granite stairs when it does not. Nobody has to wait for anything. */
 function* crossDrain(m, over) {
@@ -46,16 +47,17 @@ export const closeMid = {
       yield* gift(m, 'close', 'g_tomb', 'kb', 'Wash their tomb away', { over, from: FROM.g_tomb, wait: 70 }); tomb.cancel(); tombDown = true;
     }
     if (!bankDown && !over()) {
-      m.music('minster_combat', 1.4); m.wave('kc', 'close', spread(m, 1.5, [['drudge', 'close_bank_2', { delay: 1 }], ['drudge', 'close_wall_2', { delay: 5 }], ['skitter', 'close_hatch_3', { delay: 9 }], ['drudge', 'close_wall_3', { delay: 12, min: 1 }], ['drudge', 'close_bank_1', { delay: 16 }], ['stoker', 'close_heavy', { delay: 21, min: 1 }], ['wasp', 'close_air_1', { delay: 25, min: 2 }]]));
-      yield* fight(m, 'close', 'Clear the churchyard', ['kb', 'kc'], () => (m.cleared('kb')() && m.cleared('kc')()) || over()); bankDown = true; m.music('minster_explore', 3); supplies(m, 'close', [['ammo', 1.4, KD, 3.4], ['health', 12.6, KD, 4.2]]); yield 0.6;
+      if (m.spawns.level > 0) yield* fight(m, 'close', 'Clear the churchyard', ['kb'], () => m.cleared('kb', 1)() || over(), NEAR); /* first those who have lost their tomb, then the ones from the bank, all of them in front */
+      m.music('minster_combat', 1.4); m.wave('kc', 'close', spread(m, 1.5, [['drudge', 'close_bank_2', { delay: 1 }], ['drudge', 'close_bank_3', { delay: 5 }], ['skitter', 'close_hatch_3', { delay: 9 }], ['drudge', 'close_bank_4', { delay: 12, min: 1 }], ['drudge', 'close_bank_1', { delay: 16 }], ['stoker', 'close_heavy', { delay: 21, min: 1 }], ['wasp', 'close_air_1', { delay: 25, min: 2 }]]));
+      yield* fight(m, 'close', 'Clear the churchyard', ['kb', 'kc'], () => (m.cleared('kb')() && m.cleared('kc')()) || over(), NEAR); bankDown = true; m.music('minster_explore', 3); supplies(m, 'close', [['ammo', 1.4, KD, 3.4], ['health', 12.6, KD, 4.2]]); yield 0.6;
     }
     m.spawns.dismiss('kb'); m.spawns.dismiss('kc');
     if (!across) { m.stoneTo('close', 'c_way1', 'worn'); m.stoneTo('close', 'c_way2', 'worn'); /* and a little more of it than that is what it has */ kept?.cancel(); m.say('lark_close_awning', { priority: 'urgent', once: how.respawn }); yield* crossDrain(m, over); across = true; }
     if (!farDown) {
-      const text = 'Clear the far yard', both = () => m.cleared('kd')() && m.cleared('ke')(); m.music('minster_combat', 1.4);
-      m.wave('kd', 'close', spread(m, 1.5, [['drudge', 'close_far_1', { delay: 0.4 }], ['drudge', 'close_far_3', { delay: 1.2 }], ['drudge', 'close_far_2', { delay: 2.4 }], ['skitter', 'close_hatch_5', { delay: 8 }], ['drudge', 'close_gate_6', { delay: 12, min: 1 }]])); yield* fight(m, 'close', text, ['kd'], m.cleared('kd', m.spawns.level < 2 ? 1 : 0));
-      m.wave('ke', 'close', spread(m, 1.6, [['drudge', 'close_gate_1', { delay: 0.6 }], ['drudge', 'close_gate_2', { delay: 2 }], ['lancer', 'close_gate_3', { delay: 6, min: 1 }], ['skitter', 'close_hatch_6', { delay: 9 }], ['stoker', 'close_heavy_2', { delay: 14 }], ['drudge', 'close_gate_4', { delay: 18, min: 2 }]])); yield* fight(m, 'close', text, ['kd', 'ke'], both); farDown = true; m.music('minster_explore', 3); supplies(m, 'close', [['ammo', 1.8, KD, -31], ['health', -1.8, KD, -31]]); yield 0.8;
+      /* All of them on the left and in front: the causeway ends in the middle of the yard, and with others on the right there was no side of a stone to be on. */ const text = 'Clear the far yard', both = () => m.cleared('kd')() && m.cleared('ke')(); m.music('minster_combat', 1.4); aid(m, how, 'close', 6.4, KD, -13.4);
+      m.wave('kd', 'close', spread(m, 1.5, [['drudge', 'close_far_1', { delay: 0.4 }], ['drudge', 'close_far_3', { delay: 1.2 }], ['drudge', 'close_far_2', { delay: 2.4 }], ['skitter', 'close_hatch_6', { delay: 8 }], ['drudge', 'close_gate_1', { delay: 12, min: 1 }]])); yield* fight(m, 'close', text, ['kd'], m.cleared('kd', m.spawns.level < 2 ? 1 : 0), FAR);
+      m.wave('ke', 'close', spread(m, 1.6, [['drudge', 'close_gate_1', { delay: 0.6 }], ['drudge', 'close_gate_2', { delay: 2 }], ['lancer', 'close_gate_3', { delay: 6, min: 2 }], ['skitter', 'close_hatch_6', { delay: 9 }], ['stoker', 'close_heavy_2', { delay: 14 }], ['drudge', 'close_gate_4', { delay: 18, min: 2 }]])); yield* fight(m, 'close', text, ['kd', 'ke'], both, FAR); farDown = true; m.music('minster_explore', 3); supplies(m, 'close', [['ammo', 1.8, KD, -31], ['health', -1.8, KD, -31]]); yield 0.8;
     }
-    m.say('lark_close_clear', { once: how.respawn }); yield* goThrough(m, 'close', 'nave', 'Go in by the west door', { away: astray(m, 'close') });
+    m.say('lark_close_clear', { once: how.respawn }); yield* goThrough(m, 'close', 'nave', 'Go in by the west door', { away: astray(m, 'close', FAR.of) });
   },
 };

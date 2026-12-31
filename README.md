@@ -31,6 +31,7 @@ It goes on raining. The salt cellar is empty, and then the salt heaps are gone f
 | ![Crew units on the cargo car](docs/images/deck.jpg) | ![Foreman holding on to the gun deck](docs/images/boss.jpg) |
 | ![A crew in a wet pan at the wrong moment](docs/images/panfield.jpg) | ![The aisles of the cell house, on the mains](docs/images/cellhouse.jpg) |
 | ![Pillars of salt in the switchyard](docs/images/switchyard.jpg) | ![The Charge on its ring over the beds](docs/images/charge.jpg) |
+| ![A spout running into the nave, and the crew under it](docs/images/nave.jpg) | ![The Crown, down on its own floor](docs/images/crown.jpg) |
 
 ## Playing it
 

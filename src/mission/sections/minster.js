@@ -12,9 +12,9 @@ export const LEFT = { close: 0.9, close_mid: 0.84, nave: 0.76, nave_mid: 0.7, na
 export const onMinster = (m, id) => {
   const A = m.ctx.convoyArt; m.ctx.convoy.setTrain(11); m.stage.hide('outrider_a', 'outrider_b', 'outrider_c'); m.weather('steady', 0); m._try(() => { A.spouts?.clear?.(); A.awnings?.clear?.(); A.stones?.clear?.(); A.loads?.clear?.(); }, 'stones'); for (const s of MINSTERS.slice(0, 3)) m.door(s, 'gate', false, 0); m.gutters(true); m.saltLeft(LEFT[id], 0); m.ctx.convoy.skiff?.hide?.();
 };
-/** A beat has been reached on foot: a little less of the town is standing. (The light of the rooms is the renderer's business.) */ export const further = (m, id, seconds = 20) => m.saltLeft(LEFT[id], seconds);
+/** A beat has been reached on foot: a little less of the town is standing. (The light of the rooms is the renderer's business.) */ export const further = (m, id, seconds = 20) => { m.saltLeft(LEFT[id], seconds); /* Cover that melts leaves the player in the open against people on two sides, so not quite as many of them fire at the same moment as elsewhere. Story has small waves as it is, and the Crown looks after its own. */ if (m.ctx.enemies) m.ctx.enemies.ease = /^crown|disclaim/.test(id) ? 0 : [0, 0.5, 0.3][m.spawns.level]; };
 
-/** A kit within reach of whoever starts a fight again, and of everybody on hard: there it is mostly the robots that do the killing. */ export const aid = (m, how, hall, ...at) => { if (how.respawn || m.ctx.settings.difficulty === 'hard') supplies(m, hall, [['health', ...at]]); };
+/** A kit within reach of whoever starts a fight again, and of everybody on normal and hard: there it is mostly the robots that do the killing. */ export const aid = (m, how, hall, ...at) => { if (how.respawn || m.spawns.level > 0) supplies(m, hall, [['health', ...at]]); };
 
 // ── who stands where, and what the water would do about it
 const _q = new Vector3(), _w = new Vector3(), HEAVY = /bulwark|mason/;
@@ -55,15 +55,15 @@ export function* rainGuide(m, hall, text, tags, { skip = [], say = {}, to = null
 
 // ── down there, and back there
 /** The granite stairs out of the crypt (or the drain) whose head is nearest: [x, y, z]. */
-export const stairs = (m, hall) => { const D = defs(m, hall), l = m.local(hall), list = (D.crypt ?? D.drain)?.stairs ?? []; const b = list.slice().sort((p, q) => Math.hypot(p[0] - l.x, p[1] - l.z) - Math.hypot(q[0] - l.x, q[1] - l.z))[0]; return b && [b[0], KD, b[1]]; };
-/** For keep(): whoever has fallen through the floor is shown the stairs. */
-export const below = (m, hall) => { const down = () => here(m, hall) && m.local(hall).y < KD - 1.2 && !!stairs(m, hall); return { is: () => down() && m.ctx.player.body.grounded, back: function* () { let last = ''; while (down() || (here(m, hall) && !m.ctx.player.body.grounded)) { const s = stairs(m, hall), k = `${s}`; if (k !== last) { last = k; noPlate(m); m.aim('Take the stairs back up', [hall, s]); } yield 0.4; } } }; };
+export const stairs = (m, hall, of = () => true) => { const D = defs(m, hall), l = m.local(hall), list = ((D.crypt ?? D.drain)?.stairs ?? []).filter(of); const b = list.slice().sort((p, q) => Math.hypot(p[0] - l.x, p[1] - l.z) - Math.hypot(q[0] - l.x, q[1] - l.z))[0]; return b && [b[0], KD, b[1]]; };
+/** For keep(): whoever has fallen through the floor is shown the stairs. of([x, z]): which of them will do; those on the wrong side of the drain would only lead back into it. */
+export const below = (m, hall, of) => { const down = () => here(m, hall) && m.local(hall).y < KD - 1.2 && !!stairs(m, hall, of); return { is: () => down() && m.ctx.player.body.grounded, back: function* () { let last = ''; while (down() || (here(m, hall) && !m.ctx.player.body.grounded)) { const s = stairs(m, hall, of), k = `${s}`; if (k !== last) { last = k; noPlate(m); m.aim('Take the stairs back up', [hall, s]); } yield 0.4; } } }; };
 /** Somebody has gone back into the section they came from: its gate is open for them for as long as that lasts, and the marker is on the other side of it. */
 const strayed = (m, hall) => { const out = () => !lost(m) && m.ctx.player.alive && m.ctx.player.body.grounded && !here(m, hall); return { is: out, back: function* () { const from = MINSTERS.find((id) => here(m, id)); if (from) m.door(from, 'gate', true, 0.8); m.aim('Go back to the fight', [hall, `cp_${hall}`]); yield () => here(m, hall) && m.local(hall).z < defs(m, hall).size[2] / 2 - 2.6; if (from) m.door(from, 'gate', false, 1.2); } }; };
 /** Both of these, whichever it is. */ const either = (...l) => { const on = l.filter(Boolean); return { is: () => on.some((a) => a.is()), back: () => (on.find((a) => a.is()) ?? on[0]).back() }; };
-/** For the ways and the gates: down in the crypt, or gone back. */ export const astray = (m, hall) => either(below(m, hall), strayed(m, hall));
+/** For the ways and the gates: down in the crypt, or gone back. */ export const astray = (m, hall, of) => either(below(m, hall, of), strayed(m, hall));
 /** A fight with that marker, until `done()`. */
-export function* fight(m, hall, text, tags, done, o = {}) { yield* keep(m, astray(m, hall), done, () => rainGuide(m, hall, text, tags, o)); noPlate(m); m.aim(''); }
+export function* fight(m, hall, text, tags, done, o = {}) { /* o.of: see below() */ yield* keep(m, astray(m, hall, o.of), done, () => rainGuide(m, hall, text, tags, o)); noPlate(m); m.aim(''); }
 /** On foot to a place, until `over()`. */ export function* walk(m, hall, text, to, over) { yield* keep(m, astray(m, hall), over, function* () { m.aim(text, [hall, to]); yield () => false; }); }
 
 /** The next thing to do about a plate: 'aside' (the water would come to the player), 'wait' (it runs, or fills), 'near' (it cannot be seen from here) or 'shoot'. */

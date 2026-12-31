@@ -39,23 +39,27 @@ export const naveMid = {
   },
 };
 
-let firstDown = false, restDown = false, screenOpen = false, quireDown = false;
+let firstDown = false, restDown = false, lastDown = false, screenOpen = false, quireDown = false;
 /** Past the screen. */ const quire = (m) => at(m, 'nave', (l) => l.z < -31.4 && l.y < KD + 1);
 export const naveBig = {
   id: 'nave_big', chapter: 44, name: 'The congregation', biome: 'minster', weapons: GUNS,
   setup(m, how) { onMinster(m, 'nave_big'); if (how.respawn && screenOpen) { m.stoneTo('nave', 'n_screen', 'gone'); m.put('nave', 'way_screen'); } else m.put('nave', 'cp_nave_big', 65); },
   *play(m, how) {
-    if (!how.respawn) firstDown = restDown = screenOpen = quireDown = false; m.spawns.dismiss('nc'); further(m, 'nave_big'); aid(m, how, 'nave', 19.6, UP, 1); if (how.fresh) yield 0.7; const text = 'Clear the nave';
+    if (!how.respawn) firstDown = restDown = lastDown = screenOpen = quireDown = false; m.spawns.dismiss('nc'); further(m, 'nave_big'); aid(m, how, 'nave', 19.6, UP, 1); if (how.fresh) yield 0.7; const text = 'Clear the nave';
     if (!firstDown) {
-      m.music('minster_combat_high', 1.4); m.say('lark_nave_big', { priority: 'urgent', once: how.respawn }); m.wave('nd', 'nave', spread(m, 2.2, [['drudge', 'nave_bay_7', { delay: 0.6 }], ['drudge', 'nave_bay_8', { delay: 1.2 }], ['drudge', 'nave_bay_9', { delay: 2 }], ['verger', 'nave_bay_6', { delay: 4 }], ['drudge', 'nave_bay_5', { delay: 7 }], ['drudge', 'nave_bay_10', { delay: 10, min: 1 }], ['skitter', 'nave_hatch_4', { delay: 13 }]]));
+      m.music('minster_combat_high', 1.4); m.say('lark_nave_big', { priority: 'urgent', once: how.respawn }); m.wave('nd', 'nave', spread(m, 2.2, [['drudge', 'nave_bay_7', { delay: 0.6 }], ['drudge', 'nave_bay_8', { delay: 1.2 }], ['drudge', 'nave_bay_9', { delay: 2 }], ['verger', 'nave_bay_6', { delay: 4 }], ['drudge', 'nave_bay_5', { delay: 7 }], ['drudge', 'nave_bay_10', { delay: 10, min: 1 }], ['skitter', 'nave_hatch_3', { delay: 13 }]]));
       yield* fight(m, 'nave', text, ['nd'], m.cleared('nd', few(m))); firstDown = true; supplies(m, 'nave', [['ammo', 18.6, UP, 3], ['health', 18.6, UP, -5]]);
     }
-    if (!restDown) {
-      m.music('minster_combat_high', 1.6); m.wave('ne', 'nave', spread(m, 2.2, [['drudge', 'nave_bay_11', { delay: 1.5 }], ['drudge', 'nave_bay_12', { delay: 4 }], ['verger', 'nave_bay_8', { delay: 8 }], ['drudge', 'nave_aisle_5', { delay: 11 }], ['stoker', 'nave_big_10', { delay: 15 }], ['skitter', 'nave_hatch_6', { delay: 19 }], ['drudge', 'nave_bay_7', { delay: 22, min: 1 }], ['bulwark', 'nave_big_9', { delay: 27, min: 2 }]]));
-      yield* fight(m, 'nave', text, ['nd', 'ne'], () => m.cleared('nd')() && m.cleared('ne')()); restDown = true; m.music('minster_explore', 3); supplies(m, 'nave', [['ammo', 18.6, UP, -4], ['health', 18.6, UP, -14]]); yield 0.8;
+    if (!restDown) { // In two halves, each with its own word in the book: whoever dies in the second does not begin with the first again.
+      m.music('minster_combat_high', 1.6); m.wave('ne', 'nave', spread(m, 2, [['drudge', 'nave_bay_11', { delay: 0.6 }], ['drudge', 'nave_bay_12', { delay: 3 }], ['verger', 'nave_bay_8', { delay: 7 }], ['drudge', 'nave_aisle_5', { delay: 11 }]]));
+      yield* fight(m, 'nave', text, ['nd', 'ne'], () => m.cleared('nd')() && m.cleared('ne', few(m))()); restDown = true; supplies(m, 'nave', [['ammo', 18.6, UP, -4], ['health', 18.6, UP, -14]]);
+    }
+    if (!lastDown) {
+      m.music('minster_combat_high', 1.6); m.wave('ng', 'nave', spread(m, 2, [['stoker', 'nave_big_10', { delay: 1 }], ['skitter', 'nave_hatch_5', { delay: 5 }], ['drudge', 'nave_bay_7', { delay: 8, min: 1 }], ['verger', 'nave_bay_10', { delay: 13, min: 2 }]]));
+      yield* fight(m, 'nave', text, ['ne', 'ng'], () => m.cleared('ne')() && m.cleared('ng')()); lastDown = true; m.music('minster_explore', 3); supplies(m, 'nave', [['ammo', 18.6, UP, 0], ['health', 18.6, UP, -6]]); yield 0.8;
     }
     const over = quire(m); if (!over() && !screenOpen) yield* open(m, 'nave', { spout: 'g_screen', stone: 'n_screen', from: FROM.g_screen, to: [0, KD, -33], texts: { shoot: 'Shoot the round plate', up: 'Go up to the gallery', go: 'Go through the screen' }, over: () => melted(m, 'nave', 'n_screen') || over() }); screenOpen = true;
-    if (!quireDown) { m.music('minster_combat', 1.4); m.wave('nf', 'nave', [['drudge', 'nave_quire_1', { delay: 0.3 }], ['drudge', 'nave_quire_2', { delay: 1.2 }], ['drudge', 'nave_quire_4', { delay: 5, min: 1 }], ['drudge', 'nave_quire_3', { delay: 8, min: 2 }]]); yield* fight(m, 'nave', 'Clear the quire', ['nf'], m.cleared('nf'), { to: 'way_screen' }); quireDown = true; m.music('minster_explore', 3); supplies(m, 'nave', [['ammo', 3, KD, -33.6], ['health', -3, KD, -33.6]]); yield 0.6; }
+    if (!quireDown) { m.music('minster_combat', 1.4); aid(m, how, 'nave', 4.2, KD, -24.4); m.wave('nf', 'nave', [['drudge', 'nave_quire_1', { delay: 0.3 }], ['drudge', 'nave_quire_2', { delay: m.spawns.level ? 6 : 1.2 }], ['drudge', 'nave_quire_4', { delay: 11, min: 1 }], ['drudge', 'nave_quire_3', { delay: 16, min: 2 }]]); yield* fight(m, 'nave', 'Clear the quire', ['nf'], m.cleared('nf'), { to: [4.2, KD, -24.9] /* behind a pew: whoever stands in the gap is seen by all of them at once */ }); quireDown = true; m.music('minster_explore', 3); supplies(m, 'nave', [['ammo', 3, KD, -33.6], ['health', -3, KD, -33.6]]); yield 0.6; }
     m.say('lark_nave_clear', { once: how.respawn }); yield* goThrough(m, 'nave', 'chapter', 'Go on to the chapter house', { away: astray(m, 'nave') });
   },
 };

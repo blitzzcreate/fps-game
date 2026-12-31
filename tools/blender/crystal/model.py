@@ -1,5 +1,5 @@
 """convoy/crystal.glb: the pillars of salt, the crust on Basin Nine, tufts for the pans, and the stove, the handrail and the awning that go with it.
-    node tools/blender/crystal/decode.mjs <robots.json> drudge skitter bulwark wasp lancer stoker thumper mender pointsman coupler lineman bailiff usher registrar shotfirer hewer rigger adjuster legger diver packer sealer jumper condenser
+    node tools/blender/crystal/decode.mjs <robots.json> drudge skitter bulwark wasp lancer stoker thumper mender pointsman coupler lineman bailiff usher registrar shotfirer hewer rigger adjuster legger diver packer sealer jumper condenser verger mason
     tools/blender/run.sh tools/blender/crystal/model.py <robots.json> [<out.glb>]
 Run it again when a robot's outline has changed."""
 import json
