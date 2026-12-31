@@ -1,5 +1,6 @@
 // Every cutscene, sampled tick by tick: the camera never sits inside anything, never goes under the salt, and always hands control back.
-import { describe, it, expect } from 'vitest'; import { Vector3 } from 'three'; import { bootHeadless, errorsDuring } from './helpers.js'; import { BEATS } from '../src/mission/sections/index.js';
+import { describe, it, expect } from 'vitest'; import { Vector3 } from 'three'; import { bootHeadless, errorsDuring } from './helpers.js'; import { BEATS as ALL } from '../src/mission/sections/index.js';
+/** The first campaign: it ends at `ending`, whatever follows in the list. */ const BEATS = ALL.slice(0, ALL.findIndex((b) => b.id === 'ending') + 1);
 const _l = new Vector3(), _n = new Vector3();
 /** Smallest distance from a point to any solid thing on the train. */
 function clearance(ctx, p) { let best = 99, name = ''; for (const P of ctx.physics.platforms) { if (!P.enabled && !P.object3D.visible) continue; /* the other train counts too when it is in the picture */ P.toLocal(p, _l); if (!P.bounds.clone().expandByScalar(1).containsPoint(_l)) continue; for (const c of P.colliders) { if (!c.enabled || !c.solid) continue; const d = c.distance(_l, _n); if (d < best) { best = d; name = `${P.id}/${c.name}`; } } } return { d: best, name }; }

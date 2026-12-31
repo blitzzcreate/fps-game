@@ -3,7 +3,7 @@ import { Vector3, Quaternion, Euler } from 'three';
 import { CONFIG } from '../core/config.js';
 import { TUNE } from './tuning.js'; import { Spring, clamp, clamp01, damp, ease, lerp, noise1 } from '../core/math.js';
 
-const _e = new Euler(0, 0, 0, 'YXZ'), _u = new Vector3(), _q = new Quaternion();
+const _e = new Euler(0, 0, 0, 'YXZ'), _u = new Vector3(), _q = new Quaternion(), _vel = new Vector3();
 
 export class CameraFeel {
   constructor(ctx, p, move) {
@@ -22,7 +22,7 @@ export class CameraFeel {
   eyes(dt) {
     const { p, move } = this, b = p.body, dead = !p.alive; let h = p.sliding ? 0.68 : p.crouched ? CONFIG.eyeCrouch : CONFIG.eyeStand, k = p.sliding ? 17 : 13; if (p.tumbling) { h = 0.55; k = 20; } else if (p.mantling) { h = CONFIG.eyeCrouch + 0.25; k = 12; } if (dead) { h = 0.3; k = 5.5; }
     this.eye = damp(this.eye, h, k, dt); this.step = damp(this.step + b.stepOffset, 0, 13, dt); this.step = clamp(this.step, -0.6, 0.6); this.land.update(dt); this.landPitch.update(dt);
-    p.eyePos.copy(b.pos); p.eyePos.y += Math.max(0.18, this.eye - this.step + clamp(this.land.x, -0.32, 0.1)); this._surface(dt); return move;
+    p.eyePos.copy(b.pos).addScaledVector(p.up, Math.max(0.18, this.eye - this.step + clamp(this.land.x, -0.32, 0.1))); p.plateEye(p.eyePos); this._surface(dt); return move;
   }
 
   /** The eye and the surface of the water: over it, or (held down, or for a moment in a race) well under it, never half in it. */
@@ -33,7 +33,7 @@ export class CameraFeel {
 
   update(dt) {
     const { ctx, p, move } = this, b = p.body, S = ctx.settings, base = ctx.cameraRig.base, bobK = S.headBob ?? 1, shake = S.shake ?? 1; this.t += dt;
-    const ads = ctx.weapons?.current?.ads ?? 0, sp = Math.hypot(b.vel.x, b.vel.z), ground = b.grounded && !p.sliding && !p.dashing && !p.mounted; const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw), right = b.vel.x * cy - b.vel.z * sy; /* On ice the head follows a little later, and nobody's bobs who only glides. */ const ice = p.onIce, slow = ice ? TUNE.ice.settle : 1;
+    const ads = ctx.weapons?.current?.ads ?? 0, own = p.plate ? p.into(_vel.copy(b.vel)) : b.vel, sp = Math.hypot(own.x, own.z), ground = b.grounded && !p.sliding && !p.dashing && !p.mounted; const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw), right = own.x * cy - own.z * sy; /* On ice the head follows a little later, and nobody's bobs who only glides. */ const ice = p.onIce, slow = ice ? TUNE.ice.settle : 1;
     // Head bob follows the footsteps: down on each footfall, side to side over two.
     this.bob = damp(this.bob, ground && p.alive ? clamp01(sp / 8.2) * (ice ? move.wishLen : 1) : 0, 9 * slow, dt); const ph = move.phase, amp = this.bob * bobK * (1 - 0.72 * ads); this.bobY = -Math.abs(Math.cos(ph)) * 0.052 * amp + 0.026 * amp; this.bobX = Math.sin(ph) * 0.03 * amp;
     // Leans
@@ -50,7 +50,7 @@ export class CameraFeel {
     const back = clamp(this.push.update(dt), -0.03, 0.075), nod = clamp(this.nod.update(dt), -0.02, 0.03), wide = clamp(this.wide.update(dt), -1.2, 3.2);
     const mag = ctx.weapons?.magnification ?? 1, fov = S.fov + this.fov + wide; const out = p.mounted ? this.mounted : base;
     if (p.mounted) { out.fov = S.fov; p.mounted.camera?.(out); }
-    else { base.quat.setFromEuler(_e); base.pos.copy(p.eyePos); base.pos.x += this.bobX * cy; base.pos.z += -this.bobX * sy; base.pos.y += this.bobY + nod; { const c = Math.cos(p.viewPitch) * back; base.pos.x += Math.sin(p.viewYaw) * c; base.pos.z += Math.cos(p.viewYaw) * c; base.pos.y -= Math.sin(p.viewPitch) * back; } base.fov = mag > 1.001 ? (2 * Math.atan(Math.tan((fov * Math.PI) / 360) / mag) * 180) / Math.PI : fov; }
+    else { base.quat.setFromEuler(_e); const turned = p.plate || p.turning > 0; if (turned) p.plateLook(base.quat); const c = Math.cos(p.viewPitch) * back, off = _u.set(this.bobX * cy + Math.sin(p.viewYaw) * c, this.bobY + nod - Math.sin(p.viewPitch) * back, -this.bobX * sy + Math.cos(p.viewYaw) * c); if (p.plate) p.out(off); base.pos.copy(p.eyePos).add(off); base.fov = mag > 1.001 ? (2 * Math.atan(Math.tan((fov * Math.PI) / 360) / mag) * 180) / Math.PI : fov; }
     if (this.blend < 1) { this.blend = Math.min(1, this.blend + dt / this.blendT); const k = ease.inOutCubic(this.blend), f = this.from; _q.copy(f.quat).slerp(out.quat, k); base.pos.set(lerp(f.pos.x, out.pos.x, k), lerp(f.pos.y, out.pos.y, k), lerp(f.pos.z, out.pos.z, k)); base.quat.copy(_q); base.fov = lerp(f.fov, out.fov, k); }
     else if (p.mounted) { base.pos.copy(out.pos); base.quat.copy(out.quat); base.fov = out.fov; }
   }

@@ -94,3 +94,5 @@ import './worksmat.js';
 import './stationmat.js';
 // ── The minster.
 import './minstermat.js';
+// ── The Lodestar.
+import './lodestarmat.js';

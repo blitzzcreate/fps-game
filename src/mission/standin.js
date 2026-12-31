@@ -107,3 +107,14 @@ export function* standInCrown(m, phase = 1) {
     }
   e.emit('crown:dying', { pos }); yield 10; e.emit('crown:dead', {});
 }
+/** And for the Lift. The coils of the foredeck do what they would do in the fight. */
+export function* standInLift(m, phase = 1) {
+  const e = m.ctx.events, A = m.ctx.convoyArt, P = m.ctx.convoy.get('magnethouse'), pos = P.markerWorld('lift_eye'), at = (n) => P.markerWorld(n), part = (name) => e.emit('lift:part', { name, pos: at(name) }), open = (name, on, time = 5, cause = 'coil') => e.emit('lift:open', { name, on, time, pos: at(name), cause }), pull = function* (id) { let hit = false; const off = e.on('coil:on', (q) => { if (q.platform === 'magnethouse' && q.on) hit = true; }); try { if (!(yield* m.until(() => hit, 9))) { m._try(() => A.coils?.fire?.('magnethouse', id, 'script'), 'coil'); yield* m.until(() => hit, 3); } } finally { off(); } }; console.warn('[mission] lift not available, using a timed stand-in'); e.emit('lift:start', {});
+  for (let p = phase; p <= 3; p++) {
+    e.emit('lift:phase', { phase: p });
+    if (p === 1) for (const i of [1, 2, 3, 4]) { yield* pull(`m_c${i}`); e.emit('lift:strip', { part: `wreck_${i}`, pos: at(`wreck_${i}`), coil: `m_c${i}` }); open(`wreck_${i}`, true); yield 3; open(`wreck_${i}`, false); part(`wreck_${i}`); yield 0.6; }
+    if (p === 2) for (const i of [1, 2, 3]) { yield* pull(`m_c${i}`); e.emit('lift:foot', { part: `foot_${i}`, on: true, pos: at(`foot_${i}`) }); open(`foot_${i}`, true, 4); yield 4; open(`foot_${i}`, false); part(`foot_${i}`); if (i === 1) { e.emit('lift:salvage', { stage: 'warn', time: 1, pos }); yield 1; e.emit('lift:salvage', { stage: 'end', time: 0, pos }); } }
+    if (p === 3) for (let i = 1; i <= 3; i++) { e.emit('lift:attack', { name: 'sweep', stage: 'telegraph', time: 1.2, pos }); yield 5; e.emit('lift:stagger', { on: true }); open('core', true, 5, 'overload'); yield 4; e.emit('lift:stagger', { on: false }); open('core', false); } yield 1.2;
+  }
+  e.emit('lift:dying', { pos }); yield 10; e.emit('lift:dead', {});
+}

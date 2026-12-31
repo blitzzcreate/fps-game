@@ -3,9 +3,9 @@ import { Vector3 } from 'three';
 import { CONFIG } from '../core/config.js';
 import { clamp, clamp01, ease, approach } from '../core/math.js';
 import { TUNE as T } from './tuning.js';
-import { mod } from '../perks/mod.js'; import { safeAboard } from '../core/overboard.js'; import { GUST, VOLT, WASH } from '../world/layout.js';
+import { mod } from '../perks/mod.js'; import { safeAboard } from '../core/overboard.js'; import { blocked } from '../core/plating.js'; import { GUST, VOLT, WASH } from '../world/layout.js';
 
-const _w = new Vector3(), _d = new Vector3(), _o = new Vector3(), _q = new Vector3(), _v = new Vector3(), _l = new Vector3(), _lv = new Vector3(), _m = new Vector3(), _t = new Vector3(), _s = new Vector3();
+const _w = new Vector3(), _d = new Vector3(), _o = new Vector3(), _q = new Vector3(), _v = new Vector3(), _l = new Vector3(), _lv = new Vector3(), _m = new Vector3(), _t = new Vector3(), _s = new Vector3(), _way = new Vector3();
 const DOWN = new Vector3(0, -1, 0);
 /** What a leap may be bent towards. */ const LANDING = new Set(['deck', 'quay', 'barge', 'stage', 'bank', 'boat']);
 const SOLID = { solidOnly: true, salt: false };
@@ -25,11 +25,11 @@ export class Movement {
     const { ctx, p } = this, b = p.body, I = ctx.input;
     this.dashCd -= dt; this.slideCd -= dt; this.slideAge += dt; this.knockT -= dt; this.jumpBuf -= dt; this.slideBuf -= dt; this.dashBuf -= dt;
     if (p.dashCharges < p.dashMax) { p.dashRecharge += dt / mod(ctx, 'player.dashCooldown', T.dash.recharge); if (p.dashRecharge >= 1) { p.dashCharges++; p.dashRecharge = p.dashCharges < p.dashMax ? 0 : 1; } }
-    const act = p.alive && !this.tumble, mx = act ? I.move.x : 0, my = act ? I.move.y : 0, sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
-    this.wish.set(-sy * my + cy * mx, 0, -cy * my - sy * mx); this.wishLen = Math.min(1, this.wish.length()); if (this.wishLen > 1e-3) this.wish.normalize(); else this.wishLen = 0;
+    const act = p.alive && !this.tumble, mx = act ? I.move.x : 0, my = act ? I.move.y : 0; this._steer(mx, my);
     if (this.tumble) return this._tumble(dt); p.currentTick(dt); p.meltTick(dt); p.iceTick(dt); if (p.held) { this.wishLen = 0; this.jumpBuf = this.slideBuf = 0; if (p.sliding) this._slideEnd(); } p.waterTick(dt); if (p.overboardTick(dt)) { this.lastPlat = null; this.airRef.set(0, 0, 0); return; }
     if (this.mantle) return this._mantle(dt);
     if (act) { if (I.pressed('jump') && !p.held) this.jumpBuf = T.buffer; if (I.pressed('slide') && !p.held) this.slideBuf = 0.25; if (I.pressed('dash')) this.dashBuf = 0.16; if (p.swimming) { this.dashAir = this.jumped = false; this.airJumps = 0; this.airRef.set(0, 0, 0); } if ((p.swimming || p.wading) && p.sliding) this._slideEnd(); if (this.dashBuf > 0) this._dashStart(); }
+    const down = p.plate; _way.copy(this.wish).multiplyScalar(this.wishLen); if (down) p.out(_way); if (p.plateTick(dt, _way)) { if (p.plate !== down) this._steer(mx, my); return this._plated(dt, mx, my, I, act); } if (down) this._steer(mx, my);
     const wasGrounded = b.grounded; if (wasGrounded) { this.dashAir = false; this.jumped = false; this.assist = 0; this.airJumps = 0; }
 
     if (p.dashing) this._dash(dt); else if (this.tether?.on) this.tether.pull(dt, this.wish, this.wishLen); else if (p.swimming) this._swim(dt); else if (p.sliding) this._slide(dt); else this._run(dt, mx, my);
@@ -41,8 +41,28 @@ export class Movement {
     if (!b.grounded && p.alive && !p.swimming) this._leapAssist(dt);
     this._blow(dt); const vyBefore = b.vel.y; ctx.physics.moveBody(b, dt); p.yaw += b.carryYaw;
     if (p.swimming) this.lastPlat = null; else if (b.grounded) this._grounded(dt, wasGrounded, vyBefore); else if (wasGrounded) this._leave();
-    if (b.onSalt && p.alive && !ctx.game.cinematic) return ctx.convoy.train === 10 || ctx.convoy.train === 11 ? this._offField() : this._saltStart();
+    if (b.onSalt && p.alive && !ctx.game.cinematic) return ctx.convoy.train >= 10 ? this._offField() : this._saltStart();
     if (p.alive && !p.dashing) this._tryMantle(dt, I);
+  }
+
+  /** The stick as a direction (`wish`, `wishLen`), as the view lies now. */
+  _steer(mx, my) { const sy = Math.sin(this.p.yaw), cy = Math.cos(this.p.yaw); this.wish.set(-sy * my + cy * mx, 0, -cy * my - sy * mx); this.wishLen = Math.min(1, this.wish.length()); if (this.wishLen > 1e-3) this.wish.normalize(); else this.wishLen = 0; }
+
+  // ── plating (core/plating.js): the same run, dash, slide and jump, in the frame of the steel underfoot
+  _plated(dt, mx, my, I, act) {
+    const { p, ctx } = this, b = p.body; if (b.grounded) { this.dashAir = this.jumped = false; this.assist = 0; this.airJumps = 0; }
+    const was = p.ride(dt, (v) => {
+      this.airRef.set(0, 0, 0); if (p.dashing) this._dash(dt); else if (p.sliding) this._slide(dt); else this._run(dt, mx, my);
+      if (this.jumped && this.jumpHeld && !I.down('jump')) { this.jumpHeld = false; if (v.y > 2.5) v.y *= T.jumpCut + 0.45 * clamp01(1 - v.y / T.jumpSpeed); }
+      if (this.jumpBuf > 0 && p.alive && !p.dashing && (b.grounded || (b.airTime < T.coyote && !this.jumped))) { this.jumpBuf = 0; this.jumped = this.jumpHeld = true; v.y = T.jumpSpeed; b.grounded = false; if (p.sliding) this._slideEnd(); ctx.events.emit('player:jump', { pos: b.pos.clone() }); }
+      this._height(dt, I, act); if (!p.dashing) v.y -= CONFIG.gravity * dt;
+    });
+    if (p.plate) { if (b.grounded) this._tread(dt, was); return; } /* off it: from here on it is a floor or a fall like any other */ this.lastPlat = b.platform; this.airRef.set(0, 0, 0); if (b.grounded) { this.jumped = false; this._steer(mx, my); }
+  }
+  /** Boots on steel that holds them. */
+  _tread(dt, was) {
+    const { p, ctx } = this, b = p.body, v = p.into(_v.copy(b.vel)), sp = Math.hypot(v.x, v.z), surface = (p.surface = 'plating'); this.lastPlat = b.platform; if (!was) { this.jumped = false; if (b.landSpeed > 1.2) { ctx.events.emit('player:land', { speed: b.landSpeed, surface, pos: b.pos.clone() }); p.onLand?.(b.landSpeed); } this.phase = Math.PI * 0.15; }
+    this._steps(dt, sp, surface);
   }
 
   /** Wind, jets and risers. Crouching holds against a good part of it, a dash against all of it; whoever is blown out of a lane in the air keeps what it gave them. */
@@ -64,9 +84,9 @@ export class Movement {
   }
   /** Rungs in a wall, up to the quay, from the bed or from the water: near them and going at them. */
   _rung() {
-    const { p, ctx } = this, b = p.body; if (ctx.convoy.train !== 8 && ctx.convoy.train !== 9) return false; if (this.wishLen > 0.3) _d.copy(this.wish); else _d.set(-Math.sin(p.yaw), 0, -Math.cos(p.yaw));
+    const { p, ctx } = this, b = p.body; if (ctx.convoy.train !== 8 && ctx.convoy.train !== 9 && ctx.convoy.train !== 12) return false; if (this.wishLen > 0.3) _d.copy(this.wish); else _d.set(-Math.sin(p.yaw), 0, -Math.cos(p.yaw));
     for (const P of ctx.physics.platforms) {
-      if (!P.enabled || !(P.def.pounds || P.def.sheets)) continue; P.toLocal(b.pos, _l); for (const m of (P.rungs ??= P.markersOf('rung'))) {
+      if (!P.enabled || !(P.def.pounds || P.def.sheets || P.def.coils)) continue; P.toLocal(b.pos, _l); for (const m of (P.rungs ??= P.markersOf('rung'))) {
         const ix = -Math.sin(m.ry), iz = -Math.cos(m.ry); if (Math.hypot(_l.x - m.pos.x, _l.z - m.pos.z) > 1 || _l.y < m.pos.y - 1 || _l.y > m.top - 0.4 || _d.x * ix + _d.z * iz < 0.45) continue; const L = this.ledge; L.platform = P; L.height = m.top - _l.y; L.low = false; L.clear = P.position.y + m.top + 0.05;
         P.toWorld(L.target.set(m.pos.x + ix * 1.1, m.top + 0.02, m.pos.z + iz * 1.1), L.target); P.toWorld(L.point.set(m.pos.x + ix * 0.42, m.top, m.pos.z + iz * 0.42), L.point); if (ctx.physics.overlapsCapsule(L.target, b.radius, T.stand, 0.05)) continue; this._mantleStart(_q.set(ix, 0, iz).clone(), 0.25 + L.height / T.swim.climb); return true;
       }
@@ -112,7 +132,7 @@ export class Movement {
   _slideStart() {
     const { p, ctx } = this, b = p.body, sp = Math.hypot(b.vel.x, b.vel.z); if (sp < 0.5) return false; this.slideBuf = 0; p.sliding = true; p.crouched = false; p.sprinting = false; this.slideT = 0; b.height = T.low;
     const top = this.slideAge < T.slide.fatigue ? T.slide.repeat : T.slide.speed, k = Math.max(sp, top) / sp; b.vel.x *= k; b.vel.z *= k; this.slideDir = _d.set(b.vel.x, 0, b.vel.z).normalize().clone();
-    ctx.events.emit('player:slide', { on: true, surface: b.groundCollider?.surface ?? 'metal', pos: b.pos.clone(), dir: this.slideDir.clone() }); return true;
+    ctx.events.emit('player:slide', { on: true, surface: p.plate ? 'plating' : b.groundCollider?.surface ?? 'metal', pos: b.pos.clone(), dir: this._world(this.slideDir) }); return true;
   }
   _slide(dt) {
     const { p } = this, b = p.body, ice = p.onIce; this.slideT += dt; if (ice) { if (!this.ctx.input.down('slide')) return this._slideEnd(); this.slideT = Math.min(this.slideT, T.slide.hold); /* off the ice it starts to count again */ } let sp = Math.hypot(b.vel.x, b.vel.z); if (sp < 1e-3) return this._slideEnd();
@@ -122,7 +142,8 @@ export class Movement {
     b.vel.x = Math.sin(ang) * sp; b.vel.z = Math.cos(ang) * sp; this.slideDir.set(Math.sin(ang), 0, Math.cos(ang));
     if (sp < T.slide.end || (!b.grounded && b.airTime > 0.25)) this._slideEnd();
   }
-  _slideEnd() { const { p, ctx } = this, b = p.body; if (!p.sliding) return; p.sliding = false; this.slideAge = 0; this.slideCd = T.slide.cooldown; ctx.events.emit('player:slide', { on: false, surface: b.groundCollider?.surface ?? 'metal', pos: b.pos.clone(), dir: this.slideDir.clone() }); }
+  /** A direction of the player's own frame, for whoever listens. */ _world(d) { const v = d.clone(); return this.p.plate ? this.p.out(v) : v; }
+  _slideEnd() { const { p, ctx } = this, b = p.body; if (!p.sliding) return; p.sliding = false; this.slideAge = 0; this.slideCd = T.slide.cooldown; ctx.events.emit('player:slide', { on: false, surface: b.groundCollider?.surface ?? 'metal', pos: b.pos.clone(), dir: this._world(this.slideDir) }); }
   /** Capsule height: low while sliding or crouching, and only tall again when there is room. */
   _height(dt, I, act) {
     const { p, ctx } = this, b = p.body, held = act && I.down('slide'); if (p.swimming) { b.height = T.stand; p.crouched = false; return; }
@@ -130,19 +151,19 @@ export class Movement {
     if (p.onIce && held && !p.sliding && !p.dashing && !p.held && !this.tether?.on && this.slideCd <= 0 && Math.hypot(b.vel.x, b.vel.z) > T.slide.minSpeed) this._slideStart(); /* whoever is down already when it begins to carry */
     if (p.sliding) { b.height = T.low; p.crouched = false; return; }
     const wantLow = held && !p.wading && (b.grounded || p.crouched); /* nobody ducks in water up to the chest */
-    if (wantLow) { b.height = T.low; p.crouched = true; } else if (b.height < T.stand) { if (ctx.physics.overlapsCapsule(b.pos, b.radius, T.stand, 0.02)) p.crouched = true; else { b.height = T.stand; p.crouched = false; } } else p.crouched = false;
+    if (wantLow) { b.height = T.low; p.crouched = true; } else if (b.height < T.stand) { if (p.plate ? blocked(ctx.physics, b.pos, p.up, b.radius, T.stand, 0.02) : ctx.physics.overlapsCapsule(b.pos, b.radius, T.stand, 0.02)) p.crouched = true; else { b.height = T.stand; p.crouched = false; } } else p.crouched = false;
   }
 
   // ── dash
   _dashStart() {
     const { p, ctx } = this, b = p.body; if (p.dashCharges < 1 || p.dashing || this.dashCd > 0 || (!b.grounded && this.dashAir)) return;
     if (p.held) { p.freeHold('dash'); this.wishLen = Math.min(1, Math.hypot(ctx.input.move.x, ctx.input.move.y)); if (this.wishLen > 0) this.wish.normalize(); } this.dashIce = p.onIce ? Math.min(T.ice.top, Math.hypot(b.vel.x, b.vel.z)) : -1; this.dashBuf = 0; if (p.sliding) this._slideEnd(); this.dashDir.copy(this.wishLen > 0.1 ? this.wish : _d.set(-Math.sin(p.yaw), 0, -Math.cos(p.yaw))); p.dashing = true; this.dashT = 0; p.dashCharges--; if (p.dashRecharge >= 1) p.dashRecharge = 0; p.invuln = Math.max(p.invuln, T.dash.invuln); this.dashGround = b.grounded; if (!b.grounded) this.dashAir = true;
-    ctx.events.emit('player:dash', { dir: this.dashDir.clone() }); this.tether?.end('dash');
+    ctx.events.emit('player:dash', { dir: this._world(this.dashDir) }); this.tether?.end('dash');
   }
   _dash(dt) {
     const { p, ctx } = this, b = p.body, D = T.dash, time = D.time * (this.dashIce >= 0 ? T.ice.dash : 1); this.dashT += dt; const k = clamp01(this.dashT / time); let sp = D.speed * (1 - 0.25 * k * k) * (p.swimming ? T.swim.dash : 1); const ref = b.grounded ? _v.set(0, 0, 0) : this.airRef;
     // A dodge on the ground never carries you over an edge; one in the air goes where you point it.
-    if (this.dashGround) { _o.copy(b.pos).addScaledVector(this.dashDir, 0.42 + sp * dt); _o.y += 0.45; if (!ctx.physics.raycast(_o, DOWN, 2.0, SOLID)) { sp = 0; this.dashT = time; this.dashIce = -1; } }
+    if (this.dashGround && !p.plate) { _o.copy(b.pos).addScaledVector(this.dashDir, 0.42 + sp * dt); _o.y += 0.45; if (!ctx.physics.raycast(_o, DOWN, 2.0, SOLID)) { sp = 0; this.dashT = time; this.dashIce = -1; } }
     b.vel.x = this.dashDir.x * sp + ref.x; b.vel.z = this.dashDir.z * sp + ref.z; b.vel.y = b.grounded ? -1.5 : approach(b.vel.y, 0, 60 * dt);
     if (this.dashT >= time) { p.dashing = false; this.dashCd = D.gap; const ex = Math.min(sp, p.swimming ? WASH.stroke : this.wishLen > 0 ? Math.max(D.exit, this.dashIce) : 3); b.vel.x = this.dashDir.x * ex + ref.x; b.vel.z = this.dashDir.z * ex + ref.z; if (b.grounded) b.vel.y = 0; }
   }
@@ -217,9 +238,12 @@ export class Movement {
     if (!was) { this.jumped = false; const v = Math.max(b.landSpeed, 0); if (v > 1.2 || b.airTime > 0.2) { ctx.events.emit('player:land', { speed: v, surface, pos: b.pos.clone() }); p.onLand?.(v); } if (b.platform) this._arrive(b.platform, v, b); if (ctx.input.down('slide') && sp > T.slide.minSpeed + 0.6 && p.alive && !p.sliding && !p.dashing) this.slideBuf = 0.1; this.phase = Math.PI * 0.15; }
     else if (b.platform && b.platform !== this.lastPlat) this._arrive(b.platform, 0, b);
     p.surface = surface;
-    // Footsteps: stride length grows with speed.
-    if (!p.sliding && !p.dashing && sp > 0.7 && !(p.onIce && !this.wishLen)) { const stride = 0.92 + 0.19 * sp, before = this.phase; this.phase += (Math.PI * sp * dt) / stride; if (Math.floor(before / Math.PI) !== Math.floor(this.phase / Math.PI)) { this.foot ^= 1; ctx.events.emit('player:step', { surface, foot: this.foot, speed: sp, pos: b.pos.clone(), platform: b.platform }); p.onStep?.(this.foot, sp); } if (this.phase > Math.PI * 200) this.phase -= Math.PI * 200; }
+    this._steps(dt, sp, surface);
     if ((this.safeT -= dt) <= 0 && b.platform && !p.sliding && !p.dashing) { this.safeT = T.safeEvery; this._markSafe(b); }
+  }
+  /** Footsteps: stride length grows with speed. */
+  _steps(dt, sp, surface) {
+    const { p, ctx } = this, b = p.body; if (!p.sliding && !p.dashing && sp > 0.7 && !(p.onIce && !this.wishLen)) { const stride = 0.92 + 0.19 * sp, before = this.phase; this.phase += (Math.PI * sp * dt) / stride; if (Math.floor(before / Math.PI) !== Math.floor(this.phase / Math.PI)) { this.foot ^= 1; ctx.events.emit('player:step', { surface, foot: this.foot, speed: sp, pos: b.pos.clone(), platform: b.platform }); p.onStep?.(this.foot, sp); } if (this.phase > Math.PI * 200) this.phase -= Math.PI * 200; }
   }
   /** Keep a respawn point well inside a deck, never at its edge. */
   _markSafe(b) {

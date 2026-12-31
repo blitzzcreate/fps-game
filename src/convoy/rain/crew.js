@@ -1,6 +1,6 @@
 // What water, a floor that goes and a load do to robots that cannot look after themselves. The real ones do (`ctx.enemies.washes`): then only the loads touch them.
 import { Vector3 } from 'three'; import { KD, MELT } from '../../world/layout.js'; import { teamOf } from './place.js';
-/** Whom a stream only slows, and who falls harder. */ export const HEAVY = new Set(['bulwark', 'coupler', 'bailiff', 'registrar', 'hewer', 'adjuster', 'diver', 'sealer', 'condenser', 'mason']); const _l = new Vector3();
+/** Whom a stream only slows, and who falls harder. */ export const HEAVY = new Set(['bulwark', 'coupler', 'bailiff', 'registrar', 'hewer', 'adjuster', 'diver', 'sealer', 'condenser', 'mason', 'keeper']); const _l = new Vector3();
 
 export class Crew {
   constructor(ctx, place) { this.ctx = ctx; this.place = place; }

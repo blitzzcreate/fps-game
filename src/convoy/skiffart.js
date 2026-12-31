@@ -19,8 +19,9 @@ export class SkiffArt {
     ctx.events.on('ballast:hit', (e) => { if (e?.what === 'skiff') this.shake = 1; }); ctx.events.on('player:caught', () => { this.heaveV -= 0.42; this.shake = Math.max(this.shake, 0.3); this.glance = 1.6; }); ctx.events.on('convoy:train', () => this.supper.off()); this._zero();
   }
   _zero() { this.t = 0; this.v = new Vector3(); this.a = new Vector3(); this.heel = 0; this.pitch = 0; this.limit = LOOSE.docked; this.heave = 0; this.heaveV = 0; this.shake = 0; this.spin = 0; this.fresh = true; this.look = { yaw: 0, pitch: 0, to: 0, next: 1 }; this.glance = 0; }
-  build() {
-    const { ctx } = this, P = ctx.convoy.skiff.platform, model = ctx.assets?.instance?.('convoy/skiff_deck'); this.platform = P; this.supper.build();
+  /** n: the part it is built for. The deck is wanted by the town and by the Lodestar, whichever comes first; supper only by the town. */
+  build(n = 4) {
+    const { ctx } = this, P = ctx.convoy.skiff.platform; if (n === 4) this.supper.build(); if (this.platform) return; const model = ctx.assets?.instance?.('convoy/skiff_deck'); this.platform = P;
     if (!model) { P.object3D.add(blockout(P)); for (const c of P.colliders) if (c.kind === 'gate') { const m = blockoutMesh(c); P.object3D.add(m); this.gates.push({ c, k: c.enabled ? 1 : 0, box: m }); } return; }
     const g = (this.hull = new Group()); g.name = 'skiffArt'; g.add(model); palettize(g); const paint = new SkiffPaint(), pal = paletteMaterial('metal'); g.traverse((o) => { if (o.isMesh && o.material === pal) o.material = paint; });
     const { skinned, nodes } = toSkinned(g, { radius: 8 }); for (const m of skinned) { m.boundingSphere.center.set(0, 0.8, 0); m.castShadow = !/glow|pane|decal/.test(m.material.name); if (m.material.userData.pane) m.renderOrder = 2; } P.object3D.add(g); this.skinned = skinned;

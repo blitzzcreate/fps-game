@@ -3,7 +3,7 @@
 import { BoxGeometry, CircleGeometry, CylinderGeometry, Mesh, MeshStandardMaterial, Object3D, RingGeometry, Vector3 } from 'three'; import { KD, MELT } from '../world/layout.js'; import { STAGES, stageBox } from '../core/melt.js';
 const TRAIN = 11, _a = new Vector3(), _l = new Vector3(), clamp01 = (v) => Math.min(1, Math.max(0, v));
 /** Whom a stream only slows, and who falls harder. In here the type is enough. */
-const HEAVY = new Set(['bulwark', 'coupler', 'bailiff', 'registrar', 'hewer', 'adjuster', 'diver', 'sealer', 'condenser', 'mason']);
+const HEAVY = new Set(['bulwark', 'coupler', 'bailiff', 'registrar', 'hewer', 'adjuster', 'diver', 'sealer', 'condenser', 'mason', 'keeper']);
 /** A stage is a third of the way from whole (0) to gone (1). */ const stageOf = (w) => STAGES[Math.min(3, Math.floor(w * 3 + 1e-6))], wearOf = (s) => STAGES.indexOf(s) / 3;
 
 export function createMelt(ctx) {

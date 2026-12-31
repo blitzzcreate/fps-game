@@ -115915,6 +115915,12021 @@
    ]
   }
  ],
+ "lodestarY": 0.6,
+ "lodestar": {
+  "x": 0,
+  "y": 0,
+  "z": -2400,
+  "sea": -3.4,
+  "ground": -14
+ },
+ "magnet": {
+  "warn": 0.4,
+  "warnBy": 1.2,
+  "on": 6,
+  "again": 5,
+  "cut": 8,
+  "reach": 18,
+  "eat": 1.2,
+  "bend": 0.3,
+  "segments": 8,
+  "most": 2.0943951023931953,
+  "pull": 60,
+  "fly": 16,
+  "scrap": 35,
+  "scrapRobots": 260,
+  "heap": 25,
+  "turn": 0.25,
+  "pin": 2,
+  "loose": 1.5,
+  "blink": 1.2,
+  "back": 4
+ },
+ "cars12": [
+  {
+   "id": "afterdeck",
+   "name": "The After Deck",
+   "size": [
+    36,
+    0.6,
+    64
+   ],
+   "entry": null,
+   "exit": [
+    0,
+    0.6
+   ],
+   "sides": [
+    -18,
+    18
+   ],
+   "coils": [
+    {
+     "id": "a_bend",
+     "at": [
+      -5.6,
+      2.1,
+      8.6
+     ],
+     "face": [
+      1,
+      0,
+      0
+     ],
+     "reach": 18,
+     "panels": [
+      "a_bend",
+      "a_bend_2"
+     ],
+     "cuts": [
+      "a_bend_cut",
+      "a_bend_cut_2"
+     ],
+     "foot": [
+      -4,
+      0.6,
+      8.6
+     ]
+    },
+    {
+     "id": "a_fly",
+     "at": [
+      9.4,
+      1.7,
+      -5
+     ],
+     "face": [
+      -1,
+      0,
+      0
+     ],
+     "reach": 18,
+     "panels": [
+      "a_fly",
+      "a_fly_2"
+     ],
+     "cuts": [
+      "a_fly_cut",
+      "a_fly_cut_2"
+     ],
+     "foot": [
+      7.8,
+      0.6,
+      -5
+     ]
+    },
+    {
+     "id": "a_walk",
+     "at": [
+      6.6,
+      6.7,
+      -18.3
+     ],
+     "face": [
+      0,
+      0,
+      1
+     ],
+     "reach": 18,
+     "panels": [
+      "a_walk",
+      "a_walk_2"
+     ],
+     "cuts": [
+      "a_walk_cut",
+      "a_walk_cut_2"
+     ],
+     "foot": [
+      6.6,
+      0.6,
+      -16.6
+     ],
+     "way": true
+    }
+   ],
+   "plating": [
+    {
+     "id": "a_wall",
+     "coil": "a_walk",
+     "box": [
+      -4,
+      0.65,
+      -18,
+      4,
+      5,
+      -17.94
+     ],
+     "normal": [
+      0,
+      0,
+      1
+     ]
+    }
+   ],
+   "scrap": [
+    {
+     "id": "a_s1",
+     "coil": "a_fly",
+     "at": [
+      -6.4,
+      1.3,
+      -5
+     ],
+     "size": [
+      1.4,
+      1.4,
+      1.4
+     ],
+     "kind": "crate"
+    },
+    {
+     "id": "a_s2",
+     "coil": "a_fly",
+     "at": [
+      -5.4,
+      0.95,
+      -7.4
+     ],
+     "size": [
+      1.8,
+      0.7,
+      1.2
+     ],
+     "kind": "chain"
+    },
+    {
+     "id": "a_s3",
+     "coil": "a_fly",
+     "at": [
+      -5.8,
+      1.4,
+      -2.8
+     ],
+     "size": [
+      0.35,
+      1.6,
+      2.2
+     ],
+     "kind": "plate"
+    },
+    {
+     "id": "a_s4",
+     "coil": "a_bend",
+     "at": [
+      9.6,
+      1.3,
+      7.4
+     ],
+     "size": [
+      1.4,
+      1.4,
+      1.4
+     ],
+     "kind": "crate"
+    },
+    {
+     "id": "a_s5",
+     "coil": "a_walk",
+     "at": [
+      11.4,
+      1.3,
+      -13
+     ],
+     "size": [
+      1.4,
+      1.4,
+      1.4
+     ],
+     "kind": "crate"
+    }
+   ],
+   "colliders": [
+    {
+     "name": "deck_1",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      -3.4,
+      0
+     ],
+     "s": [
+      36,
+      8,
+      64
+     ],
+     "surface": "teak"
+    },
+    {
+     "name": "coil_a_bend",
+     "type": "box",
+     "kind": "coil",
+     "c": [
+      -6,
+      2.1,
+      8.6
+     ],
+     "s": [
+      0.8,
+      1.8,
+      1.8
+     ],
+     "surface": "steel",
+     "bare": true,
+     "coil": "a_bend"
+    },
+    {
+     "name": "heap_a_bend",
+     "type": "box",
+     "kind": "heap",
+     "c": [
+      -4,
+      1.15,
+      8.6
+     ],
+     "s": [
+      2.6,
+      1.1,
+      2
+     ],
+     "surface": "steel",
+     "enabled": false,
+     "heap": "a_bend",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "coil_a_fly",
+     "type": "box",
+     "kind": "coil",
+     "c": [
+      9.8,
+      1.7,
+      -5
+     ],
+     "s": [
+      0.8,
+      1.8,
+      1.8
+     ],
+     "surface": "steel",
+     "bare": true,
+     "coil": "a_fly"
+    },
+    {
+     "name": "heap_a_fly",
+     "type": "box",
+     "kind": "heap",
+     "c": [
+      7.8,
+      1.15,
+      -5
+     ],
+     "s": [
+      2.6,
+      1.1,
+      2
+     ],
+     "surface": "steel",
+     "enabled": false,
+     "heap": "a_fly",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "coil_a_walk",
+     "type": "box",
+     "kind": "coil",
+     "c": [
+      6.6,
+      6.7,
+      -18.7
+     ],
+     "s": [
+      1.8,
+      1.8,
+      0.8
+     ],
+     "surface": "steel",
+     "bare": true,
+     "coil": "a_walk"
+    },
+    {
+     "name": "heap_a_walk",
+     "type": "box",
+     "kind": "heap",
+     "c": [
+      6.6,
+      1.15,
+      -16.6
+     ],
+     "s": [
+      2.6,
+      1.1,
+      2
+     ],
+     "surface": "steel",
+     "enabled": false,
+     "heap": "a_walk",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "plating_a_wall",
+     "type": "box",
+     "kind": "plating",
+     "c": [
+      0,
+      2.825,
+      -17.97
+     ],
+     "s": [
+      8,
+      4.35,
+      0.06
+     ],
+     "surface": "steel",
+     "bare": true,
+     "plating": "a_wall"
+    },
+    {
+     "name": "scrap_a_s1",
+     "type": "box",
+     "kind": "scrap",
+     "c": [
+      -6.4,
+      1.3,
+      -5
+     ],
+     "s": [
+      1.4,
+      1.4,
+      1.4
+     ],
+     "surface": "steel",
+     "scrap": "a_s1",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "scrap_a_s2",
+     "type": "box",
+     "kind": "scrap",
+     "c": [
+      -5.4,
+      0.95,
+      -7.4
+     ],
+     "s": [
+      1.8,
+      0.7,
+      1.2
+     ],
+     "surface": "chain",
+     "scrap": "a_s2",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "scrap_a_s3",
+     "type": "box",
+     "kind": "scrap",
+     "c": [
+      -5.8,
+      1.4,
+      -2.8
+     ],
+     "s": [
+      0.35,
+      1.6,
+      2.2
+     ],
+     "surface": "steel",
+     "scrap": "a_s3",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "scrap_a_s4",
+     "type": "box",
+     "kind": "scrap",
+     "c": [
+      9.6,
+      1.3,
+      7.4
+     ],
+     "s": [
+      1.4,
+      1.4,
+      1.4
+     ],
+     "surface": "steel",
+     "scrap": "a_s4",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "scrap_a_s5",
+     "type": "box",
+     "kind": "scrap",
+     "c": [
+      11.4,
+      1.3,
+      -13
+     ],
+     "s": [
+      1.4,
+      1.4,
+      1.4
+     ],
+     "surface": "steel",
+     "scrap": "a_s5",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "stanchion_1",
+     "type": "box",
+     "kind": "post",
+     "c": [
+      -4,
+      1.65,
+      15.4
+     ],
+     "s": [
+      0.4,
+      2.1,
+      0.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "stanchion_2",
+     "type": "box",
+     "kind": "post",
+     "c": [
+      9.4,
+      1.65,
+      13.4
+     ],
+     "s": [
+      0.4,
+      2.1,
+      0.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "stanchion_3",
+     "type": "box",
+     "kind": "post",
+     "c": [
+      6.4,
+      1.65,
+      0.6
+     ],
+     "s": [
+      0.4,
+      2.1,
+      0.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "stanchion_4",
+     "type": "box",
+     "kind": "post",
+     "c": [
+      -10.6,
+      1.65,
+      1.4
+     ],
+     "s": [
+      0.4,
+      2.1,
+      0.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "stanchion_5",
+     "type": "box",
+     "kind": "post",
+     "c": [
+      5.4,
+      1.65,
+      -14.6
+     ],
+     "s": [
+      0.4,
+      2.1,
+      0.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "stanchion_6",
+     "type": "box",
+     "kind": "post",
+     "c": [
+      -5.4,
+      1.65,
+      -14.6
+     ],
+     "s": [
+      0.4,
+      2.1,
+      0.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "brow_l",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -10.1,
+      -0.8,
+      -31.7
+     ],
+     "s": [
+      15.8,
+      13.2,
+      0.6
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "brow_r",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      10.1,
+      -0.8,
+      -31.7
+     ],
+     "s": [
+      15.8,
+      13.2,
+      0.6
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "brow_top",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      0,
+      4.8,
+      -31.7
+     ],
+     "s": [
+      4.4,
+      2,
+      0.6
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "brow_sill",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      -3.4,
+      -31.7
+     ],
+     "s": [
+      4.4,
+      8,
+      0.6
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "gate",
+     "type": "box",
+     "kind": "door",
+     "c": [
+      0,
+      2.2,
+      -31.75
+     ],
+     "s": [
+      4.4,
+      3.2,
+      0.3
+     ],
+     "surface": "steel",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "bulwark_l",
+     "type": "box",
+     "kind": "bulwark",
+     "c": [
+      -17.75,
+      1.175,
+      0.1
+     ],
+     "s": [
+      0.3,
+      1.15,
+      63
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "bulwark_r1",
+     "type": "box",
+     "kind": "bulwark",
+     "c": [
+      17.75,
+      1.175,
+      27
+     ],
+     "s": [
+      0.3,
+      1.15,
+      9.2
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "bulwark_r2",
+     "type": "box",
+     "kind": "bulwark",
+     "c": [
+      17.75,
+      1.175,
+      -6.1
+     ],
+     "s": [
+      0.3,
+      1.15,
+      50.6
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "bulwark_aft",
+     "type": "box",
+     "kind": "bulwark",
+     "c": [
+      0,
+      1.175,
+      31.75
+     ],
+     "s": [
+      35.8,
+      1.15,
+      0.3
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "buoy",
+     "type": "cyl",
+     "kind": "buoy",
+     "c": [
+      -9.6,
+      2.4,
+      24.2
+     ],
+     "r": 1.7,
+     "h": 3.6,
+     "surface": "steel"
+    },
+    {
+     "name": "buoy_bed",
+     "type": "box",
+     "kind": "machinery",
+     "c": [
+      -9.6,
+      0.825,
+      24.2
+     ],
+     "s": [
+      4.2,
+      0.45,
+      4.2
+     ],
+     "surface": "teak"
+    },
+    {
+     "name": "winch_1",
+     "type": "box",
+     "kind": "machinery",
+     "c": [
+      8.6,
+      1.35,
+      25.6
+     ],
+     "s": [
+      3,
+      1.5,
+      2.2
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "winch_2",
+     "type": "box",
+     "kind": "machinery",
+     "c": [
+      13.4,
+      1.35,
+      16.4
+     ],
+     "s": [
+      2.2,
+      1.5,
+      3
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "bitts_1",
+     "type": "box",
+     "kind": "machinery",
+     "c": [
+      -3.4,
+      1.05,
+      21.4
+     ],
+     "s": [
+      1.8,
+      0.9,
+      0.7
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "bitts_2",
+     "type": "box",
+     "kind": "machinery",
+     "c": [
+      3.6,
+      1.05,
+      20.2
+     ],
+     "s": [
+      1.8,
+      0.9,
+      0.7
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "coaming_1",
+     "type": "box",
+     "kind": "coaming",
+     "c": [
+      -0.8,
+      1.85,
+      12
+     ],
+     "s": [
+      12.4,
+      2.5,
+      0.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "locker",
+     "type": "box",
+     "kind": "container",
+     "c": [
+      -12.3,
+      2,
+      11.8
+     ],
+     "s": [
+      10.6,
+      2.8,
+      4.8
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "plinth_1",
+     "type": "box",
+     "kind": "machinery",
+     "c": [
+      -6,
+      0.9,
+      8.6
+     ],
+     "s": [
+      0.9,
+      0.6,
+      1.8
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "plinth_2",
+     "type": "box",
+     "kind": "machinery",
+     "c": [
+      9.9,
+      0.7,
+      -5
+     ],
+     "s": [
+      1,
+      0.2,
+      1.8
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_1",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      2.4,
+      1.15,
+      3.4
+     ],
+     "s": [
+      2.4,
+      1.1,
+      1.1
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_2",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -7.4,
+      1.15,
+      4.2
+     ],
+     "s": [
+      2.4,
+      1.1,
+      1.1
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_3",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      13.6,
+      1.15,
+      2.6
+     ],
+     "s": [
+      2.4,
+      1.1,
+      1.1
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_4",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -13.6,
+      1.15,
+      -4.6
+     ],
+     "s": [
+      1.1,
+      1.1,
+      2.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_5",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      13.8,
+      1.15,
+      -8.4
+     ],
+     "s": [
+      1.1,
+      1.1,
+      2.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_6",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -1.6,
+      1.15,
+      -11.4
+     ],
+     "s": [
+      2.4,
+      1.1,
+      1.1
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_7",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      9.8,
+      1.15,
+      -10.6
+     ],
+     "s": [
+      2.4,
+      1.1,
+      1.1
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "deckhouse",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      2.8,
+      -21
+     ],
+     "s": [
+      35.2,
+      4.4,
+      6
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "old_gate",
+     "type": "box",
+     "kind": "bars",
+     "c": [
+      -11,
+      1.9,
+      -17.95
+     ],
+     "s": [
+      2.8,
+      2.6,
+      0.1
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "ladder_1",
+     "type": "box",
+     "kind": "ladder",
+     "c": [
+      13,
+      2.8,
+      -17.95
+     ],
+     "s": [
+      0.8,
+      4.4,
+      0.1
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "stairs_1",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      -14.4,
+      2.715,
+      -27.447
+     ],
+     "s": [
+      2.4,
+      0.2,
+      8.268
+     ],
+     "rx": -0.561,
+     "run": [
+      -24,
+      5,
+      -31,
+      0.6
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "mast_1",
+     "type": "box",
+     "kind": "pillar",
+     "c": [
+      6.6,
+      5.4,
+      -18.8
+     ],
+     "s": [
+      0.6,
+      0.8,
+      0.6
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "skylight",
+     "type": "box",
+     "kind": "machinery",
+     "c": [
+      -3,
+      5.45,
+      -21.4
+     ],
+     "s": [
+      3,
+      0.9,
+      1.6
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "vent_1",
+     "type": "box",
+     "kind": "machinery",
+     "c": [
+      12,
+      5.6,
+      -21.8
+     ],
+     "s": [
+      1.2,
+      1.2,
+      1.2
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_8",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -6.4,
+      1.15,
+      -28.4
+     ],
+     "s": [
+      2.4,
+      1.1,
+      1.1
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_9",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      6,
+      1.15,
+      -28
+     ],
+     "s": [
+      2.4,
+      1.1,
+      1.1
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_10",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      13.4,
+      1.15,
+      -27.4
+     ],
+     "s": [
+      1.1,
+      1.1,
+      2.4
+     ],
+     "surface": "steel"
+    }
+   ],
+   "markers": [
+    {
+     "name": "afterdeck_start",
+     "type": "spawn",
+     "p": [
+      0,
+      0.6,
+      29.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_afterdeck",
+     "type": "checkpoint",
+     "p": [
+      0,
+      0.6,
+      27.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_afterdeck_mid",
+     "type": "checkpoint",
+     "p": [
+      0.4,
+      0.6,
+      -13.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "buoy_deck",
+     "type": "objective",
+     "p": [
+      -6.4,
+      0.6,
+      25
+     ],
+     "ry": 0
+    },
+    {
+     "name": "way_bend",
+     "type": "objective",
+     "p": [
+      8.4,
+      0.6,
+      11
+     ],
+     "ry": 0
+    },
+    {
+     "name": "way_wall",
+     "type": "objective",
+     "p": [
+      0,
+      0.6,
+      -16.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "way_roof",
+     "type": "objective",
+     "p": [
+      0.6,
+      5,
+      -20.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "way_rungs",
+     "type": "objective",
+     "p": [
+      13,
+      0.6,
+      -16.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "gate_afterdeck",
+     "type": "objective",
+     "p": [
+      0,
+      0.6,
+      -29.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "rung_afterdeck_1",
+     "type": "rung",
+     "p": [
+      13,
+      0.6,
+      -17.5
+     ],
+     "ry": 0,
+     "top": 5
+    },
+    {
+     "name": "a_bend",
+     "type": "coil",
+     "p": [
+      -4,
+      2.35,
+      15.66
+     ],
+     "ry": 3.142,
+     "coil": "a_bend"
+    },
+    {
+     "name": "a_bend_2",
+     "type": "coil",
+     "p": [
+      9.4,
+      2.35,
+      13.66
+     ],
+     "ry": 3.142,
+     "coil": "a_bend"
+    },
+    {
+     "name": "a_bend_cut",
+     "type": "cut",
+     "p": [
+      -4,
+      1.7,
+      15.66
+     ],
+     "ry": 3.142,
+     "coil": "a_bend"
+    },
+    {
+     "name": "a_bend_cut_2",
+     "type": "cut",
+     "p": [
+      9.4,
+      1.7,
+      13.66
+     ],
+     "ry": 3.142,
+     "coil": "a_bend"
+    },
+    {
+     "name": "a_fly",
+     "type": "coil",
+     "p": [
+      6.4,
+      2.35,
+      0.86
+     ],
+     "ry": 3.142,
+     "coil": "a_fly"
+    },
+    {
+     "name": "a_fly_2",
+     "type": "coil",
+     "p": [
+      -10.6,
+      2.35,
+      1.66
+     ],
+     "ry": 3.142,
+     "coil": "a_fly"
+    },
+    {
+     "name": "a_fly_cut",
+     "type": "cut",
+     "p": [
+      6.4,
+      1.7,
+      0.86
+     ],
+     "ry": 3.142,
+     "coil": "a_fly"
+    },
+    {
+     "name": "a_fly_cut_2",
+     "type": "cut",
+     "p": [
+      -10.6,
+      1.7,
+      1.66
+     ],
+     "ry": 3.142,
+     "coil": "a_fly"
+    },
+    {
+     "name": "a_walk",
+     "type": "coil",
+     "p": [
+      5.4,
+      2.35,
+      -14.34
+     ],
+     "ry": 3.142,
+     "coil": "a_walk"
+    },
+    {
+     "name": "a_walk_2",
+     "type": "coil",
+     "p": [
+      -5.4,
+      2.35,
+      -14.34
+     ],
+     "ry": 3.142,
+     "coil": "a_walk"
+    },
+    {
+     "name": "a_walk_cut",
+     "type": "cut",
+     "p": [
+      5.4,
+      1.7,
+      -14.34
+     ],
+     "ry": 3.142,
+     "coil": "a_walk"
+    },
+    {
+     "name": "a_walk_cut_2",
+     "type": "cut",
+     "p": [
+      -5.4,
+      1.7,
+      -14.34
+     ],
+     "ry": 3.142,
+     "coil": "a_walk"
+    },
+    {
+     "name": "afterdeck_1",
+     "type": "enemy",
+     "p": [
+      7.6,
+      0.6,
+      9.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "afterdeck_2",
+     "type": "enemy",
+     "p": [
+      13.2,
+      0.6,
+      11
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "afterdeck_3",
+     "type": "enemy",
+     "p": [
+      10.8,
+      0.6,
+      4.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "afterdeck_4",
+     "type": "enemy",
+     "p": [
+      15.6,
+      0.6,
+      6.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "afterdeck_bend_1",
+     "type": "enemy",
+     "p": [
+      -2.6,
+      0.6,
+      9.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "afterdeck_bend_2",
+     "type": "enemy",
+     "p": [
+      -0.4,
+      0.6,
+      9.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "afterdeck_bend_3",
+     "type": "enemy",
+     "p": [
+      1.6,
+      0.6,
+      9.2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "afterdeck_bend_4",
+     "type": "enemy",
+     "p": [
+      3.4,
+      0.6,
+      9.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "afterdeck_fly_1",
+     "type": "enemy",
+     "p": [
+      -3.2,
+      0.6,
+      -5.2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "afterdeck_fly_2",
+     "type": "enemy",
+     "p": [
+      -1,
+      0.6,
+      -4.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "afterdeck_fly_3",
+     "type": "enemy",
+     "p": [
+      1.6,
+      0.6,
+      -5.3
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "afterdeck_fly_4",
+     "type": "enemy",
+     "p": [
+      4,
+      0.6,
+      -4.9
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "afterdeck_far_1",
+     "type": "enemy",
+     "p": [
+      -9.4,
+      0.6,
+      -10.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "afterdeck_far_2",
+     "type": "enemy",
+     "p": [
+      15,
+      0.6,
+      -11.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "afterdeck_far_3",
+     "type": "enemy",
+     "p": [
+      -14.6,
+      0.6,
+      -9.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "afterdeck_far_4",
+     "type": "enemy",
+     "p": [
+      3.4,
+      0.6,
+      -9.2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "afterdeck_far_5",
+     "type": "enemy",
+     "p": [
+      -15,
+      0.6,
+      2.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "afterdeck_far_6",
+     "type": "enemy",
+     "p": [
+      15.4,
+      0.6,
+      -3.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "afterdeck_roof_1",
+     "type": "enemy",
+     "p": [
+      -8,
+      5,
+      -20.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "afterdeck_roof_2",
+     "type": "enemy",
+     "p": [
+      0.4,
+      5,
+      -22.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "afterdeck_roof_3",
+     "type": "enemy",
+     "p": [
+      9.4,
+      5,
+      -20.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "afterdeck_gate_1",
+     "type": "enemy",
+     "p": [
+      -3.4,
+      0.6,
+      -29.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "afterdeck_gate_2",
+     "type": "enemy",
+     "p": [
+      3.4,
+      0.6,
+      -29.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "afterdeck_gate_3",
+     "type": "enemy",
+     "p": [
+      9.6,
+      0.6,
+      -29.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "afterdeck_gate_4",
+     "type": "enemy",
+     "p": [
+      -9.4,
+      0.6,
+      -26.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "afterdeck_gate_5",
+     "type": "enemy",
+     "p": [
+      13.6,
+      0.6,
+      -30
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "afterdeck_gate_6",
+     "type": "enemy",
+     "p": [
+      2.4,
+      0.6,
+      -26
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "afterdeck_heavy",
+     "type": "enemy",
+     "p": [
+      -13.4,
+      0.6,
+      -13.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "afterdeck_keeper",
+     "type": "enemy",
+     "p": [
+      0,
+      0.6,
+      -27.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "afterdeck_stand_1",
+     "type": "stand",
+     "p": [
+      14.8,
+      0.6,
+      9
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "afterdeck_stand_2",
+     "type": "stand",
+     "p": [
+      -11,
+      0.6,
+      -2.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "afterdeck_stand_3",
+     "type": "stand",
+     "p": [
+      15.4,
+      0.6,
+      -6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "afterdeck_stand_4",
+     "type": "stand",
+     "p": [
+      15.4,
+      5,
+      -20
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "afterdeck_stand_5",
+     "type": "stand",
+     "p": [
+      -9,
+      5,
+      -22.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "afterdeck_hatch_1",
+     "type": "climb",
+     "p": [
+      16.6,
+      0.6,
+      13
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "afterdeck_hatch_2",
+     "type": "climb",
+     "p": [
+      -16.6,
+      0.6,
+      6.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "afterdeck_hatch_3",
+     "type": "climb",
+     "p": [
+      16.6,
+      0.6,
+      0.4
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "afterdeck_hatch_4",
+     "type": "climb",
+     "p": [
+      -16.6,
+      0.6,
+      -7.6
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "afterdeck_hatch_5",
+     "type": "climb",
+     "p": [
+      16.6,
+      0.6,
+      -14.4
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "afterdeck_hatch_6",
+     "type": "climb",
+     "p": [
+      -16.6,
+      0.6,
+      -15.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "afterdeck_hatch_7",
+     "type": "climb",
+     "p": [
+      16.6,
+      0.6,
+      -26
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "afterdeck_drop_1",
+     "type": "drop",
+     "p": [
+      12,
+      0.6,
+      14.6
+     ],
+     "ry": 3.142,
+     "from": 8.6
+    },
+    {
+     "name": "afterdeck_drop_2",
+     "type": "drop",
+     "p": [
+      -10.4,
+      0.6,
+      6.4
+     ],
+     "ry": 3.142,
+     "from": 8.6
+    },
+    {
+     "name": "afterdeck_drop_3",
+     "type": "drop",
+     "p": [
+      12.4,
+      0.6,
+      -7.2
+     ],
+     "ry": 3.142,
+     "from": 8.6
+    },
+    {
+     "name": "afterdeck_drop_4",
+     "type": "drop",
+     "p": [
+      -7.4,
+      0.6,
+      -13
+     ],
+     "ry": 3.142,
+     "from": 8.6
+    },
+    {
+     "name": "afterdeck_drop_5",
+     "type": "drop",
+     "p": [
+      8,
+      0.6,
+      -26.4
+     ],
+     "ry": 3.142,
+     "from": 8.6
+    },
+    {
+     "name": "afterdeck_air_1",
+     "type": "air",
+     "p": [
+      -12,
+      6.6,
+      6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "afterdeck_air_2",
+     "type": "air",
+     "p": [
+      13,
+      6.6,
+      -8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "afterdeck_air_3",
+     "type": "air",
+     "p": [
+      0,
+      9.6,
+      -26
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "ammo_ad1",
+     "type": "ammo",
+     "p": [
+      15.8,
+      0.6,
+      28.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_ad2",
+     "type": "ammo",
+     "p": [
+      -15.8,
+      0.6,
+      28.4
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_ad3",
+     "type": "ammo",
+     "p": [
+      16,
+      0.6,
+      9.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_ad4",
+     "type": "ammo",
+     "p": [
+      -15.4,
+      0.6,
+      7.6
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_ad5",
+     "type": "ammo",
+     "p": [
+      15.6,
+      0.6,
+      -16.2
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_ad6",
+     "type": "ammo",
+     "p": [
+      -15.8,
+      0.6,
+      -11.4
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_ad7",
+     "type": "ammo",
+     "p": [
+      -14,
+      5,
+      -20
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_ad8",
+     "type": "ammo",
+     "p": [
+      15.8,
+      0.6,
+      -24.8
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_ad1",
+     "type": "health",
+     "p": [
+      -15.8,
+      0.6,
+      18
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "health_ad2",
+     "type": "health",
+     "p": [
+      16.2,
+      0.6,
+      3.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_ad3",
+     "type": "health",
+     "p": [
+      -15.8,
+      0.6,
+      -1
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "health_ad4",
+     "type": "health",
+     "p": [
+      3.4,
+      0.6,
+      -13
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_ad5",
+     "type": "health",
+     "p": [
+      -10.6,
+      0.6,
+      -30.4
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "barrel_ad1",
+     "type": "barrel",
+     "p": [
+      11.4,
+      0.6,
+      21.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_ad2",
+     "type": "barrel",
+     "p": [
+      -12.6,
+      0.6,
+      0.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_ad3",
+     "type": "barrel",
+     "p": [
+      5.6,
+      0.6,
+      6.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_ad4",
+     "type": "barrel",
+     "p": [
+      9.4,
+      0.6,
+      -14.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_1",
+     "type": "light",
+     "p": [
+      -7,
+      3.2,
+      14.5
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_2",
+     "type": "light",
+     "p": [
+      5.4,
+      3.5,
+      12
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_3",
+     "type": "light",
+     "p": [
+      9.9,
+      3,
+      -5
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_4",
+     "type": "light",
+     "p": [
+      -11,
+      3.8,
+      -17.7
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_5",
+     "type": "light",
+     "p": [
+      0,
+      4.7,
+      -17.7
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_6",
+     "type": "light",
+     "p": [
+      11,
+      3.8,
+      -17.7
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_7",
+     "type": "light",
+     "p": [
+      13,
+      5.6,
+      -18.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_8",
+     "type": "light",
+     "p": [
+      6.6,
+      7.9,
+      -18.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_9",
+     "type": "light",
+     "p": [
+      -2.6,
+      4.2,
+      -31.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_10",
+     "type": "light",
+     "p": [
+      2.6,
+      4.2,
+      -31.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cam_afterdeck",
+     "type": "camera",
+     "p": [
+      12,
+      5.6,
+      29
+     ],
+     "ry": 0.563,
+     "look": [
+      0,
+      1.6,
+      10
+     ]
+    },
+    {
+     "name": "cam_afterdeck_2",
+     "type": "camera",
+     "p": [
+      -14,
+      6.6,
+      6
+     ],
+     "ry": -0.785,
+     "look": [
+      2,
+      0.6,
+      -10
+     ]
+    },
+    {
+     "name": "cam_buoy",
+     "type": "camera",
+     "p": [
+      -4,
+      2.6,
+      29
+     ],
+     "ry": 0.862,
+     "look": [
+      -9.6,
+      2.6,
+      24.2
+     ]
+    },
+    {
+     "name": "cam_wall",
+     "type": "camera",
+     "p": [
+      7,
+      3.6,
+      -8
+     ],
+     "ry": 0.611,
+     "look": [
+      0,
+      3.2,
+      -18
+     ]
+    }
+   ],
+   "train": 12,
+   "at": [
+    0,
+    0,
+    -2328
+   ]
+  },
+  {
+   "id": "wreckhold",
+   "name": "The Wreck Hold",
+   "size": [
+    40,
+    0.6,
+    72
+   ],
+   "entry": [
+    0,
+    0.6
+   ],
+   "exit": [
+    0,
+    -6.4
+   ],
+   "hold": -6.4,
+   "sides": [
+    -20,
+    20
+   ],
+   "coils": [
+    {
+     "id": "w_c1",
+     "at": [
+      -13.4,
+      4.3,
+      17
+     ],
+     "face": [
+      1,
+      0,
+      0
+     ],
+     "reach": 18,
+     "panels": [
+      "w_c1",
+      "w_c1_2",
+      "w_c1_3",
+      "w_c1_4"
+     ],
+     "cuts": [
+      "w_c1_cut",
+      "w_c1_cut_2",
+      "w_c1_cut_3",
+      "w_c1_cut_4"
+     ],
+     "foot": [
+      -11.8,
+      -6.4,
+      19.4
+     ]
+    },
+    {
+     "id": "w_c2",
+     "at": [
+      13.4,
+      4.3,
+      17
+     ],
+     "face": [
+      -1,
+      0,
+      0
+     ],
+     "reach": 18,
+     "panels": [
+      "w_c2",
+      "w_c2_2",
+      "w_c2_3",
+      "w_c2_4"
+     ],
+     "cuts": [
+      "w_c2_cut",
+      "w_c2_cut_2",
+      "w_c2_cut_3",
+      "w_c2_cut_4"
+     ],
+     "foot": [
+      11.8,
+      -6.4,
+      21
+     ]
+    },
+    {
+     "id": "w_c3",
+     "at": [
+      -13.4,
+      4.3,
+      -9
+     ],
+     "face": [
+      1,
+      0,
+      0
+     ],
+     "reach": 18,
+     "panels": [
+      "w_c3",
+      "w_c3_2",
+      "w_c3_3",
+      "w_c3_4"
+     ],
+     "cuts": [
+      "w_c3_cut",
+      "w_c3_cut_2",
+      "w_c3_cut_3",
+      "w_c3_cut_4"
+     ],
+     "foot": [
+      -11.8,
+      -6.4,
+      -9
+     ],
+     "way": true
+    },
+    {
+     "id": "w_c4",
+     "at": [
+      13.4,
+      4.3,
+      -9
+     ],
+     "face": [
+      -1,
+      0,
+      0
+     ],
+     "reach": 18,
+     "panels": [
+      "w_c4",
+      "w_c4_2",
+      "w_c4_3",
+      "w_c4_4"
+     ],
+     "cuts": [
+      "w_c4_cut",
+      "w_c4_cut_2",
+      "w_c4_cut_3",
+      "w_c4_cut_4"
+     ],
+     "foot": [
+      11.8,
+      -6.4,
+      -9
+     ]
+    }
+   ],
+   "plating": [
+    {
+     "id": "w_aft",
+     "coil": "w_c1",
+     "box": [
+      -4.8,
+      -6.35,
+      27.94,
+      4.8,
+      0.6,
+      28
+     ],
+     "normal": [
+      0,
+      0,
+      -1
+     ]
+    },
+    {
+     "id": "w_high",
+     "coil": "w_c2",
+     "box": [
+      19.34,
+      0.65,
+      6,
+      19.4,
+      5.1,
+      24
+     ],
+     "normal": [
+      -1,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "w_over",
+     "coil": "w_c2",
+     "box": [
+      14.6,
+      5.14,
+      6,
+      19.3,
+      5.2,
+      23
+     ],
+     "normal": [
+      0,
+      -1,
+      0
+     ]
+    },
+    {
+     "id": "w_side",
+     "coil": "w_c3",
+     "box": [
+      -19.4,
+      -6.35,
+      -22,
+      -19.34,
+      3.2,
+      5
+     ],
+     "normal": [
+      1,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "w_bulk",
+     "coil": "w_c4",
+     "box": [
+      3.4,
+      -6.35,
+      -16,
+      12.6,
+      4,
+      -15.94
+     ],
+     "normal": [
+      0,
+      0,
+      1
+     ]
+    }
+   ],
+   "scrap": [
+    {
+     "id": "w_s1",
+     "coil": "w_c1",
+     "at": [
+      -3,
+      -5.7,
+      16.4
+     ],
+     "size": [
+      1.4,
+      1.4,
+      1.4
+     ],
+     "kind": "crate"
+    },
+    {
+     "id": "w_s2",
+     "coil": "w_c1",
+     "at": [
+      -4.6,
+      -5.6,
+      21
+     ],
+     "size": [
+      2.2,
+      1.6,
+      0.35
+     ],
+     "kind": "plate"
+    },
+    {
+     "id": "w_s3",
+     "coil": "w_c1",
+     "at": [
+      -12.8,
+      1.3,
+      31
+     ],
+     "size": [
+      1.4,
+      1.4,
+      1.4
+     ],
+     "kind": "crate"
+    },
+    {
+     "id": "w_s4",
+     "coil": "w_c2",
+     "at": [
+      3.6,
+      -5.7,
+      19.4
+     ],
+     "size": [
+      1.4,
+      1.4,
+      1.4
+     ],
+     "kind": "crate"
+    },
+    {
+     "id": "w_s5",
+     "coil": "w_c2",
+     "at": [
+      6.6,
+      -6.05,
+      13
+     ],
+     "size": [
+      1.8,
+      0.7,
+      1.2
+     ],
+     "kind": "chain"
+    },
+    {
+     "id": "w_s6",
+     "coil": "w_c2",
+     "at": [
+      2,
+      -5.6,
+      11
+     ],
+     "size": [
+      0.35,
+      1.6,
+      2.2
+     ],
+     "kind": "plate"
+    },
+    {
+     "id": "w_s7",
+     "coil": "w_c3",
+     "at": [
+      -5,
+      -5.45,
+      -8
+     ],
+     "size": [
+      1.8,
+      1.9,
+      0.8
+     ],
+     "kind": "anchor"
+    },
+    {
+     "id": "w_s8",
+     "coil": "w_c3",
+     "at": [
+      -3,
+      -5.7,
+      -2.6
+     ],
+     "size": [
+      1.4,
+      1.4,
+      1.4
+     ],
+     "kind": "crate"
+    },
+    {
+     "id": "w_s9",
+     "coil": "w_c3",
+     "at": [
+      -7.6,
+      -6.05,
+      1.6
+     ],
+     "size": [
+      1.8,
+      0.7,
+      1.2
+     ],
+     "kind": "chain"
+    },
+    {
+     "id": "w_s10",
+     "coil": "w_c4",
+     "at": [
+      6,
+      -5.6,
+      -2.4
+     ],
+     "size": [
+      2.2,
+      1.6,
+      0.35
+     ],
+     "kind": "plate"
+    },
+    {
+     "id": "w_s11",
+     "coil": "w_c4",
+     "at": [
+      2.4,
+      -5.7,
+      -10.4
+     ],
+     "size": [
+      1.4,
+      1.4,
+      1.4
+     ],
+     "kind": "crate"
+    },
+    {
+     "id": "w_s12",
+     "coil": "w_c4",
+     "at": [
+      5.6,
+      -5.45,
+      -11.6
+     ],
+     "size": [
+      0.8,
+      1.9,
+      1.8
+     ],
+     "kind": "anchor"
+    }
+   ],
+   "colliders": [
+    {
+     "name": "floor",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      -6.9,
+      0
+     ],
+     "s": [
+      40,
+      1,
+      72
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "coil_w_c1",
+     "type": "box",
+     "kind": "coil",
+     "c": [
+      -13.8,
+      4.3,
+      17
+     ],
+     "s": [
+      0.8,
+      1.8,
+      1.8
+     ],
+     "surface": "steel",
+     "bare": true,
+     "coil": "w_c1"
+    },
+    {
+     "name": "heap_w_c1",
+     "type": "box",
+     "kind": "heap",
+     "c": [
+      -11.8,
+      -5.85,
+      19.4
+     ],
+     "s": [
+      2.6,
+      1.1,
+      2
+     ],
+     "surface": "steel",
+     "enabled": false,
+     "heap": "w_c1",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "coil_w_c2",
+     "type": "box",
+     "kind": "coil",
+     "c": [
+      13.8,
+      4.3,
+      17
+     ],
+     "s": [
+      0.8,
+      1.8,
+      1.8
+     ],
+     "surface": "steel",
+     "bare": true,
+     "coil": "w_c2"
+    },
+    {
+     "name": "heap_w_c2",
+     "type": "box",
+     "kind": "heap",
+     "c": [
+      11.8,
+      -5.85,
+      21
+     ],
+     "s": [
+      2.6,
+      1.1,
+      2
+     ],
+     "surface": "steel",
+     "enabled": false,
+     "heap": "w_c2",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "coil_w_c3",
+     "type": "box",
+     "kind": "coil",
+     "c": [
+      -13.8,
+      4.3,
+      -9
+     ],
+     "s": [
+      0.8,
+      1.8,
+      1.8
+     ],
+     "surface": "steel",
+     "bare": true,
+     "coil": "w_c3"
+    },
+    {
+     "name": "heap_w_c3",
+     "type": "box",
+     "kind": "heap",
+     "c": [
+      -11.8,
+      -5.85,
+      -9
+     ],
+     "s": [
+      2.6,
+      1.1,
+      2
+     ],
+     "surface": "steel",
+     "enabled": false,
+     "heap": "w_c3",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "coil_w_c4",
+     "type": "box",
+     "kind": "coil",
+     "c": [
+      13.8,
+      4.3,
+      -9
+     ],
+     "s": [
+      0.8,
+      1.8,
+      1.8
+     ],
+     "surface": "steel",
+     "bare": true,
+     "coil": "w_c4"
+    },
+    {
+     "name": "heap_w_c4",
+     "type": "box",
+     "kind": "heap",
+     "c": [
+      11.8,
+      -5.85,
+      -9
+     ],
+     "s": [
+      2.6,
+      1.1,
+      2
+     ],
+     "surface": "steel",
+     "enabled": false,
+     "heap": "w_c4",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "plating_w_aft",
+     "type": "box",
+     "kind": "plating",
+     "c": [
+      0,
+      -2.875,
+      27.97
+     ],
+     "s": [
+      9.6,
+      6.95,
+      0.06
+     ],
+     "surface": "steel",
+     "bare": true,
+     "plating": "w_aft"
+    },
+    {
+     "name": "plating_w_high",
+     "type": "box",
+     "kind": "plating",
+     "c": [
+      19.37,
+      2.875,
+      15
+     ],
+     "s": [
+      0.06,
+      4.45,
+      18
+     ],
+     "surface": "steel",
+     "bare": true,
+     "plating": "w_high"
+    },
+    {
+     "name": "plating_w_over",
+     "type": "box",
+     "kind": "plating",
+     "c": [
+      16.95,
+      5.17,
+      14.5
+     ],
+     "s": [
+      4.7,
+      0.06,
+      17
+     ],
+     "surface": "steel",
+     "bare": true,
+     "plating": "w_over"
+    },
+    {
+     "name": "plating_w_side",
+     "type": "box",
+     "kind": "plating",
+     "c": [
+      -19.37,
+      -1.575,
+      -8.5
+     ],
+     "s": [
+      0.06,
+      9.55,
+      27
+     ],
+     "surface": "steel",
+     "bare": true,
+     "plating": "w_side"
+    },
+    {
+     "name": "plating_w_bulk",
+     "type": "box",
+     "kind": "plating",
+     "c": [
+      8,
+      -1.175,
+      -15.97
+     ],
+     "s": [
+      9.2,
+      10.35,
+      0.06
+     ],
+     "surface": "steel",
+     "bare": true,
+     "plating": "w_bulk"
+    },
+    {
+     "name": "scrap_w_s1",
+     "type": "box",
+     "kind": "scrap",
+     "c": [
+      -3,
+      -5.7,
+      16.4
+     ],
+     "s": [
+      1.4,
+      1.4,
+      1.4
+     ],
+     "surface": "steel",
+     "scrap": "w_s1",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "scrap_w_s2",
+     "type": "box",
+     "kind": "scrap",
+     "c": [
+      -4.6,
+      -5.6,
+      21
+     ],
+     "s": [
+      2.2,
+      1.6,
+      0.35
+     ],
+     "surface": "steel",
+     "scrap": "w_s2",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "scrap_w_s3",
+     "type": "box",
+     "kind": "scrap",
+     "c": [
+      -12.8,
+      1.3,
+      31
+     ],
+     "s": [
+      1.4,
+      1.4,
+      1.4
+     ],
+     "surface": "steel",
+     "scrap": "w_s3",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "scrap_w_s4",
+     "type": "box",
+     "kind": "scrap",
+     "c": [
+      3.6,
+      -5.7,
+      19.4
+     ],
+     "s": [
+      1.4,
+      1.4,
+      1.4
+     ],
+     "surface": "steel",
+     "scrap": "w_s4",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "scrap_w_s5",
+     "type": "box",
+     "kind": "scrap",
+     "c": [
+      6.6,
+      -6.05,
+      13
+     ],
+     "s": [
+      1.8,
+      0.7,
+      1.2
+     ],
+     "surface": "chain",
+     "scrap": "w_s5",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "scrap_w_s6",
+     "type": "box",
+     "kind": "scrap",
+     "c": [
+      2,
+      -5.6,
+      11
+     ],
+     "s": [
+      0.35,
+      1.6,
+      2.2
+     ],
+     "surface": "steel",
+     "scrap": "w_s6",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "scrap_w_s7",
+     "type": "box",
+     "kind": "scrap",
+     "c": [
+      -5,
+      -5.45,
+      -8
+     ],
+     "s": [
+      1.8,
+      1.9,
+      0.8
+     ],
+     "surface": "steel",
+     "scrap": "w_s7",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "scrap_w_s8",
+     "type": "box",
+     "kind": "scrap",
+     "c": [
+      -3,
+      -5.7,
+      -2.6
+     ],
+     "s": [
+      1.4,
+      1.4,
+      1.4
+     ],
+     "surface": "steel",
+     "scrap": "w_s8",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "scrap_w_s9",
+     "type": "box",
+     "kind": "scrap",
+     "c": [
+      -7.6,
+      -6.05,
+      1.6
+     ],
+     "s": [
+      1.8,
+      0.7,
+      1.2
+     ],
+     "surface": "chain",
+     "scrap": "w_s9",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "scrap_w_s10",
+     "type": "box",
+     "kind": "scrap",
+     "c": [
+      6,
+      -5.6,
+      -2.4
+     ],
+     "s": [
+      2.2,
+      1.6,
+      0.35
+     ],
+     "surface": "steel",
+     "scrap": "w_s10",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "scrap_w_s11",
+     "type": "box",
+     "kind": "scrap",
+     "c": [
+      2.4,
+      -5.7,
+      -10.4
+     ],
+     "s": [
+      1.4,
+      1.4,
+      1.4
+     ],
+     "surface": "steel",
+     "scrap": "w_s11",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "scrap_w_s12",
+     "type": "box",
+     "kind": "scrap",
+     "c": [
+      5.6,
+      -5.45,
+      -11.6
+     ],
+     "s": [
+      0.8,
+      1.9,
+      1.8
+     ],
+     "surface": "steel",
+     "scrap": "w_s12",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "stanchion_1",
+     "type": "box",
+     "kind": "post",
+     "c": [
+      -11,
+      -5.35,
+      8.6
+     ],
+     "s": [
+      0.4,
+      2.1,
+      0.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "stanchion_2",
+     "type": "box",
+     "kind": "post",
+     "c": [
+      -13.7,
+      1.65,
+      21
+     ],
+     "s": [
+      0.4,
+      2.1,
+      0.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "stanchion_3",
+     "type": "box",
+     "kind": "post",
+     "c": [
+      11.4,
+      -5.35,
+      17
+     ],
+     "s": [
+      0.4,
+      2.1,
+      0.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "stanchion_4",
+     "type": "box",
+     "kind": "post",
+     "c": [
+      13.7,
+      1.65,
+      12
+     ],
+     "s": [
+      0.4,
+      2.1,
+      0.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "stanchion_5",
+     "type": "box",
+     "kind": "post",
+     "c": [
+      -11.4,
+      -5.35,
+      -3.4
+     ],
+     "s": [
+      0.4,
+      2.1,
+      0.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "stanchion_6",
+     "type": "box",
+     "kind": "post",
+     "c": [
+      -14,
+      1.65,
+      4.4
+     ],
+     "s": [
+      0.4,
+      2.1,
+      0.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "stanchion_7",
+     "type": "box",
+     "kind": "post",
+     "c": [
+      9.4,
+      -5.35,
+      -5.4
+     ],
+     "s": [
+      0.4,
+      2.1,
+      0.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "stanchion_8",
+     "type": "box",
+     "kind": "post",
+     "c": [
+      13.7,
+      1.65,
+      5.4
+     ],
+     "s": [
+      0.4,
+      2.1,
+      0.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "aft_l",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -11.1,
+      -0.8,
+      35.7
+     ],
+     "s": [
+      17.8,
+      13.2,
+      0.6
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "aft_r",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      11.1,
+      -0.8,
+      35.7
+     ],
+     "s": [
+      17.8,
+      13.2,
+      0.6
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "aft_top",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      0,
+      4.8,
+      35.7
+     ],
+     "s": [
+      4.4,
+      2,
+      0.6
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "aft_sill",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      -3.4,
+      35.7
+     ],
+     "s": [
+      4.4,
+      8,
+      0.6
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "fore_l",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -11.1,
+      -0.8,
+      -35.7
+     ],
+     "s": [
+      17.8,
+      13.2,
+      0.6
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "fore_r",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      11.1,
+      -0.8,
+      -35.7
+     ],
+     "s": [
+      17.8,
+      13.2,
+      0.6
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "fore_top",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      0,
+      1.3,
+      -35.7
+     ],
+     "s": [
+      4.4,
+      9,
+      0.6
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "fore_sill",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      -6.9,
+      -35.7
+     ],
+     "s": [
+      4.4,
+      1,
+      0.6
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "gate",
+     "type": "box",
+     "kind": "door",
+     "c": [
+      0,
+      -4.8,
+      -35.75
+     ],
+     "s": [
+      4.4,
+      3.2,
+      0.3
+     ],
+     "surface": "steel",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "wall_l",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -19.7,
+      -0.8,
+      0
+     ],
+     "s": [
+      0.6,
+      13.2,
+      70.8
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "wall_r",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      19.7,
+      -0.8,
+      0
+     ],
+     "s": [
+      0.6,
+      13.2,
+      70.8
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "tween_aft",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      -2.9,
+      31.7
+     ],
+     "s": [
+      38.8,
+      7,
+      7.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "tween_l",
+     "type": "box",
+     "kind": "landing",
+     "c": [
+      -16.2,
+      0.35,
+      15
+     ],
+     "s": [
+      6.4,
+      0.5,
+      26
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "tween_r",
+     "type": "box",
+     "kind": "landing",
+     "c": [
+      16.2,
+      0.35,
+      15
+     ],
+     "s": [
+      6.4,
+      0.5,
+      26
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "stairs_1",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      -9,
+      -2.988,
+      21.547
+     ],
+     "s": [
+      2.4,
+      0.2,
+      14.765
+     ],
+     "rx": -0.494,
+     "run": [
+      28,
+      0.6,
+      15,
+      -6.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "stairs_2",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      16.2,
+      -2.988,
+      -4.453
+     ],
+     "s": [
+      2.4,
+      0.2,
+      14.765
+     ],
+     "rx": -0.494,
+     "run": [
+      2,
+      0.6,
+      -11,
+      -6.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "coaming_a1",
+     "type": "box",
+     "kind": "coaming",
+     "c": [
+      -11.65,
+      1.125,
+      28.075
+     ],
+     "s": [
+      2.7,
+      1.05,
+      0.15
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "coaming_a2",
+     "type": "box",
+     "kind": "coaming",
+     "c": [
+      -6.45,
+      1.125,
+      28.075
+     ],
+     "s": [
+      2.5,
+      1.05,
+      0.15
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "coaming_a3",
+     "type": "box",
+     "kind": "coaming",
+     "c": [
+      9.1,
+      1.125,
+      28.075
+     ],
+     "s": [
+      7.8,
+      1.05,
+      0.15
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "coaming_l",
+     "type": "box",
+     "kind": "coaming",
+     "c": [
+      -13.075,
+      1.125,
+      15
+     ],
+     "s": [
+      0.15,
+      1.05,
+      26
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "coaming_r",
+     "type": "box",
+     "kind": "coaming",
+     "c": [
+      13.075,
+      1.125,
+      15
+     ],
+     "s": [
+      0.15,
+      1.05,
+      26
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "coaming_le",
+     "type": "box",
+     "kind": "coaming",
+     "c": [
+      -13.875,
+      1.125,
+      2.075
+     ],
+     "s": [
+      1.45,
+      1.05,
+      0.15
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "coaming_re",
+     "type": "box",
+     "kind": "coaming",
+     "c": [
+      14.025,
+      1.125,
+      2.075
+     ],
+     "s": [
+      1.75,
+      1.05,
+      0.15
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "leg_1",
+     "type": "box",
+     "kind": "leg",
+     "c": [
+      -13.5,
+      -3.15,
+      26
+     ],
+     "s": [
+      0.4,
+      6.5,
+      0.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "leg_2",
+     "type": "box",
+     "kind": "leg",
+     "c": [
+      13.5,
+      -3.15,
+      26
+     ],
+     "s": [
+      0.4,
+      6.5,
+      0.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "leg_3",
+     "type": "box",
+     "kind": "leg",
+     "c": [
+      -13.5,
+      -3.15,
+      18
+     ],
+     "s": [
+      0.4,
+      6.5,
+      0.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "leg_4",
+     "type": "box",
+     "kind": "leg",
+     "c": [
+      13.5,
+      -3.15,
+      18
+     ],
+     "s": [
+      0.4,
+      6.5,
+      0.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "leg_5",
+     "type": "box",
+     "kind": "leg",
+     "c": [
+      -13.5,
+      -3.15,
+      10
+     ],
+     "s": [
+      0.4,
+      6.5,
+      0.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "leg_6",
+     "type": "box",
+     "kind": "leg",
+     "c": [
+      13.5,
+      -3.15,
+      10
+     ],
+     "s": [
+      0.4,
+      6.5,
+      0.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "leg_7",
+     "type": "box",
+     "kind": "leg",
+     "c": [
+      -13.5,
+      -3.15,
+      2.8
+     ],
+     "s": [
+      0.4,
+      6.5,
+      0.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "leg_8",
+     "type": "box",
+     "kind": "leg",
+     "c": [
+      13.5,
+      -3.15,
+      2.8
+     ],
+     "s": [
+      0.4,
+      6.5,
+      0.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "hatch_1",
+     "type": "box",
+     "kind": "hatch",
+     "c": [
+      0,
+      5.5,
+      -33.2
+     ],
+     "s": [
+      38.8,
+      0.6,
+      4.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "hatch_2",
+     "type": "box",
+     "kind": "hatch",
+     "c": [
+      -16.8,
+      5.5,
+      -3
+     ],
+     "s": [
+      5.2,
+      0.6,
+      56
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "hatch_3",
+     "type": "box",
+     "kind": "hatch",
+     "c": [
+      16.8,
+      5.5,
+      -3
+     ],
+     "s": [
+      5.2,
+      0.6,
+      56
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "hatch_4",
+     "type": "box",
+     "kind": "hatch",
+     "c": [
+      0,
+      5.5,
+      30.2
+     ],
+     "s": [
+      38.8,
+      0.6,
+      10.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "bulkhead",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      1.9,
+      -1.2,
+      -16.3
+     ],
+     "s": [
+      35,
+      10.4,
+      0.6
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "bulkhead_low",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -17.5,
+      -4.8,
+      -16.3
+     ],
+     "s": [
+      3.8,
+      3.2,
+      0.6
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "bulkhead_top",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -17.5,
+      2.3,
+      -16.3
+     ],
+     "s": [
+      3.8,
+      3.4,
+      0.6
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "ladder_1",
+     "type": "box",
+     "kind": "ladder",
+     "c": [
+      -4,
+      -1.2,
+      -15.95
+     ],
+     "s": [
+      0.8,
+      10.4,
+      0.1
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "stack_1",
+     "type": "box",
+     "kind": "container",
+     "c": [
+      0,
+      -5.1,
+      22.6
+     ],
+     "s": [
+      2.6,
+      2.6,
+      4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "stack_2",
+     "type": "box",
+     "kind": "container",
+     "c": [
+      0,
+      -5.2,
+      5
+     ],
+     "s": [
+      5,
+      2.4,
+      2.6
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "stack_3",
+     "type": "box",
+     "kind": "container",
+     "c": [
+      8.4,
+      -5.1,
+      6.6
+     ],
+     "s": [
+      2.6,
+      2.6,
+      5
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "stack_4",
+     "type": "box",
+     "kind": "container",
+     "c": [
+      -12.6,
+      -5.4,
+      -13.6
+     ],
+     "s": [
+      3,
+      2,
+      2.6
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "boiler_1",
+     "type": "cyl",
+     "kind": "machinery",
+     "c": [
+      -7.4,
+      -5.2,
+      7
+     ],
+     "r": 1.4,
+     "h": 2.4,
+     "surface": "steel"
+    },
+    {
+     "name": "boiler_2",
+     "type": "cyl",
+     "kind": "machinery",
+     "c": [
+      9.2,
+      -5.3,
+      -13
+     ],
+     "r": 1.3,
+     "h": 2.2,
+     "surface": "steel"
+    },
+    {
+     "name": "hull_piece",
+     "type": "box",
+     "kind": "container",
+     "c": [
+      -1,
+      -5.45,
+      -13.4
+     ],
+     "s": [
+      4,
+      1.9,
+      1.6
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_1",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      4.6,
+      -5.85,
+      9
+     ],
+     "s": [
+      2.4,
+      1.1,
+      1.1
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_2",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -4,
+      -5.85,
+      11.6
+     ],
+     "s": [
+      2.4,
+      1.1,
+      1.1
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_3",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      0.4,
+      -5.85,
+      -6.4
+     ],
+     "s": [
+      2.4,
+      1.1,
+      1.1
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_4",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -9.4,
+      -5.85,
+      -12
+     ],
+     "s": [
+      2.4,
+      1.1,
+      1.1
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_5",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      12,
+      -5.85,
+      1.6
+     ],
+     "s": [
+      1.1,
+      1.1,
+      2.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_6",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -16.4,
+      1.15,
+      14.6
+     ],
+     "s": [
+      2,
+      1.1,
+      0.8
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_7",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      16.6,
+      1.15,
+      15
+     ],
+     "s": [
+      2,
+      1.1,
+      0.8
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_8",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -5,
+      1.15,
+      31
+     ],
+     "s": [
+      2.4,
+      1.1,
+      1.1
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_9",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      5,
+      1.15,
+      31
+     ],
+     "s": [
+      2.4,
+      1.1,
+      1.1
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_10",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -6,
+      -5.85,
+      -23.4
+     ],
+     "s": [
+      2.4,
+      1.1,
+      1.1
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_11",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      6,
+      -5.85,
+      -25
+     ],
+     "s": [
+      2.4,
+      1.1,
+      1.1
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_12",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      12.6,
+      -5.85,
+      -21
+     ],
+     "s": [
+      1.1,
+      1.1,
+      2.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "stack_5",
+     "type": "box",
+     "kind": "container",
+     "c": [
+      0,
+      -5.2,
+      -26.6
+     ],
+     "s": [
+      4,
+      2.4,
+      2.4
+     ],
+     "surface": "steel"
+    }
+   ],
+   "markers": [
+    {
+     "name": "cp_wreckhold",
+     "type": "checkpoint",
+     "p": [
+      0,
+      0.6,
+      32.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_wreckhold_mid",
+     "type": "checkpoint",
+     "p": [
+      -9,
+      -6.4,
+      11.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_wreckhold_big",
+     "type": "checkpoint",
+     "p": [
+      16,
+      -6.4,
+      6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "way_hold",
+     "type": "objective",
+     "p": [
+      -9,
+      0.6,
+      29.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "way_side",
+     "type": "objective",
+     "p": [
+      -17.4,
+      0.6,
+      4.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "way_side_low",
+     "type": "objective",
+     "p": [
+      -17.4,
+      -6.4,
+      -7
+     ],
+     "ry": 0
+    },
+    {
+     "name": "way_gap",
+     "type": "mark",
+     "p": [
+      -18.6,
+      -1.4,
+      -16.3
+     ],
+     "ry": 0
+    },
+    {
+     "name": "way_rungs",
+     "type": "objective",
+     "p": [
+      -4,
+      -6.4,
+      -14.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "way_fore",
+     "type": "objective",
+     "p": [
+      -15.6,
+      -6.4,
+      -21
+     ],
+     "ry": 0
+    },
+    {
+     "name": "gate_wreckhold",
+     "type": "objective",
+     "p": [
+      0,
+      -6.4,
+      -33.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "rung_wreckhold_1",
+     "type": "rung",
+     "p": [
+      -4,
+      -6.4,
+      -15.5
+     ],
+     "ry": 0,
+     "top": 4
+    },
+    {
+     "name": "w_c1",
+     "type": "coil",
+     "p": [
+      -11,
+      -4.65,
+      8.86
+     ],
+     "ry": 3.142,
+     "coil": "w_c1"
+    },
+    {
+     "name": "w_c1_2",
+     "type": "coil",
+     "p": [
+      -11,
+      -4.65,
+      8.34
+     ],
+     "ry": 0,
+     "coil": "w_c1"
+    },
+    {
+     "name": "w_c1_3",
+     "type": "coil",
+     "p": [
+      -13.96,
+      2.35,
+      21
+     ],
+     "ry": 1.571,
+     "coil": "w_c1"
+    },
+    {
+     "name": "w_c1_4",
+     "type": "coil",
+     "p": [
+      -13.7,
+      2.35,
+      20.74
+     ],
+     "ry": 0,
+     "coil": "w_c1"
+    },
+    {
+     "name": "w_c1_cut",
+     "type": "cut",
+     "p": [
+      -11,
+      -5.3,
+      8.86
+     ],
+     "ry": 3.142,
+     "coil": "w_c1"
+    },
+    {
+     "name": "w_c1_cut_2",
+     "type": "cut",
+     "p": [
+      -11,
+      -5.3,
+      8.34
+     ],
+     "ry": 0,
+     "coil": "w_c1"
+    },
+    {
+     "name": "w_c1_cut_3",
+     "type": "cut",
+     "p": [
+      -13.96,
+      1.7,
+      21
+     ],
+     "ry": 1.571,
+     "coil": "w_c1"
+    },
+    {
+     "name": "w_c1_cut_4",
+     "type": "cut",
+     "p": [
+      -13.7,
+      1.7,
+      20.74
+     ],
+     "ry": 0,
+     "coil": "w_c1"
+    },
+    {
+     "name": "w_c2",
+     "type": "coil",
+     "p": [
+      11.14,
+      -4.65,
+      17
+     ],
+     "ry": 1.571,
+     "coil": "w_c2"
+    },
+    {
+     "name": "w_c2_2",
+     "type": "coil",
+     "p": [
+      11.4,
+      -4.65,
+      16.74
+     ],
+     "ry": 0,
+     "coil": "w_c2"
+    },
+    {
+     "name": "w_c2_3",
+     "type": "coil",
+     "p": [
+      13.96,
+      2.35,
+      12
+     ],
+     "ry": -1.571,
+     "coil": "w_c2"
+    },
+    {
+     "name": "w_c2_4",
+     "type": "coil",
+     "p": [
+      13.7,
+      2.35,
+      11.74
+     ],
+     "ry": 0,
+     "coil": "w_c2"
+    },
+    {
+     "name": "w_c2_cut",
+     "type": "cut",
+     "p": [
+      11.14,
+      -5.3,
+      17
+     ],
+     "ry": 1.571,
+     "coil": "w_c2"
+    },
+    {
+     "name": "w_c2_cut_2",
+     "type": "cut",
+     "p": [
+      11.4,
+      -5.3,
+      16.74
+     ],
+     "ry": 0,
+     "coil": "w_c2"
+    },
+    {
+     "name": "w_c2_cut_3",
+     "type": "cut",
+     "p": [
+      13.96,
+      1.7,
+      12
+     ],
+     "ry": -1.571,
+     "coil": "w_c2"
+    },
+    {
+     "name": "w_c2_cut_4",
+     "type": "cut",
+     "p": [
+      13.7,
+      1.7,
+      11.74
+     ],
+     "ry": 0,
+     "coil": "w_c2"
+    },
+    {
+     "name": "w_c3",
+     "type": "coil",
+     "p": [
+      -11.4,
+      -4.65,
+      -3.14
+     ],
+     "ry": 3.142,
+     "coil": "w_c3"
+    },
+    {
+     "name": "w_c3_2",
+     "type": "coil",
+     "p": [
+      -11.14,
+      -4.65,
+      -3.4
+     ],
+     "ry": -1.571,
+     "coil": "w_c3"
+    },
+    {
+     "name": "w_c3_3",
+     "type": "coil",
+     "p": [
+      -14,
+      2.35,
+      4.66
+     ],
+     "ry": 3.142,
+     "coil": "w_c3"
+    },
+    {
+     "name": "w_c3_4",
+     "type": "coil",
+     "p": [
+      -14.26,
+      2.35,
+      4.4
+     ],
+     "ry": 1.571,
+     "coil": "w_c3"
+    },
+    {
+     "name": "w_c3_cut",
+     "type": "cut",
+     "p": [
+      -11.4,
+      -5.3,
+      -3.14
+     ],
+     "ry": 3.142,
+     "coil": "w_c3"
+    },
+    {
+     "name": "w_c3_cut_2",
+     "type": "cut",
+     "p": [
+      -11.14,
+      -5.3,
+      -3.4
+     ],
+     "ry": -1.571,
+     "coil": "w_c3"
+    },
+    {
+     "name": "w_c3_cut_3",
+     "type": "cut",
+     "p": [
+      -14,
+      1.7,
+      4.66
+     ],
+     "ry": 3.142,
+     "coil": "w_c3"
+    },
+    {
+     "name": "w_c3_cut_4",
+     "type": "cut",
+     "p": [
+      -14.26,
+      1.7,
+      4.4
+     ],
+     "ry": 1.571,
+     "coil": "w_c3"
+    },
+    {
+     "name": "w_c4",
+     "type": "coil",
+     "p": [
+      9.4,
+      -4.65,
+      -5.14
+     ],
+     "ry": 3.142,
+     "coil": "w_c4"
+    },
+    {
+     "name": "w_c4_2",
+     "type": "coil",
+     "p": [
+      9.14,
+      -4.65,
+      -5.4
+     ],
+     "ry": 1.571,
+     "coil": "w_c4"
+    },
+    {
+     "name": "w_c4_3",
+     "type": "coil",
+     "p": [
+      13.96,
+      2.35,
+      5.4
+     ],
+     "ry": -1.571,
+     "coil": "w_c4"
+    },
+    {
+     "name": "w_c4_4",
+     "type": "coil",
+     "p": [
+      13.7,
+      2.35,
+      5.66
+     ],
+     "ry": 3.142,
+     "coil": "w_c4"
+    },
+    {
+     "name": "w_c4_cut",
+     "type": "cut",
+     "p": [
+      9.4,
+      -5.3,
+      -5.14
+     ],
+     "ry": 3.142,
+     "coil": "w_c4"
+    },
+    {
+     "name": "w_c4_cut_2",
+     "type": "cut",
+     "p": [
+      9.14,
+      -5.3,
+      -5.4
+     ],
+     "ry": 1.571,
+     "coil": "w_c4"
+    },
+    {
+     "name": "w_c4_cut_3",
+     "type": "cut",
+     "p": [
+      13.96,
+      1.7,
+      5.4
+     ],
+     "ry": -1.571,
+     "coil": "w_c4"
+    },
+    {
+     "name": "w_c4_cut_4",
+     "type": "cut",
+     "p": [
+      13.7,
+      1.7,
+      5.66
+     ],
+     "ry": 3.142,
+     "coil": "w_c4"
+    },
+    {
+     "name": "wreckhold_1",
+     "type": "enemy",
+     "p": [
+      -16.4,
+      0.6,
+      22.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_2",
+     "type": "enemy",
+     "p": [
+      16.4,
+      0.6,
+      22
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_3",
+     "type": "enemy",
+     "p": [
+      -17.6,
+      0.6,
+      16.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_4",
+     "type": "enemy",
+     "p": [
+      17.4,
+      0.6,
+      9.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_5",
+     "type": "enemy",
+     "p": [
+      -3,
+      -6.4,
+      14
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_6",
+     "type": "enemy",
+     "p": [
+      4.4,
+      -6.4,
+      15.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_7",
+     "type": "enemy",
+     "p": [
+      -8,
+      -6.4,
+      3.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_8",
+     "type": "enemy",
+     "p": [
+      1.4,
+      -6.4,
+      8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_floor_1",
+     "type": "enemy",
+     "p": [
+      -6.4,
+      -6.4,
+      18.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_floor_2",
+     "type": "enemy",
+     "p": [
+      7.4,
+      -6.4,
+      19
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_floor_3",
+     "type": "enemy",
+     "p": [
+      2.4,
+      -6.4,
+      14.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_floor_4",
+     "type": "enemy",
+     "p": [
+      -5,
+      -6.4,
+      9
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_floor_5",
+     "type": "enemy",
+     "p": [
+      6.4,
+      -6.4,
+      1.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_floor_6",
+     "type": "enemy",
+     "p": [
+      -3.6,
+      -6.4,
+      0.2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_floor_7",
+     "type": "enemy",
+     "p": [
+      1.6,
+      -6.4,
+      -3.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_floor_8",
+     "type": "enemy",
+     "p": [
+      8,
+      -6.4,
+      -9
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_big_1",
+     "type": "enemy",
+     "p": [
+      -8.4,
+      -6.4,
+      -6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_big_2",
+     "type": "enemy",
+     "p": [
+      -2,
+      -6.4,
+      -10.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_big_3",
+     "type": "enemy",
+     "p": [
+      4.6,
+      -6.4,
+      -7.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_big_4",
+     "type": "enemy",
+     "p": [
+      8,
+      -6.4,
+      -2.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_big_5",
+     "type": "enemy",
+     "p": [
+      -13.6,
+      -6.4,
+      1.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_big_6",
+     "type": "enemy",
+     "p": [
+      13.8,
+      -6.4,
+      -13.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_big_7",
+     "type": "enemy",
+     "p": [
+      3,
+      -6.4,
+      2.2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_big_8",
+     "type": "enemy",
+     "p": [
+      -12.6,
+      -6.4,
+      13
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_big_9",
+     "type": "enemy",
+     "p": [
+      10.4,
+      -6.4,
+      11.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_big_10",
+     "type": "enemy",
+     "p": [
+      -1.4,
+      -6.4,
+      18.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_tween_1",
+     "type": "enemy",
+     "p": [
+      -16.4,
+      0.6,
+      25
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_tween_2",
+     "type": "enemy",
+     "p": [
+      -16,
+      0.6,
+      6.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_tween_3",
+     "type": "enemy",
+     "p": [
+      16.4,
+      0.6,
+      25
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_tween_4",
+     "type": "enemy",
+     "p": [
+      15.6,
+      0.6,
+      5.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_tween_5",
+     "type": "enemy",
+     "p": [
+      17.6,
+      0.6,
+      13
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_fore_1",
+     "type": "enemy",
+     "p": [
+      -3.6,
+      -6.4,
+      -30.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_fore_2",
+     "type": "enemy",
+     "p": [
+      3.8,
+      -6.4,
+      -30.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_fore_3",
+     "type": "enemy",
+     "p": [
+      -10,
+      -6.4,
+      -28
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_fore_4",
+     "type": "enemy",
+     "p": [
+      10.4,
+      -6.4,
+      -29
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_fore_5",
+     "type": "enemy",
+     "p": [
+      -13,
+      -6.4,
+      -20
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_fore_6",
+     "type": "enemy",
+     "p": [
+      14.4,
+      -6.4,
+      -26
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_fore_7",
+     "type": "enemy",
+     "p": [
+      2,
+      -6.4,
+      -20
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_heavy",
+     "type": "enemy",
+     "p": [
+      0,
+      -6.4,
+      14
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_heavy_2",
+     "type": "enemy",
+     "p": [
+      5.6,
+      -6.4,
+      -5
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_keeper",
+     "type": "enemy",
+     "p": [
+      0,
+      -6.4,
+      0.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_keeper_2",
+     "type": "enemy",
+     "p": [
+      -8,
+      -6.4,
+      -9.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_keeper_3",
+     "type": "enemy",
+     "p": [
+      3.4,
+      -6.4,
+      -22.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_stand_1",
+     "type": "stand",
+     "p": [
+      -16.4,
+      0.6,
+      12.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_stand_2",
+     "type": "stand",
+     "p": [
+      15.4,
+      0.6,
+      8.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_stand_3",
+     "type": "stand",
+     "p": [
+      15.6,
+      0.6,
+      26
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_stand_4",
+     "type": "stand",
+     "p": [
+      17.4,
+      -6.4,
+      -13.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_stand_5",
+     "type": "stand",
+     "p": [
+      -15.6,
+      -6.4,
+      24
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_stand_6",
+     "type": "stand",
+     "p": [
+      15.6,
+      -6.4,
+      24
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_hatch_1",
+     "type": "climb",
+     "p": [
+      -18,
+      -6.4,
+      24
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "wreckhold_hatch_2",
+     "type": "climb",
+     "p": [
+      18,
+      -6.4,
+      24
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "wreckhold_hatch_3",
+     "type": "climb",
+     "p": [
+      -18,
+      -6.4,
+      8
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "wreckhold_hatch_4",
+     "type": "climb",
+     "p": [
+      18,
+      -6.4,
+      9
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "wreckhold_hatch_5",
+     "type": "climb",
+     "p": [
+      18,
+      -6.4,
+      -13.4
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "wreckhold_hatch_6",
+     "type": "climb",
+     "p": [
+      -18,
+      -6.4,
+      -31
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "wreckhold_hatch_7",
+     "type": "climb",
+     "p": [
+      18,
+      -6.4,
+      -31
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "wreckhold_drop_1",
+     "type": "drop",
+     "p": [
+      -6,
+      -6.4,
+      15
+     ],
+     "ry": 3.142,
+     "from": 4.6
+    },
+    {
+     "name": "wreckhold_drop_2",
+     "type": "drop",
+     "p": [
+      8,
+      -6.4,
+      22.6
+     ],
+     "ry": 3.142,
+     "from": 4.6
+    },
+    {
+     "name": "wreckhold_drop_3",
+     "type": "drop",
+     "p": [
+      10.6,
+      -6.4,
+      1.4
+     ],
+     "ry": 3.142,
+     "from": 4.6
+    },
+    {
+     "name": "wreckhold_drop_4",
+     "type": "drop",
+     "p": [
+      -9.6,
+      -6.4,
+      -0.4
+     ],
+     "ry": 3.142,
+     "from": 4.6
+    },
+    {
+     "name": "wreckhold_drop_5",
+     "type": "drop",
+     "p": [
+      1.4,
+      -6.4,
+      -8.6
+     ],
+     "ry": 3.142,
+     "from": 4.6
+    },
+    {
+     "name": "wreckhold_drop_6",
+     "type": "drop",
+     "p": [
+      -4,
+      -6.4,
+      -19.4
+     ],
+     "ry": 3.142,
+     "from": 4.6
+    },
+    {
+     "name": "wreckhold_drop_7",
+     "type": "drop",
+     "p": [
+      8,
+      -6.4,
+      -20.4
+     ],
+     "ry": 3.142,
+     "from": 4.6
+    },
+    {
+     "name": "wreckhold_air_1",
+     "type": "air",
+     "p": [
+      -6,
+      2.6,
+      12
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_air_2",
+     "type": "air",
+     "p": [
+      6,
+      2.6,
+      -4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "wreckhold_air_3",
+     "type": "air",
+     "p": [
+      0,
+      1.6,
+      -24
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "ammo_wh1",
+     "type": "ammo",
+     "p": [
+      -17.8,
+      0.6,
+      33.6
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_wh2",
+     "type": "ammo",
+     "p": [
+      17.8,
+      0.6,
+      33.6
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_wh3",
+     "type": "ammo",
+     "p": [
+      -17.8,
+      0.6,
+      26.6
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_wh4",
+     "type": "ammo",
+     "p": [
+      -12,
+      -6.4,
+      24.4
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_wh5",
+     "type": "ammo",
+     "p": [
+      17.4,
+      -6.4,
+      4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_wh6",
+     "type": "ammo",
+     "p": [
+      -17.6,
+      -6.4,
+      -13.4
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_wh7",
+     "type": "ammo",
+     "p": [
+      -18.4,
+      -6.4,
+      -3
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_wh8",
+     "type": "ammo",
+     "p": [
+      -17.8,
+      -6.4,
+      -26
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_wh9",
+     "type": "ammo",
+     "p": [
+      17.8,
+      -6.4,
+      -22.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_wh1",
+     "type": "health",
+     "p": [
+      11,
+      0.6,
+      33.6
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_wh2",
+     "type": "health",
+     "p": [
+      18,
+      0.6,
+      3.6
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_wh3",
+     "type": "health",
+     "p": [
+      11.6,
+      -6.4,
+      26
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_wh4",
+     "type": "health",
+     "p": [
+      -17.8,
+      -6.4,
+      3
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "health_wh5",
+     "type": "health",
+     "p": [
+      17.8,
+      -6.4,
+      -15
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_wh6",
+     "type": "health",
+     "p": [
+      -17.8,
+      -6.4,
+      -33.6
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "barrel_wh1",
+     "type": "barrel",
+     "p": [
+      9.4,
+      -6.4,
+      24.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_wh2",
+     "type": "barrel",
+     "p": [
+      -11.4,
+      -6.4,
+      4.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_wh3",
+     "type": "barrel",
+     "p": [
+      3.4,
+      -6.4,
+      -13.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_wh4",
+     "type": "barrel",
+     "p": [
+      -11.4,
+      -6.4,
+      -23
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_1",
+     "type": "light",
+     "p": [
+      -2.6,
+      4.2,
+      35.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_2",
+     "type": "light",
+     "p": [
+      2.6,
+      4.2,
+      35.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_3",
+     "type": "light",
+     "p": [
+      -19.2,
+      3.6,
+      25
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_4",
+     "type": "light",
+     "p": [
+      19.2,
+      3.6,
+      25.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_5",
+     "type": "light",
+     "p": [
+      -19.2,
+      -2,
+      18
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_6",
+     "type": "light",
+     "p": [
+      19.2,
+      -2,
+      18
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_7",
+     "type": "light",
+     "p": [
+      -19.2,
+      -2,
+      9
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_8",
+     "type": "light",
+     "p": [
+      19.2,
+      -2,
+      6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_9",
+     "type": "light",
+     "p": [
+      -4,
+      3.4,
+      -15.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_10",
+     "type": "light",
+     "p": [
+      18.6,
+      -2,
+      -15.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_11",
+     "type": "light",
+     "p": [
+      -10,
+      -1.8,
+      -16.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_12",
+     "type": "light",
+     "p": [
+      10,
+      -1.8,
+      -16.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_13",
+     "type": "light",
+     "p": [
+      -2.6,
+      -2.8,
+      -35.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_14",
+     "type": "light",
+     "p": [
+      2.6,
+      -2.8,
+      -35.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cam_wreckhold",
+     "type": "camera",
+     "p": [
+      9,
+      3.6,
+      33
+     ],
+     "ry": 0.415,
+     "look": [
+      -2,
+      -6.4,
+      8
+     ]
+    },
+    {
+     "name": "cam_wreckhold_2",
+     "type": "camera",
+     "p": [
+      -11,
+      2.6,
+      1
+     ],
+     "ry": -0.938,
+     "look": [
+      4,
+      -6.4,
+      -10
+     ]
+    },
+    {
+     "name": "cam_gap",
+     "type": "camera",
+     "p": [
+      -9,
+      -1.4,
+      -4
+     ],
+     "ry": 0.663,
+     "look": [
+      -18.6,
+      -1.4000000000000001,
+      -16.3
+     ]
+    },
+    {
+     "name": "cam_fore",
+     "type": "camera",
+     "p": [
+      12,
+      -2.4,
+      -18
+     ],
+     "ry": 0.644,
+     "look": [
+      0,
+      -5.4,
+      -34
+     ]
+    }
+   ],
+   "train": 12,
+   "at": [
+    0,
+    0,
+    -2396
+   ]
+  },
+  {
+   "id": "cabletier",
+   "name": "The Cable Tier",
+   "size": [
+    36,
+    0.6,
+    44
+   ],
+   "entry": [
+    0,
+    -6.4
+   ],
+   "exit": [
+    0,
+    15.6
+   ],
+   "hold": -6.4,
+   "floors": [
+    -6.4,
+    -0.9,
+    4.6,
+    10.1,
+    15.6
+   ],
+   "sides": [
+    -18,
+    18
+   ],
+   "coils": [
+    {
+     "id": "c_1",
+     "at": [
+      -3,
+      3,
+      -9.2
+     ],
+     "face": [
+      0,
+      0,
+      1
+     ],
+     "reach": 18,
+     "panels": [
+      "c_1",
+      "c_1_2",
+      "c_1_3"
+     ],
+     "cuts": [
+      "c_1_cut",
+      "c_1_cut_2",
+      "c_1_cut_3"
+     ],
+     "foot": [
+      -2.6,
+      -6.4,
+      -7.9
+     ],
+     "way": true
+    },
+    {
+     "id": "c_2",
+     "at": [
+      9.2,
+      8.5,
+      -3
+     ],
+     "face": [
+      -1,
+      0,
+      0
+     ],
+     "reach": 18,
+     "panels": [
+      "c_2",
+      "c_2_2",
+      "c_2_3"
+     ],
+     "cuts": [
+      "c_2_cut",
+      "c_2_cut_2",
+      "c_2_cut_3"
+     ],
+     "foot": [
+      7.9,
+      -0.9,
+      -2.6
+     ],
+     "way": true
+    },
+    {
+     "id": "c_3",
+     "at": [
+      3,
+      14,
+      9.2
+     ],
+     "face": [
+      0,
+      0,
+      -1
+     ],
+     "reach": 18,
+     "panels": [
+      "c_3",
+      "c_3_2",
+      "c_3_3"
+     ],
+     "cuts": [
+      "c_3_cut",
+      "c_3_cut_2",
+      "c_3_cut_3"
+     ],
+     "foot": [
+      2.6,
+      4.6,
+      7.9
+     ],
+     "way": true
+    },
+    {
+     "id": "c_4",
+     "at": [
+      -9.2,
+      17.1,
+      5.3
+     ],
+     "face": [
+      1,
+      0,
+      0
+     ],
+     "reach": 18,
+     "panels": [
+      "c_4",
+      "c_4_2",
+      "c_4_3"
+     ],
+     "cuts": [
+      "c_4_cut",
+      "c_4_cut_2",
+      "c_4_cut_3"
+     ],
+     "foot": [
+      -7.9,
+      10.1,
+      2.6
+     ],
+     "way": true
+    }
+   ],
+   "plating": [
+    {
+     "id": "c_p1",
+     "coil": "c_1",
+     "box": [
+      -4.1,
+      -6.35,
+      -10,
+      4.1,
+      1.9,
+      -9.94
+     ],
+     "normal": [
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "id": "c_p2",
+     "coil": "c_2",
+     "box": [
+      9.94,
+      -0.85,
+      -4.1,
+      10,
+      7.4,
+      4.1
+     ],
+     "normal": [
+      -1,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "c_p3",
+     "coil": "c_3",
+     "box": [
+      -4.1,
+      4.65,
+      9.94,
+      4.1,
+      12.9,
+      10
+     ],
+     "normal": [
+      0,
+      0,
+      -1
+     ]
+    },
+    {
+     "id": "c_p4",
+     "coil": "c_4",
+     "box": [
+      -10,
+      10.15,
+      -4.1,
+      -9.94,
+      15.6,
+      4.1
+     ],
+     "normal": [
+      1,
+      0,
+      0
+     ]
+    }
+   ],
+   "scrap": [
+    {
+     "id": "c_s1",
+     "coil": "c_1",
+     "at": [
+      -4.4,
+      -5.7,
+      0.6
+     ],
+     "size": [
+      1.4,
+      1.4,
+      1.4
+     ],
+     "kind": "crate"
+    },
+    {
+     "id": "c_s2",
+     "coil": "c_1",
+     "at": [
+      -6,
+      -5.6,
+      1.6
+     ],
+     "size": [
+      0.35,
+      1.6,
+      2.2
+     ],
+     "kind": "plate"
+    },
+    {
+     "id": "c_s3",
+     "coil": "c_2",
+     "at": [
+      5.4,
+      -0.55,
+      -7.6
+     ],
+     "size": [
+      1.8,
+      0.7,
+      1.2
+     ],
+     "kind": "chain"
+    },
+    {
+     "id": "c_s4",
+     "coil": "c_3",
+     "at": [
+      7.4,
+      5.3,
+      5.2
+     ],
+     "size": [
+      1.4,
+      1.4,
+      1.4
+     ],
+     "kind": "crate"
+    },
+    {
+     "id": "c_s5",
+     "coil": "c_4",
+     "at": [
+      -5.2,
+      10.8,
+      7.4
+     ],
+     "size": [
+      1.4,
+      1.4,
+      1.4
+     ],
+     "kind": "crate"
+    }
+   ],
+   "colliders": [
+    {
+     "name": "floor",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      -6.9,
+      0
+     ],
+     "s": [
+      36,
+      1,
+      44
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "coil_c_1",
+     "type": "box",
+     "kind": "coil",
+     "c": [
+      -3,
+      3,
+      -9.6
+     ],
+     "s": [
+      1.8,
+      1.8,
+      0.8
+     ],
+     "surface": "steel",
+     "bare": true,
+     "coil": "c_1"
+    },
+    {
+     "name": "heap_c_1",
+     "type": "box",
+     "kind": "heap",
+     "c": [
+      -2.6,
+      -5.85,
+      -7.9
+     ],
+     "s": [
+      2.6,
+      1.1,
+      2
+     ],
+     "surface": "steel",
+     "enabled": false,
+     "heap": "c_1",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "coil_c_2",
+     "type": "box",
+     "kind": "coil",
+     "c": [
+      9.6,
+      8.5,
+      -3
+     ],
+     "s": [
+      0.8,
+      1.8,
+      1.8
+     ],
+     "surface": "steel",
+     "bare": true,
+     "coil": "c_2"
+    },
+    {
+     "name": "heap_c_2",
+     "type": "box",
+     "kind": "heap",
+     "c": [
+      7.9,
+      -0.35,
+      -2.6
+     ],
+     "s": [
+      2.6,
+      1.1,
+      2
+     ],
+     "surface": "steel",
+     "enabled": false,
+     "heap": "c_2",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "coil_c_3",
+     "type": "box",
+     "kind": "coil",
+     "c": [
+      3,
+      14,
+      9.6
+     ],
+     "s": [
+      1.8,
+      1.8,
+      0.8
+     ],
+     "surface": "steel",
+     "bare": true,
+     "coil": "c_3"
+    },
+    {
+     "name": "heap_c_3",
+     "type": "box",
+     "kind": "heap",
+     "c": [
+      2.6,
+      5.15,
+      7.9
+     ],
+     "s": [
+      2.6,
+      1.1,
+      2
+     ],
+     "surface": "steel",
+     "enabled": false,
+     "heap": "c_3",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "coil_c_4",
+     "type": "box",
+     "kind": "coil",
+     "c": [
+      -9.6,
+      17.1,
+      5.3
+     ],
+     "s": [
+      0.8,
+      1.8,
+      1.8
+     ],
+     "surface": "steel",
+     "bare": true,
+     "coil": "c_4"
+    },
+    {
+     "name": "heap_c_4",
+     "type": "box",
+     "kind": "heap",
+     "c": [
+      -7.9,
+      10.65,
+      2.6
+     ],
+     "s": [
+      2.6,
+      1.1,
+      2
+     ],
+     "surface": "steel",
+     "enabled": false,
+     "heap": "c_4",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "plating_c_p1",
+     "type": "box",
+     "kind": "plating",
+     "c": [
+      0,
+      -2.225,
+      -9.97
+     ],
+     "s": [
+      8.2,
+      8.25,
+      0.06
+     ],
+     "surface": "steel",
+     "bare": true,
+     "plating": "c_p1"
+    },
+    {
+     "name": "plating_c_p2",
+     "type": "box",
+     "kind": "plating",
+     "c": [
+      9.97,
+      3.275,
+      0
+     ],
+     "s": [
+      0.06,
+      8.25,
+      8.2
+     ],
+     "surface": "steel",
+     "bare": true,
+     "plating": "c_p2"
+    },
+    {
+     "name": "plating_c_p3",
+     "type": "box",
+     "kind": "plating",
+     "c": [
+      0,
+      8.775,
+      9.97
+     ],
+     "s": [
+      8.2,
+      8.25,
+      0.06
+     ],
+     "surface": "steel",
+     "bare": true,
+     "plating": "c_p3"
+    },
+    {
+     "name": "plating_c_p4",
+     "type": "box",
+     "kind": "plating",
+     "c": [
+      -9.97,
+      12.875,
+      0
+     ],
+     "s": [
+      0.06,
+      5.45,
+      8.2
+     ],
+     "surface": "steel",
+     "bare": true,
+     "plating": "c_p4"
+    },
+    {
+     "name": "scrap_c_s1",
+     "type": "box",
+     "kind": "scrap",
+     "c": [
+      -4.4,
+      -5.7,
+      0.6
+     ],
+     "s": [
+      1.4,
+      1.4,
+      1.4
+     ],
+     "surface": "steel",
+     "scrap": "c_s1",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "scrap_c_s2",
+     "type": "box",
+     "kind": "scrap",
+     "c": [
+      -6,
+      -5.6,
+      1.6
+     ],
+     "s": [
+      0.35,
+      1.6,
+      2.2
+     ],
+     "surface": "steel",
+     "scrap": "c_s2",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "scrap_c_s3",
+     "type": "box",
+     "kind": "scrap",
+     "c": [
+      5.4,
+      -0.55,
+      -7.6
+     ],
+     "s": [
+      1.8,
+      0.7,
+      1.2
+     ],
+     "surface": "chain",
+     "scrap": "c_s3",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "scrap_c_s4",
+     "type": "box",
+     "kind": "scrap",
+     "c": [
+      7.4,
+      5.3,
+      5.2
+     ],
+     "s": [
+      1.4,
+      1.4,
+      1.4
+     ],
+     "surface": "steel",
+     "scrap": "c_s4",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "scrap_c_s5",
+     "type": "box",
+     "kind": "scrap",
+     "c": [
+      -5.2,
+      10.8,
+      7.4
+     ],
+     "s": [
+      1.4,
+      1.4,
+      1.4
+     ],
+     "surface": "steel",
+     "scrap": "c_s5",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "stanchion_1",
+     "type": "box",
+     "kind": "post",
+     "c": [
+      -4,
+      -5.35,
+      -5.9
+     ],
+     "s": [
+      0.4,
+      2.1,
+      0.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "stanchion_2",
+     "type": "box",
+     "kind": "post",
+     "c": [
+      5.9,
+      0.15,
+      -4
+     ],
+     "s": [
+      0.4,
+      2.1,
+      0.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "stanchion_3",
+     "type": "box",
+     "kind": "post",
+     "c": [
+      4,
+      5.65,
+      5.9
+     ],
+     "s": [
+      0.4,
+      2.1,
+      0.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "stanchion_4",
+     "type": "box",
+     "kind": "post",
+     "c": [
+      -5.9,
+      11.15,
+      4
+     ],
+     "s": [
+      0.4,
+      2.1,
+      0.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "aft_l",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -10.1,
+      4.65,
+      21.7
+     ],
+     "s": [
+      15.8,
+      24.1,
+      0.6
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "aft_r",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      10.1,
+      4.65,
+      21.7
+     ],
+     "s": [
+      15.8,
+      24.1,
+      0.6
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "aft_top",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      0,
+      6.75,
+      21.7
+     ],
+     "s": [
+      4.4,
+      19.9,
+      0.6
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "aft_sill",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      -6.9,
+      21.7
+     ],
+     "s": [
+      4.4,
+      1,
+      0.6
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "fore_l",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -10.1,
+      6.4,
+      -21.7
+     ],
+     "s": [
+      15.8,
+      27.6,
+      0.6
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "fore_r",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      10.1,
+      6.4,
+      -21.7
+     ],
+     "s": [
+      15.8,
+      27.6,
+      0.6
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "fore_top",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      0,
+      19.5,
+      -21.7
+     ],
+     "s": [
+      4.4,
+      1.4,
+      0.6
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "fore_sill",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      4.1,
+      -21.7
+     ],
+     "s": [
+      4.4,
+      23,
+      0.6
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "gate",
+     "type": "box",
+     "kind": "door",
+     "c": [
+      0,
+      17.2,
+      -21.75
+     ],
+     "s": [
+      4.4,
+      3.2,
+      0.3
+     ],
+     "surface": "steel",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "shell_l",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -17.7,
+      4.65,
+      0
+     ],
+     "s": [
+      0.6,
+      24.1,
+      42.8
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "shell_r",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      17.7,
+      4.65,
+      0
+     ],
+     "s": [
+      0.6,
+      24.1,
+      42.8
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "lobby_l",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -6.3,
+      -4.4,
+      15.95
+     ],
+     "s": [
+      0.6,
+      4,
+      10.9
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "lobby_r",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      6.3,
+      -4.4,
+      15.95
+     ],
+     "s": [
+      0.6,
+      4,
+      10.9
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "lobby_top",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      0,
+      -2.2,
+      15.95
+     ],
+     "s": [
+      13.2,
+      0.4,
+      10.9
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "well_1",
+     "type": "box",
+     "kind": "well",
+     "c": [
+      0,
+      4.6,
+      -10.25
+     ],
+     "s": [
+      21,
+      22,
+      0.5
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "well_2",
+     "type": "box",
+     "kind": "well",
+     "c": [
+      10.25,
+      4.6,
+      0
+     ],
+     "s": [
+      0.5,
+      22,
+      21
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "well_4",
+     "type": "box",
+     "kind": "well",
+     "c": [
+      -10.25,
+      4.6,
+      0
+     ],
+     "s": [
+      0.5,
+      22,
+      21
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "well_3l",
+     "type": "box",
+     "kind": "well",
+     "c": [
+      -6.35,
+      4.6,
+      10.25
+     ],
+     "s": [
+      8.3,
+      22,
+      0.5
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "well_3r",
+     "type": "box",
+     "kind": "well",
+     "c": [
+      6.35,
+      4.6,
+      10.25
+     ],
+     "s": [
+      8.3,
+      22,
+      0.5
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "well_3t",
+     "type": "box",
+     "kind": "well",
+     "c": [
+      0,
+      6.2,
+      10.25
+     ],
+     "s": [
+      4.4,
+      18.8,
+      0.5
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "corner_1",
+     "type": "box",
+     "kind": "well",
+     "c": [
+      8.556,
+      4.6,
+      -8.556
+     ],
+     "s": [
+      8.3,
+      22,
+      4.2
+     ],
+     "surface": "steel",
+     "ry": 2.356
+    },
+    {
+     "name": "corner_2",
+     "type": "box",
+     "kind": "well",
+     "c": [
+      8.556,
+      4.6,
+      8.556
+     ],
+     "s": [
+      8.3,
+      22,
+      4.2
+     ],
+     "surface": "steel",
+     "ry": 0.785
+    },
+    {
+     "name": "corner_3",
+     "type": "box",
+     "kind": "well",
+     "c": [
+      -8.556,
+      4.6,
+      8.556
+     ],
+     "s": [
+      8.3,
+      22,
+      4.2
+     ],
+     "surface": "steel",
+     "ry": -0.785
+    },
+    {
+     "name": "corner_4",
+     "type": "box",
+     "kind": "well",
+     "c": [
+      -8.556,
+      4.6,
+      -8.556
+     ],
+     "s": [
+      8.3,
+      22,
+      4.2
+     ],
+     "surface": "steel",
+     "ry": -2.356
+    },
+    {
+     "name": "landing_1a",
+     "type": "box",
+     "kind": "landing",
+     "c": [
+      5.2,
+      -1.1,
+      -7.2
+     ],
+     "s": [
+      9.4,
+      0.4,
+      5.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "landing_1b",
+     "type": "box",
+     "kind": "landing",
+     "c": [
+      7.7,
+      -1.1,
+      -2.05
+     ],
+     "s": [
+      4.4,
+      0.4,
+      4.9
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "landing_2a",
+     "type": "box",
+     "kind": "landing",
+     "c": [
+      7.2,
+      4.4,
+      5.2
+     ],
+     "s": [
+      5.4,
+      0.4,
+      9.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "landing_2b",
+     "type": "box",
+     "kind": "landing",
+     "c": [
+      2.05,
+      4.4,
+      7.7
+     ],
+     "s": [
+      4.9,
+      0.4,
+      4.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "landing_3a",
+     "type": "box",
+     "kind": "landing",
+     "c": [
+      -5.2,
+      9.9,
+      7.2
+     ],
+     "s": [
+      9.4,
+      0.4,
+      5.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "landing_3b",
+     "type": "box",
+     "kind": "landing",
+     "c": [
+      -7.7,
+      9.9,
+      2.05
+     ],
+     "s": [
+      4.4,
+      0.4,
+      4.9
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "landing_4a",
+     "type": "box",
+     "kind": "landing",
+     "c": [
+      -7.2,
+      15.4,
+      -5.2
+     ],
+     "s": [
+      5.4,
+      0.4,
+      9.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "ladder_1",
+     "type": "box",
+     "kind": "ladder",
+     "c": [
+      0.45,
+      -3.65,
+      -7.4
+     ],
+     "s": [
+      0.1,
+      5.5,
+      0.8
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "ladder_2",
+     "type": "box",
+     "kind": "ladder",
+     "c": [
+      7.4,
+      1.85,
+      0.45
+     ],
+     "s": [
+      0.8,
+      5.5,
+      0.1
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "ladder_3",
+     "type": "box",
+     "kind": "ladder",
+     "c": [
+      -0.45,
+      7.35,
+      7.4
+     ],
+     "s": [
+      0.1,
+      5.5,
+      0.8
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "ladder_4",
+     "type": "box",
+     "kind": "ladder",
+     "c": [
+      -7.4,
+      12.85,
+      -0.45
+     ],
+     "s": [
+      0.8,
+      5.5,
+      0.1
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "gantry_deck_1",
+     "type": "box",
+     "kind": "landing",
+     "c": [
+      0,
+      15.35,
+      -15.7
+     ],
+     "s": [
+      34.8,
+      0.5,
+      11.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "gantry_deck_2",
+     "type": "box",
+     "kind": "landing",
+     "c": [
+      -13.7,
+      15.35,
+      0
+     ],
+     "s": [
+      7.4,
+      0.5,
+      20
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "gantry_deck_3",
+     "type": "box",
+     "kind": "landing",
+     "c": [
+      13.7,
+      15.35,
+      0
+     ],
+     "s": [
+      7.4,
+      0.5,
+      20
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "gantry_deck_4",
+     "type": "box",
+     "kind": "landing",
+     "c": [
+      0,
+      15.35,
+      15.7
+     ],
+     "s": [
+      34.8,
+      0.5,
+      11.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "rail_r",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      10.15,
+      16.125,
+      0
+     ],
+     "s": [
+      0.1,
+      1.05,
+      20
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "rail_b",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      0,
+      16.125,
+      10.15
+     ],
+     "s": [
+      20,
+      1.05,
+      0.1
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "rail_f",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      2.8,
+      16.125,
+      -10.15
+     ],
+     "s": [
+      14.4,
+      1.05,
+      0.1
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "rail_l",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      -10.15,
+      16.125,
+      7.15
+     ],
+     "s": [
+      0.1,
+      1.05,
+      5.7
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "cable",
+     "type": "cyl",
+     "kind": "cabledrum",
+     "c": [
+      0,
+      -5.3,
+      0
+     ],
+     "r": 2.8,
+     "h": 2.2,
+     "surface": "chain"
+    },
+    {
+     "name": "cover_1",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -4,
+      -5.85,
+      17
+     ],
+     "s": [
+      2.4,
+      1.1,
+      1.1
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_2",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      4,
+      -5.85,
+      14.6
+     ],
+     "s": [
+      2.4,
+      1.1,
+      1.1
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_3",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      6.2,
+      -5.85,
+      5.2
+     ],
+     "s": [
+      1.1,
+      1.1,
+      2
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_4",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      5.6,
+      -0.35,
+      -4.9
+     ],
+     "s": [
+      1.8,
+      1.1,
+      0.5
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_5",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      4.9,
+      5.15,
+      5.6
+     ],
+     "s": [
+      0.5,
+      1.1,
+      1.8
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_6",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -5.6,
+      10.65,
+      4.9
+     ],
+     "s": [
+      1.8,
+      1.1,
+      0.5
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "binnacle",
+     "type": "cyl",
+     "kind": "machinery",
+     "c": [
+      0,
+      16.225,
+      -16
+     ],
+     "r": 0.45,
+     "h": 1.25,
+     "surface": "brass"
+    },
+    {
+     "name": "cover_7",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -13.6,
+      16.15,
+      -9.4
+     ],
+     "s": [
+      1.1,
+      1.1,
+      2.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_8",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      13.6,
+      16.15,
+      -6
+     ],
+     "s": [
+      1.1,
+      1.1,
+      2.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_9",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      13.4,
+      16.15,
+      8
+     ],
+     "s": [
+      1.1,
+      1.1,
+      2.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_10",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -6,
+      16.15,
+      -14.6
+     ],
+     "s": [
+      2.4,
+      1.1,
+      1.1
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_11",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      6.6,
+      16.15,
+      -13.8
+     ],
+     "s": [
+      2.4,
+      1.1,
+      1.1
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "winch_3",
+     "type": "box",
+     "kind": "machinery",
+     "c": [
+      5,
+      16.5,
+      15.6
+     ],
+     "s": [
+      4,
+      1.8,
+      3
+     ],
+     "surface": "steel"
+    }
+   ],
+   "markers": [
+    {
+     "name": "cp_cabletier",
+     "type": "checkpoint",
+     "p": [
+      0,
+      -6.4,
+      18.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_cabletier_mid",
+     "type": "checkpoint",
+     "p": [
+      7.6,
+      -0.9,
+      -1
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "cp_cabletier_big",
+     "type": "checkpoint",
+     "p": [
+      -7.6,
+      10.1,
+      1
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "cp_gantry",
+     "type": "checkpoint",
+     "p": [
+      -13.8,
+      15.6,
+      1.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "way_wall_1",
+     "type": "objective",
+     "p": [
+      -1.6,
+      -6.4,
+      -8.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "rung_cabletier_1",
+     "type": "rung",
+     "p": [
+      0,
+      -6.4,
+      -7.4
+     ],
+     "ry": -1.571,
+     "top": -0.9
+    },
+    {
+     "name": "way_wall_2",
+     "type": "objective",
+     "p": [
+      8.4,
+      -0.9,
+      -1.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "rung_cabletier_2",
+     "type": "rung",
+     "p": [
+      7.4,
+      -0.9,
+      0
+     ],
+     "ry": -3.142,
+     "top": 4.6
+    },
+    {
+     "name": "way_wall_3",
+     "type": "objective",
+     "p": [
+      1.6,
+      4.6,
+      8.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "rung_cabletier_3",
+     "type": "rung",
+     "p": [
+      0,
+      4.6,
+      7.4
+     ],
+     "ry": 1.571,
+     "top": 10.1
+    },
+    {
+     "name": "way_wall_4",
+     "type": "objective",
+     "p": [
+      -8.4,
+      10.1,
+      1.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "rung_cabletier_4",
+     "type": "rung",
+     "p": [
+      -7.4,
+      10.1,
+      0
+     ],
+     "ry": 0,
+     "top": 15.6
+    },
+    {
+     "name": "way_landing_1",
+     "type": "objective",
+     "p": [
+      3.4,
+      -0.9,
+      -6.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "way_landing_2",
+     "type": "objective",
+     "p": [
+      6.4,
+      4.6,
+      3.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "way_landing_3",
+     "type": "objective",
+     "p": [
+      -3.4,
+      10.1,
+      6.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "way_top",
+     "type": "objective",
+     "p": [
+      -12.4,
+      15.6,
+      -2.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "dial_compass",
+     "type": "dial",
+     "p": [
+      0,
+      16.9,
+      -15.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "binnacle_step",
+     "type": "objective",
+     "p": [
+      0,
+      15.6,
+      -14.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "gate_cabletier",
+     "type": "objective",
+     "p": [
+      0,
+      15.6,
+      -19.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "c_1",
+     "type": "coil",
+     "p": [
+      -4.26,
+      -4.65,
+      -5.9
+     ],
+     "ry": 1.571,
+     "coil": "c_1"
+    },
+    {
+     "name": "c_1_2",
+     "type": "coil",
+     "p": [
+      -4,
+      -4.65,
+      -5.64
+     ],
+     "ry": 3.142,
+     "coil": "c_1"
+    },
+    {
+     "name": "c_1_3",
+     "type": "coil",
+     "p": [
+      -3.74,
+      -4.65,
+      -5.9
+     ],
+     "ry": -1.571,
+     "coil": "c_1"
+    },
+    {
+     "name": "c_1_cut",
+     "type": "cut",
+     "p": [
+      -4.26,
+      -5.3,
+      -5.9
+     ],
+     "ry": 1.571,
+     "coil": "c_1"
+    },
+    {
+     "name": "c_1_cut_2",
+     "type": "cut",
+     "p": [
+      -4,
+      -5.3,
+      -5.64
+     ],
+     "ry": 3.142,
+     "coil": "c_1"
+    },
+    {
+     "name": "c_1_cut_3",
+     "type": "cut",
+     "p": [
+      -3.74,
+      -5.3,
+      -5.9
+     ],
+     "ry": -1.571,
+     "coil": "c_1"
+    },
+    {
+     "name": "c_2",
+     "type": "coil",
+     "p": [
+      5.9,
+      0.85,
+      -4.26
+     ],
+     "ry": 0,
+     "coil": "c_2"
+    },
+    {
+     "name": "c_2_2",
+     "type": "coil",
+     "p": [
+      5.64,
+      0.85,
+      -4
+     ],
+     "ry": 1.571,
+     "coil": "c_2"
+    },
+    {
+     "name": "c_2_3",
+     "type": "coil",
+     "p": [
+      5.9,
+      0.85,
+      -3.74
+     ],
+     "ry": 3.142,
+     "coil": "c_2"
+    },
+    {
+     "name": "c_2_cut",
+     "type": "cut",
+     "p": [
+      5.9,
+      0.2,
+      -4.26
+     ],
+     "ry": 0,
+     "coil": "c_2"
+    },
+    {
+     "name": "c_2_cut_2",
+     "type": "cut",
+     "p": [
+      5.64,
+      0.2,
+      -4
+     ],
+     "ry": 1.571,
+     "coil": "c_2"
+    },
+    {
+     "name": "c_2_cut_3",
+     "type": "cut",
+     "p": [
+      5.9,
+      0.2,
+      -3.74
+     ],
+     "ry": 3.142,
+     "coil": "c_2"
+    },
+    {
+     "name": "c_3",
+     "type": "coil",
+     "p": [
+      4.26,
+      6.35,
+      5.9
+     ],
+     "ry": -1.571,
+     "coil": "c_3"
+    },
+    {
+     "name": "c_3_2",
+     "type": "coil",
+     "p": [
+      4,
+      6.35,
+      5.64
+     ],
+     "ry": 0,
+     "coil": "c_3"
+    },
+    {
+     "name": "c_3_3",
+     "type": "coil",
+     "p": [
+      3.74,
+      6.35,
+      5.9
+     ],
+     "ry": 1.571,
+     "coil": "c_3"
+    },
+    {
+     "name": "c_3_cut",
+     "type": "cut",
+     "p": [
+      4.26,
+      5.7,
+      5.9
+     ],
+     "ry": -1.571,
+     "coil": "c_3"
+    },
+    {
+     "name": "c_3_cut_2",
+     "type": "cut",
+     "p": [
+      4,
+      5.7,
+      5.64
+     ],
+     "ry": 0,
+     "coil": "c_3"
+    },
+    {
+     "name": "c_3_cut_3",
+     "type": "cut",
+     "p": [
+      3.74,
+      5.7,
+      5.9
+     ],
+     "ry": 1.571,
+     "coil": "c_3"
+    },
+    {
+     "name": "c_4",
+     "type": "coil",
+     "p": [
+      -5.9,
+      11.85,
+      4.26
+     ],
+     "ry": 3.142,
+     "coil": "c_4"
+    },
+    {
+     "name": "c_4_2",
+     "type": "coil",
+     "p": [
+      -5.64,
+      11.85,
+      4
+     ],
+     "ry": -1.571,
+     "coil": "c_4"
+    },
+    {
+     "name": "c_4_3",
+     "type": "coil",
+     "p": [
+      -5.9,
+      11.85,
+      3.74
+     ],
+     "ry": 0,
+     "coil": "c_4"
+    },
+    {
+     "name": "c_4_cut",
+     "type": "cut",
+     "p": [
+      -5.9,
+      11.2,
+      4.26
+     ],
+     "ry": 3.142,
+     "coil": "c_4"
+    },
+    {
+     "name": "c_4_cut_2",
+     "type": "cut",
+     "p": [
+      -5.64,
+      11.2,
+      4
+     ],
+     "ry": -1.571,
+     "coil": "c_4"
+    },
+    {
+     "name": "c_4_cut_3",
+     "type": "cut",
+     "p": [
+      -5.9,
+      11.2,
+      3.74
+     ],
+     "ry": 0,
+     "coil": "c_4"
+    },
+    {
+     "name": "cabletier_1",
+     "type": "enemy",
+     "p": [
+      -3.6,
+      -6.4,
+      5.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cabletier_2",
+     "type": "enemy",
+     "p": [
+      3.6,
+      -6.4,
+      7
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cabletier_3",
+     "type": "enemy",
+     "p": [
+      -6.6,
+      -6.4,
+      -2.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cabletier_4",
+     "type": "enemy",
+     "p": [
+      2.6,
+      -6.4,
+      -4.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cabletier_5",
+     "type": "enemy",
+     "p": [
+      7.6,
+      -6.4,
+      0.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cabletier_6",
+     "type": "enemy",
+     "p": [
+      -7.8,
+      -6.4,
+      3.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cabletier_l1_1",
+     "type": "enemy",
+     "p": [
+      1.6,
+      -0.9,
+      -8.7
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cabletier_l1_2",
+     "type": "enemy",
+     "p": [
+      3.8,
+      -0.9,
+      -8.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cabletier_l1_3",
+     "type": "enemy",
+     "p": [
+      8,
+      -0.9,
+      -5.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cabletier_l2_1",
+     "type": "enemy",
+     "p": [
+      8.7,
+      4.6,
+      1.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cabletier_l2_2",
+     "type": "enemy",
+     "p": [
+      8.8,
+      4.6,
+      3.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cabletier_l2_3",
+     "type": "enemy",
+     "p": [
+      5.4,
+      4.6,
+      8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cabletier_l3_1",
+     "type": "enemy",
+     "p": [
+      -1.6,
+      10.1,
+      8.7
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cabletier_l3_2",
+     "type": "enemy",
+     "p": [
+      -3.8,
+      10.1,
+      8.8
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cabletier_l3_3",
+     "type": "enemy",
+     "p": [
+      -8,
+      10.1,
+      5.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cabletier_top_1",
+     "type": "enemy",
+     "p": [
+      -12.6,
+      15.6,
+      9
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cabletier_top_2",
+     "type": "enemy",
+     "p": [
+      -13.4,
+      15.6,
+      -14
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cabletier_top_3",
+     "type": "enemy",
+     "p": [
+      6.4,
+      15.6,
+      -17
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cabletier_top_4",
+     "type": "enemy",
+     "p": [
+      13.4,
+      15.6,
+      -11.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cabletier_top_5",
+     "type": "enemy",
+     "p": [
+      14.4,
+      15.6,
+      2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cabletier_top_6",
+     "type": "enemy",
+     "p": [
+      13.6,
+      15.6,
+      14
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cabletier_top_7",
+     "type": "enemy",
+     "p": [
+      0,
+      15.6,
+      13.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cabletier_top_8",
+     "type": "enemy",
+     "p": [
+      -4,
+      15.6,
+      -18.6
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cabletier_keeper",
+     "type": "enemy",
+     "p": [
+      3,
+      -0.9,
+      -6.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cabletier_keeper_2",
+     "type": "enemy",
+     "p": [
+      6.4,
+      4.6,
+      3
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cabletier_keeper_3",
+     "type": "enemy",
+     "p": [
+      -3,
+      10.1,
+      6.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cabletier_keeper_4",
+     "type": "enemy",
+     "p": [
+      0,
+      15.6,
+      -12.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cabletier_heavy",
+     "type": "enemy",
+     "p": [
+      -5.4,
+      -6.4,
+      -5.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cabletier_stand_1",
+     "type": "stand",
+     "p": [
+      -7,
+      -6.4,
+      1.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cabletier_stand_2",
+     "type": "stand",
+     "p": [
+      2.2,
+      -0.9,
+      -9
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cabletier_stand_3",
+     "type": "stand",
+     "p": [
+      9,
+      4.6,
+      2.2
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cabletier_stand_4",
+     "type": "stand",
+     "p": [
+      -2.2,
+      10.1,
+      9
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cabletier_stand_5",
+     "type": "stand",
+     "p": [
+      -14,
+      15.6,
+      10
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cabletier_stand_6",
+     "type": "stand",
+     "p": [
+      14,
+      15.6,
+      -9
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cabletier_hatch_1",
+     "type": "climb",
+     "p": [
+      -8.8,
+      -6.4,
+      0.6
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "cabletier_hatch_2",
+     "type": "climb",
+     "p": [
+      8.8,
+      -6.4,
+      2.6
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "cabletier_hatch_3",
+     "type": "climb",
+     "p": [
+      -8.8,
+      -6.4,
+      -2.2
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "cabletier_hatch_4",
+     "type": "climb",
+     "p": [
+      16.4,
+      15.6,
+      -16
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "cabletier_hatch_5",
+     "type": "climb",
+     "p": [
+      -16.4,
+      15.6,
+      14
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "cabletier_hatch_6",
+     "type": "climb",
+     "p": [
+      16.4,
+      15.6,
+      17
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "cabletier_drop_1",
+     "type": "drop",
+     "p": [
+      -4.4,
+      -6.4,
+      3.4
+     ],
+     "ry": 3.142,
+     "from": 2.5999999999999996
+    },
+    {
+     "name": "cabletier_drop_2",
+     "type": "drop",
+     "p": [
+      4,
+      -6.4,
+      4
+     ],
+     "ry": 3.142,
+     "from": 2.5999999999999996
+    },
+    {
+     "name": "cabletier_drop_3",
+     "type": "drop",
+     "p": [
+      0.6,
+      -6.4,
+      -5.4
+     ],
+     "ry": 3.142,
+     "from": 2.5999999999999996
+    },
+    {
+     "name": "cabletier_deck_1",
+     "type": "drop",
+     "p": [
+      -13.6,
+      15.6,
+      -5
+     ],
+     "ry": 3.142,
+     "from": 23.6
+    },
+    {
+     "name": "cabletier_deck_2",
+     "type": "drop",
+     "p": [
+      13.6,
+      15.6,
+      -2
+     ],
+     "ry": 3.142,
+     "from": 23.6
+    },
+    {
+     "name": "cabletier_deck_3",
+     "type": "drop",
+     "p": [
+      2,
+      15.6,
+      -18.4
+     ],
+     "ry": 3.142,
+     "from": 23.6
+    },
+    {
+     "name": "cabletier_air_1",
+     "type": "air",
+     "p": [
+      0,
+      2.6,
+      0
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cabletier_air_2",
+     "type": "air",
+     "p": [
+      0,
+      8.6,
+      0
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "cabletier_air_3",
+     "type": "air",
+     "p": [
+      -4,
+      20.6,
+      -14
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "ammo_ct1",
+     "type": "ammo",
+     "p": [
+      -5,
+      -6.4,
+      20.4
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_ct2",
+     "type": "ammo",
+     "p": [
+      5,
+      -6.4,
+      12
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_ct3",
+     "type": "ammo",
+     "p": [
+      -8.6,
+      -6.4,
+      -4.2
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_ct4",
+     "type": "ammo",
+     "p": [
+      8.9,
+      -0.9,
+      0
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_ct5",
+     "type": "ammo",
+     "p": [
+      -0.2,
+      4.6,
+      8.9
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_ct6",
+     "type": "ammo",
+     "p": [
+      -8.9,
+      10.1,
+      0.4
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_ct7",
+     "type": "ammo",
+     "p": [
+      -16,
+      15.6,
+      6
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_ct8",
+     "type": "ammo",
+     "p": [
+      16,
+      15.6,
+      -13
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_ct1",
+     "type": "health",
+     "p": [
+      5,
+      -6.4,
+      20.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_ct2",
+     "type": "health",
+     "p": [
+      8.6,
+      -6.4,
+      -2.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_ct3",
+     "type": "health",
+     "p": [
+      16,
+      15.6,
+      11
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_ct4",
+     "type": "health",
+     "p": [
+      2.8,
+      -0.9,
+      -9.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "health_ct5",
+     "type": "health",
+     "p": [
+      9.4,
+      4.6,
+      2.8
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_ct6",
+     "type": "health",
+     "p": [
+      -2.8,
+      10.1,
+      9.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "barrel_ct1",
+     "type": "barrel",
+     "p": [
+      -4.6,
+      -6.4,
+      13
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_ct2",
+     "type": "barrel",
+     "p": [
+      -6.6,
+      -6.4,
+      5.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_ct3",
+     "type": "barrel",
+     "p": [
+      -14.6,
+      15.6,
+      17
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_ct4",
+     "type": "barrel",
+     "p": [
+      10.6,
+      15.6,
+      -17
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_1",
+     "type": "light",
+     "p": [
+      -2.6,
+      -2.8,
+      21.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_2",
+     "type": "light",
+     "p": [
+      2.6,
+      -2.8,
+      21.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_3",
+     "type": "light",
+     "p": [
+      -5.8,
+      -3.4,
+      14
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_4",
+     "type": "light",
+     "p": [
+      5.8,
+      -3.4,
+      14
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_5",
+     "type": "light",
+     "p": [
+      4.6,
+      -3.4,
+      -9.7
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_6",
+     "type": "light",
+     "p": [
+      -4.6,
+      -2.4,
+      -9.7
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_7",
+     "type": "light",
+     "p": [
+      9.7,
+      2.1,
+      4.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_8",
+     "type": "light",
+     "p": [
+      9.7,
+      3.1,
+      -4.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_9",
+     "type": "light",
+     "p": [
+      -4.6,
+      7.6,
+      9.7
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_10",
+     "type": "light",
+     "p": [
+      4.6,
+      8.6,
+      9.7
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_11",
+     "type": "light",
+     "p": [
+      -9.7,
+      13.1,
+      -4.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_12",
+     "type": "light",
+     "p": [
+      -9.7,
+      14.1,
+      4.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_13",
+     "type": "light",
+     "p": [
+      -2.6,
+      19.2,
+      -21.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_14",
+     "type": "light",
+     "p": [
+      2.6,
+      19.2,
+      -21.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cam_cabletier",
+     "type": "camera",
+     "p": [
+      4,
+      -3.4,
+      7
+     ],
+     "ry": 0.437,
+     "look": [
+      -3,
+      2.5999999999999996,
+      -8
+     ]
+    },
+    {
+     "name": "cam_cabletier_2",
+     "type": "camera",
+     "p": [
+      -6,
+      6.6,
+      -5
+     ],
+     "ry": -2.313,
+     "look": [
+      6,
+      4.6,
+      6
+     ]
+    },
+    {
+     "name": "cam_tank",
+     "type": "camera",
+     "p": [
+      -5,
+      18.6,
+      8
+     ],
+     "ry": -0.611,
+     "look": [
+      2,
+      -6.4,
+      -2
+     ]
+    },
+    {
+     "name": "cam_gantry",
+     "type": "camera",
+     "p": [
+      -9,
+      18.6,
+      -9
+     ],
+     "ry": -0.844,
+     "look": [
+      0,
+      16.6,
+      -17
+     ]
+    }
+   ],
+   "train": 12,
+   "at": [
+    0,
+    0,
+    -2454
+   ]
+  },
+  {
+   "id": "magnethouse",
+   "name": "The Magnet House",
+   "size": [
+    52,
+    0.6,
+    68
+   ],
+   "entry": [
+    0,
+    15.6
+   ],
+   "exit": null,
+   "sides": [
+    -26,
+    26
+   ],
+   "coils": [
+    {
+     "id": "m_c1",
+     "at": [
+      -14,
+      0.76,
+      19
+     ],
+     "face": [
+      0,
+      1,
+      0
+     ],
+     "reach": 18,
+     "panels": [
+      "m_c1",
+      "m_c1_2",
+      "m_c1_3",
+      "m_c1_4"
+     ],
+     "cuts": [
+      "m_c1_cut",
+      "m_c1_cut_2",
+      "m_c1_cut_3",
+      "m_c1_cut_4"
+     ],
+     "foot": [
+      -10.2,
+      0.6,
+      19
+     ]
+    },
+    {
+     "id": "m_c2",
+     "at": [
+      14,
+      0.76,
+      19
+     ],
+     "face": [
+      0,
+      1,
+      0
+     ],
+     "reach": 18,
+     "panels": [
+      "m_c2",
+      "m_c2_2",
+      "m_c2_3",
+      "m_c2_4"
+     ],
+     "cuts": [
+      "m_c2_cut",
+      "m_c2_cut_2",
+      "m_c2_cut_3",
+      "m_c2_cut_4"
+     ],
+     "foot": [
+      10.2,
+      0.6,
+      19
+     ]
+    },
+    {
+     "id": "m_c3",
+     "at": [
+      -14,
+      0.76,
+      -15
+     ],
+     "face": [
+      0,
+      1,
+      0
+     ],
+     "reach": 18,
+     "panels": [
+      "m_c3",
+      "m_c3_2",
+      "m_c3_3",
+      "m_c3_4"
+     ],
+     "cuts": [
+      "m_c3_cut",
+      "m_c3_cut_2",
+      "m_c3_cut_3",
+      "m_c3_cut_4"
+     ],
+     "foot": [
+      -10.2,
+      0.6,
+      -15
+     ]
+    },
+    {
+     "id": "m_c4",
+     "at": [
+      14,
+      0.76,
+      -15
+     ],
+     "face": [
+      0,
+      1,
+      0
+     ],
+     "reach": 18,
+     "panels": [
+      "m_c4",
+      "m_c4_2",
+      "m_c4_3",
+      "m_c4_4"
+     ],
+     "cuts": [
+      "m_c4_cut",
+      "m_c4_cut_2",
+      "m_c4_cut_3",
+      "m_c4_cut_4"
+     ],
+     "foot": [
+      10.2,
+      0.6,
+      -15
+     ]
+    }
+   ],
+   "plating": [
+    {
+     "id": "m_l1",
+     "coil": "m_c1",
+     "box": [
+      -21.6,
+      0.65,
+      1.2,
+      -21.54,
+      6.6,
+      14
+     ],
+     "normal": [
+      1,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "m_l2",
+     "coil": "m_c3",
+     "box": [
+      -21.6,
+      0.65,
+      -12,
+      -21.54,
+      6.6,
+      0.8
+     ],
+     "normal": [
+      1,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "m_r1",
+     "coil": "m_c2",
+     "box": [
+      21.54,
+      0.65,
+      1.2,
+      21.6,
+      6.6,
+      14
+     ],
+     "normal": [
+      -1,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "m_r2",
+     "coil": "m_c4",
+     "box": [
+      21.54,
+      0.65,
+      -12,
+      21.6,
+      6.14,
+      0.8
+     ],
+     "normal": [
+      -1,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "m_over",
+     "coil": "m_c4",
+     "box": [
+      14,
+      6.14,
+      -12,
+      21.5,
+      6.2,
+      0.8
+     ],
+     "normal": [
+      0,
+      -1,
+      0
+     ]
+    }
+   ],
+   "scrap": [
+    {
+     "id": "m_s1",
+     "coil": "m_c1",
+     "at": [
+      -2.3,
+      1.3,
+      25
+     ],
+     "size": [
+      1.4,
+      1.4,
+      1.4
+     ],
+     "kind": "crate"
+    },
+    {
+     "id": "m_s2",
+     "coil": "m_c1",
+     "at": [
+      -4.5,
+      1.55,
+      25
+     ],
+     "size": [
+      1.8,
+      1.9,
+      0.8
+     ],
+     "kind": "anchor"
+    },
+    {
+     "id": "m_s3",
+     "coil": "m_c1",
+     "at": [
+      -18.6,
+      1.4,
+      9.4
+     ],
+     "size": [
+      0.35,
+      1.6,
+      2.2
+     ],
+     "kind": "plate"
+    },
+    {
+     "id": "m_s4",
+     "coil": "m_c2",
+     "at": [
+      2.3,
+      1.3,
+      25
+     ],
+     "size": [
+      1.4,
+      1.4,
+      1.4
+     ],
+     "kind": "crate"
+    },
+    {
+     "id": "m_s5",
+     "coil": "m_c2",
+     "at": [
+      4.5,
+      0.95,
+      25
+     ],
+     "size": [
+      1.8,
+      0.7,
+      1.2
+     ],
+     "kind": "chain"
+    },
+    {
+     "id": "m_s6",
+     "coil": "m_c2",
+     "at": [
+      18.6,
+      1.4,
+      9.4
+     ],
+     "size": [
+      0.35,
+      1.6,
+      2.2
+     ],
+     "kind": "plate"
+    },
+    {
+     "id": "m_s7",
+     "coil": "m_c3",
+     "at": [
+      -2.3,
+      1.3,
+      -21
+     ],
+     "size": [
+      1.4,
+      1.4,
+      1.4
+     ],
+     "kind": "crate"
+    },
+    {
+     "id": "m_s8",
+     "coil": "m_c3",
+     "at": [
+      -4.5,
+      1.55,
+      -21
+     ],
+     "size": [
+      1.8,
+      1.9,
+      0.8
+     ],
+     "kind": "anchor"
+    },
+    {
+     "id": "m_s9",
+     "coil": "m_c3",
+     "at": [
+      -18.6,
+      1.4,
+      -4.4
+     ],
+     "size": [
+      0.35,
+      1.6,
+      2.2
+     ],
+     "kind": "plate"
+    },
+    {
+     "id": "m_s10",
+     "coil": "m_c4",
+     "at": [
+      2.3,
+      1.3,
+      -21
+     ],
+     "size": [
+      1.4,
+      1.4,
+      1.4
+     ],
+     "kind": "crate"
+    },
+    {
+     "id": "m_s11",
+     "coil": "m_c4",
+     "at": [
+      4.5,
+      0.95,
+      -21
+     ],
+     "size": [
+      1.8,
+      0.7,
+      1.2
+     ],
+     "kind": "chain"
+    },
+    {
+     "id": "m_s12",
+     "coil": "m_c4",
+     "at": [
+      18.6,
+      1.4,
+      -4.4
+     ],
+     "size": [
+      0.35,
+      1.6,
+      2.2
+     ],
+     "kind": "plate"
+    }
+   ],
+   "mainmagnet": {
+    "home": [
+     0,
+     3
+    ],
+    "ry": 0,
+    "size": [
+     5,
+     6,
+     5
+    ],
+    "keel": {
+     "up": 6.5,
+     "down": 1.4
+    },
+    "rail": {
+     "x": [
+      -15,
+      15
+     ],
+     "z": [
+      -16,
+      21
+     ]
+    },
+    "hook": 18,
+    "bed": [
+     0,
+     -27.6
+    ]
+   },
+   "colliders": [
+    {
+     "name": "deck_1",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      -3.4,
+      0
+     ],
+     "s": [
+      52,
+      8,
+      68
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "coil_m_c1",
+     "type": "cyl",
+     "kind": "coil",
+     "c": [
+      -14,
+      0.68,
+      19
+     ],
+     "r": 1.9,
+     "h": 0.16,
+     "surface": "steel",
+     "bare": true,
+     "coil": "m_c1"
+    },
+    {
+     "name": "heap_m_c1",
+     "type": "box",
+     "kind": "heap",
+     "c": [
+      -10.2,
+      1.15,
+      19
+     ],
+     "s": [
+      2.6,
+      1.1,
+      2
+     ],
+     "surface": "steel",
+     "enabled": false,
+     "heap": "m_c1",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "coil_m_c2",
+     "type": "cyl",
+     "kind": "coil",
+     "c": [
+      14,
+      0.68,
+      19
+     ],
+     "r": 1.9,
+     "h": 0.16,
+     "surface": "steel",
+     "bare": true,
+     "coil": "m_c2"
+    },
+    {
+     "name": "heap_m_c2",
+     "type": "box",
+     "kind": "heap",
+     "c": [
+      10.2,
+      1.15,
+      19
+     ],
+     "s": [
+      2.6,
+      1.1,
+      2
+     ],
+     "surface": "steel",
+     "enabled": false,
+     "heap": "m_c2",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "coil_m_c3",
+     "type": "cyl",
+     "kind": "coil",
+     "c": [
+      -14,
+      0.68,
+      -15
+     ],
+     "r": 1.9,
+     "h": 0.16,
+     "surface": "steel",
+     "bare": true,
+     "coil": "m_c3"
+    },
+    {
+     "name": "heap_m_c3",
+     "type": "box",
+     "kind": "heap",
+     "c": [
+      -10.2,
+      1.15,
+      -15
+     ],
+     "s": [
+      2.6,
+      1.1,
+      2
+     ],
+     "surface": "steel",
+     "enabled": false,
+     "heap": "m_c3",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "coil_m_c4",
+     "type": "cyl",
+     "kind": "coil",
+     "c": [
+      14,
+      0.68,
+      -15
+     ],
+     "r": 1.9,
+     "h": 0.16,
+     "surface": "steel",
+     "bare": true,
+     "coil": "m_c4"
+    },
+    {
+     "name": "heap_m_c4",
+     "type": "box",
+     "kind": "heap",
+     "c": [
+      10.2,
+      1.15,
+      -15
+     ],
+     "s": [
+      2.6,
+      1.1,
+      2
+     ],
+     "surface": "steel",
+     "enabled": false,
+     "heap": "m_c4",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "plating_m_l1",
+     "type": "box",
+     "kind": "plating",
+     "c": [
+      -21.57,
+      3.625,
+      7.6
+     ],
+     "s": [
+      0.06,
+      5.95,
+      12.8
+     ],
+     "surface": "steel",
+     "bare": true,
+     "plating": "m_l1"
+    },
+    {
+     "name": "plating_m_l2",
+     "type": "box",
+     "kind": "plating",
+     "c": [
+      -21.57,
+      3.625,
+      -5.6
+     ],
+     "s": [
+      0.06,
+      5.95,
+      12.8
+     ],
+     "surface": "steel",
+     "bare": true,
+     "plating": "m_l2"
+    },
+    {
+     "name": "plating_m_r1",
+     "type": "box",
+     "kind": "plating",
+     "c": [
+      21.57,
+      3.625,
+      7.6
+     ],
+     "s": [
+      0.06,
+      5.95,
+      12.8
+     ],
+     "surface": "steel",
+     "bare": true,
+     "plating": "m_r1"
+    },
+    {
+     "name": "plating_m_r2",
+     "type": "box",
+     "kind": "plating",
+     "c": [
+      21.57,
+      3.395,
+      -5.6
+     ],
+     "s": [
+      0.06,
+      5.49,
+      12.8
+     ],
+     "surface": "steel",
+     "bare": true,
+     "plating": "m_r2"
+    },
+    {
+     "name": "plating_m_over",
+     "type": "box",
+     "kind": "plating",
+     "c": [
+      17.75,
+      6.17,
+      -5.6
+     ],
+     "s": [
+      7.5,
+      0.06,
+      12.8
+     ],
+     "surface": "steel",
+     "bare": true,
+     "plating": "m_over"
+    },
+    {
+     "name": "scrap_m_s1",
+     "type": "box",
+     "kind": "scrap",
+     "c": [
+      -2.3,
+      1.3,
+      25
+     ],
+     "s": [
+      1.4,
+      1.4,
+      1.4
+     ],
+     "surface": "steel",
+     "scrap": "m_s1",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "scrap_m_s2",
+     "type": "box",
+     "kind": "scrap",
+     "c": [
+      -4.5,
+      1.55,
+      25
+     ],
+     "s": [
+      1.8,
+      1.9,
+      0.8
+     ],
+     "surface": "steel",
+     "scrap": "m_s2",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "scrap_m_s3",
+     "type": "box",
+     "kind": "scrap",
+     "c": [
+      -18.6,
+      1.4,
+      9.4
+     ],
+     "s": [
+      0.35,
+      1.6,
+      2.2
+     ],
+     "surface": "steel",
+     "scrap": "m_s3",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "scrap_m_s4",
+     "type": "box",
+     "kind": "scrap",
+     "c": [
+      2.3,
+      1.3,
+      25
+     ],
+     "s": [
+      1.4,
+      1.4,
+      1.4
+     ],
+     "surface": "steel",
+     "scrap": "m_s4",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "scrap_m_s5",
+     "type": "box",
+     "kind": "scrap",
+     "c": [
+      4.5,
+      0.95,
+      25
+     ],
+     "s": [
+      1.8,
+      0.7,
+      1.2
+     ],
+     "surface": "chain",
+     "scrap": "m_s5",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "scrap_m_s6",
+     "type": "box",
+     "kind": "scrap",
+     "c": [
+      18.6,
+      1.4,
+      9.4
+     ],
+     "s": [
+      0.35,
+      1.6,
+      2.2
+     ],
+     "surface": "steel",
+     "scrap": "m_s6",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "scrap_m_s7",
+     "type": "box",
+     "kind": "scrap",
+     "c": [
+      -2.3,
+      1.3,
+      -21
+     ],
+     "s": [
+      1.4,
+      1.4,
+      1.4
+     ],
+     "surface": "steel",
+     "scrap": "m_s7",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "scrap_m_s8",
+     "type": "box",
+     "kind": "scrap",
+     "c": [
+      -4.5,
+      1.55,
+      -21
+     ],
+     "s": [
+      1.8,
+      1.9,
+      0.8
+     ],
+     "surface": "steel",
+     "scrap": "m_s8",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "scrap_m_s9",
+     "type": "box",
+     "kind": "scrap",
+     "c": [
+      -18.6,
+      1.4,
+      -4.4
+     ],
+     "s": [
+      0.35,
+      1.6,
+      2.2
+     ],
+     "surface": "steel",
+     "scrap": "m_s9",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "scrap_m_s10",
+     "type": "box",
+     "kind": "scrap",
+     "c": [
+      2.3,
+      1.3,
+      -21
+     ],
+     "s": [
+      1.4,
+      1.4,
+      1.4
+     ],
+     "surface": "steel",
+     "scrap": "m_s10",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "scrap_m_s11",
+     "type": "box",
+     "kind": "scrap",
+     "c": [
+      4.5,
+      0.95,
+      -21
+     ],
+     "s": [
+      1.8,
+      0.7,
+      1.2
+     ],
+     "surface": "chain",
+     "scrap": "m_s11",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "scrap_m_s12",
+     "type": "box",
+     "kind": "scrap",
+     "c": [
+      18.6,
+      1.4,
+      -4.4
+     ],
+     "s": [
+      0.35,
+      1.6,
+      2.2
+     ],
+     "surface": "steel",
+     "scrap": "m_s12",
+     "tags": [
+      "dynamic"
+     ]
+    },
+    {
+     "name": "stanchion_1",
+     "type": "box",
+     "kind": "post",
+     "c": [
+      -19,
+      1.65,
+      23.4
+     ],
+     "s": [
+      0.4,
+      2.1,
+      0.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "stanchion_2",
+     "type": "box",
+     "kind": "post",
+     "c": [
+      -9.4,
+      1.65,
+      25.6
+     ],
+     "s": [
+      0.4,
+      2.1,
+      0.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "stanchion_3",
+     "type": "box",
+     "kind": "post",
+     "c": [
+      19,
+      1.65,
+      23.4
+     ],
+     "s": [
+      0.4,
+      2.1,
+      0.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "stanchion_4",
+     "type": "box",
+     "kind": "post",
+     "c": [
+      9.4,
+      1.65,
+      25.6
+     ],
+     "s": [
+      0.4,
+      2.1,
+      0.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "stanchion_5",
+     "type": "box",
+     "kind": "post",
+     "c": [
+      -19,
+      1.65,
+      -19.4
+     ],
+     "s": [
+      0.4,
+      2.1,
+      0.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "stanchion_6",
+     "type": "box",
+     "kind": "post",
+     "c": [
+      -9.4,
+      1.65,
+      -21.6
+     ],
+     "s": [
+      0.4,
+      2.1,
+      0.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "stanchion_7",
+     "type": "box",
+     "kind": "post",
+     "c": [
+      19,
+      1.65,
+      -19.4
+     ],
+     "s": [
+      0.4,
+      2.1,
+      0.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "stanchion_8",
+     "type": "box",
+     "kind": "post",
+     "c": [
+      9.4,
+      1.65,
+      -21.6
+     ],
+     "s": [
+      0.4,
+      2.1,
+      0.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "tower_l",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -14.1,
+      6.4,
+      33.7
+     ],
+     "s": [
+      23.8,
+      27.6,
+      0.6
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "tower_r",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      14.1,
+      6.4,
+      33.7
+     ],
+     "s": [
+      23.8,
+      27.6,
+      0.6
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "tower_top",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      0,
+      19.5,
+      33.7
+     ],
+     "s": [
+      4.4,
+      1.4,
+      0.6
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "tower_sill",
+     "type": "box",
+     "kind": "quay",
+     "c": [
+      0,
+      4.1,
+      33.7
+     ],
+     "s": [
+      4.4,
+      23,
+      0.6
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "bulwark_l",
+     "type": "box",
+     "kind": "bulwark",
+     "c": [
+      -25.75,
+      1.175,
+      -0.1
+     ],
+     "s": [
+      0.3,
+      1.15,
+      67
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "bulwark_r",
+     "type": "box",
+     "kind": "bulwark",
+     "c": [
+      25.75,
+      1.175,
+      -0.1
+     ],
+     "s": [
+      0.3,
+      1.15,
+      67
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "bulwark_fore",
+     "type": "box",
+     "kind": "bulwark",
+     "c": [
+      0,
+      1.175,
+      -33.75
+     ],
+     "s": [
+      51.8,
+      1.15,
+      0.3
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "stage",
+     "type": "box",
+     "kind": "stage",
+     "c": [
+      -8.8,
+      15.4,
+      30.7
+     ],
+     "s": [
+      33.6,
+      0.4,
+      5.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "gangway",
+     "type": "box",
+     "kind": "stairs",
+     "c": [
+      -24.6,
+      8.015,
+      16.053
+     ],
+     "s": [
+      1.8,
+      0.2,
+      28.302
+     ],
+     "rx": -0.559,
+     "run": [
+      28,
+      15.6,
+      4,
+      0.6
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "stage_rail_1",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      -13.5,
+      16.125,
+      28.05
+     ],
+     "s": [
+      20.2,
+      1.05,
+      0.1
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "stage_rail_2",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      5.7,
+      16.125,
+      28.05
+     ],
+     "s": [
+      4.6,
+      1.05,
+      0.1
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "stage_rail_3",
+     "type": "box",
+     "kind": "rail",
+     "c": [
+      7.95,
+      16.125,
+      30.75
+     ],
+     "s": [
+      0.1,
+      1.05,
+      5.3
+     ],
+     "surface": "metal"
+    },
+    {
+     "name": "stage_leg_1",
+     "type": "box",
+     "kind": "leg",
+     "c": [
+      -16,
+      7.9,
+      28.45
+     ],
+     "s": [
+      0.5,
+      14.6,
+      0.5
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "stage_leg_2",
+     "type": "box",
+     "kind": "leg",
+     "c": [
+      -4,
+      7.9,
+      28.45
+     ],
+     "s": [
+      0.5,
+      14.6,
+      0.5
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "stage_leg_3",
+     "type": "box",
+     "kind": "leg",
+     "c": [
+      7.4,
+      7.9,
+      28.45
+     ],
+     "s": [
+      0.5,
+      14.6,
+      0.5
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "gantry_leg_1",
+     "type": "box",
+     "kind": "leg",
+     "c": [
+      -22.9,
+      9.3,
+      -21
+     ],
+     "s": [
+      1,
+      17.4,
+      1
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "gantry_leg_2",
+     "type": "box",
+     "kind": "leg",
+     "c": [
+      22.9,
+      9.3,
+      -21
+     ],
+     "s": [
+      1,
+      17.4,
+      1
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "gantry_leg_3",
+     "type": "box",
+     "kind": "leg",
+     "c": [
+      -22.9,
+      9.3,
+      26
+     ],
+     "s": [
+      1,
+      17.4,
+      1
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "gantry_leg_4",
+     "type": "box",
+     "kind": "leg",
+     "c": [
+      22.9,
+      9.3,
+      26
+     ],
+     "s": [
+      1,
+      17.4,
+      1
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "gantry_rail_l",
+     "type": "box",
+     "kind": "girder",
+     "c": [
+      -22.9,
+      18.5,
+      2.5
+     ],
+     "s": [
+      1,
+      1,
+      48
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "gantry_rail_r",
+     "type": "box",
+     "kind": "girder",
+     "c": [
+      22.9,
+      18.5,
+      2.5
+     ],
+     "s": [
+      1,
+      1,
+      48
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "bulkhead_l",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      -21.8,
+      3.6,
+      1
+     ],
+     "s": [
+      0.4,
+      6,
+      26
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "bulkhead_r",
+     "type": "box",
+     "kind": "wall",
+     "c": [
+      21.8,
+      3.6,
+      1
+     ],
+     "s": [
+      0.4,
+      6,
+      26
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "canopy",
+     "type": "box",
+     "kind": "roof",
+     "c": [
+      17.8,
+      6.4,
+      -5.6
+     ],
+     "s": [
+      7.6,
+      0.4,
+      12.8
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "canopy_leg_1",
+     "type": "box",
+     "kind": "leg",
+     "c": [
+      14.15,
+      3.37,
+      -11.85
+     ],
+     "s": [
+      0.3,
+      5.54,
+      0.3
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "canopy_leg_2",
+     "type": "box",
+     "kind": "leg",
+     "c": [
+      14.15,
+      3.37,
+      0.65
+     ],
+     "s": [
+      0.3,
+      5.54,
+      0.3
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "pen_1a",
+     "type": "box",
+     "kind": "pen",
+     "c": [
+      -3.4,
+      0.75,
+      26.4
+     ],
+     "s": [
+      5,
+      0.3,
+      0.16
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "pen_1b",
+     "type": "box",
+     "kind": "pen",
+     "c": [
+      -5.82,
+      0.75,
+      25.05
+     ],
+     "s": [
+      0.16,
+      0.3,
+      2.5
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "pen_1c",
+     "type": "box",
+     "kind": "pen",
+     "c": [
+      -0.98,
+      0.75,
+      25.05
+     ],
+     "s": [
+      0.16,
+      0.3,
+      2.5
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "pen_2a",
+     "type": "box",
+     "kind": "pen",
+     "c": [
+      3.4,
+      0.75,
+      26.4
+     ],
+     "s": [
+      5,
+      0.3,
+      0.16
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "pen_2b",
+     "type": "box",
+     "kind": "pen",
+     "c": [
+      0.98,
+      0.75,
+      25.05
+     ],
+     "s": [
+      0.16,
+      0.3,
+      2.5
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "pen_2c",
+     "type": "box",
+     "kind": "pen",
+     "c": [
+      5.82,
+      0.75,
+      25.05
+     ],
+     "s": [
+      0.16,
+      0.3,
+      2.5
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "pen_3a",
+     "type": "box",
+     "kind": "pen",
+     "c": [
+      -3.4,
+      0.75,
+      -22.4
+     ],
+     "s": [
+      5,
+      0.3,
+      0.16
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "pen_3b",
+     "type": "box",
+     "kind": "pen",
+     "c": [
+      -5.82,
+      0.75,
+      -20.95
+     ],
+     "s": [
+      0.16,
+      0.3,
+      2.5
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "pen_3c",
+     "type": "box",
+     "kind": "pen",
+     "c": [
+      -0.98,
+      0.75,
+      -20.95
+     ],
+     "s": [
+      0.16,
+      0.3,
+      2.5
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "pen_4a",
+     "type": "box",
+     "kind": "pen",
+     "c": [
+      3.4,
+      0.75,
+      -22.4
+     ],
+     "s": [
+      5,
+      0.3,
+      0.16
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "pen_4b",
+     "type": "box",
+     "kind": "pen",
+     "c": [
+      0.98,
+      0.75,
+      -20.95
+     ],
+     "s": [
+      0.16,
+      0.3,
+      2.5
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "pen_4c",
+     "type": "box",
+     "kind": "pen",
+     "c": [
+      5.82,
+      0.75,
+      -20.95
+     ],
+     "s": [
+      0.16,
+      0.3,
+      2.5
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "anchor_bed",
+     "type": "box",
+     "kind": "dais",
+     "c": [
+      0,
+      0.775,
+      -28.7
+     ],
+     "s": [
+      14,
+      0.35,
+      8.6
+     ],
+     "surface": "teak"
+    },
+    {
+     "name": "anchor",
+     "type": "box",
+     "kind": "machinery",
+     "c": [
+      0,
+      1.65,
+      -32.2
+     ],
+     "s": [
+      4,
+      1.4,
+      1
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_1",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -13,
+      1.15,
+      30.4
+     ],
+     "s": [
+      2.4,
+      1.1,
+      1.1
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_2",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      12,
+      1.15,
+      30.4
+     ],
+     "s": [
+      2.4,
+      1.1,
+      1.1
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_3",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -24,
+      1.15,
+      -3
+     ],
+     "s": [
+      1.1,
+      1.1,
+      2.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_4",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      24,
+      1.15,
+      4
+     ],
+     "s": [
+      1.1,
+      1.1,
+      2.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_5",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -14,
+      1.15,
+      -26.4
+     ],
+     "s": [
+      2.4,
+      1.1,
+      1.1
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_6",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      14,
+      1.15,
+      -26.4
+     ],
+     "s": [
+      2.4,
+      1.1,
+      1.1
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_7",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      0,
+      1.15,
+      30
+     ],
+     "s": [
+      2.4,
+      1.1,
+      1.1
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_8",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      23.6,
+      1.15,
+      18.4
+     ],
+     "s": [
+      1.1,
+      1.1,
+      2.4
+     ],
+     "surface": "steel"
+    },
+    {
+     "name": "cover_9",
+     "type": "box",
+     "kind": "cover",
+     "c": [
+      -23.4,
+      1.15,
+      -16.4
+     ],
+     "s": [
+      1.1,
+      1.1,
+      2.4
+     ],
+     "surface": "steel"
+    }
+   ],
+   "markers": [
+    {
+     "name": "cp_magnethouse",
+     "type": "checkpoint",
+     "p": [
+      0,
+      15.6,
+      31
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_lift",
+     "type": "checkpoint",
+     "p": [
+      4.4,
+      0.6,
+      31.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cp_lift_2",
+     "type": "checkpoint",
+     "p": [
+      -20.6,
+      0.6,
+      28.6
+     ],
+     "ry": -0.785
+    },
+    {
+     "name": "cp_lift_3",
+     "type": "checkpoint",
+     "p": [
+      22.4,
+      0.6,
+      -27.4
+     ],
+     "ry": 2.356
+    },
+    {
+     "name": "way_stage",
+     "type": "objective",
+     "p": [
+      0,
+      15.6,
+      29
+     ],
+     "ry": 0
+    },
+    {
+     "name": "way_deck",
+     "type": "objective",
+     "p": [
+      0,
+      0.6,
+      21
+     ],
+     "ry": 0
+    },
+    {
+     "name": "buoy_place",
+     "type": "objective",
+     "p": [
+      -10,
+      0.6,
+      30
+     ],
+     "ry": 0
+    },
+    {
+     "name": "bed",
+     "type": "anchor",
+     "p": [
+      0,
+      0.95,
+      -27.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "m_c1",
+     "type": "coil",
+     "p": [
+      -18.74,
+      2.35,
+      23.4
+     ],
+     "ry": -1.571,
+     "coil": "m_c1"
+    },
+    {
+     "name": "m_c1_2",
+     "type": "coil",
+     "p": [
+      -19,
+      2.35,
+      23.14
+     ],
+     "ry": 0,
+     "coil": "m_c1"
+    },
+    {
+     "name": "m_c1_3",
+     "type": "coil",
+     "p": [
+      -9.4,
+      2.35,
+      25.34
+     ],
+     "ry": 0,
+     "coil": "m_c1"
+    },
+    {
+     "name": "m_c1_4",
+     "type": "coil",
+     "p": [
+      -9.14,
+      2.35,
+      25.6
+     ],
+     "ry": -1.571,
+     "coil": "m_c1"
+    },
+    {
+     "name": "m_c1_cut",
+     "type": "cut",
+     "p": [
+      -18.74,
+      1.7,
+      23.4
+     ],
+     "ry": -1.571,
+     "coil": "m_c1"
+    },
+    {
+     "name": "m_c1_cut_2",
+     "type": "cut",
+     "p": [
+      -19,
+      1.7,
+      23.14
+     ],
+     "ry": 0,
+     "coil": "m_c1"
+    },
+    {
+     "name": "m_c1_cut_3",
+     "type": "cut",
+     "p": [
+      -9.4,
+      1.7,
+      25.34
+     ],
+     "ry": 0,
+     "coil": "m_c1"
+    },
+    {
+     "name": "m_c1_cut_4",
+     "type": "cut",
+     "p": [
+      -9.14,
+      1.7,
+      25.6
+     ],
+     "ry": -1.571,
+     "coil": "m_c1"
+    },
+    {
+     "name": "m_c2",
+     "type": "coil",
+     "p": [
+      18.74,
+      2.35,
+      23.4
+     ],
+     "ry": 1.571,
+     "coil": "m_c2"
+    },
+    {
+     "name": "m_c2_2",
+     "type": "coil",
+     "p": [
+      19,
+      2.35,
+      23.14
+     ],
+     "ry": 0,
+     "coil": "m_c2"
+    },
+    {
+     "name": "m_c2_3",
+     "type": "coil",
+     "p": [
+      9.4,
+      2.35,
+      25.34
+     ],
+     "ry": 0,
+     "coil": "m_c2"
+    },
+    {
+     "name": "m_c2_4",
+     "type": "coil",
+     "p": [
+      9.14,
+      2.35,
+      25.6
+     ],
+     "ry": 1.571,
+     "coil": "m_c2"
+    },
+    {
+     "name": "m_c2_cut",
+     "type": "cut",
+     "p": [
+      18.74,
+      1.7,
+      23.4
+     ],
+     "ry": 1.571,
+     "coil": "m_c2"
+    },
+    {
+     "name": "m_c2_cut_2",
+     "type": "cut",
+     "p": [
+      19,
+      1.7,
+      23.14
+     ],
+     "ry": 0,
+     "coil": "m_c2"
+    },
+    {
+     "name": "m_c2_cut_3",
+     "type": "cut",
+     "p": [
+      9.4,
+      1.7,
+      25.34
+     ],
+     "ry": 0,
+     "coil": "m_c2"
+    },
+    {
+     "name": "m_c2_cut_4",
+     "type": "cut",
+     "p": [
+      9.14,
+      1.7,
+      25.6
+     ],
+     "ry": 1.571,
+     "coil": "m_c2"
+    },
+    {
+     "name": "m_c3",
+     "type": "coil",
+     "p": [
+      -18.74,
+      2.35,
+      -19.4
+     ],
+     "ry": -1.571,
+     "coil": "m_c3"
+    },
+    {
+     "name": "m_c3_2",
+     "type": "coil",
+     "p": [
+      -19,
+      2.35,
+      -19.14
+     ],
+     "ry": 3.142,
+     "coil": "m_c3"
+    },
+    {
+     "name": "m_c3_3",
+     "type": "coil",
+     "p": [
+      -9.4,
+      2.35,
+      -21.34
+     ],
+     "ry": 3.142,
+     "coil": "m_c3"
+    },
+    {
+     "name": "m_c3_4",
+     "type": "coil",
+     "p": [
+      -9.14,
+      2.35,
+      -21.6
+     ],
+     "ry": -1.571,
+     "coil": "m_c3"
+    },
+    {
+     "name": "m_c3_cut",
+     "type": "cut",
+     "p": [
+      -18.74,
+      1.7,
+      -19.4
+     ],
+     "ry": -1.571,
+     "coil": "m_c3"
+    },
+    {
+     "name": "m_c3_cut_2",
+     "type": "cut",
+     "p": [
+      -19,
+      1.7,
+      -19.14
+     ],
+     "ry": 3.142,
+     "coil": "m_c3"
+    },
+    {
+     "name": "m_c3_cut_3",
+     "type": "cut",
+     "p": [
+      -9.4,
+      1.7,
+      -21.34
+     ],
+     "ry": 3.142,
+     "coil": "m_c3"
+    },
+    {
+     "name": "m_c3_cut_4",
+     "type": "cut",
+     "p": [
+      -9.14,
+      1.7,
+      -21.6
+     ],
+     "ry": -1.571,
+     "coil": "m_c3"
+    },
+    {
+     "name": "m_c4",
+     "type": "coil",
+     "p": [
+      18.74,
+      2.35,
+      -19.4
+     ],
+     "ry": 1.571,
+     "coil": "m_c4"
+    },
+    {
+     "name": "m_c4_2",
+     "type": "coil",
+     "p": [
+      19,
+      2.35,
+      -19.14
+     ],
+     "ry": 3.142,
+     "coil": "m_c4"
+    },
+    {
+     "name": "m_c4_3",
+     "type": "coil",
+     "p": [
+      9.4,
+      2.35,
+      -21.34
+     ],
+     "ry": 3.142,
+     "coil": "m_c4"
+    },
+    {
+     "name": "m_c4_4",
+     "type": "coil",
+     "p": [
+      9.14,
+      2.35,
+      -21.6
+     ],
+     "ry": 1.571,
+     "coil": "m_c4"
+    },
+    {
+     "name": "m_c4_cut",
+     "type": "cut",
+     "p": [
+      18.74,
+      1.7,
+      -19.4
+     ],
+     "ry": 1.571,
+     "coil": "m_c4"
+    },
+    {
+     "name": "m_c4_cut_2",
+     "type": "cut",
+     "p": [
+      19,
+      1.7,
+      -19.14
+     ],
+     "ry": 3.142,
+     "coil": "m_c4"
+    },
+    {
+     "name": "m_c4_cut_3",
+     "type": "cut",
+     "p": [
+      9.4,
+      1.7,
+      -21.34
+     ],
+     "ry": 3.142,
+     "coil": "m_c4"
+    },
+    {
+     "name": "m_c4_cut_4",
+     "type": "cut",
+     "p": [
+      9.14,
+      1.7,
+      -21.6
+     ],
+     "ry": 1.571,
+     "coil": "m_c4"
+    },
+    {
+     "name": "leg_1",
+     "type": "governor",
+     "p": [
+      -22.9,
+      2.3,
+      -20.44
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "leg_2",
+     "type": "governor",
+     "p": [
+      22.9,
+      2.3,
+      -20.44
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "lift_home",
+     "type": "rail",
+     "p": [
+      0,
+      0.6,
+      3
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lift_in",
+     "type": "rail",
+     "p": [
+      0,
+      7.1,
+      -14
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lift_eye",
+     "type": "camera",
+     "p": [
+      0,
+      7,
+      5
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "lift_lamp",
+     "type": "fx",
+     "p": [
+      0,
+      7.6,
+      3.9
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lift_cab",
+     "type": "fx",
+     "p": [
+      0,
+      6.8,
+      3
+     ],
+     "ry": 0
+    },
+    {
+     "name": "wreck_1",
+     "type": "governor",
+     "p": [
+      1.65,
+      4.2,
+      5.858
+     ],
+     "ry": 3.665
+    },
+    {
+     "name": "wreck_2",
+     "type": "governor",
+     "p": [
+      3.3,
+      4.2,
+      3
+     ],
+     "ry": 4.712
+    },
+    {
+     "name": "wreck_3",
+     "type": "governor",
+     "p": [
+      1.65,
+      4.2,
+      0.142
+     ],
+     "ry": 5.76
+    },
+    {
+     "name": "wreck_4",
+     "type": "governor",
+     "p": [
+      -1.65,
+      4.2,
+      0.142
+     ],
+     "ry": 6.807
+    },
+    {
+     "name": "wreck_5",
+     "type": "governor",
+     "p": [
+      -3.3,
+      4.2,
+      3
+     ],
+     "ry": 7.854
+    },
+    {
+     "name": "wreck_6",
+     "type": "governor",
+     "p": [
+      -1.65,
+      4.2,
+      5.858
+     ],
+     "ry": 8.901
+    },
+    {
+     "name": "foot_1",
+     "type": "governor",
+     "p": [
+      2.404,
+      1.2,
+      5.404
+     ],
+     "ry": 3.927
+    },
+    {
+     "name": "foot_2",
+     "type": "governor",
+     "p": [
+      2.404,
+      1.2,
+      0.596
+     ],
+     "ry": 5.498
+    },
+    {
+     "name": "foot_3",
+     "type": "governor",
+     "p": [
+      -2.404,
+      1.2,
+      0.596
+     ],
+     "ry": 7.069
+    },
+    {
+     "name": "foot_4",
+     "type": "governor",
+     "p": [
+      -2.404,
+      1.2,
+      5.404
+     ],
+     "ry": 8.639
+    },
+    {
+     "name": "core",
+     "type": "governor",
+     "p": [
+      0,
+      2.6,
+      3
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "fall_1",
+     "type": "fx",
+     "p": [
+      1.273,
+      8,
+      4.273
+     ],
+     "ry": 3.927
+    },
+    {
+     "name": "fall_2",
+     "type": "fx",
+     "p": [
+      1.273,
+      8,
+      1.727
+     ],
+     "ry": 5.498
+    },
+    {
+     "name": "fall_3",
+     "type": "fx",
+     "p": [
+      -1.273,
+      8,
+      1.727
+     ],
+     "ry": 7.069
+    },
+    {
+     "name": "fall_4",
+     "type": "fx",
+     "p": [
+      -1.273,
+      8,
+      4.273
+     ],
+     "ry": 8.639
+    },
+    {
+     "name": "magnethouse_1",
+     "type": "enemy",
+     "p": [
+      -6,
+      0.6,
+      20
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "magnethouse_2",
+     "type": "enemy",
+     "p": [
+      6,
+      0.6,
+      20
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "magnethouse_3",
+     "type": "enemy",
+     "p": [
+      -17.4,
+      0.6,
+      26
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "magnethouse_4",
+     "type": "enemy",
+     "p": [
+      17.4,
+      0.6,
+      27
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "magnethouse_5",
+     "type": "enemy",
+     "p": [
+      -19.4,
+      0.6,
+      0
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "magnethouse_6",
+     "type": "enemy",
+     "p": [
+      19.4,
+      0.6,
+      4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "magnethouse_7",
+     "type": "enemy",
+     "p": [
+      -19,
+      0.6,
+      -9
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "magnethouse_8",
+     "type": "enemy",
+     "p": [
+      18,
+      0.6,
+      -8.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "magnethouse_9",
+     "type": "enemy",
+     "p": [
+      -6,
+      0.6,
+      -16.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "magnethouse_10",
+     "type": "enemy",
+     "p": [
+      6,
+      0.6,
+      -16.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "magnethouse_11",
+     "type": "enemy",
+     "p": [
+      -23.4,
+      0.6,
+      1.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "magnethouse_12",
+     "type": "enemy",
+     "p": [
+      23.8,
+      0.6,
+      -7
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "magnethouse_keeper",
+     "type": "enemy",
+     "p": [
+      -17,
+      0.6,
+      21.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "magnethouse_keeper_2",
+     "type": "enemy",
+     "p": [
+      17,
+      0.6,
+      21.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "magnethouse_keeper_3",
+     "type": "enemy",
+     "p": [
+      -17,
+      0.6,
+      -17.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "magnethouse_keeper_4",
+     "type": "enemy",
+     "p": [
+      17,
+      0.6,
+      -17.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "magnethouse_heavy",
+     "type": "enemy",
+     "p": [
+      -10,
+      0.6,
+      -10
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "magnethouse_heavy_2",
+     "type": "enemy",
+     "p": [
+      10,
+      0.6,
+      12
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "magnethouse_stand_1",
+     "type": "stand",
+     "p": [
+      -23.8,
+      0.6,
+      -9
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "magnethouse_stand_2",
+     "type": "stand",
+     "p": [
+      24,
+      0.6,
+      9.4
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "magnethouse_stand_3",
+     "type": "stand",
+     "p": [
+      -7,
+      0.6,
+      30
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "magnethouse_stand_4",
+     "type": "stand",
+     "p": [
+      19,
+      0.6,
+      -26
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "magnethouse_stand_5",
+     "type": "stand",
+     "p": [
+      -19,
+      0.6,
+      -26
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "magnethouse_stand_6",
+     "type": "stand",
+     "p": [
+      -6,
+      15.6,
+      31
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "magnethouse_hatch_1",
+     "type": "climb",
+     "p": [
+      -24.6,
+      0.6,
+      1
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "magnethouse_hatch_2",
+     "type": "climb",
+     "p": [
+      24.6,
+      0.6,
+      22
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "magnethouse_hatch_3",
+     "type": "climb",
+     "p": [
+      -24.6,
+      0.6,
+      -12
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "magnethouse_hatch_4",
+     "type": "climb",
+     "p": [
+      24.6,
+      0.6,
+      -1.4
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "magnethouse_hatch_5",
+     "type": "climb",
+     "p": [
+      -24.6,
+      0.6,
+      -29
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "magnethouse_hatch_6",
+     "type": "climb",
+     "p": [
+      24.6,
+      0.6,
+      -23.4
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "magnethouse_hatch_7",
+     "type": "climb",
+     "p": [
+      24.6,
+      0.6,
+      31
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "magnethouse_drop_1",
+     "type": "drop",
+     "p": [
+      -8,
+      0.6,
+      14
+     ],
+     "ry": 3.142,
+     "from": 9.6
+    },
+    {
+     "name": "magnethouse_drop_2",
+     "type": "drop",
+     "p": [
+      8,
+      0.6,
+      14
+     ],
+     "ry": 3.142,
+     "from": 9.6
+    },
+    {
+     "name": "magnethouse_drop_3",
+     "type": "drop",
+     "p": [
+      -8,
+      0.6,
+      -8
+     ],
+     "ry": 3.142,
+     "from": 9.6
+    },
+    {
+     "name": "magnethouse_drop_4",
+     "type": "drop",
+     "p": [
+      8,
+      0.6,
+      -8
+     ],
+     "ry": 3.142,
+     "from": 9.6
+    },
+    {
+     "name": "magnethouse_drop_5",
+     "type": "drop",
+     "p": [
+      0,
+      0.6,
+      20
+     ],
+     "ry": 3.142,
+     "from": 9.6
+    },
+    {
+     "name": "magnethouse_drop_6",
+     "type": "drop",
+     "p": [
+      0,
+      0.6,
+      -17
+     ],
+     "ry": 3.142,
+     "from": 9.6
+    },
+    {
+     "name": "magnethouse_air_1",
+     "type": "air",
+     "p": [
+      -14,
+      7.6,
+      14
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "magnethouse_air_2",
+     "type": "air",
+     "p": [
+      14,
+      7.6,
+      -10
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "magnethouse_air_3",
+     "type": "air",
+     "p": [
+      0,
+      10.6,
+      24
+     ],
+     "ry": 3.142
+    },
+    {
+     "name": "ammo_mh1",
+     "type": "ammo",
+     "p": [
+      -22,
+      0.6,
+      31.6
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_mh2",
+     "type": "ammo",
+     "p": [
+      16,
+      0.6,
+      32
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_mh3",
+     "type": "ammo",
+     "p": [
+      24.4,
+      0.6,
+      14
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_mh4",
+     "type": "ammo",
+     "p": [
+      -24,
+      0.6,
+      -7.6
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_mh5",
+     "type": "ammo",
+     "p": [
+      24.4,
+      0.6,
+      -16
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_mh6",
+     "type": "ammo",
+     "p": [
+      -23.6,
+      0.6,
+      -25.6
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "ammo_mh7",
+     "type": "ammo",
+     "p": [
+      10.4,
+      0.6,
+      -30.8
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "ammo_mh8",
+     "type": "ammo",
+     "p": [
+      -14,
+      15.6,
+      32
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "health_mh1",
+     "type": "health",
+     "p": [
+      -7,
+      0.6,
+      32
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "health_mh2",
+     "type": "health",
+     "p": [
+      24.4,
+      0.6,
+      26.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_mh3",
+     "type": "health",
+     "p": [
+      24.4,
+      0.6,
+      -11.4
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "health_mh4",
+     "type": "health",
+     "p": [
+      -24,
+      0.6,
+      -20.6
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "health_mh5",
+     "type": "health",
+     "p": [
+      -10.4,
+      0.6,
+      -30.8
+     ],
+     "ry": 1.571
+    },
+    {
+     "name": "health_mh6",
+     "type": "health",
+     "p": [
+      6,
+      15.6,
+      32
+     ],
+     "ry": -1.571
+    },
+    {
+     "name": "barrel_mh1",
+     "type": "barrel",
+     "p": [
+      -16.4,
+      0.6,
+      31
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_mh2",
+     "type": "barrel",
+     "p": [
+      20.4,
+      0.6,
+      30
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_mh3",
+     "type": "barrel",
+     "p": [
+      -20,
+      0.6,
+      -29.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "barrel_mh4",
+     "type": "barrel",
+     "p": [
+      17.4,
+      0.6,
+      -30
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_1",
+     "type": "light",
+     "p": [
+      -2.6,
+      19.2,
+      33.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_2",
+     "type": "light",
+     "p": [
+      2.6,
+      19.2,
+      33.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_3",
+     "type": "light",
+     "p": [
+      -14,
+      5.6,
+      33.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_4",
+     "type": "light",
+     "p": [
+      14,
+      5.6,
+      33.2
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_5",
+     "type": "light",
+     "p": [
+      -22.2,
+      5.6,
+      -20.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_6",
+     "type": "light",
+     "p": [
+      22.2,
+      5.6,
+      -20.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_7",
+     "type": "light",
+     "p": [
+      -22.2,
+      5.6,
+      25.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_8",
+     "type": "light",
+     "p": [
+      22.2,
+      5.6,
+      25.8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_9",
+     "type": "light",
+     "p": [
+      -21.4,
+      7,
+      8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_10",
+     "type": "light",
+     "p": [
+      21.4,
+      7,
+      8
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_11",
+     "type": "light",
+     "p": [
+      17.8,
+      6,
+      -5.6
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_12",
+     "type": "light",
+     "p": [
+      -6.6,
+      2.6,
+      -33.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "lamp_13",
+     "type": "light",
+     "p": [
+      6.6,
+      2.6,
+      -33.4
+     ],
+     "ry": 0
+    },
+    {
+     "name": "cam_magnethouse",
+     "type": "camera",
+     "p": [
+      6,
+      18,
+      31
+     ],
+     "ry": 0.191,
+     "look": [
+      0,
+      6.6,
+      0
+     ]
+    },
+    {
+     "name": "cam_magnethouse_2",
+     "type": "camera",
+     "p": [
+      -20,
+      4.6,
+      22
+     ],
+     "ry": -0.811,
+     "look": [
+      0,
+      5.6,
+      3
+     ]
+    },
+    {
+     "name": "cam_lift",
+     "type": "camera",
+     "p": [
+      9,
+      3,
+      17
+     ],
+     "ry": 0.571,
+     "look": [
+      0,
+      4.6,
+      3
+     ]
+    },
+    {
+     "name": "cam_bed",
+     "type": "camera",
+     "p": [
+      7,
+      3,
+      -20
+     ],
+     "ry": 0.719,
+     "look": [
+      0,
+      2.6,
+      -28
+     ]
+    }
+   ],
+   "train": 12,
+   "at": [
+    0,
+    0,
+    -2510
+   ]
+  }
+ ],
  "buckets": [
   {
    "id": "bucket_1",

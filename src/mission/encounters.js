@@ -4,7 +4,7 @@ import { Vector3 } from 'three';
 
 export const MAX_ALIVE = 12;
 const LEVEL = { story: 0, normal: 1, hard: 2 };
-/** Who comes instead when the robots module does not know a type yet. */ const INSTEAD = { lineman: 'drudge', bailiff: 'bulwark', usher: 'drudge', registrar: 'bulwark', shotfirer: 'drudge', hewer: 'bulwark', rigger: 'drudge', adjuster: 'bulwark', legger: 'wasp', diver: 'stoker', packer: 'drudge', sealer: 'bulwark', jumper: 'drudge', condenser: 'bulwark', verger: 'drudge', mason: 'bulwark' }, HEAVY = new Set(['bulwark', 'bailiff', 'registrar', 'hewer', 'adjuster', 'diver', 'sealer', 'condenser', 'mason']);
+/** Who comes instead when the robots module does not know a type yet. */ const INSTEAD = { lineman: 'drudge', bailiff: 'bulwark', usher: 'drudge', registrar: 'bulwark', shotfirer: 'drudge', hewer: 'bulwark', rigger: 'drudge', adjuster: 'bulwark', legger: 'wasp', diver: 'stoker', packer: 'drudge', sealer: 'bulwark', jumper: 'drudge', condenser: 'bulwark', verger: 'drudge', mason: 'bulwark', brasshand: 'drudge', keeper: 'bulwark' }, HEAVY = new Set(['bulwark', 'bailiff', 'registrar', 'hewer', 'adjuster', 'diver', 'sealer', 'condenser', 'mason', 'keeper']);
 const MIN_DIST = { stand: 6.5, drop: 5, climb: 3.5, fly: 8, surface: 7, dive: 4 };
 const _w = new Vector3(), _d = new Vector3();
 

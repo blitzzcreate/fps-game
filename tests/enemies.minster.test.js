@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeAll } from 'vitest'; import { Vector3 } from 'three';
 import { bootHeadless, errorsDuring } from './helpers.js'; import { TYPES } from '../src/enemies/types.js'; import { KD, MELT } from '../src/world/layout.js';
 
-const PARTS = ['close', 'nave', 'chapter', 'crossing'], HEAVY = ['bulwark', 'coupler', 'bailiff', 'registrar', 'adjuster', 'sealer', 'condenser', 'mason'], LIGHT = ['drudge', 'skitter', 'lancer', 'stoker', 'thumper', 'usher', 'jumper'], FLY = ['wasp', 'mender'], CRYPT = KD - MELT.crypt;
+const PARTS = ['close', 'nave', 'chapter', 'crossing'], HEAVY = ['bulwark', 'coupler', 'bailiff', 'registrar', 'adjuster', 'sealer', 'condenser', 'mason', 'keeper'], LIGHT = ['drudge', 'skitter', 'lancer', 'stoker', 'thumper', 'usher', 'jumper'], FLY = ['wasp', 'mender'], CRYPT = KD - MELT.crypt;
 let g, c, E, S, A, M;
 const immortal = () => { const p = c.player; p.health = 1e9; p.alive = p.target.alive = true; };
 const step = (n = 1, until = null) => { for (let i = 0; i < n; i++) { immortal(); g.step(1); if (until?.()) return i + 1; } return until ? -1 : n; };

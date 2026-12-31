@@ -14,7 +14,7 @@ const go = (g, id, pts, { max = 1500, near = 0.5, sprint = false } = {}) => { co
 
 describe('train 11 in the core', () => {
   it('stands still where the works stood, alone on stage, and gives everything back', () => {
-    const c = world(), C = c.convoy, M = c.M; expect([C.train, C.still, C.speed]).toEqual([11, true, 0]); expect(C.trainCars().map((p) => p.id)).toEqual(SECTIONS); expect(C.cars.filter((p) => p.enabled).length).toBe(4); expect(c.physics.groundY).toBe(MINSTER.ground); expect(c.physics.platforms.slice(-4).map((p) => p.id)).toEqual(SECTIONS); expect(M.any).toBe(true); expect(c.physics.current.any).toBe(false);
+    const c = world(), C = c.convoy, M = c.M; expect([C.train, C.still, C.speed]).toEqual([11, true, 0]); expect(C.trainCars().map((p) => p.id)).toEqual(SECTIONS); expect(C.cars.filter((p) => p.enabled).length).toBe(4); expect(c.physics.groundY).toBe(MINSTER.ground); expect(c.physics.platforms.slice(-8, -4).map((p) => p.id)).toEqual(SECTIONS); expect(M.any).toBe(true); expect(c.physics.current.any).toBe(false);
     M.set(M.stone('nave', 'n_b1'), 'gone', 'player'); M.stream(M.spout('nave', 'g_n1'), true); M.out(M.awning('nave', 'a_n3'), true); M.sky('crossing'); for (let n = 1; n <= 10; n++) { C.setTrain(n); expect(M.any).toBe(false); expect(M.wet(c.at('nave', 0, KD, 20))).toBe(0); } expect(c.physics.groundY).toBe(0); expect([M.stone('nave', 'n_b1').stage, M.spout('nave', 'g_n1').on, M.awning('nave', 'a_n3').out, M.awning('nave', 'a_n3').collider.enabled]).toEqual(['whole', false, false, false]); C.reset(); expect(C.train).toBe(1);
   });
   it('a stage moves the collider of that stone and nothing else; bullets and feet go by it', () => {
