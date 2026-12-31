@@ -42,3 +42,12 @@ The second figure is the reserve limit, which `setLoadout` fills. The three serv
 ## Gaps
 - Never played by a person or on a real GPU. Balance comes from a script shooting stunned robots.
 - Holding fire on an empty gun does not reload (as before): let go, or press again.
+
+## Part twelve: the guns on plating
+- `arsenal.aim()` goes through `player.plateLook`: before, a shot from a wall went where the same yaw and pitch point on a floor. Spread, the rays of a blow and the hand of a throw are laid across the line of sight by `player.up` (`_across`), so they also work when one looks straight along the world's up, which on a wall is straight ahead. `arsenal.pace` is the speed along whatever one stands on.
+- View model: sway and lean by the speed in the player's own frame; while `player.turning` the arms lag behind the swing of the view, roll included, and the jump of yaw and pitch at a change of floor is not taken for a turn. Take-hold and release push the gun (`player:plate`).
+- A lunge on plating only if the way to the target lies along the steel. A grenade leaves the left hand in the player's frame; its lift stays the world's, so that it goes where it does from a deck; near a coil it takes `pull` (`core/combat.js`).
+- Pickups: the drops fly to the middle of the body; what stands on the deck is taken by whoever hangs or lies within 1.25 m of it with any part of the body.
+- Tests: "the gun on plating" in `tests/plating.test.js`.
+
+**Request to the lead** (`core/combat.js`, `_bent`): the trace is `points = [muzzle, ...the path from its second point on]`. If somebody shoots from just outside a coil's reach, that second point can lie nearer to the eye than the muzzle, and the trace starts with a few centimetres backwards. Leaving out points nearer to `origin` than the muzzle would do.

@@ -18,11 +18,15 @@ export class CameraFeel {
   kill() { this.wide.kick(-11 * (this.ctx.settings.shake ?? 1)); }
   onLand(v) { const k = Math.min(v, 15); this.land.kick(-k * 0.27); this.landPitch.kick(-k * 0.03); if (v > 9) this.ctx.cameraRig.shake(clamp((v - 9) * 0.05, 0.05, 0.3)); }
 
+  /** From the feet to the eye, metres, along the player's own up. */ get height() { return Math.max(0.18, this.eye - this.step + clamp(this.land.x, -0.32, 0.1)); }
+  /** The boots take hold of steel, or let go of it: a short tug downwards, or the weight coming off them. What is down has changed already. */
+  boots({ plate, was, by }) { if (by === 'drop' || plate === was) return; const s = this.ctx.settings.shake ?? 1; if (plate) { this.land.kick(-1.25); this.landPitch.kick(-0.12); this.ctx.cameraRig.shake(0.1); } else if (by === 'off' || by === 'knock') { this.land.kick(0.7); this.wide.kick(24 * s); if (by === 'knock') this.ctx.cameraRig.shake(0.3); } }
+
   /** Eye position; runs before anything reads player.eyePos this tick. */
   eyes(dt) {
     const { p, move } = this, b = p.body, dead = !p.alive; let h = p.sliding ? 0.68 : p.crouched ? CONFIG.eyeCrouch : CONFIG.eyeStand, k = p.sliding ? 17 : 13; if (p.tumbling) { h = 0.55; k = 20; } else if (p.mantling) { h = CONFIG.eyeCrouch + 0.25; k = 12; } if (dead) { h = 0.3; k = 5.5; }
     this.eye = damp(this.eye, h, k, dt); this.step = damp(this.step + b.stepOffset, 0, 13, dt); this.step = clamp(this.step, -0.6, 0.6); this.land.update(dt); this.landPitch.update(dt);
-    p.eyePos.copy(b.pos).addScaledVector(p.up, Math.max(0.18, this.eye - this.step + clamp(this.land.x, -0.32, 0.1))); p.plateEye(p.eyePos); this._surface(dt); return move;
+    p.eyePos.copy(b.pos).addScaledVector(p.up, this.height); p.plateEye(p.eyePos); this._surface(dt); return move;
   }
 
   /** The eye and the surface of the water: over it, or (held down, or for a moment in a race) well under it, never half in it. */
@@ -49,8 +53,9 @@ export class CameraFeel {
     else if (!p.alive) { const t = p.vitals.deadT, f = ease.outCubic(clamp01(t / 0.9)), hit = Math.max(0, 1 - Math.abs(t - 0.62) * 9) * 0.05; _e.z += (this.deathSide ??= Math.random() < 0.5 ? -1 : 1) * 1.18 * f + hit; _e.x = lerp(_e.x, 0.12, f) + noise1(t * 0.6, 2) * 0.03; _e.y += 0.25 * f * this.deathSide; } else this.deathSide = undefined;
     const back = clamp(this.push.update(dt), -0.03, 0.075), nod = clamp(this.nod.update(dt), -0.02, 0.03), wide = clamp(this.wide.update(dt), -1.2, 3.2);
     const mag = ctx.weapons?.magnification ?? 1, fov = S.fov + this.fov + wide; const out = p.mounted ? this.mounted : base;
+    if (p.letgo > 0) ctx.cameraRig.setRumble(0.35 + 0.9 * p.letgo); /* the steel sings before it lets go */
     if (p.mounted) { out.fov = S.fov; p.mounted.camera?.(out); }
-    else { base.quat.setFromEuler(_e); const turned = p.plate || p.turning > 0; if (turned) p.plateLook(base.quat); const c = Math.cos(p.viewPitch) * back, off = _u.set(this.bobX * cy + Math.sin(p.viewYaw) * c, this.bobY + nod - Math.sin(p.viewPitch) * back, -this.bobX * sy + Math.cos(p.viewYaw) * c); if (p.plate) p.out(off); base.pos.copy(p.eyePos).add(off); base.fov = mag > 1.001 ? (2 * Math.atan(Math.tan((fov * Math.PI) / 360) / mag) * 180) / Math.PI : fov; }
+    else { base.quat.setFromEuler(_e); const turned = p.plate || p.turning > 0; if (turned) p.plateLook(base.quat); const c = Math.cos(p.viewPitch) * back, off = _u.set(this.bobX * cy + Math.sin(p.viewYaw) * c, this.bobY + nod - Math.sin(p.viewPitch) * back, -this.bobX * sy + Math.cos(p.viewYaw) * c); if (turned) p.plateSwing(off); base.pos.copy(p.eyePos).add(off); base.fov = mag > 1.001 ? (2 * Math.atan(Math.tan((fov * Math.PI) / 360) / mag) * 180) / Math.PI : fov; }
     if (this.blend < 1) { this.blend = Math.min(1, this.blend + dt / this.blendT); const k = ease.inOutCubic(this.blend), f = this.from; _q.copy(f.quat).slerp(out.quat, k); base.pos.set(lerp(f.pos.x, out.pos.x, k), lerp(f.pos.y, out.pos.y, k), lerp(f.pos.z, out.pos.z, k)); base.quat.copy(_q); base.fov = lerp(f.fov, out.fov, k); }
     else if (p.mounted) { base.pos.copy(out.pos); base.quat.copy(out.quat); base.fov = out.fov; }
   }

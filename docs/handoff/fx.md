@@ -309,6 +309,42 @@ Files: `melt.js` (streams, stones, floors, awnings, loads, robots, rounds), `cro
 - **Costs**: see the line `worst case in the crossing` of the test (eight streams, a bay every half second, the sweep, the seal, rain).
 - **Test**: `npx vitest run tests/fx.minster.test.js` (one case also with the real rain). **Look**: `/dev/fx.html?shot&real=fx,render,environment,convoy&train=11&biome=minster&weather=steady&place=nave:0,0.62,12`, then `fxg.c.convoyArt.spouts.run('nave', 'g_n2', 'player')`. Every name has a button in `dev/fx.js`.
 - **Known gaps.** Never on a GPU, never played by hand. Seen with the real sections, rain, render, environment and Crown: a stream over two bays of the nave and the floor going, from above and from the crypt, `robot_drench`, `umbrella_break`, `block_take`, the block in flight, `canopy_sag`, `stone_lay`, the vacancy and tribute in phase three. The rest against the white boxes of the stand-ins. `gild_on` is faint against a bright wall. Tested, not looked at: `robot_fall`, `block_throw`, `rain_stop`, `stone_drip`, `load_creak` close up, steps and slides, and all of vergers and masons on the real robots. Nothing spawns `corona_sweep` in the real fight: the Crown throws chains instead.
+## Part twelve: the Lodestar
+Files: `magnet.js` (coils, bent shots, scrap, plating, robots, rounds, spray), `lift.js` (the Lift), `lodegl.js` (marks, telegraph types 47 to 52, and the curve, line type 17), `lodestar.js` (what plays by itself). No texture, no file and no draw call of its own but one solid shape (`spike`), only while in use. The shaders are the house's shared ones, so nothing new has to be prewarmed.
+
+**Who draws what.** The hazards: coils, plates, plating, scrap and heaps. The renderer: the field lines that stand round a live coil, the sea. The Lift: its body, chain and scrap. Here: everything that happens in a moment, and the marks of the Lift (drop, salvage lanes, sweep, the frame round plating it is about to switch off). Where an owner has laid a telegraph of its own, as the real Lift does, these marks stay away and only what flies is added.
+
+| name | options (besides pos, dir, normal, node, platform, scale) |
+|---|---|
+| `coil_warn` (0.4 s), `coil_on` (until stopped) | `pos` the face, `normal` out of it, `radius` 0.9. `coil_on`: `set({left: seconds})`, it blinks for the last `MAGNET.blink` |
+| `coil_ping, coil_off, coil_cut`, `coil_eat {what: 'grenade'}`, `field_lines {seconds}` | `normal` out of the face |
+| `shot_bend` | `points` (world), `weapon`, `team`, `life` 0.5; without points a sample |
+| `scrap_lift`, `scrap_fly` (3 s, `set({pos})` every tick) | `size: [x, y, z]`, `dir` its way |
+| `scrap_hit {dir}`, `scrap_held {normal}`, `scrap_drop`, `scrap_land {radius 1.8}` | |
+| `plating_on / _off` | `normal`, `along` (which way the field runs), `width` across it, `length` along it |
+| `plating_step`, `boots_hold`, `boots_free` | `normal`: the player's up |
+| `robot_pin {normal, height}`, `robot_unpin`, `robot_drop` | |
+| `keeper_eat {what}`, `keeper_return` (0.8 s, the warning), `keeper_volley` (the burst), `keeper_break`, `keeper_turn` | `dir` out in front; for `keeper_turn` to the coil |
+| `spike_hit, impact_steel / brass / teak / chain` | |
+| `sea_spray {width 4, along, rate}`, `wake {width 2}` | `sea_spray` is one sheet of water; with `rate` it goes on until stopped. `wake` until stopped, and it needs to move |
+| `lift_drop_mark` (1.2 s), `lift_drop_land` | `radius` 3 |
+| `lift_salvage_line` (1 s) | `pos` the piece, `to` the Lift, `width` 2.4 |
+| `lift_sweep` (2.4 s) | `pos`, `radius` 9, `from` 0.3, `angle` of the gap (0 = +x, towards +z) with `set({angle})` every tick or `spin` rad/s, `spread` 0.45 (half the gap), `heights: [0.7, 2.3]` |
+| `lift_chain` (2.5 s) | `pos`, `to`, both with `set()` every tick: sparks and spray, no links |
+| `lift_strip {dir to the coil}`, `lift_plate_break {normal}`, `lift_foot_hold {radius 1.4}` (5 s), `lift_foot_break`, `lift_bare`, `lift_core_glow {radius 0.9}` (until stopped), `lift_die`, `lift_run_down` (9 s) `{radius 3}`, `lift_dark` | |
+
+- **Projectiles** `spike`, and `rivet` / `lift_rivet` of an enemy (red-orange; the store gun's stay gold).
+- **Lodestone**: `LODESTONE` in `magnet.js`, #7a5cff. Pass that colour to a `telegraph_*`, a beam or a tracer: it covers what is behind it. The marks drawn here for the Lift are red-orange (its own telegraphs are lodestone), what can be shot on it glows orange-white: never violet.
+- **Listens to**, only on train 12: every event of section 24; `tracer` with `points` and `bent` on any train. `coil:eat` is limited to one every 45 ms, grenades excepted. Read every tick: `coils.get().t` (the blink) and `scrap.list[].at` (local) or `.pos` (world); without either the piece is taken to fly its `lane` at `MAGNET.fly`.
+- **The player's up**: boots, steps, slides and dashes use `player.up`, on a wall and a deckhead alike. Sparks and dust still fall to the real floor.
+- **`lift:salvage`** draws a lane from every loose piece on the foredeck, or only from `lanes: [{from}]` / `from` (world) if given. `lift:drop` takes `radius` and `time`. From the event that is done only for the stand-in; the real one spawns its own. `lift_sweep` and `lift_chain` are spawned here only for the stand-in, too; given a `node` they follow `ctx.lift.arms` (`{x, z, dir, arms: [{low, angle}]}`) until stopped.
+- **Owners may spawn the same thing at the same place**: it is drawn once. Several pieces at once share one amount (`shared()`).
+- **The sea**: `levelAt()` in `water.js` knows it, so what goes over the side splashes and is gone; inside the hull there is none.
+- **Costs**: the test prints the worst case in the hold (four coils, twelve pieces, a barrage round the corner). Bent shots take 170 threads of the 560 lines at most.
+- **Differs, added:** `boots_hold`, `boots_free`, `robot_drop`, `keeper_volley`, `lift_bare`, `lift_plate_break`, `lift_run_down`.
+- **Test**: `npx vitest run tests/fx.lodestar.test.js`. **Look**: `/dev/fx.html?shot&real=fx,render,environment&train=12&biome=sea&weather=seamorning&place=afterdeck:0,0.62,18`, then `fxg.c.convoyArt.coils.fire('afterdeck', 'a_bend', 'player')`. Every name has a button in `dev/fx.js`.
+- **Known gaps.** Never on a GPU, never played by hand. Seen with the real ship, coils, render and environment: a coil coming on and cut, its plating, the flight and the arrival of a piece, bent shots and boots on the wall, on the after deck and in the hold. Against the boxes of the stand-ins: heaps, robots pinned and let go (a capsule for a robot), the keeper's effects, rounds, spikes, and everything of `lift.js`. Tested, not looked at: `scrap_hit`, `robot_drop`, `lift_plate_break`, `keeper_turn`, `sea_spray`, `wake`, slides on plating, and the arms of the real Lift. The new buttons of `dev/fx.js` were not clicked. A bent shot is drawn a little inside the corners of its path.
+- **Requests.** Section art or render: a black blotch with a white middle, like a NaN that bloom spreads, stands on the superstructure at world -1.3, 9.6, -2361.6 (`M_lodestar_steel` / `M_decal_l`) when seen from the after deck; it stays with every mesh of this module hidden. Lift: `ctx.lift.arms` is read here, keep its shape.
 ## Feel pass
 Tests: `tests/fx.feel.test.js`, `tests/enemies.parts.test.js`, `feel` in `tests/player.test.js`. No number that decides a fight is read or written here.
 - **Store guns:** `slag_stream {from, dir, speed 22, gravity 9, life, width}` (`set({from, dir})` every tick, ends 0.3 s after the last call), `slag_pool {radius, seconds}`, `arc_beam {from, to, power, link}` (link 0 main arc, 1.. jumps), `rivet {pos, dir, node}` (until `stop()`, at most 64), `muzzle_riveter / ladle / notice / splicer` (from `weapon:fire`; `stream: true` means no flash), `casing_notice {count}`, `impact_brick`, `slag_splat`, `splice`, `part_off {robot}`, `punch`. Every `casing_*` takes `view`.

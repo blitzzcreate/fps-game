@@ -26,6 +26,8 @@ export const PLATES = {
   sealer: [p('pauldron_l', ['pauldron_l', 'coat_l'], [-0.57, 1.72, 0.02], [0.32, 0.3, 0.44], 22, 55, 0.5, 'upperarm_l'), p('pauldron_r', ['pauldron_r', 'coat_r'], [0.57, 1.72, 0.02], [0.32, 0.3, 0.44], 22, 55, 0.5, 'upperarm_r')],
   jumper: [p('pauldron_r', ['pauldron_r'], [0.25, 1.39, 0], [0.16, 0.12, 0.16], 2, 15, 0.34, 'upperarm_r'), p('pauldron_l', ['pauldron_l'], [-0.25, 1.39, 0], [0.16, 0.12, 0.16], 2, 15, 0.34, 'upperarm_l')],
   verger: [p('pauldron_r', ['pauldron_r'], [0.23, 1.50, 0], [0.16, 0.12, 0.16], 2, 15, 0.34, 'upperarm_r'), p('pauldron_l', ['pauldron_l'], [-0.23, 1.50, 0], [0.16, 0.12, 0.16], 2, 15, 0.34, 'upperarm_l')],
+  brasshand: [p('tally', ['tally'], [0, 1.74, 0.13], [0.08, 0.16, 0.03], 0.4, 13, 0.3, 'head')],
+  keeper: [p('pauldron_l', ['pauldron_l'], [-0.68, 1.95, 0.02], [0.36, 0.32, 0.4], 26, 58, 0.55, 'upperarm_l'), p('pauldron_r', ['pauldron_r'], [0.68, 1.95, 0.02], [0.36, 0.32, 0.4], 26, 58, 0.55, 'upperarm_r')],
   mender: ['l', 'r', 'c'].map((i, k) => p(`arm_${i}`, [`upperarm_${i}`, `forearm_${i}`, `claw_${i}`], [[-0.2, -0.36, -0.01], [0.2, -0.36, -0.01], [0, -0.38, 0.15]][k], [0.08, 0.5, 0.12], 2.5, 13, 0.5, 'body')),
 };
 const _p = new Vector3(), _d = new Vector3();

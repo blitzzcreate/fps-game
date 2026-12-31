@@ -224,6 +224,26 @@ Triangles: usher 7,961, registrar 14,745; 2 draws each. Tests: `npx vitest run t
 **Gaps.** Balance not played by hand; try first: `verger.bell.rest`, `verger.umbrella.full`, `mason.heave.rest`, `mason.coat.rain`, `mason.lay.every`, `WASHED.late`. Looked at in stills only, not in motion, and only in the close. Somebody blown or thrown by an explosion is not pushed into a hole.
 **Requests.** mission: vergers on any marker, best two to a mason; masons on `_mason*`, `_heavy*`, `_hatch` or `_drop`; whoever a verger calls has its `tag` and counts. ui: `enemy:telegraph` kinds `bell`, `block`, `lay`.
 
+## Part twelve: the Lodestar
+
+`lodestar.js` (`system.lodestar`, built on `minster.js`) holds everything that is magnets and flying steel; `brasshand.js` and `keeper.js` are the two new ones. It reads `physics.magnet` and `convoyArt.danger()`. `enemies.steel` is `true`: nobody else has to drag a robot. What a piece of scrap costs (`weapon: 'scrap'`) still comes from whoever runs the coils.
+
+- **On demand**: models are noted in `create()`, grids (`system.board()`) and warm rigs (`WARM12`) come on `part:ready {part: 12}`.
+- **Pull** (`Lodestar.tick`, numbers in `PULL`): the nearest coil that is on, in reach and in sight of a robot's middle. Light ones: `enemy.toss` of kind `pin`, 34 m/s² up to 12 m/s, nine or so places on a face, `enemy:pinned {enemy, on, pos, coil, platform, by}` when they get there and when they come off (also dead). Everything but scrap does x2 while pinned. Then they fall, unhurt, and are stunned 1.5 s. Heavy ones: 0.35 of their speed, drawn at 0.8 m/s, turned to the coil; no event.
+- **Lanes and heaps**: as in the minster; a lane is a slanting line, so whoever stands under it is free to stay. Of 24 in a lane the player's quick shot let 0 out, a warning by anybody else all 24. Scrap goes through every shield; heavy ones are stunned 1.4 s.
+- **Grids**: loose steel and heaps are walls and hiding places while they lie, light ones vault a crate. Plating is a wall. Body size `rungs` (brass hands) also has the ladders (`Nav.rungs`): the four of the cable tier and the one of the deckhouse. The one in the wreck hold ends on a wall too narrow to stand on.
+- **Player on plating**: `system.player.plate`; for robots their feet are then 1.1 m under their chest, so everything that reckons from feet aims right. Who cannot get there looks for a floor with a view (`goal()`).
+- **Brass hand**: a drudge's brain. Telegraph `rivet` 0.5 s, three `rivet` projectiles of 9, always announced. On plating: telegraph `spike` 0.7 s, `enemy:spike` stages `warn | throw | hit | miss`, 18, `info.weapon` `spike`, and `player.knockback` hard enough (13 m/s) to come off the wall; a dash saves you. Who leaves the wall in the first half is spared. Likes cover near a coil. Takes a ladder to somebody on another floor (`enemy.rung`); a hard blow knocks it off.
+- **Keeper**: `enemy.magnet` `up | turned | broken`, `eaten` (0..20), `full`, `post` (`{x, y, z}` on its section: it stands there unless somebody is within 5 m or it is full). Eats every bullet that comes from within 66 degrees of its front, wherever it would strike, so also leg shots; a pellet counts 0.34, a longbow 4. `enemy:eat {enemy, pos, what, eaten, holds}`. At 20: telegraph and `enemy:return` `warn` (0.8 s, aim stops at 60 %), then `fire {pos, dir, range 15, cone 0.36}`, 30. Player grenades within 2.9 m in front are drawn in and go off after 0.65 s at most: `broken`, one pole off, x1.8, 0.7 of its speed. A coil more than 69 degrees away from the player as it sees them turns it round (`turned`): winding on its back (`core`) x2. `melee` 24.
+- Not steel for the magnet: fire, beams, current, melee, scrap. Explosions in front do 0.4.
+- Triangles: brass hand 9,921, keeper 13,961; two materials each. Scheme and joints as for the others; crystal figures are in `convoy/crystal.glb`.
+
+**Test**: `npx vitest run tests/enemies.lodestar.test.js` (31, two to three minutes, stand-in coils, real player).
+**Look**: `dev/play.html?shot&real=render,environment,enemies,fx,player&q=low&at=wreckhold:-7,-6.3,8`, spawn, `__game.step(60)`, `__game.draw()`.
+**Section 24 or the code.** A keeper has no weapon at a distance but what it is fed. Heavy ones send no `enemy:pinned`.
+**Gaps.** Never played by hand; try first `keeper.shield.holds`, `keeper.turn`, `brasshand.spike.rest`, `PULL.fast`. Looked at in stills only, with stand-in scenery and coils. A robot hanging on a coil passes through what is low on its way there.
+**Requests.** hazards: steel that arrives at a face should spare whoever is pinned there, or few live to be shot; `danger()` lanes need `line` and `r` as in the stand-in. lift: set `keeper.post` in front of a plate. fx, audio: everything reacts to the events; projectile kinds `rivet`, `spike`. ui: telegraph kinds `rivet`, `spike`, `return`; causes `spike`, `keeper`, `brasshand`.
+
 ## Testing
 
 `npx vitest run tests/enemies.yard.test.js` (24, part three), `tests/enemies.test.js` (39: every marker, a minute of 14 robots on every car and yard section, tokens, intros, damage, grids, cost about 0.6 ms a tick), `enemies.vesper`, `enemies.charge`, `enemies.parts`.

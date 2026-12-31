@@ -1,6 +1,6 @@
 # Audio: handoff
 
-Everything the player hears: 878 effects, 529 lines (15 of them a second time without the radio), 223 music stems and cues, 18 reverbs, and the runtime that mixes them. 194.4 MB (3250 files), all rendered by scripts in `tools/audio`; no samples used. The second train, Night Shift, the armoury, the Terminus, Basin Nine (part four), Head Office (part five), Number One Pit (part six), the Underwriter (part seven), the Receiver (part eight), the Trustee (part nine), the Charge (part ten) and the Crown (part eleven) have their own sections at the end.
+Everything the player hears: 938 effects, 595 lines (15 of them a second time without the radio), 245 music stems and cues, 20 reverbs, and the runtime that mixes them. 213.7 MB (3538 files), all rendered by scripts in `tools/audio`; no samples used. The second train, Night Shift, the armoury, the Terminus, Basin Nine (part four), Head Office (part five), Number One Pit (part six), the Underwriter (part seven), the Receiver (part eight), the Trustee (part nine), the Charge (part ten), the Crown (part eleven) and the Lodestar (part twelve) have their own sections at the end.
 
 **Requests to the lead:** none that block. See "For others" in the Terminus section and "Requests" in part six.
 
@@ -455,3 +455,45 @@ On train 11 `door_move` and `gate_move` become `minster_gate`, `door_slam` a dul
 **Requests.**
 - Hazards: nothing open. Three sounds hang on things section 23 does not name and `src/convoy/rain` has: `floor:crack`, `wet: 'stream'` on the stones, `state: 'warn'` with `t` on the awnings.
 - Mission: `crown_seal` damage plays `lark_hurt_great_seal`. Nothing else has to be called; `rain_stop` comes with `altar:pay`.
+
+## Part twelve: the Lodestar
+Added: 60 effects (`sfx_lodestar.py`, `sfx_lift.py`), 22 stems (`music_lodestar.py`), 66 lines, 2 reverbs (`ir.py wreck tank`). 19.3 MB in 288 files; total 213.7, budget in the test now 216. No older file or manifest entry changed (checksums; only `voice/durations.json` grew).
+
+**Careful with patterns.** `build.py '*_amb_loop'` renders every part's ambience, not only this one's. Give names. The recipes are deterministic, so a mistake costs time and nothing else; `voice.py` without ids does not forgive.
+
+**One name.** Office's group used to take everything called `lift_*`. It is `lift_(crash|fall)` now, in `defs.js` and in `pack-audio.mjs`; every other `lift_*` is the Lift.
+
+**What sounds when** (`src/audio/lodestar.js`, called from `reactions.js`; `beds.js`, `index.js`):
+| event or state | sound |
+|---|---|
+| train 12 | a bed a section (`afterdeck_`, `wreckhold_`, `cabletier_`, `magnethouse_amb_loop`), `sea_loop` outside, dull below decks; reverb `wreck` in the hold, `tank` in the cable tank. `biome` sea on any train: `sea_loop`. After `lift.dead` the beds go down to 15 % and the sea stays |
+| `coil:ping` | `coil_ping`, a G; `plate: 'cut'` a fourth lower |
+| `coil:warn`; `coil:on` | `coil_on`: a contactor chatters, the hum climbs, and it closes 1.2 s into the file, so it is started as late as leaves `time`. Without a warning only the end of it |
+| `physics.magnet.lit` (polled) | `coil_hum_loop` at each; it stutters for the last 1.2 s of `coils.get().t` |
+| `coil:on {on: false}`; `coil:cut` | `coil_off`; `coil_cut`, never both |
+| `coil:eat`; `tracer {bent}` of the player | `coil_eat`; `shot_bend` at the middle of its path, six a second at most |
+| `scrap:fly`, `held`, `land`, `back` | `scrap_lift`, one `scrap_fly_loop` a coil, `scrap_clang`, `scrap_drop` once a heap, a quiet `scrap_lift` |
+| weapon `scrap` on anybody | `scrap_hit` |
+| `plating:on`; `player:plate {on}` | `plating_on`, `plating_off` once a coil; a loud `step_plating` |
+| `brasshand`, `keeper` | through the tables, and `enemy:spike`, `eat` (rises as it fills), `return`, `keeper`, `pinned` |
+| `lodestar.dev` (polled), the binnacle | `compass_swing` when it has moved by 0.14, and now and then beside it |
+| the buoy on the after deck | `buoy_bell`, faint, every 9 to 21 s within 34 m, until the Lift is dead |
+| `lift:*` | the Lift plays most itself; audio fills in what is missing. `lift_drop_warn` (1.7 s), `lift_chain` (1.7), `lift_sweep` (1.9), `lift_salvage` (1.0) are stretched to the `time` of its telegraph, whichever comes first. `lift_drop` starts as it lets go and lands 0.55 s in (`DROP.fall`). `lift:plating` warn: three low pings |
+| `lift:dying` | `lift_die`, cut to `TIMES` and `JUNK` in `src/lift/finale.js` (14 pieces from 2.6 to 6.0, on the bed 8.2, dark 8.8 to 10); its own `scrap_drop` is turned down meanwhile. Tell audio if those change |
+| `player:overboard`, `caught`, `aboard` | the Cut's `washed`, `boathook`, `water_out` |
+
+On train 12 `door_move` and `gate_move` are `lodestar_gate`, `door_slam` a low `scrap_clang`. `brass` is walked on as `steel`.
+
+**Music.** Six-eight on the old grid: a beat is three quavers, a bar of the game two of theirs. `lod_hum` (97 Hz: a G, 18 cents flat, from a dynamo at 48.5) is in every state from `lodestar_explore` to `lift_3`, and everybody plays over it at the right pitch. One tune, on a concertina in the major, by a ship's band in the minor. `adrift` has it going off course line by line until the hum pulls it down: 80 s, starts at its first bar. `lift_1..3` are a capstan song: `lf_voice1` (one man, a concertina answers), `lf_voice2` (a few answer), `lf_voice3` (all), and nobody leaves again. `letgo`: a buoy's bell in D, the tune on a concertina, once more whistled, no chords; start it when the Lift is dead. `python music_lodestar.py [stem] [--jobs 2]`.
+
+**Voices.** `LIFT`: `am_fenrir` 0.55 and `am_puck` 0.45, a third more melody than they have, every syllable pulled on to the nearest note of the hum's scale (`hearty`); pot, hum and a contactor round the words (`field`). Hailer over the water (`lift_hail`, `_2`), in the plates (`lift_hold`, `lift_tier`), overhead from `lift_boss_1` on. In `lift_die` the pull lets go sentence by sentence and the hum runs down. `OFFICE` is on the trunk line; in `office_letgo` in the room, with a penny and an envelope. If a line is reworded: `voice.py <id>`.
+
+**Loading.** `LODESTAR` in `defs.js` and `pack-audio.mjs` (`sfx-lodestar.bin`, `voice-lodestar.bin`), fetched at `adrift`, biome `sea` or train 12; everything ashore is dropped once the ship is on stage. In a Night Shift the robots of the other parts stay. `lodestar_combat` is in `RUN_NEXT`.
+
+**Tests.** `npx vitest run tests/audio.test.js tests/audio.runtime.test.js --maxWorkers=1`: names, groups, packs, lines; every event with the stand-ins; the real coils and the real Lift to its end. `unspoken` is gone.
+
+**Measured, not heard.** Music, all layers: `adrift` -22.5 LUFS, explore -22.9, fights -18.0 and -17.2, the Lift -17.7, -17.2 and -16.7, `letgo` -21.5; peaks under -1.5. Intelligibility without the mix (STOI, own implementation): the Lift over the water 0.81 to 0.83, in the plates 0.85 to 0.88, overhead 0.82 to 0.87, `lift_die` 0.89 (13 of his 19 lines); Lark 0.78 to 0.86 (3 of 41), the trunk line 0.88 (one line). Where his pitch stands still it is on a note 81 to 86 % of the time (two lines; the same takes before the magnet: 33 to 48 %, which is chance). `check.py`: no remarks on the new files (`lift_salvage` swells by design and is excused from its rule about late starts).
+
+**Known gaps.** Nobody has listened to any of it, and it was not captured in Chrome. Start with `lift_boss_1` (is he singing or broken?), `lf_voice1` (synthetic vowels, no words), `coil_on` at the player's 0.4 s, `lod_band` for two minutes, `adrift` bars 9 to 17, `shot_bend` under a burst. The chain and the sweep pass the player where the script says on average, not where the arm is. The cutscenes were not run with sound: the bell of `cinematics12.js` and the bell in `letgo` have the same note and may come close together.
+
+**Requests.** Mission: call `m.music('adrift', 1)` at the start of `cine.buoy` (nobody does; until then `lodestar.js` starts it 0.3 s into the beat `buoy`). Lift: say so if `DROP.fall`, `CHAIN`, `SWEEP` or `TIMES` change. Hazards: `scrap.list[].at`, `coils.get().t` and `magnet.lit` are read every tick.

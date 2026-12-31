@@ -1,4 +1,4 @@
-// The twenty-five places a shift can be: seven cars, two sections of the yard, two of the town, two halls of Head Office, two districts of the pit, two sections of the airship, two of the Cut, two of the ice works, two of the electric works and two of the minster. As arenas for the Night Shift: where the player starts, what the sky does, which hazards run, and who may arrive where.
+// The twenty-seven places a shift can be: seven cars, two sections of the yard, two of the town, two halls of Head Office, two districts of the pit, two sections of the airship, two of the Cut, two of the ice works, two of the electric works, two of the minster and two of the Lodestar. As arenas for the Night Shift: where the player starts, what the sky does, which hazards run, and who may arrive where.
 // Marker names are those of src/world/layout.js. `ground` is for anything on legs, `high` for lancers and mortars, `heavy` has room for a bulwark.
 import { AD, D, YD } from '../../world/layout.js';
 
@@ -8,7 +8,8 @@ const names = (prefix, ...list) => list.map((n) => prefix + n);
  * cut: leggers and divers come, and Lark has the boathook. surface: where leggers come in over a pound that is full; dive: where divers come up. flood: by chamber, the gate that lets the water in for the leggers where no pound is full by itself.
  * ice: packers and sealers come, sheets and hoppers are at rest and full, and the doors are shut. No menders: nothing violet but the Trustee in the works. skate: where packers come in, always on ice. cold: how far the dial stands. indoors: the light of the cold store.
  * volt: jumpers and condensers come, every pan is at its rest, no bar is live, the shutters are down and the gates shut. No menders here either. spark: where jumpers come in. stored: how far the charge dial stands.
- * minster: vergers and masons come, every stone is laid, every spout shut and every awning in, and the gates are shut. Nobody is sent on to a slab that has gone. */
+ * minster: vergers and masons come, every stone is laid, every spout shut and every awning in, and the gates are shut. Nobody is sent on to a slab that has gone.
+ * magnet: brass hands and keepers come, every coil is off, everything loose lies where it lay and the gates are shut. grade: the light, where the weather does not know that there is a roof. decks: like chambers, but one over the other: local heights between them. */
 export const ARENAS = {
   tail: {
     name: 'cargo tail', train: 1, start: [0, D, 5.2], weather: ['clear', 'haze', 'sunset', 'storm'],
@@ -110,15 +111,23 @@ export const ARENAS = {
     name: 'chapter house', train: 11, start: 'cp_chapter_mid', yaw: 180, weather: ['steady'], minster: true, closed: true, chambers: [1.3, -16.9],
     ground: names('chapter_', 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 'ring_1', 'ring_2', 'ring_3', 'ring_4', 'ring_5', 'ring_6', 'rib_1', 'rib_2', 'rib_3', 'rib_4', 'big_1', 'big_2', 'big_3', 'big_4', 'big_5', 'big_6', 'big_7', 'big_8', 'big_9', 'big_10', 'hall_1', 'hall_2', 'hall_3', 'hall_4'), high: names('chapter_', 3, 4, 5, 6, 'gallery_1', 'gallery_2', 'gallery_3', 'big_10', 'hall_3', 'hall_4'), heavy: names('chapter_', 'heavy', 'heavy_2', 'mason', 'mason_2', 'mason_3', 'hall_1'), climb: names('chapter_hatch_', 1, 2, 3, 4, 5, 6, 7), drop: names('chapter_drop_', 1, 2, 3, 4, 5, 6), air: names('chapter_air_', 1, 2, 3),
   },
+  wreckhold: { // begins on the floor, by the foot of the rear stairs. The tween deck is one room with it; the forward hold is another, behind the bulkhead: over it by the rungs or along the side of the ship, and whoever is left behind comes round
+    name: 'wreck hold', train: 12, start: 'cp_wreckhold_mid', yaw: -30, weather: ['seamorning'], grade: 'tween', magnet: true, closed: true, chambers: [-16.3],
+    ground: names('wreckhold_', 1, 2, 3, 4, 5, 6, 7, 8, 'floor_1', 'floor_2', 'floor_3', 'floor_4', 'floor_5', 'floor_6', 'floor_7', 'floor_8', 'big_1', 'big_2', 'big_3', 'big_4', 'big_5', 'big_7', 'big_8', 'big_9', 'big_10', 'fore_1', 'fore_2', 'fore_3', 'fore_4', 'fore_5', 'fore_6', 'fore_7'), high: names('wreckhold_', 'tween_1', 'tween_2', 'tween_3', 'tween_4', 'tween_5', 'fore_1', 'fore_4'), heavy: names('wreckhold_', 'heavy', 'heavy_2', 'keeper', 'keeper_2', 'keeper_3'), climb: names('wreckhold_hatch_', 1, 2, 3, 4, 5, 6, 7), drop: names('wreckhold_drop_', 1, 2, 3, 4, 5, 6, 7), air: names('wreckhold_air_', 1, 2, 3),
+  },
+  cabletier: { // begins on the gantry deck, round the top of the tank. Whoever goes down it finds a landing at every storey and has the whole shift after them there
+    name: 'cable tier', train: 12, start: 'cp_gantry', yaw: -60, weather: ['seamorning'], magnet: true, closed: true, decks: [-1.5, 4, 9.5, 15],
+    ground: names('cabletier_', 1, 2, 3, 4, 5, 6, 'l1_1', 'l1_2', 'l1_3', 'l2_1', 'l2_2', 'l2_3', 'l3_1', 'l3_2', 'l3_3', 'top_1', 'top_2', 'top_3', 'top_4', 'top_5', 'top_6', 'top_7', 'top_8'), high: names('cabletier_', 'top_3', 'top_4', 'top_5', 'top_6', 'l1_3', 'l2_3', 'l3_3', 2, 5), heavy: names('cabletier_', 'heavy', 'keeper', 'keeper_2', 'keeper_3', 'keeper_4', 'top_6'), climb: names('cabletier_hatch_', 1, 2, 3, 4, 5, 6), drop: names('cabletier_', 'drop_1', 'drop_2', 'drop_3', 'deck_1', 'deck_2', 'deck_3'), air: names('cabletier_air_', 1, 2, 3),
+  },
 };
 export const CARS = Object.keys(ARENAS);
-const LADLES = ['slagcar', 'foundry'], YARDS = ['sorting', 'depot'], TOWN = ['halt', 'rows', 'works', 'square'], TOWER = ['lobby', 'records', 'counting', 'boardroom'], PIT = ['landing', 'beltroad', 'rooms', 'face'], SHIP = ['stern', 'keel', 'back', 'bow'], CUT = ['wharf', 'flight', 'dock'], ICE_DOORS = [['mole', 'gate'], ['tankroom', 'gate'], ['coldstore', 'door_tunnel'], ['coldstore', 'door_plant'], ['coldstore', 'gate']], VOLT_GATES = ['panfield', 'cellhouse', 'switchyard'], RAIN_GATES = ['close', 'nave', 'chapter'];
-/** What the ground is called under each train. */ export const BIOME = { 1: 'salt', 2: 'char', 3: 'yard', 4: 'town', 5: 'office', 6: 'pit', 7: 'air', 8: 'cut', 9: 'mole', 10: 'pans', 11: 'minster' };
+const LADLES = ['slagcar', 'foundry'], YARDS = ['sorting', 'depot'], TOWN = ['halt', 'rows', 'works', 'square'], TOWER = ['lobby', 'records', 'counting', 'boardroom'], PIT = ['landing', 'beltroad', 'rooms', 'face'], SHIP = ['stern', 'keel', 'back', 'bow'], CUT = ['wharf', 'flight', 'dock'], ICE_DOORS = [['mole', 'gate'], ['tankroom', 'gate'], ['coldstore', 'door_tunnel'], ['coldstore', 'door_plant'], ['coldstore', 'gate']], VOLT_GATES = ['panfield', 'cellhouse', 'switchyard'], RAIN_GATES = ['close', 'nave', 'chapter'], SHIP_GATES = ['afterdeck', 'wreckhold', 'cabletier'];
+/** What the ground is called under each train. */ export const BIOME = { 1: 'salt', 2: 'char', 3: 'yard', 4: 'town', 5: 'office', 6: 'pit', 7: 'air', 8: 'cut', 9: 'mole', 10: 'pans', 11: 'minster', 12: 'sea' };
 
-/** Which chamber of a place a local z is in, counted from the back; 0 where there is only one. */
-export const chamber = (A, z) => (A.chambers ?? []).filter((w) => z < w).length;
+/** Which chamber of a place somebody is in (local z, and y where they lie one over the other), counted from the back or from below; 0 where there is only one. */
+export const chamber = (A, z, y = 0) => (A.decks ? A.decks.filter((h) => y > h) : (A.chambers ?? []).filter((w) => z < w)).length, /** Is there more than one? */ roomy = (A) => !!(A.chambers || A.decks);
 
-/** Every hazard of both trains, the yard, the town, the tower, the pit, the ship, the Cut, the ice works, the electric works and the minster off, then the ones of this car on; its doors open. */
+/** Every hazard of both trains, the yard, the town, the tower, the pit, the ship, the Cut, the ice works, the electric works, the minster and the Lodestar off, then the ones of this car on; its doors open. */
 export function hazards(m, car) {
   const A = ARENAS[car], art = m.ctx.convoyArt;
   m._try(() => art.gantry?.setActive?.(!!A.gantry), 'gantry'); m._try(() => art.vents?.setActive?.('refinery', !!A.vents), 'vents');
@@ -139,6 +148,8 @@ export function hazards(m, car) {
   m.mains(!!A.volt); m.stored(A.stored ?? 0, 0); if (A.volt) { m.ctx.convoy.skiff?.hide(); for (const id of VOLT_GATES) m.door(id, 'gate', false, 0); m.thunder(0.5, 0); }
   // Every stone is laid again since convoyArt.reset(), and once more here, in case a shift stays in a place. The rain does what it always does.
   if (A.minster) { m.ctx.convoy.skiff?.hide(); m._try(() => art.stones?.relay?.(), 'stones'); for (const id of RAIN_GATES) m.door(id, 'gate', false, 0); m.saltLeft(0.6, 0); } m.gutters(!!A.minster);
+  // Every coil is off and every piece of steel lies where it lay since convoyArt.reset(), and once more here, in case a shift stays in a place.
+  if (A.magnet) { m.ctx.convoy.skiff?.hide(); m._try(() => { art.coils?.clear?.(); art.scrap?.relay?.(); }, 'coils'); for (const id of SHIP_GATES) m.door(id, 'gate', false, 0); m.deviation(0.8, 0); m.shipOn(true); }
   if (A.shutter) m._try(() => art.shutter?.(car, 'shutter_1', true, 0), 'shutter'); if (A.door) m.door(car, 'blast_door', true, 0);
 }
 

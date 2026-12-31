@@ -56,6 +56,10 @@ export const SCHEMES = { // core: colour of the glowing core, orange unless give
   // what it wears (surface hull) is salt stone like the walls, and the lantern on its hod is a warm one.
   verger: { paint: 0x2c1b38, dark: 0x131217, accent: 0x7a3a8c, own: { heat: 0x6d767d, hull: 0xe4e0d6, warn: 0x4a2a14, brass: 0xb98a3a, glass: 0x1c2a30 }, skin: { heat: [0.46, 0.45, 0.1, 0.0], warn: [0.4, 0, 0.2, 0] }, wear: 0.45, grime: 0.45, dust: 0.0 },
   mason: { paint: 0x6a3d20, dark: 0x191817, accent: 0xb98d2e, own: { hull: 0xe9eae6, heat: 0x4a3423, warn: 0x8c2611 }, skin: { hull: [0.5, 0, 0, 0], heat: [0.7, 0, 0.25, 0] }, wear: 0.9, grime: 0.75, dust: 0.0, core: new Color(1.0, 0.66, 0.34) },
+  // The Lodestar's, seen in a low sun over red oxide and rust, and by sodium lamps in the hold. The brass hand is one casting: its "paint" is brass, its accent verdigris, what lies deep (surface heat) dark bronze; nothing chips or rusts on it, and it is the only yellow metal among the robots. The keeper wears the cream and black of the ship's own
+  // coil housings, so that what one sees first is the magnet (surface warn), in the red of the schoolbook with bare steel poles. Between those, and in the winding on its back, lodestone violet: that is where the field is.
+  brasshand: { paint: 0xe3b468, dark: 0x1b1812, accent: 0x4f8f7c, own: { brass: 0xf0c56a, heat: 0x6e4a22, hull: 0xe9d9a8 }, skin: { paint: [0.25, 0.86, 0, 0], brass: [0.13, 1, 0, 0], heat: [0.42, 0.8, 0, 0], accent: [0.6, 0.25, 0.15, 0] }, wear: 0.6, grime: 0.42, dust: 0.0 },
+  keeper: { paint: 0xcfc3a2, dark: 0x17181a, accent: 0xe0a312, own: { warn: 0xc4160e, brass: 0xb8692e, steel: 0xb9bcc0 }, skin: { warn: [0.34, 0, 0.5, 0.1], steel: [0.3, 0.9, 0.15, 0.1] }, wear: 0.9, grime: 0.7, dust: 0.0, core: new Color(0.2, 0.1, 1.0) },
 };
 const _c = new Color(), EYE = new Color(1.0, 0.045, 0.004), LAMP = new Color(1.0, 0.76, 0.48), CORE = new Color(1.0, 0.3, 0.03);
 

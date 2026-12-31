@@ -40,7 +40,7 @@ export class Puffs {
     d[o + SO] = (T.soft ?? 0.35) * Math.max(0.15, sz); d[o + ER] = T.erode ?? 0; d[o + PL] = e.ride || T.ride ? e.platform : -1; d[o + FL] = T.floor === false ? -1e4 : e.floor; d[o + SU] = T.shade && !this.still ? 2 : e.sun; /* 2: shaded by the convoy's outline, see write() */ d[o + SD] = rnd() * 100; d[o + OP] = T.pop ?? 0; return o;
   }
   /** What glows blue on white has to cover it, or it burns out to white. c: the colour it was given. */
-  ink(o, c) { if (o >= 0) { if (c[2] > 3 * Math.max(c[0], c[1])) this.d[o + AL] = 0.72; else if (isStamp(c)) this.d[o + AL] = 0.85; else if (c[2] < 0.03 * c[0] && c[1] > 0.4 * c[0]) this.d[o + AL] = 0.6; /* the Crown's gold */ } return o; }
+  ink(o, c) { if (o >= 0) { if (isLode(c)) this.d[o + AL] = 0.72 * Math.min(1, this.d[o + EM] / 1.1); /* lodestone covers only as much as it shines: a faint halo must not be a dark spot in the sky */ else if (c[2] > 3 * Math.max(c[0], c[1])) this.d[o + AL] = 0.72; else if (isStamp(c)) this.d[o + AL] = 0.85; else if (c[2] < 0.03 * c[0] && c[1] > 0.4 * c[0]) this.d[o + AL] = 0.6; /* the Crown's gold */ } return o; }
   /** Set the axis of the record just emitted (stretched or flat sprites). */
   axis(o, x, y, z) { if (o >= 0) { this.d[o + AX] = x; this.d[o + AX + 1] = y; this.d[o + AX + 2] = z; } }
   update(dt, wind, platforms) {
@@ -83,3 +83,4 @@ export class Puffs {
 }
 const WHITE = [1, 1, 1];
 /** The Trustee's purple (stamp.js), at any strength: hardly any green, a good third as much red as blue. */ export const isStamp = (c) => c[1] < 0.13 * c[2] && c[0] > 0.3 * c[2] && c[0] < 0.6 * c[2];
+/** Lodestone blue-violet (magnet.js), at any strength; the same test as in shaders.js and marks.js. */ export const isLode = (c) => c[0] <= 0.3 * c[2] && c[0] >= 0.14 * c[2] && c[1] <= 0.14 * c[2];

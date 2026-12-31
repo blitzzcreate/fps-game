@@ -1,12 +1,12 @@
 // Waves of enemies by tag. Keeps spawns fair: nobody appears in the player's face, never more than MAX_ALIVE at once,
 // and stragglers that got lost can not hold up the mission.
-import { Vector3 } from 'three';
+import { Vector3 } from 'three'; import { inLane } from './sections/lodestar.js';
 
 export const MAX_ALIVE = 12;
 const LEVEL = { story: 0, normal: 1, hard: 2 };
 /** Who comes instead when the robots module does not know a type yet. */ const INSTEAD = { lineman: 'drudge', bailiff: 'bulwark', usher: 'drudge', registrar: 'bulwark', shotfirer: 'drudge', hewer: 'bulwark', rigger: 'drudge', adjuster: 'bulwark', legger: 'wasp', diver: 'stoker', packer: 'drudge', sealer: 'bulwark', jumper: 'drudge', condenser: 'bulwark', verger: 'drudge', mason: 'bulwark', brasshand: 'drudge', keeper: 'bulwark' }, HEAVY = new Set(['bulwark', 'bailiff', 'registrar', 'hewer', 'adjuster', 'diver', 'sealer', 'condenser', 'mason', 'keeper']);
 const MIN_DIST = { stand: 6.5, drop: 5, climb: 3.5, fly: 8, surface: 7, dive: 4 };
-const _w = new Vector3(), _d = new Vector3();
+const _w = new Vector3(), _d = new Vector3(), _l = new Vector3();
 
 export class Encounters {
   constructor(m) { this.m = m; this.ctx = m.ctx; this.pending = []; this.naps = []; this.deep = []; /** Robots of the yard and the town that have just arrived: they come to fight, wherever they come in. */ this.fresh = []; this.t = 0; this.quiet = 0; this.lookT = 0; this.woken = false; this.quarry = null; /** Seconds since each of the last robots was in view. */ this.lost = new Map();
@@ -14,8 +14,8 @@ export class Encounters {
     this.ctx.events.on('enemy:spawn', ({ enemy: e }) => { const p = this.pending.find((q) => q.coming && !q.done && q.type === e.type && q.tag === e.tag); if (p) { p.done = true; e.sentOn = p.hoist; if (e.root) this.fresh.push({ e, at: this.t + 1.6 }); } }); }
   /** Wave size: 0 story, 1 normal, 2 hard. Someone who died three times in a row at the same checkpoint quietly gets the next smaller one. */
   get level() { return Math.max(0, (LEVEL[this.ctx.settings.difficulty] ?? 1) - (this.m.mercy >= 3 ? 1 : 0)); }
-  /** How many may be about before nobody new comes. In the minster fewer than elsewhere: a verger calls people in who are in no list, and the player's own cover is going, so a crew that piles up shoots from three sides. Not on story, whose waves are small, and not in Night Shift, which counts for itself. */
-  get most() { return this.ctx.convoy.train === 11 && !this.m.run.active ? [MAX_ALIVE, 4, 6][this.level] : MAX_ALIVE; }
+  /** How many may be about before nobody new comes. On the Lodestar as few as in the minster, where they are fewer than elsewhere: a verger calls people in who are in no list, and the player's own cover is going, so a crew that piles up shoots from three sides. Not on story, whose waves are small, and not in Night Shift, which counts for itself. */
+  get most() { return this.ctx.convoy.train >= 11 && !this.m.run.active ? [MAX_ALIVE, 4, 6][this.level] : MAX_ALIVE; }
   /**
    * wave('tail_b', 'tail', [[type, marker, {intro, delay, ry, min}], ...])
    * doze: busy with its work: notices the player only close by, and no wagon at all, until a shot or a mate wakes it. 'deep': deaf to shots as well (_deep).
@@ -89,8 +89,8 @@ export class Encounters {
     const min = MIN_DIST[p.intro] ?? 6, own = P.markers.get(p.marker); if (!own) return p.marker; if (this._clear(P, own, min) && !this._wet(P, own)) return p.marker; if (HEAVY.has(p.type)) return null;
     let best = null, bd = 14; for (const m of P.markers.values()) { if (m.type !== own.type || m === own || (own.type === 'surface' && !this._afloat(P, m.name)) || this._wet(P, m) || Math.abs(m.pos.y - own.pos.y) > 0.6 || /heavy|sniper/.test(m.name) || !this._clear(P, m, min + 1.5)) continue; const d = m.pos.distanceTo(own.pos); if (d < bd) { bd = d; best = m.name; } } return best;
   }
-  /** Would somebody on foot stand in the water here? */
-  _wet(P, mk) { if (P.def.train === 11) return this._bare(P, mk); if (P.def.train === 9) return !this._firm(P, mk); return P.def.train === 8 && mk.type !== 'surface' && mk.type !== 'air' && this.ctx.physics.waters.sunk(P.toWorld(mk.pos, _w)) > 0.5; }
+  /** Would somebody on foot stand in the water here? (On the Lodestar: in the way of steel that is on its way.) */
+  _wet(P, mk) { if (P.def.train === 12) return mk.type !== 'air' && inLane(this.m, P.id, _l.copy(mk.pos).setY(mk.pos.y + 1)); if (P.def.train === 11) return this._bare(P, mk); if (P.def.train === 9) return !this._firm(P, mk); return P.def.train === 8 && mk.type !== 'surface' && mk.type !== 'air' && this.ctx.physics.waters.sunk(P.toWorld(mk.pos, _w)) > 0.5; }
   /** On the ice works: is a marker on a sheet where somebody can stand there now? One at the level of the ice needs it to be whole, one on the bed needs it to be open. */
   _firm(P, mk) { if (!mk || mk.type === 'air') return true; const s = P.def.sheets?.find((q) => mk.pos.x > q.box[0] && mk.pos.x < q.box[2] && mk.pos.z > q.box[1] && mk.pos.z < q.box[3]); if (!s || mk.pos.y > s.level + 0.2) return true; const q = this.ctx.physics.ice.at(P.toWorld(_w.copy(mk.pos), _w).setY(_w.y + 0.1)); if (!q) return true; const up = mk.pos.y > s.level - 0.2; return up ? q.solid && q.state === 'ice' && !(this.m.sheet(P.id, s.id)?.holes ?? []).some((h) => (h.rect ? mk.pos.x > h.rect[0] - 0.8 && mk.pos.x < h.rect[2] + 0.8 && mk.pos.z > h.rect[1] - 0.8 && mk.pos.z < h.rect[3] + 0.8 : Math.hypot(h.x - mk.pos.x, h.z - mk.pos.z) < h.r + 0.8)) : !q.solid && q.state === 'water'; }
   /** The marker, or if its floor has gone the nearest one of its kind that still has some. */

@@ -16,7 +16,7 @@ export class NearMiss {
   _line(from, to, k) { const p = this.p; if (!p.alive || p.mounted) return; _d.subVectors(to, from); const L = _d.length(); if (L < 2) return; _d.multiplyScalar(1 / L); const s = _a.subVectors(p.eyePos, from).dot(_d); if (s < 1 || s > L - 0.3) return; _a.copy(from).addScaledVector(_d, s); this._pass(_a, k); }
   /** at: the point of its path nearest to the head. */
   _pass(at, k) {
-    const { ctx, p } = this, d = at.distanceTo(p.eyePos); if (d > NEAR || this.t > 0) return; this.t = 0.09; this.count++; const f = k * clamp(1.25 - d / NEAR, 0.25, 1), S = ctx.settings.shake ?? 1, side = (at.x - p.eyePos.x) * Math.cos(p.yaw) - (at.z - p.eyePos.z) * Math.sin(p.yaw);
-    ctx.audio?.play?.('near_miss', { pos: at, volume: 0.6 + 0.5 * f, rate: 0.94 + Math.random() * 0.14 }); ctx.cameraRig.kick(0, 0, Math.sign(side || 1) * 0.2 * f * S); ctx.cameraRig.kickPos.kick(-Math.sign(side || 1) * Math.cos(p.yaw) * 0.2 * f * S, 0, Math.sign(side || 1) * Math.sin(p.yaw) * 0.2 * f * S); ctx.events.emit('player:nearmiss', { pos: at, distance: d });
+    const { ctx, p } = this, d = at.distanceTo(p.eyePos); if (d > NEAR || this.t > 0) return; this.t = 0.09; this.count++; const f = k * clamp(1.25 - d / NEAR, 0.25, 1), S = ctx.settings.shake ?? 1, side = _d.set(1, 0, 0).applyQuaternion(ctx.cameraRig.base.quat).dot(at) - _d.dot(p.eyePos) /* to their right, however they stand */, j = Math.sign(side || 1) * 0.2 * f * S;
+    ctx.audio?.play?.('near_miss', { pos: at, volume: 0.6 + 0.5 * f, rate: 0.94 + Math.random() * 0.14 }); ctx.cameraRig.kick(0, 0, j); ctx.cameraRig.kickPos.kick(-_d.x * j, -_d.y * j, -_d.z * j); ctx.events.emit('player:nearmiss', { pos: at, distance: d });
   }
 }

@@ -20,7 +20,7 @@ export function create(ctx) {
         if (body.onSalt && p.alive && ctx.convoy.train >= 10) { const s = p.lastSafe, P = s?.platform.enabled ? s.platform : ctx.convoy.trainCars()[0]; p.teleport(P.toWorld((s?.platform.enabled ? s.local : P.markersOf('checkpoint')[0].pos).clone()), p.yaw); body.pos.y += 0.03; } else if (body.onSalt && p.alive && ctx.game.state === 'playing') p.damage(999, { type: 'fall' }); // nobody dies behind the title
       } }
       eye = damp(eye, p.crouched ? CONFIG.eyeCrouch : CONFIG.eyeStand, 14, dt); p.eyePos.copy(body.pos).addScaledVector(p.up, eye); p.plateEye(p.eyePos); root.quaternion.copy(p.frame); p.target.center.copy(p.up).multiplyScalar(0.9); root.position.copy(body.pos); root.updateMatrixWorld();
-      const b = ctx.cameraRig.base; if (p.mounted?.camera) p.mounted.camera(b); else { b.pos.copy(p.eyePos); b.quat.setFromEuler(e); if (p.plate || p.turning > 0) p.plateLook(b.quat); b.fov = ctx.settings.fov; }
+      const b = ctx.cameraRig.base; if (p.mounted?.camera) p.mounted.camera(b); else { /* what is down may have changed since the top of the tick, and yaw and pitch with it */ e.set(p.pitch, p.yaw, 0); p.forward.set(0, 0, -1).applyQuaternion(p.plate || p.turning > 0 ? p.plateLook(_fq.setFromEuler(e)) : _fq.setFromEuler(e)); b.pos.copy(p.eyePos); b.quat.setFromEuler(e); if (p.plate || p.turning > 0) p.plateLook(b.quat); b.fov = ctx.settings.fov; }
     },
     reset() { p.overboardDrop(); p.waterDrop(); p.iceDrop(); p.currentDrop(); p.meltDrop(); p.plateDrop(); p.slid = 0; p.lastWashed = null; p.lastDeck = p.lastSafe = null; p.lampReset(); p.health = p.maxHealth; p.alive = p.target.alive = true; p.mounted = p.climbing = null; body.vel.set(0, 0, 0); body.platform = null; },
   };

@@ -45,3 +45,24 @@ node tools/shot.mjs page "/dev/play.html?shot&real=render,environment,player,wea
 
 ## Requests
 - `dev/model.js`: the shared server caches its `import.meta.glob`, so new `src/*/materials.js` files are missed until that file is touched (unknown materials show up grey). Importing `/dev/model.js?v=<anything>` from `--eval` works around it.
+
+## Part twelve: the player on plating
+`src/core/plating.js` (shared with the stand-in) says what is down and turns the view; `movement.js` `_plated`, `_tread`, `replant` do the moves in that frame; `cameraFeel.js` `boots`, `height` and `pad.js` what it feels like. Tests: `tests/plating.test.js` (real player and guns, 20, 60 and 144 a second), `tests/convoy12.test.js` (also the stand-in).
+
+**The rules**
+- Onto a wall: a straight look at it (`SQUARE`) takes hold at once, a slanting one after `PRESS` 0.12 s, brushing past (under `AT`, 24 degrees) never. They go on at the speed they came with; a slide and a dash run on round the corner. The view then looks 14 degrees down along the wall (`GLANCE`), or a short wall would be nothing but sky.
+- Over an edge: up over the top onto a deck, or walked over an edge with a live plate under it and on down that plate. Running (over `RUN` 6.6 m/s), a dash in the air or a jump goes off it instead. A dash that began on the plate stops at its edge.
+- Coming off (the coil, a jump too far, a side edge, a knock) keeps the eyes on what they were on and only rolls the head level, towards the side they are moving. Steeper than `STEEP` (63 degrees) it is eased back to that. A half turn takes 1.7 x `MAGNET.turn`. That is also the answer to the known gap in `lodestar.md`: off a deckhead the picture has to go over by 180 degrees, but it goes once, one way, and the crosshair stays where it was.
+- The body is put where it fits: `fall()` asks for the floor and the deckhead round the middle of the body, then pushes it out of whatever stands beside it, crouched if there is no other way.
+- No climbing onto things that stand on a plate (nothing does), and none needed.
+
+**API additions**
+- `player.letgo` 0..1: how near the plate underfoot is to letting go by itself (the last `MAGNET.blink` seconds, from `convoyArt.coils`; or one second, or `time`, after `lift:plating {stage: 'warn', plating}`). The view and the pad tremble with it. 0 for a coil that is cut: that comes without a warning.
+- `player.knockback(v, {off})`: on plating a shove of more than 2.5 m/s away from the steel, or any with `off: true`, takes the boots off it for 0.6 s. `player:plate` then says `by: 'knock'`. `player.plateOff(by, seconds)` is the same without the shove.
+- `player.plateHolds(pos)`, `player.plateSwing(v)` (an offset of the head, the view coming round included).
+- `player:plate {on: true}` is the take-hold and `{on: false}` the release, for sound and effects (`step_plating`, `plating_step`); `by: 'off' | 'knock' | 'jump'` is a fall, `'floor' | 'edge' | 'step'` is not. From one plate to the next it says off, then on. Steps, landings and slides on it have surface `'plating'`. There is no event of its own beside it.
+- `addPlating(ctx, p, {eye, changed})`: `eye()` gives metres from feet to eye, `changed` also gets `falls` and `rebase(v)`.
+
+**Look**: `node tools/shot.mjs page "/dev/play.html?shot&real=render,environment,player,weapons,convoy&q=low&at=wreckhold:17,0.62,18&yaw=-90" out.png --timeout 900 --eval "..."`: switch on `w_c2` with `convoyArt.coils.fire(.., 'script', {warn: 0.01, seconds: 60})`, walk with `input.bot` until `player.plate.plating` is `w_over`.
+
+**Gaps**: never played by hand; how eager the boots are (`PRESS`, `AT`, `RUN`) and how long the half turn takes (`LONG`) are the first numbers to try. There is no key to let go of a plate: one walks off it, or waits the six seconds. `ui` still has to ask `player.forward` (or `into()`) for the damage arcs and the compass: `viewYaw` is of the player's own frame.

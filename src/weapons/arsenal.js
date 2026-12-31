@@ -16,7 +16,7 @@ const SOUND = {
 };
 
 const SLOT_KEY = ['weapon1', 'weapon2', 'weapon3'];
-const _e = new Euler(0, 0, 0, 'YXZ'), _q = new Quaternion(), _d = new Vector3(), _r = new Vector3(), _u = new Vector3(), _p = new Vector3(), _v = new Vector3(), _k = new Vector3();
+const _e = new Euler(0, 0, 0, 'YXZ'), _q = new Quaternion(), _d = new Vector3(), _r = new Vector3(), _u = new Vector3(), _p = new Vector3(), _v = new Vector3(), _k = new Vector3(), UP = new Vector3(0, 1, 0);
 
 export class Arsenal {
   constructor(ctx) {
@@ -176,15 +176,18 @@ export class Arsenal {
 
   /** Cone half-angle right now, in degrees. */
   get spreadDeg() {
-    const { ctx } = this, P = ctx.player, s = this.def.spread, b = P.body, k = this.adsK, move = clamp01(Math.hypot(b.vel.x, b.vel.z) / 6); let hip = s.hip + s.move * move + (b.grounded ? 0 : s.air), aim = s.ads + (b.grounded ? s.ads * move : s.air * 0.35); if (P.crouched) { hip *= 0.72; aim *= 0.7; } if (P.sliding) hip += 0.35;
+    const { ctx } = this, P = ctx.player, s = this.def.spread, b = P.body, k = this.adsK, move = clamp01(this.pace / 6); let hip = s.hip + s.move * move + (b.grounded ? 0 : s.air), aim = s.ads + (b.grounded ? s.ads * move : s.air * 0.35); if (P.crouched) { hip *= 0.72; aim *= 0.7; } if (P.sliding) hip += 0.35;
     return mod(ctx, 'weapon.spread', hip + (aim - hip) * k + this.bloom);
   }
   /** Exactly where the middle of the screen points, including flinch kicks. */
-  aim(out = _d) { const K = this.ctx.cameraRig.kickRot.x; _q.setFromEuler(_e.set(K.x, K.y, 0)); return out.set(0, 0, -1).applyQuaternion(_q).applyQuaternion(_q.setFromEuler(_e.set(this.ctx.player.viewPitch ?? this.ctx.player.pitch, this.ctx.player.viewYaw ?? this.ctx.player.yaw, 0))).normalize(); }
+  aim(out = _d) { const K = this.ctx.cameraRig.kickRot.x, P = this.ctx.player; _q.setFromEuler(_e.set(K.x, K.y, 0)); out.set(0, 0, -1).applyQuaternion(_q); _q.setFromEuler(_e.set(P.viewPitch ?? P.pitch, P.viewYaw ?? P.yaw, 0)); if (P.plate || P.turning > 0) P.plateLook(_q); return out.applyQuaternion(_q).normalize(); }
+  /** Two directions across a line of sight: _r to the right and _u up, as the player stands (on a bulkhead that is not the world's up, which the line may well follow). */
+  _across(dir) { _r.crossVectors(dir, _u.copy(this.ctx.player.up ?? UP)).normalize(); _u.crossVectors(_r, dir).normalize(); }
+  /** How fast they go along whatever they stand on. */ get pace() { const P = this.ctx.player, v = P.body.vel; if (!P.plate) return Math.hypot(v.x, v.z); const up = v.dot(P.up); return Math.sqrt(Math.max(0, v.lengthSq() - up * up)); }
 
   _shoot() {
     const { ctx } = this, D = this.def, S = this.slot, P = ctx.player, rng = ctx.rng, origin = P.eyePos.clone(), dir = this.aim(_v).clone(), muz = this.muzzle(_p).clone(), ads = this.adsK > 0.5, pellets = D.id === 'anvil' ? mod(ctx, 'anvil.pellets', D.pellets) : D.pellets; let damage = this.damageNow(D); const stretch = this.num('range', 1), falloff = stretch !== 1 && D.falloff ? [D.falloff[0] * stretch, D.falloff[1] * stretch, D.falloff[2]] : D.falloff, pierce = D.pierce ? Math.round(mod(ctx, 'longbow.pierce', D.pierce)) : 0; if (this.tail) damage = mod(ctx, 'kestrel.tailDamage', damage); S.mag--; this.total++; this.shots++; this.sinceShot = 0;
-    const cone = Math.tan(this.spreadDeg * DEG); _r.crossVectors(dir, _u.set(0, 1, 0)).normalize(); _u.crossVectors(_r, dir).normalize(); const turn = rng.range(0, 6.283); let killed = false, hits = 0;
+    const cone = Math.tan(this.spreadDeg * DEG); this._across(dir); const turn = rng.range(0, 6.283); let killed = false, hits = 0;
     ctx.events.emit('weapon:fire', { weapon: D.id, origin, dir, muzzle: muz, viewMuzzle: this.viewMuzzle, viewEject: this.viewEject, team: TEAM.PLAYER, ads, shot: this.shots, last: S.mag === 0 }); this._sound('fire'); if (D.id === 'kestrel') this._casing(1); if (D.fan && !ads) damage *= D.fan.damage;
     for (let i = 0; i < pellets; i++) {
       let x, y; if (D.pellets > 1) { // one in the middle, eight around it, a little jitter
@@ -201,10 +204,10 @@ export class Arsenal {
   _soft(o, d, D) { const h = this.ctx.combat.raycastTargets(o, d, D.range, { team: TEAM.PLAYER }); return h && (h.zone === 'head' || h.zone === 'core') ? mod(this.ctx, 'notice.head', D.head) : 1; }
 
   // ── melee
-  _melee() { this._interrupt(); this.action = { kind: 'melee', t: 0, dur: MELEE.dur }; const t = this._meleeTarget(MELEE.range + 1.3), P = this.ctx.player; if (t && t.distance > 1.3 && P.body.grounded) { const f = P.forward; P.body.vel.x += f.x * MELEE.lunge; P.body.vel.z += f.z * MELEE.lunge; } this.onMelee?.(); }
+  _melee() { this._interrupt(); this.action = { kind: 'melee', t: 0, dur: MELEE.dur }; const t = this._meleeTarget(MELEE.range + 1.3), P = this.ctx.player; if (t && t.distance > 1.3 && P.body.grounded) { _k.copy(P.forward); if (P.plate) { /* down at somebody on the deck below a wall there is nothing to run at: they would only slip past them */ _k.addScaledVector(P.up, -_k.dot(P.up)); if (_k.lengthSq() < 0.7) _k.set(0, 0, 0); } else _k.y = 0; P.body.vel.addScaledVector(_k, MELEE.lunge); } this.onMelee?.(); }
   /** Nearest enemy in a cone in front of the player. */
   _meleeTarget(range) {
-    const { ctx } = this, P = ctx.player, f = this.aim(_v); let best = null; const rays = [[0, 0], [0.2, 0], [-0.2, 0], [0, -0.22], [0.36, -0.1], [-0.36, -0.1], [0, 0.18]]; _r.crossVectors(f, _u.set(0, 1, 0)).normalize(); _u.crossVectors(_r, f).normalize();
+    const { ctx } = this, P = ctx.player, f = this.aim(_v); let best = null; const rays = [[0, 0], [0.2, 0], [-0.2, 0], [0, -0.22], [0.36, -0.1], [-0.36, -0.1], [0, 0.18]]; this._across(f);
     for (const [x, y] of rays) { _k.copy(f).addScaledVector(_r, x).addScaledVector(_u, y).normalize(); const h = ctx.combat.raycastTargets(P.eyePos, _k, range, { team: TEAM.PLAYER }); if (h && (!best || h.distance < best.distance)) { best = h; best.dir = _k.clone(); } }
     if (best && !ctx.physics.clearLine(P.eyePos, best.point)) return null; return best;
   }
@@ -218,7 +221,7 @@ export class Arsenal {
   // ── grenades
   _grenade() { this._interrupt(); this.action = { kind: 'grenade', t: 0, dur: GRENADE.dur }; }
   _throw() {
-    const { ctx } = this, P = ctx.player, G = GRENADE; if (this.grenades <= 0) return; this.grenades--; const f = this.aim(_v), pos = P.eyePos.clone().addScaledVector(f, 0.45); _r.crossVectors(f, _u.set(0, 1, 0)).normalize(); pos.addScaledVector(_r, -0.14); pos.y -= 0.06; if (!ctx.physics.clearLine(P.eyePos, pos)) pos.copy(P.eyePos);
+    const { ctx } = this, P = ctx.player, G = GRENADE; if (this.grenades <= 0) return; this.grenades--; const f = this.aim(_v), pos = P.eyePos.clone().addScaledVector(f, 0.45); this._across(f); pos.addScaledVector(_r, -0.14).addScaledVector(P.up ?? UP, -0.06); if (!ctx.physics.clearLine(P.eyePos, pos)) pos.copy(P.eyePos);
     const vel = f.clone().multiplyScalar(G.speed); vel.y += G.lift; P.target?.velocity ? vel.addScaledVector(P.target.velocity(_k), 0.8) : vel.add(P.body.vel);
     ctx.combat.spawnProjectile({ kind: 'grenade', pos, vel, team: TEAM.PLAYER, damage: 0, radius: 0.07, gravity: G.gravity, bounce: G.bounce, fuse: G.fuse, life: G.fuse + 1, source: P, splash: { radius: mod(ctx, 'grenade.radius', G.radius), damage: mod(ctx, 'grenade.damage', G.damage), kind: 'grenade', selfDamage: G.self, impulse: 10 } }); ctx.events.emit('grenade:throw', { pos: pos.clone(), vel: vel.clone() });
   }

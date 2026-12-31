@@ -1,0 +1,52 @@
+"""Brass hand: a deckhand of the Lodestar, 1.9 m, cast in brass and never painted: a barrel chest in a ribbed guernsey with an anchor on it, a flat sailor's cap with two ribbons (tally), a full beard of cast curls under one lens, wide trousers over sea boots. What is worn is bright, what lies deep has gone green.
+A row of marlinspikes in the belt and one more that appears in the left hand when it is about to throw (spike); in the right a pneumatic rivet gun with a drum on top. Nothing on it is steel but the bore of the gun."""
+from robo import *
+b = Bot('brasshand', 91); B = hp.box; J = b.j; CAST, GREEN, BRONZE, BRIGHT = OR, YE, HEAT, BR
+def pike(at, rot=(0, 0, 0), k=1): return hp.move([hp.lathe([(0, .200), (.006, .190), (.015, .060), (.018, -.040), (.012, -.060)], mat=BRIGHT, verts=9), hp.lathe([(.012, -.055), (.026, -.066), (.030, -.085), (.022, -.105), (0, -.110)], mat=BRONZE, verts=9)], at=at, rot=rot, scale=k)
+
+# ── pelvis: a cast yoke, a broad belt with a plate, four spikes in it on the left, a coil of line on the right
+b.add('pelvis', B((.250, .150, .190), at=(0, .965, .02), mat=CAST, bevel=.030, seg=1), hp.cyl(.152, .062, at=(0, 1.030, .02), mat=BRONZE, verts=18, bevel=.008, seg=1), B((.092, .074, .020), at=(0, 1.030, -.134), mat=BRIGHT, bevel=.008, seg=1), ring(.020, .0055, (0, 1.030, -.147), 'z', GREEN, 10, 3),
+      *[pike((-.150 - .004 * i, .985, -.075 + i * .052), (182, 0, 7), .92) for i in range(4)], *[ring(.058, .0125, (.160 + i * .014, .955, .035), 'x', GREEN, 11, 3, rot=(0, 0, 8)) for i in range(3)])
+for s in (-1, 1): b.add('pelvis', knuckle((s * .108, .940, .010), .054, .066, mat=BRONZE, cap=BRIGHT, verts=11))
+for i in range(4): b.add('spine', ring(.084, .024, (0, 1.070 + i * .031, .025), 'y', CAST if i % 2 else GREEN, 13, 3))
+
+# ── chest: a barrel, turned; ribs of the guernsey round it, the yoke of a square collar behind, a neckerchief before, the anchor in relief
+b.add('chest', hp.move(hp.lathe([(0, -.165), (.118, -.160), (.158, -.110), (.188, -.020), (.196, .080), (.178, .165), (.120, .215), (0, .225)], mat=CAST, verts=22), at=(0, 1.330, .012), scale=(1.10, 1, .84)), *[hp.move(ring(r, .0085, (0, 0, 0), 'y', CAST, 22, 4), at=(0, y, .012), scale=(1.10, 1, .84)) for y, r in ((1.206, .152), (1.232, .165), (1.258, .176))],
+      B((.500, .074, .120), at=(0, 1.462, .004), mat=CAST, bevel=.030, seg=1), hp.move(hp.prism([(-.170, .090), (.170, .090), (.185, -.140), (-.185, -.140)], .018, plane='xy', mat=GREEN, bevel=.006, seg=1), at=(0, 1.438, .160), rot=(5, 0, 0)), *[B((.340, .010, .006), at=(0, 1.316 + i * .018, .180 - i * .0015), rot=(5, 0, 0), mat=BRIGHT, bevel=0) for i in range(2)],
+      *[hp.move(hp.prism([(0, 0), (s * .062, .016), (s * .120, .150), (s * .082, .156), (s * .020, .060)][::s], .020, plane='xy', mat=GREEN, bevel=.005, seg=1), at=(0, 1.368, -.146), rot=(-10, 0, 0)) for s in (-1, 1)], hp.sphere(.024, at=(0, 1.372, -.154), mat=GREEN, seg=8, rings=5), hp.move(hp.prism([(-.010, 0), (.010, 0), (.028, -.080), (-.004, -.088)], .012, plane='xy', mat=GREEN, bevel=.003, seg=1), at=(.004, 1.358, -.158), rot=(-4, 0, 6)))
+A = lambda *a: hp.move(list(a), at=(0, 1.262, -.158), rot=(4, 0, 0)) # the anchor
+b.add('chest', A(hp.cyl(.0085, .112, at=(0, 0, 0), mat=BRIGHT, verts=7, bevel=0), ring(.0165, .0055, (0, .070, 0), 'z', BRIGHT, 9, 3), hp.cyl(.007, .062, at=(0, .038, 0), axis='x', mat=BRIGHT, verts=6, bevel=0), hp.tube([(-.050, -.022, 0), (-.038, -.046, 0), (0, -.058, 0), (.038, -.046, 0), (.050, -.022, 0)], .0085, BRIGHT, 6), *[hp.prism([(s * .038, -.026), (s * .062, -.022), (s * .052, -.002)][::s], .014, plane='xy', mat=BRIGHT, bevel=0) for s in (-1, 1)]),
+      *[hp.cyl(.050, .050, at=(s * .232, 1.460, 0), axis='x', mat=BRONZE, verts=12, bevel=0) for s in (-1, 1)], B((.120, .150, .030), at=(0, 1.300, .176), mat=BRONZE, bevel=.010, seg=1), hp.cyl(.030, .014, at=(0, 1.300, .194), axis='z', mat=BRIGHT, verts=12, bevel=.003, seg=1), *[stud((s * .044, 1.300 + k * .058, .192), (0, 0, 1), .007, BRIGHT) for s in (-1, 1) for k in (-1, 1)], hp.decal('serial_1', (0, 1.352, .1935), (0, 0, 1), height=.018))
+
+# ── head: a cannon ball with a beard; one lens where a nose would be; the cap a hand's breadth wider than the skull
+b.add('neck', *hp.rod((0, 1.50, -.012), (0, 1.63, -.040), .046, BRONZE, 11, 0), *[ring(.052, .010, (0, 1.535 + i * .024, -.020 - i * .006), 'y', GREEN, 11, 3) for i in range(2)])
+b.add('head', hp.sphere(.122, at=(0, 1.690, -.052), scale=(.94, 1.06, 1), mat=CAST, seg=18, rings=12), lens((0, 1.700, -.178), .038, depth=.022, ring=BRIGHT, seg=14), B((.150, .024, .040), at=(0, 1.748, -.150), rot=(-14, 0, 0), mat=CAST, bevel=.010, seg=1), *[hp.cyl(.030, .026, at=(s * .112, 1.690, -.044), axis='x', mat=BRONZE, verts=10, bevel=.005, seg=1) for s in (-1, 1)],
+      *[hp.sphere(r, at=(x, y, z), scale=(1, 1.25, .8), mat=BRONZE if (i % 3 == 0) else CAST, seg=7, rings=4) for i, (x, y, z, r) in enumerate([(-.088, 1.650, -.110, .030), (.088, 1.650, -.110, .030), (-.066, 1.618, -.142, .032), (.066, 1.618, -.142, .032), (-.024, 1.606, -.168, .034), (.026, 1.606, -.168, .034), (0, 1.572, -.150, .034), (-.046, 1.578, -.126, .031), (.046, 1.578, -.126, .031), (-.092, 1.620, -.072, .028), (.092, 1.620, -.072, .028)])],
+      hp.move([hp.cyl(.124, .044, at=(0, 0, 0), mat=GREEN, verts=22, bevel=.004, seg=1), hp.lathe([(.120, .018), (.168, .044), (.172, .058), (.158, .070), (.0, .078)], mat=CAST, verts=22), ring(.166, .0085, (0, .054, 0), 'y', BRIGHT, 22, 4), hp.sphere(.016, at=(0, .082, 0), mat=GREEN, seg=8, rings=4), B((.090, .022, .008), at=(0, .002, -.125), mat=BRIGHT, bevel=0)], at=(0, 1.792, -.045), rot=(-5, 0, 7)))
+x, y, z = J['tally'][:3]; b.add('tally', *[hp.move(hp.prism([(-.012, 0), (.012, 0), (.017, -.150), (.004, -.136), (-.013, -.152)], .006, plane='xy', mat=GREEN, bevel=0), at=(x + s * .020, y - .004, z), rot=(-4, 0, s * 9)) for s in (-1, 1)])
+
+# ── arms: sleeves rolled above the elbow, bare rods below, big cast hands
+for s, u in ((1, 'r'), (-1, 'l')):
+    S, E, W = (V(J[f'{n}_{u}'][:3]) for n in ('upperarm', 'forearm', 'hand'))
+    b.add(f'pauldron_{u}', hp.sphere(.090, at=tuple(S + V(s * .006, .004, 0)), scale=(1, .92, 1.02), mat=CAST, seg=14, rings=8))
+    b.add(f'upperarm_{u}', hp.between(S, E, lambda L: [hp.cyl(.058, L * .74, r2=.066, at=(0, L * .08, 0), mat=CAST, verts=13, bevel=.008, seg=1), ring(.060, .015, (0, -L * .27, 0), 'y', CAST, 13, 4), ring(.057, .012, (0, -L * .34, 0), 'y', GREEN, 13, 4), hp.cyl(.040, L * .34, at=(0, -L * .36, 0), mat=BRONZE, verts=10, bevel=0)]), knuckle(tuple(E), .044, .084, mat=BRONZE, cap=BRIGHT, verts=11))
+    b.add(f'forearm_{u}', hp.between(E, W, lambda L: [hp.lathe([(.034, -L * .42), (.052, -L * .22), (.056, 0), (.038, L * .40)], mat=CAST, verts=12), hp.cyl(.044, .026, at=(0, L * .36, 0), mat=BRIGHT, verts=11, bevel=.004, seg=1)]), ram(tuple(E + V(0, -.05, .052)), tuple(W + V(0, .06, .050)), .011, .55, mat=BRONZE))
+x, y, z = J['hand_l'][:3]; b.add('hand_l', B((.082, .078, .078), at=(x, y - .004, z), mat=CAST, bevel=.018, seg=1), B((.026, .058, .028), at=(x + .046, y - .032, z - .022), rot=(0, 0, 22), mat=BRONZE, bevel=.007, seg=1))
+for n, q in (('claw_a', -1), ('claw_b', 1)): x, y, z = J[n][:3]; b.add(n, *[B((.017, .070, .022), at=(x + k * .024, y - .026, z + q * .004), mat=CAST if q < 0 else BRONZE, bevel=.005, seg=1) for k in (-1, 0, 1)])
+x, y, z = J['hand_r'][:3]; b.add('hand_r', B((.078, .076, .080), at=(x, y - .004, z), mat=CAST, bevel=.018, seg=1), *[B((.068, .017, .034), at=(x - .006, y - .026 + q, z - .040), mat=BRONZE, bevel=.005, seg=1) for q in (0, .022, .044)])
+x, y, z = J['spike'][:3]; b.add('spike', pike((x, y, z), (-90, 0, 0), 1.55))
+
+# ── the rivet gun: a barrel like a small cannon, a drum of rivets on top, a pistol grip, a hose that goes nowhere any more
+X, Y, _ = J['muzzle'][:3]; g = lambda *a: b.add('rifle', *a)
+g(hp.cyl(.050, .200, at=(X, Y, -.090), axis='z', mat=CAST, verts=14, bevel=.012, seg=1), hp.cyl(.036, .400, r2=.030, at=(X, Y, -.385), axis='z', mat=CAST, verts=13, bevel=.004, seg=1), *[ring(.037, .0085, (X, Y, z), 'z', BRIGHT, 13, 4) for z in (-.230, -.360, -.480)], hp.cyl(.045, .085, at=(X, Y, -.590), axis='z', mat=BRONZE, verts=13, bevel=.008, seg=1), hp.cyl(.022, .030, at=(X, Y, -.645), axis='z', mat=ST, verts=11, bevel=0), hp.cyl(.015, .010, at=(X, Y, -.660), axis='z', mat=DK, verts=9, bevel=0),
+  hp.cyl(.078, .066, at=(X, Y + .092, -.110), axis='x', mat=BRIGHT, verts=17, bevel=.010, seg=1), hp.cyl(.030, .078, at=(X, Y + .092, -.110), axis='x', mat=BRONZE, verts=10, bevel=.004, seg=1), *[stud((X + s * .033, Y + .092 + .052 * math.cos(a), -.110 + .052 * math.sin(a)), (s, 0, 0), .010, GREEN) for s in (-1, 1) for a in (.5, 1.75, 3.0, 4.27, 5.5)],
+  B((.042, .110, .052), at=(X, Y - .078, -.040), rot=(-12, 0, 0), mat=GREEN, bevel=.010, seg=1), B((.044, .032, .180), at=(X, Y - .048, -.330), mat=GREEN, bevel=.008, seg=1), hp.cyl(.026, .050, at=(X, Y, .030), axis='z', mat=BRONZE, verts=11, bevel=.004, seg=1), hose([(X, Y, .050), (X + .010, Y - .040, .130), (X + .030, Y - .150, .120), (X + .020, Y - .200, .040)], .012, GREEN, n=2))
+
+# ── legs: trousers cut wide enough to be rolled over a boot, turned like bells; heavy boots under them
+H, K, F = (V(J[f'{n}_r'][:3]) for n in ('thigh', 'shin', 'foot'))
+for s, u in ((1, 'r'), (-1, 'l')):
+    m = lambda v: V(v[0] * s, v[1], v[2]); h, k, a = m(H), m(K), m(F); q = a.x
+    b.add(f'thigh_{u}', hp.between(h, k, lambda L: hp.cyl(.074, L * .92, r2=.088, mat=CAST, verts=14, bevel=.014, seg=1)))
+    b.add(f'shin_{u}', hp.sphere(.074, at=tuple(k), mat=CAST, seg=12, rings=7), hp.between(k, a + V(0, .055, 0), lambda L: [hp.lathe([(.060, -L * .50), (.068, -L * .30), (.074, 0), (.100, L * .36), (.122, L * .50), (.108, L * .50), (.070, L * .10), (.060, -L * .49)], mat=CAST, verts=16), ring(.115, .0075, (0, L * .485, 0), 'y', GREEN, 16, 4), ring(.103, .005, (0, L * .36, 0), 'y', GREEN, 16, 3)]), hp.cyl(.050, .200, at=tuple(a + V(0, .080, -.010)), mat=BRONZE, verts=11, bevel=0))
+    b.add(f'foot_{u}', hp.sphere(.054, at=tuple(a), mat=BRONZE, seg=9, rings=5), plate([(-.215, .030), (-.222, .066), (-.180, .104), (-.100, .112), (-.030, .150), (.066, .140), (.092, .070), (.088, .030)], .110, at=(q, 0, 0), mat=BRONZE, bevel=.022), B((.126, .032, .320), at=(q, .017, -.065), mat=CAST, bevel=.008, seg=1), *[stud((q + e * .056, .068, zz), (e, 0, 0), .008, BRIGHT) for e in (-1, 1) for zz in (-.12, -.02)])
+b.finish(reach=.36)

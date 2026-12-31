@@ -31,12 +31,13 @@ const STYLE = {
   /** A charge thrown as one: a ball of it, for whoever does not draw a `bolt`. */ boltshot: { color: VITRIOL, width: 0.16, tail: 3.2, core: 6, halo: 1.3, glow: 1.8, crackle: 3 },
   /** A block a mason has pulled out of a wall: wet and white, it drags slush behind it. (Part six's `block` comes hot off the shearer.) */ sawn: { body: 'sawn', spin: 2.2, size: 1.7, drip: 26, trail: { life: 0.5, step: 0.35, w0: 0.10, w1: 0.26, alpha: 0.6, color: [0.96, 0.95, 0.9] } },
   /** A writ: a gold disc that skims flat and turns as it goes. */ writ: { body: 'writ', flat: 13, size: 1, color: SOVEREIGN, width: 0.10, tail: 2.6, core: 4.5, halo: 0.42, glow: 0.8, trail: { life: 0.28, step: 0.6, w0: 0.03, w1: 0.10, alpha: 0.5, color: [0.9, 0.55, 0.12] } },
+  /** A brass hand's marlinspike: point first, brass, a red-orange streak behind it so that whoever hangs on a wall sees it coming. */ spike: { body: 'spike', size: 1.15, color: RED, width: 0.05, tail: 2.2, core: 10, halo: 0.5, glow: 2, trail: { life: 0.35, step: 0.5, w0: 0.02, w1: 0.09, alpha: 0.4, color: [0.5, 0.36, 0.2] } },
   debris: { body: 'lump', spin: 7, size: 1, trail: { life: 1.2, step: 0.5, w0: 0.08, w1: 0.4, alpha: 0.8, hot: 0.2, color: [0.13, 0.12, 0.11] } },
 };
 const _d = new Vector3(), _a = new Vector3(), _b = new Vector3();
 export class Projectiles {
   constructor(ctx, fx) { this.ctx = ctx; this.fx = fx; this.open = new Set(); ctx.events.on('projectile:spawn', ({ p }) => this._begin(p)); ctx.events.on('projectile:end', ({ p }) => this._end(p)); }
-  _begin(p) { if (p._fx) return p._fx; const st = p.kind === 'bolt' && p.source?.type === 'hewer' ? STYLE.chip : p.kind === 'block' && (this.ctx.convoy.train === 11 || p.source?.type === 'mason') ? STYLE.sawn : STYLE[p.kind] ?? STYLE.bolt, f = (p._fx = { st, trail: null, start: p.pos.clone(), roll: rnd() * 6.28, acc: rnd(), last: 0 }); if (st.trail) { f.trail = this.fx.trails.open(p.pos, { ...st.trail, sun: 1 }); if (f.trail) this.open.add(f.trail); } return f; }
+  _begin(p) { if (p._fx) return p._fx; const st = p.kind === 'bolt' && p.source?.type === 'hewer' ? STYLE.chip : p.kind === 'block' && (this.ctx.convoy.train === 11 || p.source?.type === 'mason') ? STYLE.sawn : (p.kind === 'rivet' || p.kind === 'lift_rivet') && p.team === 'enemy' ? STYLE.rivet_enemy /* the store gun's are gold */ : STYLE[p.kind] ?? STYLE.bolt, f = (p._fx = { st, trail: null, start: p.pos.clone(), roll: rnd() * 6.28, acc: rnd(), last: 0 }); if (st.trail) { f.trail = this.fx.trails.open(p.pos, { ...st.trail, sun: 1 }); if (f.trail) this.open.add(f.trail); } return f; }
   _end(p) { const f = p._fx; if (f?.trail) { this.fx.trails.move(f.trail, p.pos); this.fx.trails.close(f.trail); this.open.delete(f.trail); f.trail = null; } }
   reset() { this.open.clear(); }
   update(dt) {

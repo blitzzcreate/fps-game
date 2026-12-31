@@ -1,7 +1,7 @@
 // Part eight: the Cut. Splashes, wakes, races, falls, foam, bubbles, mist; rounds into water, stone, oak and mud.
 // Templates and recipes (same signatures as effects.js), Surface (what lies on the water: rings, races, curls, wakes, wet walls; telegraph types 12 to 18, drawn in the shader chunk watergl.js) and drawWater (falling water, line type 15). What plays by itself is in cut.js, the Receiver's green in tag.js.
 // Night: black water, white foam. Everything flat stays flat, below the knee, so that whoever comes down a race is seen from the hips up; what stands up out of it (the front, the mouth, a splash) is thin or short.
-import { Vector3 } from 'three'; import { WASH } from '../world/layout.js';
+import { Vector3 } from 'three'; import { LODESTAR, WASH } from '../world/layout.js';
 import { cone, disc, perp, ri, rnd, rr } from './util.js';
 import { CELL as C, SHEET as S, O } from './puffs.js';
 import { FX, HOT, K, LOOP, T, burst, every, glow, puff, sparks } from './effects.js';
@@ -47,7 +47,8 @@ export function wetLight(glowBy, gain) { for (const t of WET) t.emit = glowBy; f
 export function waterNear(fx, p) { const c = fx.ctx, W = c.physics.waters; if (c.convoy.train < 8 || !W) return null; for (const w of W.list) { if (!w.platform.enabled) continue; w.platform.toLocal(p, _l); if (_l.y > w.bed - 1.2 && _l.y < w.level + 16 && W._over(w, _l)) return w; } return null; }
 export const levelOf = (w) => w.platform.position.y + w.level;
 /** World height of the surface at p, -Infinity where there is none. */
-export function levelAt(fx, p) { const w = waterNear(fx, p); return w ? levelOf(w) : -Infinity; }
+export function levelAt(fx, p) { if (fx.ctx.convoy.train === 12) return aboard(fx, p) ? -Infinity : LODESTAR.sea; const w = waterNear(fx, p); return w ? levelOf(w) : -Infinity; }
+/** Within the hull of the Lodestar: under her deck there is no sea. */ const aboard = (fx, p) => { for (const P of (fx.ship ??= fx.ctx.convoy.trainCars(12))) if (Math.abs(p.z - P.position.z) <= P.size[2] / 2) return p.x > P.position.x + P.def.sides[0] && p.x < P.position.x + P.def.sides[1]; return false; };
 /** Put p on the surface if it is within d metres of one. */
 function onto(fx, p, d = 1.6) { const w = waterNear(fx, p); if (!w) return null; const y = levelOf(w); if (Math.abs(p.y - y) > d) return null; p.y = y + 0.02; return w; }
 

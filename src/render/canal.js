@@ -5,9 +5,10 @@
 // The cold store of the ice works (part nine) is the one other place that lives by its lamps: the same field, worked out for it alone, while train 9 is on stage (`site`). The rest of the works stands in the sun.
 // The cell house of the electric works (part ten) is another: `site` SITES[10] while train 10 is on stage. Daylight comes into it from the sawtooth roof as well, so its lamps are only half of what is seen there; `mains` dims them.
 // The minster (part eleven) is the third, all four sections of it with the crypt: SITES[11]. Its walls melt, so nothing of salt stands in the light here; what glows because it is thin is saltstone.js's business.
+// Below the decks of the Lodestar (part twelve) is the fourth: SITES[12], the hold and the cable tank, with sodium lamps; the light of a live coil (field.js) goes through the lamps of machines anywhere on her.
 // None of this is a three.js light.
 import { DataUtils, Quaternion, Vector3 } from 'three';
-import { CARS10, CARS11, CARS8, CARS9, CUT, KD, MELT, STATION, WORKS } from '../world/layout.js'; import { clamp } from '../core/math.js'; import { MACHINES, cut, pitField, pitState } from './pit.js'; import { lampPower } from './water.js';
+import { CARS10, CARS11, CARS12, CARS8, CARS9, CUT, KD, MELT, STATION, WORKS } from '../world/layout.js'; import { clamp } from '../core/math.js'; import { MACHINES, cut, pitField, pitState } from './pit.js'; import { lampPower } from './water.js';
 
 const NX = 36, NY = 18, NZ = 204, X0 = -32, X1 = 32, LOW = 0.35, /** Metres between two layers. */ DY = 1.15;
 /** Sections as the light sees them, world metres, rear to front. */
@@ -28,8 +29,13 @@ export const REACHES11 = CARS11.map((c) => ({ id: c.id, half: c.size[0] / 2, z0:
 export const MINSTER_ROOM = (() => { const [, nave, chapter, last] = REACHES11, half = Math.max(nave.half, last.half), top = Math.max(...last.def.roofs.map((r) => r.y)); const o = { at: [0, 0, 0], half, floor: KD - MELT.crypt, top, z1: nave.z1, z0: last.z0, gone: 0, left: { deep: 0.17, mouth: 0.36 }, shed: null, open(k) { o.gone = k; o.z0 = k > 0.5 ? chapter.z0 : last.z0; o.shed = { x: 0, half, z0: o.z0, z1: o.z1, top: top + 0.3 }; } }; o.open(0); return o; })();
 /** Is a world point under its roof? margin: metres it may be outside. */
 export const inMinster = (p, margin = 0) => p.y < MINSTER_ROOM.top + 0.6 && Math.abs(p.x) < MINSTER_ROOM.half + margin && p.z > MINSTER_ROOM.z0 - margin && p.z < MINSTER_ROOM.z1 + margin;
+/** Below decks on the Lodestar: number two hold and the cable tank, with the sky each has left: a hatch thirty metres wide, and a round hole far up. shed: as setShelter() takes it, three metres short at both ends, or the walls outside would be dark. */
+export const BELOW12 = CARS12.filter((c) => c.hold !== undefined).map((c) => { const half = c.size[0] / 2, z0 = c.at[2] - c.size[2] / 2, z1 = c.at[2] + c.size[2] / 2, tank = !!c.floors, top = tank ? c.floors.at(-1) - 0.3 : 5.3; return { id: c.id, half, z0, z1, floor: c.hold, top, at: c.at, def: c, tank, left: tank ? { deep: 0.17, mouth: 0.34 } : { deep: 0.26, mouth: 0.40 }, shed: { x: c.at[0], half: half - 0.45, z0: z0 + 3.4, z1: z1 - 3.4, top }, solid: ['well', 'hatch', 'landing'] }; });
+/** The one a world point is in, or null. margin: metres it may be outside. */
+export const belowAt = (p, margin = 0) => BELOW12.find((D) => p.y < D.top + 0.4 && Math.abs(p.x - D.at[0]) < D.half + margin && p.z > D.z0 - margin && p.z < D.z1 + margin) ?? null;
+export const inBelow = (p, margin = 0) => !!belowAt(p, margin);
 /** Places with a field of their own: the train, the stretch of z it covers, its reaches. */
-export const SITES = { 8: { train: 8, Z0: REACHES.at(-1).z0, Z1: REACHES[0].z1, reaches: REACHES }, 9: { train: 9, Z0: COLDSTORE.z0, Z1: COLDSTORE.z1, reaches: [COLDSTORE], /** Lit while it is on stage; nobody sets `share`. */ own: true }, 10: { train: 10, Z0: CELLHOUSE.z0, Z1: CELLHOUSE.z1, reaches: [CELLHOUSE], own: true }, 11: { train: 11, Z0: REACHES11.at(-1).z0, Z1: REACHES11[0].z1, reaches: REACHES11, own: true } };
+export const SITES = { 8: { train: 8, Z0: REACHES.at(-1).z0, Z1: REACHES[0].z1, reaches: REACHES }, 9: { train: 9, Z0: COLDSTORE.z0, Z1: COLDSTORE.z1, reaches: [COLDSTORE], /** Lit while it is on stage; nobody sets `share`. */ own: true }, 10: { train: 10, Z0: CELLHOUSE.z0, Z1: CELLHOUSE.z1, reaches: [CELLHOUSE], own: true }, 11: { train: 11, Z0: REACHES11.at(-1).z0, Z1: REACHES11[0].z1, reaches: REACHES11, own: true }, 12: { train: 12, Z0: BELOW12.at(-1).z0, Z1: BELOW12[0].z1, reaches: BELOW12, own: true, /** Sodium. */ lamp: [1.0, 0.60, 0.22] } };
 for (const s of Object.values(SITES)) for (const D of s.reaches) Object.defineProperty(D, 'site', { value: s });
 /** Whose field stands in the cells. */ let site = SITES[8];
 const U = new Float32Array(6 * 4), world = new Float32Array(6 * 4), view = new Float32Array(6 * 4);
@@ -56,7 +62,7 @@ vec3 hpCutGlow(vec3 p, vec3 n) { vec4 f = hpCutField(p + n * 0.4); float a = uHp
 const texel = new Uint16Array(NX * NY * NZ * 4), cells = new Float32Array(NX * NY * NZ * 4), rock = new Uint8Array(NX * NY * NZ), at3 = (i, j, k) => i + NX * (j + NY * k), xOf = (i) => X0 + ((i + 0.5) / NX) * (X1 - X0), zOf = (k) => site.Z0 + ((k + 0.5) / NZ) * (site.Z1 - site.Z0);
 const SOLID = new Set(['quay', 'wall', 'roof', 'culvert', 'bed', 'pumpcase', /* the cold store; ice lets light through */ 'coldwall', 'pillar']), HOLLOW = 'cabin';
 /** What stands in the light, in world metres: [x0, y0, z0, x1, y1, z1]. */
-export const stoneOf = (D) => D.def.colliders.filter((c) => (SOLID.has(c.kind) || c.kind === HOLLOW) && c.s && !c.ry).map(({ c, s }) => [c[0] - s[0] / 2, c[1] - s[1] / 2, c[2] - s[2] / 2, c[0] + s[0] / 2, c[1] + s[1] / 2, c[2] + s[2] / 2].map((v, i) => v + D.at[i % 3]));
+export const stoneOf = (D) => D.def.colliders.filter((c) => (SOLID.has(c.kind) || c.kind === HOLLOW || D.solid?.includes(c.kind)) && c.s && !c.ry).map(({ c, s }) => [c[0] - s[0] / 2, c[1] - s[1] / 2, c[2] - s[2] / 2, c[0] + s[0] / 2, c[1] + s[1] / 2, c[2] + s[2] / 2].map((v, i) => v + D.at[i % 3]));
 /** Lamps of a section, world metres, each with its `power`. */
 export const lampsOf = (D) => D.def.markers.filter((m) => m.type === 'light').map((m) => Object.assign(new Vector3(m.p[0] + D.at[0], m.p[1] + D.at[1], m.p[2] + D.at[2]), { power: lampPower(D.def, m) }));
 /** Work out one section. The first one of another site takes the field over. */
@@ -88,7 +94,7 @@ export class CanalLight {
     if (!this.on) { if (this.lent) { this.lent = false; pitField.image.data = this.pits; pitField.needsUpdate = true; U.fill(0); world.fill(0); for (let i = 0; i < MACHINES; i++) pitState[MACH + i * 12 + 3] = 0; } return; }
     if (this.baked !== this.site || site !== this.site) { this.baked = this.site; for (const D of this.site.reaches) bakeReach(D); if (this.lent) pitField.needsUpdate = true; } // once, behind the cut to the wharf or to the mole
     if (!this.lent) { this.lent = true; this.pits = pitField.image.data; pitField.image.data = texel; pitField.needsUpdate = true; }
-    const e = camera.position, K = CANAL_LOOK, f = lampsAt(e, this.here), R = this.site.reaches, share = this._share; for (let i = 0; i < 3; i++) world[i] = R[i + 1] ? R[i].z0 : -1e6; world[3] = share * this.strength; for (let i = 0; i < 4; i++) world[4 + i] = (R[i] ?? R[0]).floor; world[20] = site.Z0; world[21] = site.Z1; world.set(K.lamp, 8); world[11] = K.even; world[16] = 0; let n = 0;
+    const e = camera.position, K = CANAL_LOOK, f = lampsAt(e, this.here), R = this.site.reaches, share = this._share; for (let i = 0; i < 3; i++) world[i] = R[i + 1] ? R[i].z0 : -1e6; world[3] = share * this.strength; for (let i = 0; i < 4; i++) world[4 + i] = (R[i] ?? R[0]).floor; world[20] = site.Z0; world[21] = site.Z1; world.set(this.site.lamp ?? K.lamp, 8); world[11] = K.even; world[16] = 0; let n = 0;
     for (const l of this.lamps) { if (l.node) { l.node.updateWorldMatrix(true, false); l.at.setFromMatrixPosition(l.node.matrixWorld); l.dir ? l.to.copy(l.dir) : l.to.set(0, 0, -1); l.to.transformDirection(l.node.matrixWorld); } else { if (l.pos) l.at.copy(l.pos); if (l.dir) l.to.copy(l.dir).normalize(); } l.score = (l.level * l.power * l.length) / (12 + l.at.distanceTo(e)); }
     if (this.lamps.length > 1) this.lamps.sort(byScore); const P = pitState; for (let i = 0; i < MACHINES; i++) { const l = this.lamps[i], o = MACH + i * 12; if (!l || l.level <= 0) { P[o + 3] = 0; continue; } n++; const h = Math.min(l.angle / 2, 176), k = l.power * l.level * share; P[o] = l.at.x; P[o + 1] = l.at.y; P[o + 2] = l.at.z; P[o + 3] = l.length; P[o + 4] = l.to.x; P[o + 5] = l.to.y; P[o + 6] = l.to.z; P[o + 7] = cos(h * 0.72); P[o + 8] = l.color[0] * k; P[o + 9] = l.color[1] * k; P[o + 10] = l.color[2] * k; P[o + 11] = cos(Math.min(h * 1.12, 180)); }
     world[17] = n; P[7 * 4 + 1] = 0; U.set(world);

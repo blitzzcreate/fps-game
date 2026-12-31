@@ -1,4 +1,4 @@
-// What plays when. The stems are rendered by tools/audio/music.py (part one, in E), music_char.py (part two, in D) music_yard.py (part three, in G), music_town.py (part four, in C, until the whistle) music_office.py (part five, on B, until the gavel), music_pit.py (part six, on A, until the bell) music_air.py (part seven, on an F sharp that nobody plays, until the valve), music_cut.py (part eight, in E minor going down to an E it does not reach, until the sea gate; then in the major) music_works.py (part nine, one chord over a B that may not move, until the thaw), music_station.py (part ten, tuned to the mains, until they stop) and music_minster.py (part eleven, a hymn in F minor with a hole in it, until it is disclaimed): 96 BPM, 4/4, all on the same grid.
+// What plays when. The stems are rendered by tools/audio/music.py (part one, in E), music_char.py (part two, in D) music_yard.py (part three, in G), music_town.py (part four, in C, until the whistle) music_office.py (part five, on B, until the gavel), music_pit.py (part six, on A, until the bell) music_air.py (part seven, on an F sharp that nobody plays, until the valve), music_cut.py (part eight, in E minor going down to an E it does not reach, until the sea gate; then in the major) music_works.py (part nine, one chord over a B that may not move, until the thaw), music_station.py (part ten, tuned to the mains, until they stop), music_minster.py (part eleven, a hymn in F minor with a hole in it, until it is disclaimed) and music_lodestar.py (part twelve, shanties in six-eight over a hum that is a little flat, until it lets go): 96 BPM, 4/4, all on the same grid.
 // level: loudness in dB LUFS at the music bus. In a state, a number is an offset to that level; {db, heat: [from, to]} fades the layer in
 // as the fight heats up (0 calm .. 1 mayhem). when: 'skiff' | 'open' | 'basin' | 'snap' | 'surge' lets a layer in only while the player is on Lark's deck, outside, as far as the Receiver's basin is full, or as near as the Trustee's next cold snap or the Charge's next demand is (air.js, cut.js, works.js and station.js say how far). tip: the state leans left and right with `underwriter:tip`. cue: a one-shot instead of loops. hit: a one-shot on top at the change.
 // on: where the change lands ('bar' default, 'beat', 'now'). top: the grid starts anew with it, so it is heard from its first bar. next: states worth decoding in advance; it is no rule, any state may follow any other.
@@ -51,9 +51,13 @@ export const STEMS = {
   min_drums: { level: -21.5 }, min_bass: { level: -25.5 }, min_brass: { level: -24 }, min_hi: { level: -26.5 },
   cr1_drums: { level: -21.5 }, cr1_low: { level: -25.5 }, cr1_top: { level: -23.5 }, cr1_trumpets: { level: -26 }, cr2_drums: { level: -21.5 }, cr2_low: { level: -25 }, cr2_top: { level: -22.5 }, cr3_drums: { level: -21.5 }, cr3_bass: { level: -25 }, cr3_top: { level: -22 }, disclaim: { level: -20.5 },
   aud_clock: { level: -24.5 }, aud1_drums: { level: -22 }, aud1_low: { level: -24 }, aud2_drums: { level: -21.5 }, aud2_low: { level: -25 }, aud2_top: { level: -23 }, aud3_drums: { level: -21.5 }, aud3_bass: { level: -24.5 }, aud3_top: { level: -22 },
+  // Part twelve: adrift, the Lodestar, the Lift, let go. The hum is under all of it and is hardly noticed until it stops; each phase of the Lift adds a voice to the last
+  adrift: { level: -22.5 }, lod_hum: { level: -31 }, lod_tina: { level: -26 }, lod_rope: { level: -31 }, lod_pulse: { level: -26.5 }, lod_stinger: { level: -18.5 },
+  lod_drums: { level: -21.5 }, lod_bass: { level: -25.5 }, lod_band: { level: -24 }, lod_hi: { level: -27 },
+  lf1_drums: { level: -22 }, lf_low: { level: -25.5 }, lf1_top: { level: -26 }, lf_voice1: { level: -23.5 }, lf2_drums: { level: -22 }, lf2_top: { level: -25.5 }, lf_voice2: { level: -25 }, lf3_drums: { level: -22 }, lf3_bass: { level: -25.5 }, lf3_top: { level: -26 }, lf_voice3: { level: -24 }, letgo: { level: -21.5 },
 };
 /** Between two shifts of a Night Shift the next car may be on either train, in the town, in the tower, in the pit, in the ship, on the Cut, in the ice works or on the pan fields: these are kept ready then (the _high states use the same stems). */
-export const RUN_NEXT = ['combat', 'char_combat', 'town_combat', 'office_combat', 'pit_combat', 'air_combat', 'cut_combat', 'mole_combat', 'pans_combat', 'minster_combat', 'death'];
+export const RUN_NEXT = ['combat', 'char_combat', 'town_combat', 'office_combat', 'pit_combat', 'air_combat', 'cut_combat', 'mole_combat', 'pans_combat', 'minster_combat', 'lodestar_combat', 'death'];
 export const STATES = {
   menu: { layers: { drone: 0, guitar: 0 }, next: ['intro', 'explore'] },
   intro: { layers: { drone: 0, intro_swell: 0, guitar: -5 }, next: ['explore', 'combat'] },
@@ -154,6 +158,15 @@ export const STATES = {
   crown_2: { layers: { cr2_drums: 0, cr2_low: 0, cr2_top: 0, min_hi: { db: -2, heat: [0.5, 0.9] } }, next: ['crown_3'] },
   crown_3: { layers: { cr3_drums: 0, cr3_bass: 0, cr3_top: 0 }, next: ['disclaim', 'minster_explore', 'death'] },
   disclaim: { layers: { disclaim: 0 }, on: 'beat', top: true, cut: 1.2, next: ['victory'] },
+  // The Lodestar. The same grid, but every beat is three quavers. A concertina has the tune, and a ship's band when somebody shoots; for the Lift a capstan song: one man, then a few who answer him, then everybody. Nobody of them leaves again. Under all of it is the ship's own hum, a sixth of a semitone flat, and when it lets go that stops at once: a bell, and the tune by itself.
+  adrift: { layers: { adrift: 0 }, top: true, next: ['lodestar_explore', 'lodestar_combat'] },
+  lodestar_explore: { layers: { lod_hum: 0, lod_tina: 0, lod_rope: 0, lod_pulse: { db: -1, heat: [0.06, 0.4] } }, next: ['lodestar_combat', 'lodestar_combat_high'] },
+  lodestar_combat: { layers: { lod_hum: -2, lod_drums: 0, lod_bass: 0, lod_band: { db: -0.5, heat: [0.05, 0.45] }, lod_hi: { db: -1, heat: [0.45, 0.9] } }, hit: 'lod_stinger', on: 'beat', next: ['lodestar_combat_high', 'lodestar_explore'] },
+  lodestar_combat_high: { layers: { lod_hum: -2, lod_drums: 1, lod_bass: 0.5, lod_band: 0.5, lod_hi: 0 }, next: ['lodestar_combat', 'lodestar_explore'] },
+  lift_1: { layers: { lod_hum: 0, lf1_drums: 0, lf_low: 0, lf1_top: 0, lf_voice1: 0 }, hit: 'lod_stinger', top: true, next: ['lift_2'] },
+  lift_2: { layers: { lod_hum: 0, lf2_drums: 0, lf_low: 0, lf2_top: 0, lf_voice1: -0.5, lf_voice2: 0 }, next: ['lift_3'] },
+  lift_3: { layers: { lod_hum: 1, lf3_drums: 0, lf3_bass: 0, lf3_top: 0, lf_voice1: -1, lf_voice2: -1, lf_voice3: 0 }, next: ['letgo', 'lodestar_explore', 'death'] },
+  letgo: { layers: { letgo: 0 }, on: 'beat', top: true, cut: 0.3, next: ['victory'] },
   victory: { layers: {}, cue: 'victory', on: 'beat', cut: 0.6 },
   death: { layers: {}, cue: 'death', on: 'now', cut: 0.5 },
 };

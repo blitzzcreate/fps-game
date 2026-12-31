@@ -10,6 +10,7 @@ import { TUNE } from './tuning.js';
 import { attachRumble, friction } from './pad.js'; import { NearMiss } from './nearMiss.js';
 import { mod } from '../perks/mod.js'; import { addLamp } from '../core/lamp.js'; import { addOverboard } from '../core/overboard.js'; import { addWater } from '../core/water.js'; import { addFooting } from '../core/ice.js'; import { addCurrent } from '../core/current.js'; import { addMelt } from '../core/melt.js'; import { addPlating } from '../core/plating.js';
 
+/** A shove straight off the plating that is stronger than this (m/s) is more than the boots hold. */ const OFF_PLATE = 2.5;
 const PITCH = 1.5, _e = new Euler(0, 0, 0, 'YXZ'), _v = new Vector3(), _w = new Vector3(), _fq = new Quaternion();
 
 const MAX_HEALTH = 100;
@@ -45,8 +46,8 @@ export function create(ctx) {
       const m = p.mounted; if (!m) return; feel.startBlend(0.26); _e.setFromQuaternion(ctx.cameraRig.base.quat); p.yaw = _e.y; p.pitch = clamp(_e.x, -PITCH, PITCH); p.mounted = null; let at = pos ?? null; if (!at && m.exitPos) at = m.exitPos(_w) ?? _w; if (at) body.pos.copy(at);
       body.vel.set(0, 0, 0); body.grounded = false; body.airTime = 0; feel.eye = CONFIG.eyeStand; feel.step = 0; move.lastPlat = null; ctx.events.emit('player:dismount', { mount: m });
     },
-    /** Shove the player: v in m/s. Control comes back over a quarter of a second. */
-    knockback(v) { if (p.mounted || p.mantling || !p.alive) return; if (p.sliding) move._slideEnd(); body.vel.add(v); if (v.y > 0.5) body.grounded = false; move.knockT = 0.28; },
+    /** Shove the player: v in m/s. Control comes back over a quarter of a second. On plating a shove away from the steel takes the boots off it, and so does any with `off`. */
+    knockback(v, { off = false } = {}) { if (p.mounted || p.mantling || !p.alive) return; if (p.sliding) move._slideEnd(); body.vel.add(v); const up = v.dot(p.up); if (up > 0.5) body.grounded = false; if (p.plate && (off || up > OFF_PLATE)) p.plateOff('knock'); move.knockT = 0.28; },
     /** Turn the view to a world point (Vector3 or () => Vector3) over some seconds. The mouse is ignored meanwhile. */
     lookAt(point, seconds = 0.7) { look = point ? { point, t: 0, dur: Math.max(0.01, seconds), yaw: p.yaw, pitch: p.pitch } : null; },
     /**
@@ -70,7 +71,7 @@ export function create(ctx) {
   /** A swimmer has no hands for a gun. Whoever else had put it away already gets it back themselves. */ let stowed = false; const stow = () => { const W = ctx.weapons; if (!W?.setHidden || W.visible === false) return; stowed = true; W.setHidden(true); }, draw = () => { if (stowed) { stowed = false; ctx.weapons?.setHidden?.(false); } }; addWater(ctx, p, { guns: (on) => (on ? draw() : stow()) }); p.stow = () => { if (p.swimming && ctx.weapons?.visible) stow(); };
   /** On ice, and held by the feet: player.onIce, player.held, player.hold({seconds, by, onBreak}). */ addFooting(ctx, p, { lift: (dy) => { feel.step = clamp(feel.step + dy, -0.6, 0.6); } });
   /** Rain and streams, and the crypt: player.wet, player.inCrypt. */ addMelt(ctx, p, { hurt: (a, info) => vitals.damage(a, info) });
-  /** Steel that is a floor for a while: player.plate, player.up, player.down, player.frame. */ addPlating(ctx, p, { stand: TUNE.stand, changed: ({ plate }) => { if (p.sliding) move._slideEnd(); p.dashing = false; move.airRef.set(0, 0, 0); move.pushT = 0; if (plate) move.mantle = null; } });
+  /** Steel that is a floor for a while: player.plate, player.up, player.down, player.frame. */ addPlating(ctx, p, { stand: TUNE.stand, eye: () => feel.height, changed: (e) => { move.replant(e); feel.boots(e); if (look) { look.dur = Math.max(0.01, look.dur * (1 - look.t)); look.t = 0; look.yaw = p.yaw; look.pitch = p.pitch; } } });
   /** Which pan they stand in, and what a live one does: player.inPan, player.insulated. */ addCurrent(ctx, p, { hurt: (a, info) => vitals.damage(a, info) });
   p.onLand = (v) => feel.onLand(v);
   addOverboard(ctx, p, { back: (P, local, yaw) => { p.teleport(P.toWorld(local, _w).setY(_w.y + 0.03), yaw, 0); move.lastPlat = P; p.invuln = 1.2; }, hurt: (a, info) => { if (p.sliding) move._slideEnd(); p.dashing = false; tether.end('gone'); p.damage(a, info); } }); /** What blows at the player just now: 'gust', 'jet', 'riser' or null. */ p.blown = null;

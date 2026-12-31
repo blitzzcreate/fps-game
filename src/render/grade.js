@@ -60,7 +60,11 @@ export const GRADES = {
   vesperal: G({ exposure: 1.02, key: -2.9, wb: [1.0, 1.0, 1.0], slope: [1.085, 1.08, 1.075], offset: [-0.006, -0.006, -0.004], power: [1.38, 1.38, 1.35], sat: 1.14, shadow: [0.0006, 0.0018, 0.0042], high: [1.025, 1.0, 0.95], bloom: 0.95, vig: 0.2, chroma: 0.11, grain: 0.4 }),
   minster: G({ exposure: 1.30, key: -3.5, wb: [0.995, 1.0, 1.0], slope: [1.085, 1.085, 1.085], offset: [-0.005, -0.005, -0.004], power: [1.34, 1.34, 1.32], sat: 1.12, shadow: [0.0010, 0.0020, 0.0038], high: [1.02, 1.0, 0.965], bloom: 0.8, vig: 0.19, chroma: 0.10, grain: 0.4 }),
   mirror: G({ exposure: 0.46, key: -2.6, wb: [1.0, 1.0, 1.01], slope: [1.08, 1.07, 1.075], offset: [-0.008, -0.008, -0.006], power: [1.45, 1.45, 1.42], sat: 1.24, shadow: [0.0004, 0.0010, 0.0036], high: [1.015, 1.0, 0.97], bloom: 1.0, vig: 0.14, chroma: 0.07, grain: 0.18 }),
+  // Part twelve. Lodestar: a gold sun ten degrees up and cold steel in the shade; the sea keeps its black. Tween: under the deck, the eye open, sodium lamps that stay orange, daylight through the hatch that stays short of white. Lodestone (#7a5cff) has to stay violet in both, away from Dispatch's and from vitriol blue (tests/render.lodestar.test.js).
+  lodestar: G({ exposure: 0.66, key: -2.9, wb: [1.01, 1.0, 1.0], slope: [1.10, 1.09, 1.085], offset: [-0.012, -0.011, -0.008], power: [1.43, 1.43, 1.39], sat: 1.18, shadow: [-0.0004, 0.0012, 0.0058], high: [1.03, 1.0, 0.94], bloom: 0.9, vig: 0.17, chroma: 0.10, grain: 0.35 }),
+  tween: G({ exposure: 1.22, key: -3.7, wb: [1.0, 1.0, 1.0], slope: [1.085, 1.08, 1.08], offset: [-0.005, -0.005, -0.004], power: [1.35, 1.35, 1.32], sat: 1.16, shadow: [0.0010, 0.0018, 0.0044], high: [1.02, 1.0, 0.96], bloom: 0.75, vig: 0.2, chroma: 0.11, grain: 0.45 }),
 };
+/** What a live coil close by does to any grade: violet in the deep shade, a little more colour. */ export const COIL_TINT = { shadow: [0.0030, 0.0012, 0.0105], sat: 0.05 };
 const KEYS = Object.keys(GRADES.day), flat = (g) => KEYS.flatMap((k) => g[k]), OFF = {}; { let o = 0; for (const k of KEYS) { OFF[k] = o; o += Array.isArray(GRADES.day[k]) ? 3 : 1; } }
 
 const FRAG = /* glsl */`
@@ -96,7 +100,7 @@ void main() {
 export class Grade {
   constructor() {
     this.pass = new Pass(FRAG, { tEye: null, uEye: { value: [-2.6, 0.3, -0.28, 0.5] }, tHDR: null, tBloom: null, tShafts: null, uTexel: { value: new Vector2() }, uLens: { value: new Vector2(0.5, 0.5) }, uExposure: 1, uBloom: 1, uVig: 0, uChroma: 0, uAspect: 1.78, uSat: 1, uShafts: 1, uDesat: 0, uBlur: 0, uFlash: 0, uFade: 1, uWB: { value: new Vector3(1, 1, 1) }, uSlope: { value: new Vector3(1, 1, 1) }, uOffset: { value: new Vector3() }, uPower: { value: new Vector3(1, 1, 1) }, uShadow: { value: new Vector3() }, uHigh: { value: new Vector3(1, 1, 1) }, uFlashCol: { value: new Vector3(1.6, 1.45, 1.2) }, uVigCol: { value: new Vector3(0.05, 0.03, 0.03) } });
-    this.name = 'day'; this.cur = flat(GRADES.day); this.from = this.cur.slice(); this.to = this.cur.slice(); this.t = 1; this.dur = 0; /** Extra stops, set by photo mode. */ this.bias = 0; /** Stops the eye has opened in the dark of the pit; the renderer sets it. */ this.night = 0; /** How dark the thunderhead makes it, 0..1 (crystal.js), and stops the lightning opens the picture; the renderer sets both. */ this.storm = 0; this.kick = 0;
+    this.name = 'day'; this.cur = flat(GRADES.day); this.from = this.cur.slice(); this.to = this.cur.slice(); this.t = 1; this.dur = 0; /** Extra stops, set by photo mode. */ this.bias = 0; /** Stops the eye has opened in the dark of the pit; the renderer sets it. */ this.night = 0; /** How dark the thunderhead makes it, 0..1 (crystal.js), and stops the lightning opens the picture; the renderer sets both. */ this.storm = 0; this.kick = 0; /** How near a live coil is, 0..1 (field.js); the renderer sets it. */ this.coil = 0;
   }
   get(k, i = 0) { return this.cur[OFF[k] + i]; }
   set(name, seconds = 1) { const g = GRADES[name]; if (!g) return console.warn('[render] unknown grade', name); if (name === this.name && this.t >= 1) return; this.name = name; this.from = this.cur.slice(); this.to = flat(g); this.t = seconds > 0 ? 0 : 1; this.dur = seconds; if (this.t === 1) this.cur = this.to.slice(); }
@@ -107,7 +111,7 @@ export class Grade {
   /** pulse: {chroma, vignette, desat, blur, flash} current values. */
   apply(p) {
     const u = this.pass.u, v = (n, k) => u[n].value.set(this.get(k), this.get(k, 1), this.get(k, 2)); v('uWB', 'wb'); v('uSlope', 'slope'); v('uOffset', 'offset'); v('uPower', 'power'); v('uShadow', 'shadow'); v('uHigh', 'high');
-    const S = this.storm; if (S > 0) { const w = u.uWB.value; w.set(w.x * (1 + (STORM.wb[0] - 1) * S), w.y * (1 + (STORM.wb[1] - 1) * S), w.z * (1 + (STORM.wb[2] - 1) * S)); }
-    u.uExposure.value = 2 ** (this.get('exposure') + this.bias + this.night + this.kick + STORM.stops * S); u.uEye.value[0] = this.get('key'); u.uBloom.value = this.get('bloom'); u.uVig.value = this.get('vig') + p.vignette + STORM.vig * S; u.uChroma.value = (this.get('chroma') + p.chroma * 6) * 0.02; u.uSat.value = this.get('sat') + STORM.sat * S; u.uDesat.value = p.desat; u.uBlur.value = p.blur * 0.35; u.uFlash.value = p.flash;
+    const S = this.storm; if (S > 0) { const w = u.uWB.value; w.set(w.x * (1 + (STORM.wb[0] - 1) * S), w.y * (1 + (STORM.wb[1] - 1) * S), w.z * (1 + (STORM.wb[2] - 1) * S)); } const C = this.coil; if (C > 0) { const w = u.uShadow.value, t = COIL_TINT.shadow; w.set(w.x + t[0] * C, w.y + t[1] * C, w.z + t[2] * C); }
+    u.uExposure.value = 2 ** (this.get('exposure') + this.bias + this.night + this.kick + STORM.stops * S); u.uEye.value[0] = this.get('key'); u.uBloom.value = this.get('bloom'); u.uVig.value = this.get('vig') + p.vignette + STORM.vig * S; u.uChroma.value = (this.get('chroma') + p.chroma * 6) * 0.02; u.uSat.value = this.get('sat') + STORM.sat * S + COIL_TINT.sat * C; u.uDesat.value = p.desat; u.uBlur.value = p.blur * 0.35; u.uFlash.value = p.flash;
   }
 }

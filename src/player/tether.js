@@ -19,7 +19,7 @@ export class Tether {
   tick(dt) { const t = this.t; if (!t) return; if (!this.p.alive || this.p.tumbling) return this.end('gone'); if ((t.left -= dt) <= 0) this.end('time'); }
   /** Replaces running and air control while the chain is taut. Gravity, jumping and collisions carry on as usual. */
   pull(dt, wish, wishLen) {
-    const { p, t } = this, b = p.body, K = T.tether; t.from(_f); _f.sub(b.pos).setY(0); const d = _f.length(), v = d > K.stop ? t.speed : 0, w = (p.crouched ? T.crouch : T.walk) * K.move * wishLen; if (d > 1e-3) _f.multiplyScalar(v / d); else _f.set(0, 0, 0);
-    p.sprinting = false; p.targetSpeed = v; if (!b.grounded && b.platform === null) _f.add(p.move.airRef); _v.set(_f.x + wish.x * w - b.vel.x, 0, _f.z + wish.z * w - b.vel.z); const l = _v.length(), a = K.accel * dt; if (l > a) _v.multiplyScalar(a / l); b.vel.add(_v);
+    const { p, t } = this, b = p.body, K = T.tether; t.from(_f); _f.sub(b.pos); if (p.plate) p.into(_f); _f.setY(0); const d = _f.length(), v = d > K.stop ? t.speed : 0, w = (p.crouched ? T.crouch : T.walk) * K.move * wishLen; if (d > 1e-3) _f.multiplyScalar(v / d); else _f.set(0, 0, 0);
+    p.sprinting = false; p.targetSpeed = v; if (!p.plate && !b.grounded && b.platform === null) _f.add(p.move.airRef); _v.set(_f.x + wish.x * w - b.vel.x, 0, _f.z + wish.z * w - b.vel.z); const l = _v.length(), a = K.accel * dt; if (l > a) _v.multiplyScalar(a / l); b.vel.add(_v);
   }
 }

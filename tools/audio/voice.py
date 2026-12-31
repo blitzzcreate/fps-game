@@ -34,6 +34,11 @@
            moment, very quietly. From the letter on it is a proclamation, read out from the tower to a whole town in the open air after two trumpets where there should be three (`proclaimed`). From crown_nave on it is in the big wet
            room (`enthroned`), and from crown_boss_1 on close by, with an iron cage round it and chains that take the weight when it stops. In crown_die the other one is gone, the room goes too, and there is one drop
   Part eleven otherwise: OFFICE opens the letter at the table under the awning, is on the trunk line while the player is up the hill, and taps an egg at the end
+  LIFT     THE LIFT. A salvage master of the hearty kind, delighted to see you, and with a tune in him: everybody else in this cast has had melody taken away, he has been given more. He has no mouth, he has a pole face five metres across,
+           so his voice is something that the magnet does to the hum: every syllable is pulled on to the nearest note of it and stays there (`hearty`), the pot rings with the vowels, a contactor closes before he speaks and opens after. Over
+           the water he is on the ship's hailer (`hailed`), in the hold and the tank he is in the plates (`plated`), from lift_boss_1 on he hangs overhead with a yard of loose steel buzzing on his face (`overhead`). In lift_die he lets go:
+           the hum goes down while he speaks, nothing pulls the words straight any more, and the last few are only a kind man's
+  Part twelve otherwise: OFFICE is on the trunk line, with the charter in front of her; in office_letgo she is in the room, and a penny goes into an envelope
   Part ten otherwise: OFFICE is in the room for the telephone (`office_demand`: it rings behind her) and again at the end, out in the rain; in between she is on the trunk line
 Usage: python voice.py <id> ...   (no ids: everything, and the older lines come out as other takes. Do not.)   Raw takes are cached in $HP_AUDIO_TMP/raw. Writes public/assets/audio/voice/*.mp3 and durations.json."""
 import hashlib, json, sys
@@ -125,7 +130,15 @@ LARK = dict(
     lark_chapter_bells=D(1.05, 0.05, (0.26, 0.44)), lark_chapter_ring=D(1.07, 0.45, (0.30, 0.42)), lark_chapter_mason=D(1.08, 0.3, (0.22, 0.42)), lark_chapter_coat=D(1.09, 0.4, (0.18, 0.34)), lark_stair=D(1.03, 0, (0.30, 0.52)),
     lark_crown_1=D(1.10, 0.45, (0.16, 0.32)), lark_crown_hit=D(1.11, 0.65, (0.18, 0.34)), lark_crown_2=D(1.11, 0.5, (0.16, 0.32)), lark_crown_tribute=D(1.15, 0.85, (0.12, 0.20)), lark_crown_3=D(1.11, 0.55, (0.15, 0.30)),
     lark_win11_1=D(1.03, 0.05, (0.30, 0.54)), lark_quiet=D(0.96, 0, (0.60, 0.95)), lark_mirror=D(0.98, 0, (0.40, 0.66)), lark_win11_2=D(0.97, 0, (0.42, 0.74)),
-    lark_spout_1=D(1.07, 0.25, (0.22, 0.34)), lark_spout_2=D(1.13, 0.75, (0.16, 0.26)), lark_hurt_load=D(1.06, 0.2, (0.24, 0.38)), lark_hurt_great_seal=D(1.06, 0.25, (0.22, 0.34)), lark_hurt_writ=D(1.07, 0.25, (0.24, 0.40)), lark_respawn_11=D(1.03, 0, (0.28, 0.46)))
+    lark_spout_1=D(1.07, 0.25, (0.22, 0.34)), lark_spout_2=D(1.13, 0.75, (0.16, 0.26)), lark_hurt_load=D(1.06, 0.2, (0.24, 0.38)), lark_hurt_great_seal=D(1.06, 0.25, (0.22, 0.34)), lark_hurt_writ=D(1.07, 0.25, (0.24, 0.40)), lark_respawn_11=D(1.03, 0, (0.28, 0.46)),
+    # Part twelve. A clear morning at sea and a job of her own. She is at ease and rather proud of it, and the magnet amuses her; the lessons are slow and exact, `jump` is not. Once the bell is back she takes her time over every word
+    lark_buoy_1=D(1.02, 0, (0.30, 0.58)), lark_buoy_2=D(1.04, 0.05, (0.26, 0.46)), lark_buoy_3=D(1.05, 0.05, (0.24, 0.44)), lark_buoy_4=D(1.04, 0.05, (0.26, 0.48)),
+    lark_after=D(1.04, 0.05, (0.26, 0.44)), lark_after_bend=D(1.04, 0.1, (0.26, 0.44)), lark_after_bent=D(1.05, 0.4, (0.32, 0.48)), lark_after_scrap=D(1.05, 0.1, (0.24, 0.42)), lark_after_cut=D(1.05, 0.05, (0.26, 0.42)), lark_after_walk=D(1.04, 0.05, (0.26, 0.48)), lark_after_walked=D(1.03, 0.1, (0.30, 0.50)), lark_after_clear=D(1.04, 0, (0.28, 0.48)),
+    lark_hold=D(1.05, 0.15, (0.22, 0.42)), lark_hold_lane=D(1.09, 0.45, (0.18, 0.34)), lark_hold_taken=D(1.04, 0.3, (0.40, 0.52)), lark_hold_brass=D(1.07, 0.25, (0.20, 0.40)), lark_hold_pin=D(1.12, 0.65, (0.15, 0.28)), lark_hold_big=D(1.09, 0.4, (0.18, 0.38)), lark_hold_side=D(1.04, 0.05, (0.26, 0.46)), lark_hold_clear=D(1.0, 0, (0.46, 0.70)),
+    lark_tier=D(1.04, 0.05, (0.26, 0.44)), lark_tier_keeper=D(1.07, 0.25, (0.24, 0.46)), lark_tier_turned=D(1.08, 0.45, (0.20, 0.38)), lark_tier_grenade=D(1.08, 0.45, (0.24, 0.40)), lark_tier_big=D(1.09, 0.4, (0.18, 0.34)), lark_tier_clear=D(1.03, 0, (0.30, 0.50)), lark_gantry=D(1.03, 0, (0.30, 0.54)),
+    lark_lift_1=D(1.09, 0.45, (0.16, 0.32)), lark_lift_2=D(1.10, 0.5, (0.16, 0.30)), lark_lift_plating=D(1.13, 0.75, (0.14, 0.24)), lark_lift_3=D(1.10, 0.5, (0.16, 0.30)), lark_lift_letgo=D(0.97, 0, (0.52, 0.80)),
+    lark_win12_1=D(1.0, 0, (0.36, 0.62)), lark_buoy_bell=D(0.96, 0, (0.60, 0.90)), lark_compass=D(0.97, 0, (0.52, 0.76)), lark_win12_2=D(0.98, 0, (0.40, 0.68)),
+    lark_lane_1=D(1.07, 0.25, (0.22, 0.36)), lark_lane_2=D(1.13, 0.75, (0.14, 0.24)), lark_hurt_drop=D(1.05, 0.2, (0.24, 0.38)), lark_hurt_return=D(1.07, 0.3, (0.22, 0.36)), lark_respawn_12=D(1.03, 0, (0.28, 0.46)))
 # Lines that can fall while one stands on the skiff: on the way in, in the crossings, under the ship, and after she has caught somebody
 DECK = ('lark_skiff_1', 'lark_skiff_blister', 'lark_skiff_blister_hit', 'lark_skiff_belly', 'lark_skiff_stern', 'lark_back', 'lark_back_adjusters', 'lark_back_gap', 'lark_writer_2', 'lark_writer_doors', 'lark_over_1', 'lark_over_2', 'lark_over_3', 'lark_hurt_ballast', 'lark_respawn_7')
 # He is in no hurry. Everybody comes to him in the end. The pauses are where a hand would be laid on one's arm
@@ -155,7 +168,11 @@ OFF = dict(office_notice=D(0.98, 0, (0.40, 0.56)), office_halt=D(1.0, 0, (0.42, 
     office_demand=D(0.94, 0, (0.52, 0.78)), office_demand_2=D(0.94, 0, (0.52, 0.76)), office_pans=D(0.95, 0, (0.50, 0.74)), office_cellhouse=D(0.95, 0, (0.50, 0.72)), office_yard=D(0.95, 0, (0.52, 0.80)), office_tunnel=D(0.94, 0, (0.52, 0.78)),
     office_charge_3=D(0.95, 0, (0.50, 0.76)), office_earth=D(0.92, 0, (0.58, 0.88)), office_rain=D(0.90, 0, (0.66, 0.96)),
     office_letter=D(0.94, 0, (0.52, 0.78)), office_letter_2=D(0.92, 0, (0.60, 0.88)), office_close=D(0.95, 0, (0.50, 0.74)), office_nave=D(0.95, 0, (0.50, 0.76)), office_chapter=D(0.94, 0, (0.52, 0.80)), office_stair=D(0.94, 0, (0.54, 0.82)),
-    office_crown_3=D(0.96, 0, (0.46, 0.68)), office_disclaim=D(0.92, 0, (0.58, 0.90)), office_mirror=D(0.90, 0, (0.70, 1.00)))
+    office_crown_3=D(0.96, 0, (0.46, 0.68)), office_disclaim=D(0.92, 0, (0.58, 0.90)), office_mirror=D(0.90, 0, (0.70, 1.00)),
+    office_buoy=D(0.94, 0, (0.52, 0.80)), office_after=D(0.95, 0, (0.50, 0.78)), office_tier=D(0.93, 0, (0.56, 0.84)), office_gantry=D(0.95, 0, (0.50, 0.76)), office_lift_3=D(0.96, 0, (0.46, 0.70)), office_letgo=D(0.91, 0, (0.66, 0.96)))
+# Hearty: he runs at the first word and is sorry when a sentence is over. In the fight the lines are as short as the time there is
+HOY = dict(lift_hail=D(1.10, 0, (0.30, 0.44)), lift_hail_2=D(1.08, 0, (0.32, 0.46)), lift_hold=D(1.08, 0, (0.32, 0.46)), lift_tier=D(1.06, 0, (0.34, 0.48)), lift_boss_1=D(1.08, 0, (0.30, 0.42)), lift_drop=D(1.18, 0, (0.14, 0.20)), lift_chain=D(1.14, 0, (0.20, 0.26)), lift_rivet=D(1.16, 0, (0.18, 0.24)), lift_salvage=D(1.18, 0, (0.14, 0.20)), lift_sweep=D(1.16, 0, (0.18, 0.26)),
+    lift_strip=D(1.08, 0, (0.28, 0.38)), lift_p1=D(1.02, 0, (0.40, 0.54)), lift_boss_2=D(1.08, 0, (0.28, 0.42)), lift_foot=D(1.12, 0, (0.24, 0.32)), lift_hurt=D(1.12, 0, (0.22, 0.30)), lift_p2=D(1.03, 0, (0.38, 0.54)), lift_boss_3=D(1.08, 0, (0.28, 0.40)), lift_open=D(1.14, 0, (0.20, 0.28)), lift_die=D(0.96, 0, (0.80, 1.05)))
 # Numbers are said as one writes them. gap: the stroke of a pencil, always about the same; `receiver_p2` is the only time it is not
 LOTS = dict(receiver_notice=D(1.24, 0, (0.26, 0.32)), receiver_notice_2=D(1.24, 0, (0.26, 0.32)), receiver_flight=D(1.24, 0, (0.26, 0.32)), receiver_dock=D(1.24, 0, (0.26, 0.32)), receiver_boss_1=D(1.26, 0, (0.26, 0.32)), receiver_p1=D(1.22),
     receiver_boss_2=D(1.26, 0, (0.25, 0.30)), receiver_p2=D(1.26, 0, (0.26, 0.62)), receiver_boss_3=D(1.27, 0, (0.25, 0.30)), receiver_die=D(1.0, 0, (1.15, 1.15)))
@@ -433,7 +450,7 @@ def trunk(x, d, r, i):
     """The secretary, put through from the tower to the set in the skiff: a good microphone on a long line. Wider than Lark's radio and without its spit; the room she sits in is still round her. Where she quotes the policy she turns the page first."""
     from sfx_office import leaves
     from sfx_chairman import chamber
-    x = comp(hp(x, 90), -25, 4, 0.004, 0.1); x = x / np.percentile(np.abs(x), 99.7); page = i in ('office_stern', 'office_keel', 'office_writer_3', 'office_cut_2', 'office_receiver_3', 'office_frost_2', 'office_trustee_3', 'office_charge_3', 'office_earth', 'office_close', 'office_chapter', 'office_crown_3', 'office_disclaim'); pre = 0.62 if page else 0.16; n = N(pre) + len(x) + N(0.75); y = np.zeros(n); add(y, x, pre)
+    x = comp(hp(x, 90), -25, 4, 0.004, 0.1); x = x / np.percentile(np.abs(x), 99.7); page = i in ('office_stern', 'office_keel', 'office_writer_3', 'office_cut_2', 'office_receiver_3', 'office_frost_2', 'office_trustee_3', 'office_charge_3', 'office_earth', 'office_close', 'office_chapter', 'office_crown_3', 'office_disclaim', 'office_buoy', 'office_after', 'office_tier', 'office_lift_3'); pre = 0.62 if page else 0.16; n = N(pre) + len(x) + N(0.75); y = np.zeros(n); add(y, x, pre)
     if page: q = leaves(r, 0.55, np.sin(np.pi * T(0.55) / 0.55), 26); add(y, q / np.abs(q).max(), 0.10, 0.20)
     y = y + 0.11 * unit(conv(hp(y, 150), chamber(.9, 71))[:n]) * rms(y); y = sat(y, 1.15, 0.06); y = speaker(y, 230, 5000, ((420, 1.5, 1.0), (1700, 1.5, 1.2), (3000, 4, 1.1))); L = n / SR; pk = np.abs(y).max(); add(y, lp(counter(r, 1500), 4200), 0.0, 0.13 * pk); add(y, lp(counter(r, 1300), 3600), L - 0.62, 0.10 * pk)
     line = bp(white(L, r), 400, 3600) * 0.0028 + (sine(50, L) * 0.4 + sine(150, L)) * 0.0006; return limit(hp(tail(y + line * curve(L, (0, 0), (0.02, 1), (L - 0.62, 1), (L - 0.6, 0), (L, 0)), -50, 0.2), 90, 2), -1.0)
@@ -610,6 +627,45 @@ def enthroned(x, d, r, near=True, dying=False):
     dr = dr + 0.8 * unit(conv(dr, big)[:n] + 1e-12) * rms(dr); wet_ = dr / max(np.abs(dr).max(), 1e-9) * (0.55 if not dying else 0.9) * lv; return limit(hp(tail(y + w * life + wet_, -48 if not dying else -56, 0.5), 70, 2), -1.0)
 OUTSIDE = {'crown_notice', 'crown_notice_2'}; ROOMY = {'crown_nave', 'crown_chapter'}
 
+# ── Part twelve ──────────────────────────────────────────────────────────────
+OFFING = {'office_buoy', 'office_after', 'office_tier', 'office_gantry', 'office_lift_3'}
+def hearty(text, d, r, loose=False):
+    """Two big cheerful men in one, with a third as much melody again; and then the magnet has it: every syllable is drawn on to the nearest note of the ship's own scale (the hum is a G, a sixth of a semitone flat). It is at the note at once, a note a syllable, and it does not wander once it is there: he is always on the point of singing.
+    loose: the hold weakens from the first sentence to the last."""
+    import warnings; warnings.simplefilter('ignore'); import pyworld as pw
+    x = A(sentences(text, {'am_fenrir': 0.55, 'am_puck': 0.45}, d['speed'], d['gap'], r)); f, t = pw.harvest(x, SR, f0_floor=65, f0_ceil=400); f = pw.stonemask(x, f, t, SR); sp, ap = pw.cheaptrick(x, f, t, SR), pw.d4c(x, f, t, SR); v = f > 0; m = np.median(np.log(f[v])); n = len(f)
+    q = np.interp(np.arange(n), np.nonzero(v)[0], (np.log(f[v]) - m) * 1.3) / np.log(2) * 12 + 7; s = np.clip(q, -2, 19); notes = np.array([o + k for o in (-12, 0, 12) for k in (0, 2, 4, 5, 7, 9, 10)]); hold = s.copy()
+    e = np.interp(np.arange(n) * 0.005, T(len(x) / SR)[:len(x)], smooth(follow(x, 0.004, 0.03), 0.012)); runs = np.flatnonzero(np.diff(np.concatenate([[0], v.astype(int), [0]]))).reshape(-1, 2)
+    for a, z in runs:  # a run of voice is cut where it is quietest into pieces the length of a syllable, and every piece is one note
+        cuts = [a]
+        while z - cuts[-1] > 44: c = cuts[-1] + 18 + int(np.argmin(e[cuts[-1] + 18:min(cuts[-1] + 44, z - 16)])); cuts.append(c)
+        for c0, c1 in zip(cuts, [*cuts[1:], z]): hold[c0:c1] = notes[np.argmin(np.abs(notes - np.median(s[c0:c1])))]
+    hold = np.convolve(np.pad(hold, 2, 'edge'), np.ones(5) / 5, 'valid'); k = (0.93 * np.clip(1.15 - 1.5 * np.arange(n) / n, 0, 1) if loose else np.full(n, 0.93)); out = s * (1 - k) + hold * k; g = np.where(v, 97.0 * 2 ** (out / 12), 0.0)
+    w = np.minimum(np.arange(sp.shape[1]) * 1.05, sp.shape[1] - 1); sp = np.stack([np.interp(w, np.arange(sp.shape[1]), z) for z in sp]).copy(order='C'); return fit(pw.synthesize(g, sp, np.clip(ap ** 1.1, 0, 1), SR), len(x))
+def field(y, x, pre, r, off=None):
+    """What the magnet does round the words. The hum closes in before the first of them and opens after the last; the pot rings at whole multiples of it; and a washer on the pole face buzzes with every vowel. off: the hum runs down from here to the end, in seconds."""
+    from sfx_lodestar import magnet, contactor_, filings
+    n = len(y); L = n / SR; end = pre + len(x) / SR; lv = rms(x); e = np.minimum(follow(y, 0.005, 0.10) / np.percentile(np.abs(x), 97), 1); on = curve(L, (0, 0), (max(pre - 0.10, .02), .3), (pre, 1), (end + .06, 1), (min(end + .34, L), 0), (L, 0)) if off is None else curve(L, (0, 0), (.03, 1), (off, .8), (end + .2, 0), (L, 0))
+    k = 1.0 if off is None else 2 ** (-1.7 * np.clip((T(L)[:n] - off) / (end + .2 - off), 0, 1) ** 1.6); hum = fit(magnet(r, L, 1.0, k, 2.2), n); ringing = ring(hp(y, 120), (97.0 * np.array([1, 2, 3, 4, 5, 6, 8, 12.]), np.array([.5, .8, 1, .9, .6, .5, .35, .2]), np.array([.20, .22, .20, .16, .12, .10, .07, .04]))); wash = np.maximum(0, y / np.abs(y).max() - .32) * white(L, r)[:n]
+    out = hum / rms(hum) * lv * on * (.20 - .10 * smooth(e, .02)) + unit(ringing) * lv * .21 * (1 if off is None else np.sqrt(on)) + unit(lp(hp(wash, 1800), 6500)) * lv * .085 * (1 if off is None else on); pk = np.abs(x).max()
+    if off is None: add(out, lp(contactor_(r, 1, 520), 5200), max(0, pre - .13), .20 * pk); add(out, lp(contactor_(r, 1, 410), 4200), end + .10, .13 * pk)
+    return out
+def hailed(x, d, r):
+    """Over nine miles of flat water, by the ship's hailer: a horn as big as a bath, very well meant. It comes a second time from the bar, and a third from the harbour wall."""
+    x = comp(hp(x, 110), -26, 4, 0.004, 0.1); x = x / np.percentile(np.abs(x), 99.7); pre, post = .42, 1.9; n = N(pre) + len(x) + N(post); y = np.zeros(n); add(y, x, pre); y = y + field(y, x, pre, r); y = speaker(sat(y * .8, 1.5, .08), 210, 4600, ((430, 3, 1.1), (1500, 3.5, 1.0), (2900, 4.5, 1.1)))
+    w = conv(hp(y, 240), taps(2.6, [(t, g, f, 0) for t, g, f in ((.09, .20, 3400), (.36, .20, 2600), (.71, .15, 1900), (1.24, .09, 1300), (1.9, .05, 900))], 1))[:n]; return limit(hp(tail(y + .62 * w, -46, .5), 120, 2), -1.0)
+def plated(x, d, r, tank=False):
+    """From nowhere in particular: the plates say it. The whole hull is his loudspeaker, so it is broad and brown and it comes from behind, and the room has it back."""
+    from sfx_lodestar import holdair, tankair
+    x = comp(hp(x, 90), -26, 4, 0.004, 0.1); x = peak(peak(x, 240, 2.5, .9), 2700, 5, .9); x = x / np.percentile(np.abs(x), 99.7); pre, post = .40, 2.6; n = N(pre) + len(x) + N(post); y = np.zeros(n); add(y, x, pre); y = y + field(y, x, pre, r) * 1.25; w = unit(conv(hp(y, 190), (tankair if tank else holdair)(2.8, 1491))[:n]) * rms(x); return limit(hp(tail(lp(sat(y * .7, 1.3, .05), 7600) + .30 * w, -46, .5), 75, 2), -1.0)
+def overhead(x, d, r, dying=False):
+    """Close by, five metres across, hanging over one's hat. dying: see the top of this file; at the end there is the sea."""
+    from sfx_lodestar import deckair
+    from sfx_cut import lap_
+    x = comp(hp(x, 80), -26, 4, 0.004, 0.1); x = highshelf(peak(peak(x, 200, 2, .9), 2900, 4.5, .8), 7500, 1); x = x / np.percentile(np.abs(x), 99.7); pre, post = (.30, 2.6) if dying else (.24, .9); n = N(pre) + len(x) + N(post); y = np.zeros(n); add(y, x, pre); f_ = field(y, x, pre, r, pre + .22 * len(x) / SR if dying else None); y = sat(y * .65, 1.2, .05) / .65 + f_ * 1.3; w = unit(conv(hp(y, 200), deckair(1.0, 1492))[:n]) * rms(x); y = y + .20 * w
+    if dying: add(y, lp(lap_(r, 1.2, 210), 1400), (n / SR) - 1.7, .22 * np.abs(x).max())
+    return limit(hp(tail(y, -48 if not dying else -54, .4), 60, 2), -1.0)
+
 SHIPSIDE = {'office_ship', 'office_ship_2', 'office_stern', 'office_keel', 'office_back', 'office_writer_3'}
 def render(l):
     i, who = l['id'], l['speaker']; r = rng('voice', i); d = (LARK if who == 'LARK' else FORE).get(i) or D(1.1 if who == 'LARK' else 0.96); text = d['say'] or l['text']
@@ -618,7 +674,7 @@ def render(l):
     if who == 'OFFICE':
         d = OFF.get(i) or D(0.97, 0, (0.42, 0.54)); die = i == 'office_die'; v = {'bf_emma': 1.0}; raw = sentences(text, v, d['speed'], d['gap'], r) if die else speak(text, v, d['speed'], 'en-gb'); x = raw if die else pauses(raw, *d['gap'])
         if i in BELOW: return raw, tannoy(x, d, r)
-        if i in SHIPSIDE or i in CUTLINE or i in FROSTLINE or i in STATIONLINE or i in HILL: return raw, trunk(x, d, r, i)
+        if i in SHIPSIDE or i in CUTLINE or i in FROSTLINE or i in STATIONLINE or i in HILL or i in OFFING: return raw, trunk(x, d, r, i)
         if i == 'office_sign': y = at_table(x, d, r, i); q = signing(r); at = max(0.0, len(y) / SR - 0.55); z = np.zeros(max(len(y), N(at + 1.7))); add(z, y); add(z, lp(q, 6500), at, 0.11 * np.abs(y).max()); return raw, z
         if i == 'office_last': from sfx_office import ream; y = at_table(x, d, r, i); q = lp(ream(r, 1.3, .6), 5200); at = max(0.0, len(y) / SR - 0.25); z = np.zeros(N(at + 0.75)); add(z, y); add(z, q, at, 0.20 * np.abs(y).max() / np.abs(q).max()); return raw, z  # and shuts it
         if i == 'office_thaw':  # she says that she has stood up, and she has: one hears it between the first sentence and the second
@@ -642,6 +698,10 @@ def render(l):
             S = [pauses(speak(t.strip(), v, d['speed'], 'en-gb'), 0.18, 0.30) for t in re.findall(r'[^.!?]+[.!?]', text)]; G = [0.85, 1.5] + [0.9] * (len(S) - 3) + [0.02]; x = np.concatenate([np.concatenate([s, np.zeros(N(g))]) for s, g in zip(S, G)]); y = at_table(x, d, r, i); at = 0.05 + len(S[0]) / SR + G[0] + len(S[1]) / SR + 0.42
             for k in range(3): add(y, mix((modal(.06, np.array([1650, 2900, 4300]) * r.uniform(.97, 1.03), [1, .6, .3], [.010, .007, .004], .4), 1), (hp(white(.02, r), 2500) * dec(.02, .004), .3 + .25 * k)), at + .19 * k, 0.16 * np.abs(y).max())
             return x, y
+        if i == 'office_letgo':  # `I enclosed a penny`: it has gone into the envelope while she was telling us, and the flap is stuck down before the last sentence
+            import re
+            from sfx_minster import penny; from sfx_office import leaves
+            S = [pauses(speak(t.strip(), v, d['speed'], 'en-gb'), 0.18, 0.30) for t in re.findall(r'[^.!?]+[.!?]', text)]; G = [0.75] * (len(S) - 2) + [1.65, 0.02]; x = np.concatenate([np.concatenate([s, np.zeros(N(g))]) for s, g in zip(S, G)]); y = at_table(x, d, r, i); at = 0.05 + sum(len(s) / SR + g for s, g in zip(S[:-1], G)) - 1.50; pk = np.abs(y).max(); add(y, lp(penny(r, .5), 6000), at, .09 * pk); q = lp(leaves(r, .55, np.sin(np.pi * T(.55) / .55), 26), 6000); add(y, q, at + .55, .15 * pk / np.abs(q).max()); return x, y
         if i in TABLE: return raw, at_table(x, d, r, i)
         if i.startswith('office_hq_'): return raw, tower_pa(x, d, r)
         return raw, office_boss(x, d, r, {'office_die': 'die', 'office_closed': 'empty'}.get(i, '')) if i in VAULT else office(x, d, r)
@@ -656,6 +716,7 @@ def render(l):
     if who == 'TRUSTEE': d = KEPT.get(i) or D(0.89, 0, (0.55, 0.75)); x = solicitor(text, d, r); return x, works_horn(x, d, r) if i in MOLE else presshead(x, d, r, i == 'trustee_die')
     if who == 'CHARGE': d = HOLD10.get(i) or D(0.93, 0, (0.46, 0.58)); x = teller(text, d, r); return x, switchboard(x, d, r) if i in BELLS else jars(x, d, r, i == 'charge_die')
     if who == 'CROWN': d = THRONE.get(i) or D(0.91, 0, (0.50, 0.68)); die = i == 'crown_die'; x = royal(text, d, r, die); return x, proclaimed(x, d, r) if i in OUTSIDE else enthroned(x, d, r, i not in ROOMY, die)
+    if who == 'LIFT': d = HOY.get(i) or D(1.08, 0, (0.28, 0.42)); die = i == 'lift_die'; x = hearty(text, d, r, die); return x, hailed(x, d, r) if i in ('lift_hail', 'lift_hail_2') else plated(x, d, r, i == 'lift_tier') if i in ('lift_hold', 'lift_tier') else overhead(x, d, r, die)
     if who == 'CHAIR': d = OLD.get(i) or D(0.86, 0, (0.5, 0.6)); y = chairman(d['say'] or l['text'], d, r, i == 'chair_die'); return y, y
     if who == 'DISPATCH':
         d = DISP.get(i) or D(1.0, 0, (0.45, 0.52)); raw = sentences(text, {'bm_fable': 0.6, 'bm_daniel': 0.4}, d['speed'], d['gap'], r); x = exact(raw, 0.62, 3.6); return raw, dispatch_boss(x, d, r, i == 'dispatch_die') if i in TOWER else dispatch(x, d, r)

@@ -64,8 +64,14 @@ def nave11(r):
 def crypt11(r):
     from sfx_minster import cryptir
     return np.array(cryptir(1.8, 1291, 2))
+def wreck12(r):
+    from sfx_lodestar import holdair
+    return np.array(holdair(3.0, 1390, 2))
+def tank12(r):
+    from sfx_lodestar import tankair
+    return np.array(tankair(3.6, 1391, 2))
 if __name__ == '__main__':
-    import sys; want = sys.argv[1:]; out = {'open': flats(2.8, 900, 0.8, 2.2, 1.15), 'steel': steelroom(1.1, 901, 150, 2), 'trench': trench(rng('trench')), 'street': street(rng('street')), 'house': house(rng('house')), 'hall': hall(rng('hall')), 'board': board(rng('board')), 'road': roadway(rng('roadway')), 'cavern': cavern(rng('cavern')), 'hull': hull(rng('hull')), 'lock': chamber8(rng('lock')), 'graving': graving(rng('graving')), 'floe': frozen(rng('floe9')), 'vat': tankroom(rng('vat9')), 'cork': store(rng('cork9')), 'cells': cellhouse(rng('cells10')), 'nave': nave11(rng('nave11')), 'crypt': crypt11(rng('crypt11'))}
+    import sys; want = sys.argv[1:]; out = {'open': flats(2.8, 900, 0.8, 2.2, 1.15), 'steel': steelroom(1.1, 901, 150, 2), 'trench': trench(rng('trench')), 'street': street(rng('street')), 'house': house(rng('house')), 'hall': hall(rng('hall')), 'board': board(rng('board')), 'road': roadway(rng('roadway')), 'cavern': cavern(rng('cavern')), 'hull': hull(rng('hull')), 'lock': chamber8(rng('lock')), 'graving': graving(rng('graving')), 'floe': frozen(rng('floe9')), 'vat': tankroom(rng('vat9')), 'cork': store(rng('cork9')), 'cells': cellhouse(rng('cells10')), 'nave': nave11(rng('nave11')), 'crypt': crypt11(rng('crypt11')), 'wreck': wreck12(rng('wreck12')), 'tank': tank12(rng('tank12'))}
     for k, x in out.items():
         if want and k not in want: continue
         x = fades(norm(x, -1), 0, 0.05); e = dict(files=[f'ir/{k}.mp3'], dur=[round(x.shape[-1] / SR, 4)]); mp3(OUT / f'ir/{k}.mp3', x, 3); write_wav(TMP / 'wav' / f'ir_{k}.wav', x); dsp._pending[k] = e

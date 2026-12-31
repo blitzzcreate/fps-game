@@ -4,15 +4,15 @@ Two poses a type: <type>_1, <type>_2. At most 600 triangles each."""
 import json; import numpy as np
 from ckit import *
 TALL, HALF, TRIS = 1.5, .4, 600
-SKIP = {'jumper': ('jaw', 'web', *(f'lead_{i}' for i in range(1, 9))), 'condenser': ('fill',), 'bulwark': ('shield',), 'adjuster': ('block',), 'rigger': ('clip', 'cord'), 'lineman': ('trolley',), 'diver': ('float', 'hose_1', 'hose_2', 'hose_3', 'hose_4', 'hose_5'), 'registrar': ('ledger', 'leaf'), 'hewer': ('lug_l', 'lug_lt', 'lug_r', 'lug_rt')}
-HEAVY = ('bulwark', 'coupler', 'bailiff', 'registrar', 'hewer', 'adjuster', 'diver', 'sealer', 'condenser', 'mason')
+SKIP = {'keeper': ('magnet', 'field', 'pole_l', 'pole_r', *(f'catch_{i}' for i in range(1, 6))), 'brasshand': ('spike',), 'jumper': ('jaw', 'web', *(f'lead_{i}' for i in range(1, 9))), 'condenser': ('fill',), 'bulwark': ('shield',), 'adjuster': ('block',), 'rigger': ('clip', 'cord'), 'lineman': ('trolley',), 'diver': ('float', 'hose_1', 'hose_2', 'hose_3', 'hose_4', 'hose_5'), 'registrar': ('ledger', 'leaf'), 'hewer': ('lug_l', 'lug_lt', 'lug_r', 'lug_rt')}
+HEAVY = ('bulwark', 'coupler', 'bailiff', 'registrar', 'hewer', 'adjuster', 'diver', 'sealer', 'condenser', 'mason', 'keeper')
 # Turns in degrees round the axes of the room (x: + brings what hangs down forward, z: + brings it to the right), about the joint, hips first.
 STRUCK = dict(spine=(-10, 6, 3), chest=(-8, 4, 0), head=(-26, -14, 8), upperarm_l=(118, 0, -34), forearm_l=(38, 0, 12), upperarm_r=(36, 0, 48), forearm_r=(58, 0, -20), thigh_l=(12, 0, -5), shin_l=(-22, 0, 0), thigh_r=(-10, 0, 6))
 BENT = dict(pelvis=(8, 0, 0), spine=(20, -12, 0), chest=(14, -14, 0), head=(18, 18, -8), upperarm_l=(66, 0, -14), forearm_l=(50, 0, 16), upperarm_r=(-28, 0, 26), forearm_r=(18, 0, 0), thigh_l=(26, 0, -4), shin_l=(-40, 0, 0), thigh_r=(-6, 0, 5), shin_r=(-14, 0, 0))
 STIFF = dict(spine=(-5, 5, 0), head=(-18, 16, 0), upperarm_l=(58, 0, -20), forearm_l=(30, 0, 0), upperarm_r=(26, 0, 14)); STOOP = dict(spine=(13, -8, 0), chest=(8, -8, 0), head=(16, 14, 0), upperarm_l=(20, 0, -18), upperarm_r=(58, 0, 12), forearm_r=(24, 0, 0))
 REAR = dict(body=(52, 8, 5), head=(-18, 0, 0), femur_fl=(24, 0, -22), femur_fr=(10, 0, 26), tibia_fr=(26, 0, 0)); LEAP = dict(body=(26, -14, -13), head=(16, 0, 0), femur_fl=(38, 0, -10), femur_br=(-18, 0, 16))
 TILT = dict(body=(9, 0, 7), turret=(-14, 24, 0)); SAG = dict(body=(-7, 0, -6), turret=(12, -20, 5))
-BUILD = {**{t: (STRUCK, BENT, 0) for t in ('drudge', 'stoker', 'pointsman', 'lineman', 'usher', 'shotfirer', 'rigger', 'packer', 'jumper')}, **{t: (STIFF, STOOP, 0) for t in ('bulwark', 'bailiff', 'registrar', 'adjuster', 'diver', 'sealer', 'mason', 'verger')},
+BUILD = {**{t: (STRUCK, BENT, 0) for t in ('drudge', 'stoker', 'pointsman', 'lineman', 'usher', 'shotfirer', 'rigger', 'packer', 'jumper', 'brasshand')}, **{t: (STIFF, STOOP, 0) for t in ('bulwark', 'bailiff', 'registrar', 'adjuster', 'diver', 'sealer', 'mason', 'verger', 'keeper')},
          'skitter': (REAR, LEAP, .72), 'wasp': (dict(body=(-24, 0, 16)), dict(body=(20, 30, -12)), 1.22), 'mender': (dict(body=(-14, 0, 12)), dict(body=(16, 0, -14)), 1.24), 'legger': (dict(body=(-12, 0, 8), head=(-14, 0, 0), femur_fl=(26, 0, -8)), dict(body=(12, 0, -8), head=(14, 16, 0)), 0), 'lancer': (TILT, SAG, 0), 'thumper': (TILT, SAG, .46), 'coupler': (dict(body=(-8, 0, 5), head=(-16, 12, 0)), dict(body=(8, 0, -5), head=(12, -12, 0)), 0), 'condenser': (dict(body=(-9, 0, 6), head=(-20, 14, 0), rod=(34, 0, 10)), dict(body=(9, 10, -7), head=(16, -16, 0), rod=(-20, 0, 24)), 0), 'hewer': (dict(turret=(0, 16, 0), boom=(-14, 0, 0)), dict(turret=(0, -20, 0), boom=(10, 0, 0)), 0)}
 
 def posed(nodes, pose, skip):

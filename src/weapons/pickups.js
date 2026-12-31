@@ -2,13 +2,13 @@
 // and the smaller ones that destroyed robots drop, which fly to the player when close.
 // Both are drawn by the same instanced sets (instanced.js): a handful of draws however many there are.
 import { Vector3, Quaternion, Euler, Color, Matrix4, Group, Mesh, BoxGeometry } from 'three';
-import { damp, lerp } from '../core/math.js';
+import { clamp01, damp, lerp } from '../core/math.js';
 import { getMaterial } from '../render/materials.js';
 import { DROP } from './defs.js';
 import { mod } from '../perks/mod.js';
 import { GlowSet, PropSet, worthDrawing } from './instanced.js';
 
-const _v = new Vector3(), _w = new Vector3(), _d = new Vector3(), _c = new Vector3(), _q = new Quaternion(), _e = new Euler(), _l = new Vector3(), _m = new Matrix4(), _s = new Vector3(), DOWN = new Vector3(0, -1, 0), SOLID = { solidOnly: true };
+const _v = new Vector3(), _w = new Vector3(), _d = new Vector3(), _c = new Vector3(), _q = new Quaternion(), _e = new Euler(), _l = new Vector3(), _m = new Matrix4(), _s = new Vector3(), UP = new Vector3(0, 1, 0), DOWN = new Vector3(0, -1, 0), SOLID = { solidOnly: true };
 const KINDS = ['ammo', 'health', 'grenade'];
 /**
  * What stands at each `ammo` and `health` marker: `each` boxes side by side. One box fills every gun and the grenades, one kit heals `health`.
@@ -55,7 +55,7 @@ export class Pickups {
   }
 
   update(dt) {
-    if (dt <= 0) return; const { ctx } = this, P = ctx.player; this.t += dt; _c.copy(P.body?.pos ?? P.eyePos); _c.y += 0.9; let gone = false;
+    if (dt <= 0) return; const { ctx } = this, P = ctx.player; this.t += dt; _c.copy(P.body?.pos ?? P.eyePos).addScaledVector(P.up ?? UP, 0.9); let gone = false;
     for (const p of this.list) {
       p.age += dt; const F = p.platform; if ((F && !F.enabled) || p.age > LIFE) { p.dead = gone = true; continue; } const w = F ? F.toWorld(p.pos, _w) : _w.copy(p.pos), dist = w.distanceTo(_c);
       if (P.alive && !P.mounted && dist < MAGNET && p.age > 0.45 && this._wants(p.kind)) { // drawn to the player, faster and faster
@@ -91,9 +91,9 @@ export class Pickups {
   _walk(dt) {
     const { ctx } = this, P = ctx.player, feet = P.body?.pos ?? P.eyePos, can = P.alive && !P.mounted && !ctx.game.cinematic;
     for (const b of this.placed) {
-      const F = b.platform; if (b.fly < 1) b.fly = Math.min(1, b.fly + dt * 5); if (b.grow < 1) b.grow = Math.min(1, b.grow + dt * 2.5); if (!F.enabled) continue; F.toWorld(b.pos, _w); const dist = Math.hypot(_w.x - feet.x, _w.z - feet.z);
+      const F = b.platform; if (b.fly < 1) b.fly = Math.min(1, b.fly + dt * 5); if (b.grow < 1) b.grow = Math.min(1, b.grow + dt * 2.5); if (!F.enabled) continue; F.toWorld(b.pos, _w); /* on plating: anything within reach of the body, which lies out over it */ const wall = P.plate ? clamp01(_d.subVectors(_w, feet).dot(P.up) / 1.8) * 1.8 : 0, dist = P.plate ? _d.addScaledVector(P.up, -wall).length() : Math.hypot(_w.x - feet.x, _w.z - feet.z);
       if (b.taken) { if (b.cool > 0 && (b.cool -= dt) <= 0) { b.taken = false; b.cool = b.wait = b.grow = 0; } continue; }
-      if (b.wait > 0) b.wait = dist > 2.4 ? 0 : b.wait - dt; else if (can && dist < PLACED.reach && Math.abs(_w.y - feet.y) < 1.2 && this._useful(b.kind)) this._use(b);
+      if (b.wait > 0) b.wait = dist > 2.4 ? 0 : b.wait - dt; else if (can && dist < PLACED.reach && (P.plate || Math.abs(_w.y - feet.y) < 1.2) && this._useful(b.kind)) this._use(b);
     }
   }
   /** A whole box is not spent on a scratch: 10 health missing (the top quarter comes back by itself), a magazine's worth of room, or a grenade. */

@@ -271,3 +271,14 @@ Part one (sky, storm, salt, ruts, far haulers) is described in `render.md`.
 - **Hazards, crown**: whoever takes the roof off the crossing calls `environment.unroof('crossing', 1, seconds)`; it also happens by itself at `crown:phase` 3.
 - **Mission**: `setWeather('clear_evening', 25)` when the penny is paid; `setBiome('mirror', 0)` with `convoyArt.mirror(true)` behind the cut to the town.
 - **FX**: shafts of rain in the holes and rain from 5 m outwards are drawn here; keep `rain_shaft*` for splashes at their feet.
+
+## Part twelve: the open sea
+- `setBiome('sea', s)`: water to the horizon, the coast as a line astern (+Z), what is left of the mooring of the bar buoy, eighteen gulls. The ground and all that ever stood on it are put away, so there is nothing at y 0. It comes and goes at half time without dissolving: use cuts. `ctx.environment.sea` is `LODESTAR.sea` in it.
+- `setWeather('seamorning')` (grade `lodestar`): the sun 11 degrees up off the port bow (-x, -z), so the gold road on the water lies ahead on the left and the starboard side is cold.
+- **`sea.js`**: `SeaScene` (`environment.openSea`), five draws; `MOORING` (world: 54 m to port, 118 m astern; the drum rides the swell, height by `render.sea.heightAt`), `COAST`, `GULLS`. The water is `render/sea.js`.
+- Built by `environment.part12()`: at `part:ready {12}`, or when a script first asks for the biome. No files.
+- The sky picture of the morning now turns to the sun of whichever early weather is on; `uRoll` in `sky.js` rolls the visible sky, never the environment map.
+- **Below decks** the sky is shut out by where the camera is: the hold keeps 26 to 40% (the hatch is thirty metres wide), the tank 17 to 34%. The halos of the lamps are drawn here, as on the Cut.
+- **Good places for a camera**: from the mooring, `(-48, 3, -2165)` towards `(-6, 1, -2310)`; against the light, `(70, 3, -2230)` towards `(10, 2, -2330)`; the wake, `(0, 3, -2300)` towards `(-6, -1, -2200)`.
+- **Testing**: `npx vitest run tests/environment.lodestar.test.js`; in the page `e.setBiome('sea', 0); e.setWeather('seamorning', 0)`.
+- **Known gaps**: the ship makes no way, the tide runs past her at 2.1 m/s (so wake and mooring can both be there). Gulls fly through the gantry if somebody moves it. No spray: that is the effects' (`sea_spray*`, `wake*`).

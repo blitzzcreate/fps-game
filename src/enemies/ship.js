@@ -14,7 +14,7 @@ export class Ship {
   }
   get on() { return this.sys.ctx.convoy.train === 7; }
   /** Nobody aims at somebody who is over the side, nor for a second after they have been put back. */
-  get spared() { return (this.on || this.sys.ctx.convoy.train === 8) && (!!this.sys.ctx.player.overboard || (this.over && !!this.sys.ctx.player.tumbling) || this.sys.ctx.time.now - this.back < AIR.late); }
+  get spared() { return (this.on || this.sys.ctx.convoy.train === 8 || this.sys.ctx.convoy.train === 12) && (!!this.sys.ctx.player.overboard || (this.over && !!this.sys.ctx.player.tumbling) || this.sys.ctx.time.now - this.back < AIR.late); }
   clear() { this.known.clear(); this.over = false; this.back = -9; this.aboard = false; }
 
   update() {
