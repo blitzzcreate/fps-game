@@ -53,12 +53,10 @@ Model: `tools/blender/run.sh tools/blender/lift/lift.py` (`--fast` skips the occ
 - The high arm of the sweep is not opposite the low one: that leaves the one gap.
 
 ## Gaps
-- Never played by a person, never run on a GPU, sounds not listened to, not run with the real ui, audio or mission.
+- Never played by a person, never run on a GPU, sounds not listened to.
 - Seen in screenshots with the real section, renderer, player and fx: every phase, every attack, a plate off, a foot held, the core open, the plates on the gantry, the death half way, what is left. Only run in tests: the entrance, the walk, the high arm of the sweep from near by.
-- Its rivets come out of the cab, which has the bow of the steamer before it in phase one: they go through that.
-- `tests/parts.test.js` was killed for memory after 27 of its 32 tests on a full machine (none had failed); `buoy`, `lift` and the list of models were run by themselves and pass.
+- In phase one its rivets come from the torn rim under the bow (`muzzle()` in `attacks.js`), not from the cab.
 - Its bridge runs on the rails of the section; over the bed it is as far forward as it can go, and the falls lean.
 
 ## Requests
-- **mission**: `start(phase)` after `run:respawn`, not `run:start`. Leave the coils of `magnethouse` alone during the fight.
 - **audio**: `lift_gantry_loop`, `lift_loop` and `lift_core_loop` are started and stopped here. `DROP.fall`, `TIMES` and the number of pieces have not changed.

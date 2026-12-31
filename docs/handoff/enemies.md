@@ -242,7 +242,7 @@ Triangles: usher 7,961, registrar 14,745; 2 draws each. Tests: `npx vitest run t
 **Look**: `dev/play.html?shot&real=render,environment,enemies,fx,player&q=low&at=wreckhold:-7,-6.3,8`, spawn, `__game.step(60)`, `__game.draw()`.
 **Section 24 or the code.** A keeper has no weapon at a distance but what it is fed. Heavy ones send no `enemy:pinned`.
 **Gaps.** Never played by hand; try first `keeper.shield.holds`, `keeper.turn`, `brasshand.spike.rest`, `PULL.fast`. Looked at in stills only, with stand-in scenery and coils. A robot hanging on a coil passes through what is low on its way there.
-**Requests.** hazards: steel that arrives at a face should spare whoever is pinned there, or few live to be shot; `danger()` lanes need `line` and `r` as in the stand-in. lift: set `keeper.post` in front of a plate. fx, audio: everything reacts to the events; projectile kinds `rivet`, `spike`. ui: telegraph kinds `rivet`, `spike`, `return`; causes `spike`, `keeper`, `brasshand`.
+**Requests.** `danger()` lanes need `line` and `r` as in the stand-in. lift: set `keeper.post` in front of a plate. fx, audio: everything reacts to the events; projectile kinds `rivet`, `spike`. ui: telegraph kinds `rivet`, `spike`, `return`; causes `spike`, `keeper`, `brasshand`.
 
 ## Testing
 

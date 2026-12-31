@@ -38,7 +38,7 @@ const middle = (m) => local(m, m.ctx.lift?.center ?? G(m).markerWorld('lift_home
 /** The best of these coils to shoot at from here: those in sight first, then the nearest; not one whose steel would come through the player. */
 const best = (m, list) => { const l = m.local(ROOM).clone(); return list.filter((id) => ripe(m, ROOM, id) && !strikesMe(m, ROOM, id)).map((id) => { const p = plateOf(m, ROOM, 'coil', id); return { id, s: p.pos.distanceTo(l) + (p.seen ? 0 : 30) }; }).sort((a, b) => a.s - b.s)[0]?.id ?? null; };
 /** The same plate for a while, and not from one to the next every moment. */ const steady = (m, pick) => { let held = null; return () => { if (!held || m.now > held.t || !ripe(m, ROOM, held.id) || strikesMe(m, ROOM, held.id)) { const id = pick(); held = id && { id, t: m.now + 1.4 }; } return held?.id ?? null; }; };
-/** What a pattern of it asks for just now, or null: that goes before every marker. */ const duck = (m, sig) => (m.now < sig.sweepT ? 'sweep' : m.now < sig.chainT ? 'chain' : null), DUCK = { sweep: 'Be in the gap when it comes round', chain: 'Jump the chain' };
+/** What a pattern of it asks for just now, or null: that goes before every marker. */ const duck = (m, sig) => (m.now < sig.sweepT ? 'sweep' : m.now < sig.chainT ? 'chain' : null), DUCK = { sweep: 'Jump the low arm, duck under the high one', chain: 'Jump the chain' };
 
 export const lift = {
   id: 'lift', chapter: 50, name: 'The Lift', line: 'Safe with us', biome: 'sea', weapons: GUNS,

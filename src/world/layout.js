@@ -2069,7 +2069,8 @@ const afterdeck12 = () => {
   const L = 64, W = 36, X = 18, S = LD, R = r3(S + 4.4);
   const posts = [['a_bend', -4, 15.4, 'b', S], ['a_bend', 9.4, 13.4, 'b', S], ['a_fly', 6.4, 0.6, 'b', S], ['a_fly', -10.6, 1.4, 'b', S], ['a_walk', 5.4, -14.6, 'b', S], ['a_walk', -5.4, -14.6, 'b', S]];
   const coils = [['a_bend', [-5.6, S + 1.5, 8.6], [1, 0, 0], [-4, S, 8.6]], ['a_fly', [9.4, S + 1.1, -5], [-1, 0, 0], [7.8, S, -5]], ['a_walk', [6.6, R + 1.7, -18.3], [0, 0, 1], [6.6, S, -16.6], true]];
-  const plating = [{ id: 'a_wall', coil: 'a_walk', box: [-4, r3(S + 0.05), -18, 4, R, -17.94], normal: [0, 0, 1] }], scrap = scrap12([['a_s1', 'a_fly', 'crate', -6.4, -5, S], ['a_s2', 'a_fly', 'chain', -5.4, -7.4, S], ['a_s3', 'a_fly', 'plate', -5.8, -2.8, S, true], ['a_s4', 'a_bend', 'crate', 9.6, 7.4, S], ['a_s5', 'a_walk', 'crate', 11.4, -13, S]]);
+  // (a_bend has nothing of its own: a crate on it went through the crew behind the coaming before a shot could go round to them.)
+  const plating = [{ id: 'a_wall', coil: 'a_walk', box: [-4, r3(S + 0.05), -18, 4, R, -17.94], normal: [0, 0, 1] }], scrap = scrap12([['a_s1', 'a_fly', 'crate', -6.4, -5, S], ['a_s2', 'a_fly', 'chain', -5.4, -7.4, S], ['a_s3', 'a_fly', 'plate', -5.8, -2.8, S, true], ['a_s5', 'a_walk', 'crate', 11.4, -13, S]]);
   return {
     id: 'afterdeck', name: 'The After Deck', size: [W, LD, L], entry: null, exit: [0, S], sides: [-X, X], coils: coils12(coils, posts), plating, scrap,
     colliders: [
@@ -2134,7 +2135,7 @@ const cabletier12 = () => {
   const posts = N.map((n) => [`c_${n + 1}`, ...turn12(n, -4, -5.9), ['l', 'b', 'r'].map((s) => side12(n, s)).join(''), F[n]]);
   const coils = N.map((n) => { const top = n === 3 /* beside the way out, on the deck */, [x, z] = turn12(n, top ? -5.3 : -3, -9.2), [nx, nz] = turn12(n, 0, 1), [fx, fz] = turn12(n, -2.6, -7.9); return [`c_${n + 1}`, [x, top ? T + 1.5 : F[n + 1] + 3.9, z], [nx, 0, nz], [fx, F[n], fz], true]; });
   const plating = N.map((n) => { const [x0, z0, x1, z1] = rect12(n, [-4.1, -10, 4.1, -9.94]), [nx, nz] = turn12(n, 0, 1); return { id: `c_p${n + 1}`, coil: `c_${n + 1}`, box: [x0, r3(F[n] + 0.05), z0, x1, n === 3 ? T : r3(F[n + 1] + 2.8), z1], normal: [nx, 0, nz] }; });
-  const at12 = (n, list) => list.map(([x, z]) => [...turn12(n - 1, x, z), F[n]]), scrap = scrap12([['c_s1', 'c_1', 'crate', -4.4, 0.6, H], ['c_s2', 'c_1', 'plate', -6, 1.6, H, true], ['c_s3', 'c_2', 'chain', ...turn12(0, 5.4, -7.6), F[1]], ['c_s4', 'c_3', 'crate', ...turn12(1, 5.2, -7.4), F[2]], ['c_s5', 'c_4', 'crate', ...turn12(2, 5.2, -7.4), F[3]]]);
+  const at12 = (n, list) => list.map(([x, z]) => [...turn12(n - 1, x, z), F[n]]), /* nothing loose on the landings: what those coils let go of would lie where one steps up to the next wall */ scrap = scrap12([['c_s1', 'c_1', 'crate', -4.4, 0.6, H], ['c_s2', 'c_1', 'plate', -6, 1.6, H, true]]);
   const well = (name, n, [x0, z0, x1, z1], y0, y1) => { const [a, b, c, d] = rect12(n, [x0, z0, x1, z1]); return steel(name, 'well', a, c, y0, y1, b, d); }, slab = (name, n, r, y) => { const [a, b, c, d] = rect12(n, r); return steel(name, 'landing', a, c, y - 0.4, y, b, d); }, dir = (n) => turn12(n, 1, 0), foot = (n) => turn12(n, 0.4, -7.4);
   return {
     id: 'cabletier', name: 'The Cable Tier', size: [W, LD, L], entry: [0, H], exit: [0, T], hold: H, floors: F, sides: [-X, X], coils: coils12(coils, posts), plating, scrap,

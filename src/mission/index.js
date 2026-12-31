@@ -38,7 +38,7 @@ export class Mission {
   init() { if (this.ctx.game.state === 'menu' || this.ctx.game.state === 'loading') this._menu(); }
   /** Begin at a checkpoint id (null: from the top, with the opening). */
   start(checkpoint = null, { respawn = false } = {}) {
-    this._stop(); const i = Math.max(0, BEATS.findIndex((b) => b.id === checkpoint)), beat = BEATS[i]; this.tries = respawn && this._triedAt === beat.id ? this.tries + 1 : respawn ? 1 : 0; this._triedAt = beat.id; if (!respawn) { this.stats = newStats(); this.owned.clear(); this._respawns = 0; const run = this.progress.run; if (checkpoint && this.progress.last === beat.id && run) Object.assign(this.stats, run); }
+    this._stop(); const i = Math.max(0, BEATS.findIndex((b) => b.id === checkpoint)), beat = BEATS[i]; this.tries = respawn && this._triedAt === beat.id ? this.tries + 1 : respawn ? 1 : 0; this._triedAt = beat.id; if (!respawn) { this.stats = newStats(); this.owned.clear(); this._respawns = 0; const run = checkpoint && this.progress.runAt(beat.id); if (run) Object.assign(this.stats, run); }
     const p = this.ctx.params, quick = !p?.has?.('intro') && (p?.has?.('shot') || p?.has?.('at') || p?.has?.('nointro')); const how = { respawn, fresh: true, intro: !respawn && i === 0 && !quick }; this.checkpoint = beat.saveAs && !beat.save && beat.id === FIRST2 ? beat.saveAs : beat.id; this._try(() => this.ctx.weapons.setHidden?.(false)); this.runner.go(() => this._campaign(i, how), 'campaign');
   }
   /** Begin a Night Shift, the endless mode. The campaign's checkpoint and progress are left alone. */

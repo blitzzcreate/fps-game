@@ -3,7 +3,7 @@
 import { AddEquation, CustomBlending, OneFactor, Vector2 } from 'three'; import { Pass, colorTarget } from './fullscreen.js';
 const DOWN = /* glsl */`
 varying vec2 vUv; uniform sampler2D tMap; uniform vec2 uTexel; uniform vec4 uKnee; // threshold, softness, veil, glow
-vec3 S(vec2 o) { vec3 c = texture2D(tMap, vUv + o * uTexel).rgb; return any(isnan(c)) || any(isinf(c)) ? vec3(0.0) : min(c, vec3(300.0)); } // one bad pixel must not spread over the screen
+vec3 S(vec2 o) { vec3 c = texture2D(tMap, vUv + o * uTexel).rgb; return any(isnan(c)) || any(isinf(c)) ? vec3(0.0) : clamp(c, vec3(0.0), vec3(300.0)); } // one bad pixel must not spread over the screen
 float karis(vec3 c) { return 1.0 / (1.0 + max(c.r, max(c.g, c.b))); }
 void main() {
   vec3 a = S(vec2(-2, 2)), b = S(vec2(0, 2)), c = S(vec2(2, 2)), d = S(vec2(-2, 0)), e = S(vec2(0, 0)), f = S(vec2(2, 0)), g = S(vec2(-2, -2)), h = S(vec2(0, -2)), i = S(vec2(2, -2)), j = S(vec2(-1, 1)), k = S(vec2(1, 1)), l = S(vec2(-1, -1)), m = S(vec2(1, -1));

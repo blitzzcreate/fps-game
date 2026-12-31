@@ -39,5 +39,4 @@
 - `harbourBuoy(false)` takes the buoy from sight only: collider, bullet mesh and lashings stay.
 
 **Requests**
-- **mission**: call `convoyArt.harbourBuoy(false)` in `letgo` when the buoy goes over the side.
 - **lift**: the travelling beam is yours; keep it under y 20.4 between z -18.5 and 23.5.

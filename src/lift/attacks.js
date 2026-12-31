@@ -8,23 +8,25 @@ import { JUNK } from './rig.js';
 const _w = new Vector3(), _u = new Vector3(), UP = new Vector3(0, 1, 0), TAU = Math.PI * 2;
 /** A fan of rivets: how many lines, metres between two of them where the player stands, how long they stand still before it comes, rivets to a line and seconds between two, m/s, radius, what one fan costs (once). */ export const RIVET = { lines: 5, gap: 1.8, still: 0.6, burst: 3, every: 0.09, v: 30, r: 0.22, amount: 14 };
 /** What it drops: the ring, how long that is there, how long the steel falls, what it costs. */ export const DROP = { r: 3.5, warn: 1.7, fall: 0.55, amount: 34 };
-/** The anchor on its chain: radians a second, how much of a turn, up to where it catches one's feet, what it costs. */ export const CHAIN = { w: 1.9, turns: 1.2, top: 0.5, amount: 26 };
+/** The anchor on its chain: radians a second, how much of a turn, up to where it catches one's feet, what it costs. */ export const CHAIN = { w: 1.9, turns: 1.2, top: 0.42, amount: 26 };
 /** Salvage: seconds of warning, m/s, half as wide as a lane is, how many lanes, what a piece costs. */ export const SALVAGE = { warn: 1, v: 17, r: 0.85, lanes: 5, amount: 35 };
-/** The sweep: radians a second, turns, how far the high half is behind the low one (the rest of the turn is the gap), up to where the low one reaches and how far down the high one does, what each costs. */ export const SWEEP = { w: 1.9, turns: 2, apart: 2.5, low: 0.5, high: 1.3, amount: 28 };
+/** The sweep: radians a second, turns, how far the high half is behind the low one (the rest of the turn is the gap), up to where the low one reaches (somebody who only taps the key hops 0.47 m, and that is meant to be enough) and how far down the high one does, what each costs. */ export const SWEEP = { w: 1.9, turns: 2, apart: 2.5, low: 0.42, high: 1.3, amount: 28 };
 /** Seconds of warning before plating lets go, and before a coil that it fires itself. */ export const PLATE = { warn: 1, fire: 1.2 };
 
 // ── rivets
+/** Where they come from, section space: the gun beside its cab; and as long as the bow of a steamer hangs before that, the torn rim under the bow, which is full of them, on the side of the player. */
+function muzzle(b, l, out) { const D = b.drive; if (b.phase !== 1) return b.rig.here('gun', out); const x = l.x - D.x, z = l.z - D.z, r = Math.hypot(x, z) || 1, k = Math.min(3, r); return out.set(D.x + (x / r) * k, DECK + D.keel - 0.7, D.z + (z / r) * k); }
 /** Five lines, one through the player; they follow for a while and then stand still. Stand between two. On plating the lines lie on the wall. */
 export function* rivet(b, { lines = RIVET.lines, warn = 1.4 } = {}) {
   const { arena: A } = b; if (A.where() === 'far') { yield 0.4; return; } const T = b.windup(warn), marks = [], L = Array.from({ length: lines }, () => ({ p: new Vector3(), a: new Vector3(), b: new Vector3() })), N = new Vector3(), d = new Vector3(), s = new Vector3(), feet = new Vector3();
   const aim = () => {
-    const l = A.player(), plate = A.P.plate; if (plate) N.fromArray(plate.def.normal); else N.copy(UP); feet.copy(l); if (!plate) feet.y = A.ground(l.x, l.z) + (l.y > DECK + 1.5 && l.z < 28 ? l.y - DECK : 0); const from = b.rig.here('gun', _w); d.subVectors(feet, from); d.addScaledVector(N, -d.dot(N)); if (d.length() < 1.5) d.set(0, -1, 0).addScaledVector(N, N.y); if (d.lengthSq() < 0.01) d.set(0, 0, 1); d.normalize(); s.crossVectors(N, d);
+    const l = A.player(), plate = A.P.plate; if (plate) N.fromArray(plate.def.normal); else N.copy(UP); feet.copy(l); if (!plate) feet.y = A.ground(l.x, l.z) + (l.y > DECK + 1.5 && l.z < 28 ? l.y - DECK : 0); const from = muzzle(b, l, _w); d.subVectors(feet, from); d.addScaledVector(N, -d.dot(N)); if (d.length() < 1.5) d.set(0, -1, 0).addScaledVector(N, N.y); if (d.lengthSq() < 0.01) d.set(0, 0, 1); d.normalize(); s.crossVectors(N, d);
     L.forEach((e, i) => { e.p.copy(feet).addScaledVector(s, (i - (lines - 1) / 2) * RIVET.gap); e.a.copy(e.p).addScaledVector(d, -4.5).addScaledVector(N, 0.05); e.b.copy(e.p).addScaledVector(d, 2.2).addScaledVector(N, 0.05); });
   };
   try {
     aim(); for (const e of L) marks.push(A.line(e.a.toArray(), e.b.toArray(), RIVET.r * 2 + 0.12, T, N)); const at = () => A.world(...L[lines >> 1].p.toArray()); b.tell('rivet', 'telegraph', T, at(), { still: RIVET.still, side: s.clone(), gap: RIVET.gap }); b.cab = 'player';
     for (let t = 0; t < T; ) { t += yield; b.flare = Math.max(b.flare, (0.7 * t) / T); if (t < T - RIVET.still) { aim(); L.forEach((e, i) => marks[i]?.set?.({ from: A.world(...e.a.toArray()), to: A.world(...e.b.toArray()), normal: N.clone() })); } }
-    b.tell('rivet', 'start', RIVET.burst * RIVET.every + 0.4, at()); const hit = { on: false }; for (let k = 0; k < RIVET.burst; k++) { const from = b.rig.at('gun').clone(); b.sound('lift_rivet', { pos: from, volume: 0.9 }); b.flare = 1.3; b.rig.jolt.kick(-1); for (const e of L) shot(b, from, A.world(...e.p.clone().addScaledVector(N, 0.95).toArray()), hit); yield RIVET.every; } yield 0.4;
+    b.tell('rivet', 'start', RIVET.burst * RIVET.every + 0.4, at()); const hit = { on: false }; for (let k = 0; k < RIVET.burst; k++) { const from = A.world(...muzzle(b, A.player(), _w).toArray()); b.sound('lift_rivet', { pos: from, volume: 0.9 }); b.flare = 1.3; b.rig.jolt.kick(-1); for (const e of L) shot(b, from, A.world(...e.p.clone().addScaledVector(N, 0.95).toArray()), hit); yield RIVET.every; } yield 0.4;
   } finally { for (const m of marks) A.drop(m); b.tell('rivet', 'end', 0, b.eyes); }
 }
 function shot(b, from, to, hit) {

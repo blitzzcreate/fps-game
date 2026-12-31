@@ -14,7 +14,7 @@
 
 ## Decided
 - `MAGNET.bend` 0.3 -> **0.38**: past the coaming the window of aim is about 0.15 rad wide from where one stands, all four of the crew can be hit and fewer shots end in the coil. From 0.4 on `tests/magnet.test.js` (brass, a straight shot) fails. Nothing else in `MAGNET` was changed.
-- Steel strikes a body, feet to head along the player's own up, once while a coil runs and once when it lets go, however many pieces there are.
+- Steel strikes a body, feet to head along the player's own up, once while a coil runs and once when it lets go, however many pieces there are. Whoever the coil has hold of (`Crew.holds`: also the real robots, by `enemy.toss`) is spared both times, unless they stood in a lane when it came on.
 - A box never comes to be where somebody stands: lying scrap and heaps wait until they are 0.42 m clear of it, and the winch waits too.
 - Violet is only ever light. When off, plating is told from other steel by its cold grey sheets and the yellow and black edge; that edge is where one can walk.
 - Stanchions are drawn here, 1 cm fatter than their collider, so a second one in the section's model does no harm.
@@ -31,10 +31,8 @@ Looked at in stills with the real art, render, environment and fx: the three coi
 **Known gaps**
 - The robots here are only a fallback for as long as `enemies.steel` is not set; `vuln` (x2 while pinned) does nothing to the real ones, they have to do that themselves.
 - A piece on the winch passes through whatever is in its way (the edge of the tween deck for `w_s3`), and has no box until it lies.
-- The crate of `a_bend` (`a_s4`) flies along behind the coaming, a hand's breadth past the crew there: whoever steps out into its lane is hit.
 - A coil that is fired by a script for less than `MAGNET.blink` does not blink.
 
 **Requests**
-- **lead**: `npm run layout`: `bend` in `tools/blender/layout.json` is still the old one (nothing reads it, the file is not mine).
-- **fx, audio**: `coil:blink` and `scrap:back` are new and have no sound yet (a rising stutter; a winch). fx need not draw lanes or the ring under a heap.
+- **fx**: need not draw lanes or the ring under a heap.
 - **enemies**: `danger()` lanes: go by `line` and `r`. **lift**: `coils.fire(id, n, 'lift')` marks its lanes in violet by itself.

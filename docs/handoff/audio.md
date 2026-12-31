@@ -472,6 +472,7 @@ Added: 60 effects (`sfx_lodestar.py`, `sfx_lift.py`), 22 stems (`music_lodestar.
 | `physics.magnet.lit` (polled) | `coil_hum_loop` at each; it stutters for the last 1.2 s of `coils.get().t` |
 | `coil:on {on: false}`; `coil:cut` | `coil_off`; `coil_cut`, never both |
 | `coil:eat`; `tracer {bent}` of the player | `coil_eat`; `shot_bend` at the middle of its path, six a second at most |
+| `coil:blink` | `coil_ping`, low and quiet, once; three times if one hangs on its plating |
 | `scrap:fly`, `held`, `land`, `back` | `scrap_lift`, one `scrap_fly_loop` a coil, `scrap_clang`, `scrap_drop` once a heap, a quiet `scrap_lift` |
 | weapon `scrap` on anybody | `scrap_hit` |
 | `plating:on`; `player:plate {on}` | `plating_on`, `plating_off` once a coil; a loud `step_plating` |
@@ -496,4 +497,4 @@ On train 12 `door_move` and `gate_move` are `lodestar_gate`, `door_slam` a low `
 
 **Known gaps.** Nobody has listened to any of it, and it was not captured in Chrome. Start with `lift_boss_1` (is he singing or broken?), `lf_voice1` (synthetic vowels, no words), `coil_on` at the player's 0.4 s, `lod_band` for two minutes, `adrift` bars 9 to 17, `shot_bend` under a burst. The chain and the sweep pass the player where the script says on average, not where the arm is. The cutscenes were not run with sound: the bell of `cinematics12.js` and the bell in `letgo` have the same note and may come close together.
 
-**Requests.** Mission: call `m.music('adrift', 1)` at the start of `cine.buoy` (nobody does; until then `lodestar.js` starts it 0.3 s into the beat `buoy`). Lift: say so if `DROP.fall`, `CHAIN`, `SWEEP` or `TIMES` change. Hazards: `scrap.list[].at`, `coils.get().t` and `magnet.lit` are read every tick.
+**Requests.** Lift: say so if `DROP.fall`, `CHAIN`, `SWEEP` or `TIMES` change. Hazards: `scrap.list[].at`, `coils.get().t` and `magnet.lit` are read every tick.

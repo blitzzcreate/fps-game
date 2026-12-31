@@ -50,4 +50,4 @@ The second figure is the reserve limit, which `setLoadout` fills. The three serv
 - Pickups: the drops fly to the middle of the body; what stands on the deck is taken by whoever hangs or lies within 1.25 m of it with any part of the body.
 - Tests: "the gun on plating" in `tests/plating.test.js`.
 
-**Request to the lead** (`core/combat.js`, `_bent`): the trace is `points = [muzzle, ...the path from its second point on]`. If somebody shoots from just outside a coil's reach, that second point can lie nearer to the eye than the muzzle, and the trace starts with a few centimetres backwards. Leaving out points nearer to `origin` than the muzzle would do.
+**The trace of a bent shot** (`trace()` in `core/combat.js`) leaves out points nearer to the eye than the muzzle.

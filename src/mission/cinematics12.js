@@ -56,7 +56,7 @@ export const partTwelveScenes = {
 
   /** The bridge from nowhere: a contract one line long, a mooring with nothing on it, a voice, and a ship that Lark had on the chart as a rock. About a minute; ends in the player's own eyes, on her stern. */
   *buoy() {
-    const { m, ctx, dir } = this, lines = {}; let out = false; dir.begin(); ctx.weapons.setHidden?.(true); const say = (k, id, o) => () => { lines[k] = m.say(id, { priority: 'key', ...o }); }, spoken = (k) => () => !lines[k]?.done, S = (o) => ({ frame: 'skiff', hand: 0.3, ...o });
+    const { m, ctx, dir } = this, lines = {}; let out = false; dir.begin(); m.music('adrift', 1); ctx.weapons.setHidden?.(true); const say = (k, id, o) => () => { lines[k] = m.say(id, { priority: 'key', ...o }); }, spoken = (k) => () => !lines[k]?.done, S = (o) => ({ frame: 'skiff', hand: 0.3, ...o });
     const stage = () => { onShip(m, 'afterdeck'); m.biome('sea', 0); m._try(() => ctx.lift?.park?.(), 'park'); m.put('afterdeck', 'afterdeck_start'); }; stage();
     /** What the player sees when it is over. */ const down = () => { if (out) return; out = true; this._clearSea(); stage(); };
     try {
@@ -124,7 +124,7 @@ export const partTwelveScenes = {
     /** She holds still over the place with it on a line, and lets it down. h: metres from the water to it. */ const lower = (t) => { const h = 4.6 * (1 - ease.inOutCubic(clamp01(t / 5))), k = smoothstep(4.4, 5.6, t); this._wing([BACK.x, SEA + 11, BACK.z], [BACK.x, SEA + 11, BACK.z], 1, t, 0.6); this._float(t, k, h); this._rope(BACK, SEA + 11.6, SEA + h + 2.7, t < 6.4); };
     const lie = () => { this._clearSea(); const P = this._lieOff(); this._thing('buoy', scene, BACK); this._thing('compass', P, COMPASS); this._thing('table', P, TABLE); };
     try {
-      yield* dir.play([
+      const shots = [
         // Back where it belongs. It takes the water, and leans, and then one hears it.
         { dur: 8.5, cam: [[MOOR.x - 7, SEA + 1.6, MOOR.z - 9.5], [MOOR.x - 5.6, SEA + 1.4, MOOR.z - 7.8]], look: (u, t, o) => o.set(BACK.x, SEA + lerp(4, 1.7, smoothstep(0.5, 5, t)), BACK.z), fov: [54, 44], hand: 0.4, start: () => { m._try(() => ctx.lift?.wreck?.(), 'wreck'); this._sway(0); this._thing('buoy', scene, BACK); lower(0); }, on: lower, wait: spoken('bell'), cues: [[5, () => m.sound('buoy_bell', { pos: BACK })], [5.8, say('bell', 'lark_buoy_bell')], [7.6, () => m.sound('buoy_bell', { pos: BACK })]] },
         // The bow of the ship. One lamp, left on.
@@ -135,8 +135,8 @@ export const partTwelveScenes = {
         S({ dur: 9, cam: [[1.45, 1.9, 2.35], [1.3, 1.84, 2.25]], look: [[-0.5, 0.72, 1.62], [-1.2, 0.84, 1.66]], fov: [62, 56], on: (t) => this._float(t), start: lie, dof: { focus: [2, 3.4], aperture: [0.25, 0.12] }, wait: spoken('eggs'), cues: [[0.5, say('eggs', 'lark_win12_2')], [3.4, () => m.sound('buoy_bell', { pos: BACK, volume: 0.7 })]] }),
         // And back, and up: a skiff, a buoy, and a good deal of sea.
         { dur: 15, cam: [[-48.6, SEA + 2.7, -2168.5], [-46, SEA + 4.4, -2158], [-37, SEA + 9.5, -2130]], look: [[-50, SEA + 1.9, -2180.6], [-49.6, SEA + 2.2, -2182], [-42, SEA + 3.4, -2200]], fov: [46, 42], ease: 'inOutQuad', hand: 0.1, on: (t) => this._float(t), start: lie, cues: [[4, () => m.sound('buoy_bell', { pos: BACK })], [10.5, () => m.sound('buoy_bell', { pos: BACK })]] },
-      ]);
-      if (dir.skipped) { m.dialogue.clear(); lie(); }
+      ]; yield* dir.play(shots);
+      if (dir.skipped) { /* the report stands before the last picture, whichever was on */ m.dialogue.clear(); dir.cut(shots.at(-1)); yield 0.05; }
     } finally { ctx.ui.letterbox?.(false); ctx.ui.skippable?.(false); }
   },
   /** The line that it hangs on. */ _rope(at, y1, y0, on) { if (this.ctx.headless) return; if (!this.line) { const g = new Group(); piece(g, 'M_steel_dark', cyl(0.025, 0.025, 1, 6), 0, 0.5, 0); this.line = g; this.ctx.scene.add(g); } this.line.visible = on; this.line.position.set(at.x, y0, at.z); this.line.scale.y = Math.max(0.01, y1 - y0); },

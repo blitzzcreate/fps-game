@@ -5,6 +5,8 @@ import { clamp } from './math.js'; import { WASH } from '../world/layout.js'; im
 
 const _leg = new Vector3(), _o = new Vector3(), _d = new Vector3(), _inv = new Matrix4(), _p = new Vector3(), _q = new Vector3(), _s = new Vector3(), _n = new Vector3(), _hn = new Vector3(), _seg = new Vector3(), _c = new Vector3();
 let nextId = 1;
+/** The way of a bent shot as one sees it: from the muzzle, and without what lies nearer to the eye than that (it would begin with a step back). The end of it always stays. */
+const trace = (eye, muzzle, via) => { const d = eye.distanceToSquared(muzzle), n = via.length - 1; return [muzzle.clone(), ...via.filter((p, i) => i > 0 && (i === n || eye.distanceToSquared(p) > d)).map((p) => p.clone())]; };
 
 /**
  * Target: { id?, team, alive, root:Object3D, hitboxes:[Hitbox], platform?, radius?, onDamage(info) -> {dealt, killed, blocked}|void, aimPoint?(out), velocity?(out) }
@@ -90,7 +92,7 @@ export class Combat {
       }
       if (!end && world) { end = world.point; ev.emit('impact', { point: world.point, normal: world.normal, dir, surface: world.surface, team, weapon, platform: world.platform, node: null, target: null }); } gone += len; via.push(end ?? pts[i]);
     }
-    if (!end) { end = pts.at(-1); if (eaten) ev.emit('coil:eat', { platform: eaten.platform.id, coil: eaten.coil, pos: end.clone(), what: 'shot' }); } if (!opts.quiet) ev.emit('tracer', { from: (opts.muzzle ?? origin).clone(), to: end.clone(), team, weapon, bent: true, points: [(opts.muzzle ?? origin).clone(), ...via.slice(1).map((p) => p.clone())] }); return hits;
+    if (!end) { end = pts.at(-1); if (eaten) ev.emit('coil:eat', { platform: eaten.platform.id, coil: eaten.coil, pos: end.clone(), what: 'shot' }); } if (!opts.quiet) ev.emit('tracer', { from: (opts.muzzle ?? origin).clone(), to: end.clone(), team, weapon, bent: true, points: trace(origin, opts.muzzle ?? origin, via) }); return hits;
   }
   /** Apply damage to a target. Zone multipliers must already be in info.amount. Returns {dealt, killed, blocked}. */
   damage(target, info) {

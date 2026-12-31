@@ -13,6 +13,8 @@ export class Crew {
   /** Where a robot is, for whoever moves it: the real ones keep their own place, and the feet are it. */
   _spot(e) { return this.real && e.pos ? e.pos : e.root.position; }
   _move(e, q) { const p = this._spot(e); p.copy(q.at); if (this.real) { e.vel?.set(0, 0, 0); e.vy = 0; e.stagger?.(0.3); } else e.root.updateWorldMatrix(true, false); }
+  /** Has this coil got hold of this robot, on its face or on the way there? The real ones say so themselves (enemies/lodestar.js). */
+  holds(e, c) { if (e.toss?.kind === 'pin') return e.toss.rec === c.rec; const q = this.pins.get(e); return !!q && q.c === c && !q.heavy; }
   drag(c, dt) {
     if (!this.mine) return; const { pins } = this, up = this.real ? HIP : 0; for (const e of this.ctx.enemies?.list ?? []) {
       if (!e.alive || !e.root || e.platform !== c.P || e.mode === 'wait' || brass(e)) continue; let q = pins.get(e); if (q && q.c !== c) continue; const p = this._spot(e);

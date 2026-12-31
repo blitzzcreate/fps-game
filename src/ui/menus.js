@@ -77,10 +77,11 @@ export class Menus {
 
   // ── screens ──
   _title() {
-    const P = this.ctx.mission.progress ?? {}, last = P.last, ch = last ? this._chapter(last) : null; const run = P.run ?? {};
+    const P = this.ctx.mission.progress ?? {}, last = P.last;
     const best = bestLine(this.ctx.mission.run?.best);
-    const row = (cls, ...kids) => { const l = kids.filter(Boolean); return l.length ? el(`div.r.${cls}`, { 'data-row': '' }, l) : null; }, two = !!last && (P.isSecond?.(last) ?? (ch?.chapter ?? 0) >= PART_TWELVE), where = CAMPAIGNS[two ? 1 : 0].name;
-    const items = el('nav.list.home', row('go', last ? this._btn('Continue', () => this._play(() => this.ctx.game.start(last)), { sub: [`${where}, `, el('b', ch?.name ?? 'where you were'), `, ${clock(run.time ?? 0)}`], first: true, cls: 'cont' }) : null),
+    const row = (cls, ...kids) => { const l = kids.filter(Boolean); return l.length ? el(`div.r.${cls}`, { 'data-row': '' }, l) : null; };
+    /** Each campaign keeps its own run: the one that was played last comes first. */ const go = (id, run, first) => { const ch = this._chapter(id), two = P.isSecond?.(id) ?? (ch?.chapter ?? 0) >= PART_TWELVE; return this._btn('Continue', () => this._play(() => this.ctx.game.start(id)), { sub: [`${CAMPAIGNS[two ? 1 : 0].name}, `, el('b', ch?.name ?? 'where you were'), `, ${clock(run?.time ?? 0)}`], first, cls: 'cont' }); };
+    const items = el('nav.list.home', row('go', last ? go(last, P.run, true) : null, P.kept ? go(P.kept.last, P.kept.run, false) : null),
       row('camps', CAMPAIGNS.map((c, i) => this._campaign(c, i, !last && !i))),
       row('modes', this._btn('Night Shift', null, { goes: 'loadout', sub: ['Endless shifts, one life, an upgrade after each.', best ? el('b', best) : null], cls: 'night' })), row('modes', this._btn('Company store', null, { goes: 'store', sub: storeLine(this.ctx), cls: 'shop' })),
       row('more', this._btn('Chapters', null, { goes: 'chapters', disabled: !(P.furthest || P.finished || P.second?.furthest || P.second?.finished) }), this._btn('Settings', null, { goes: 'settings' }), this._btn('Controls', null, { goes: 'controls' }), this._btn('Credits', null, { goes: 'credits' }), this._btn('Reset game', null, { goes: 'wipe' })));

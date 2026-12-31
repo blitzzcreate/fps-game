@@ -24,6 +24,8 @@ At noon the stove gives Lark a shock. It runs on coal. Then the telephone rings,
 
 It goes on raining. The salt cellar is empty, and then the salt heaps are gone from the street, and then a letter comes, by hand, with a seal on it. The company has paid everybody and has been struck off: it is dissolved. Whatever a dissolved company leaves behind belongs to nobody, and whatever belongs to nobody belongs to the Crown. What the company left behind was one penny, and the secretary has it in her pocket. The Crown has only ever read things one way. The order says dissolved, it has looked out at four o'clock, and the town is still standing, so it is having that seen to. It has been on top of the minster for sixty years, up the hill, where the company built its people a church out of the one thing it had plenty of. It had never rained, so nobody saw anything wrong with that. There is a gilded thing on the tower, and everybody took it for the ornament. It has every gutter of those roofs in its hand. You go up through the churchyard, the nave and the chapter house to the crossing under the open tower, and everything white on the way is melting: the headstones you hide behind, the walls, and the floor. The dark stone stays. There are two kinds of amber plate again. One opens a spout, and whatever salt stands under it goes. The other lets out an awning, and whatever is under that stays. The Crown keeps itself very dry, and there is a reason for that. When it stops raining the flats are a hand deep in still water, all the way to the edge, and supper is outside.
 
+That was the first campaign. **The Lodestar** is the second, and it is open from the start. It is some weeks later. The canal runs down to the sea again, and Lark has a skiff and a contract to mind the harbour, which is one line long: there is to be a buoy. This morning there is no buoy. Nine miles out lies a ship that everybody had on the chart as a rock. The company chartered her sixty years ago to lift one wreck off the bar and never paid her off, and salvage is paid on what is brought up, so she has gone on bringing things up. She does it with magnets, there has been nobody aboard since the charter, and she has run out of wrecks. The buoy is on her deck, and so are two anchors that were in use at the time. Her main magnet is the Lift. It is hearty and very obliging, and it reads things one way: whatever is not held by somebody is lost, and whatever is lost is its to recover. You have been carrying that gun all morning, it says, let us hold it for you. Lark sets you down on the stern and the magnet house is at the bow. In between are the hold, with sixty years of salvage in it, and the tank where she keeps her cable, which is twenty-two metres deep and has no stairs. The ship has coils everywhere, and you can switch them on and off. A coil that is on pulls loose steel through whoever is standing in between, bends your bullets round corners, and turns a steel wall into a floor, because there is steel in your boots too. The Lift is holding rather more than it can carry. Somebody ought to ask it to let go of one thing.
+
 ![The engine of the Meridian pushing through the salt](docs/images/engine.jpg)
 
 | | |
@@ -32,6 +34,10 @@ It goes on raining. The salt cellar is empty, and then the salt heaps are gone f
 | ![A crew in a wet pan at the wrong moment](docs/images/panfield.jpg) | ![The aisles of the cell house, on the mains](docs/images/cellhouse.jpg) |
 | ![Pillars of salt in the switchyard](docs/images/switchyard.jpg) | ![The Charge on its ring over the beds](docs/images/charge.jpg) |
 | ![A spout running into the nave, and the crew under it](docs/images/nave.jpg) | ![The Crown, down on its own floor](docs/images/crown.jpg) |
+| ![A shot going round the end of the coaming](docs/images/afterdeck.jpg) | ![A crate on its way to a coil, and the crew in between](docs/images/scrap.jpg) |
+| ![Number two hold, from the tween deck](docs/images/wreckhold.jpg) | ![Up the wall of the cable tank](docs/images/cabletier.jpg) |
+| ![A keeper with its magnet in front of it](docs/images/keeper.jpg) | ![The Lift, wearing half a steamer](docs/images/lift.jpg) |
+| ![The Lift under way](docs/images/lift_walk.jpg) | ![The harbour has its buoy back](docs/images/buoy.jpg) |
 
 ## Playing it
 
@@ -45,7 +51,7 @@ npm install
 npm run dev
 ```
 
-Then open http://127.0.0.1:5173. A first run takes somewhat under four hours, and progress is saved at every checkpoint.
+Then open http://127.0.0.1:5173. A first run of the first campaign takes somewhat under four hours and the second about half an hour. Progress is saved at every checkpoint, and each campaign keeps its own.
 
 | | Keyboard and mouse | Gamepad |
 |---|---|---|
@@ -62,7 +68,7 @@ Then open http://127.0.0.1:5173. A first run takes somewhat under four hours, an
 | Cap lamp on and off, in the pit | T | d-pad down |
 | Pause | Esc or P | Start |
 
-**Night Shift**, on the title screen, is the other way to play: no story, one life. You clear a car, pick one of three upgrades, and get moved to the next car, which has more robots on it than the last one did. There are twenty-five places it can send you. The yard, the town, two halls of Head Office, two districts of the pit, two sections of the airship, two stretches of the canal, two rooms of the ice works, two parts of the electric works and two halls of the minster count as cars here, so some nights you end up in the rows or at the brine works, some nights you are filed under Records, some nights you are down on the belt road or in the old rooms with a lamp on your head, some nights you are four hundred metres up, in the keel or out on the back in the wind, some nights you are beside the water, on the lower locks of the flight or on the floor of the graving dock, which does not stay a floor, some nights you are in the tank room or the cold store, where the floor is only a floor for as long as nobody salts it, some nights you are in the cell house or the switchyard, where it matters a good deal which piece of floor you are on, and some nights you are in the nave or under the bells, where the floor does not last the shift. Every fifth car is an inspection, which is what the company calls sending the heavy machines. It goes on until you die. Your best round and score are kept, and the campaign's progress is not touched.
+**Night Shift**, on the title screen, is the other way to play: no story, one life. You clear a car, pick one of three upgrades, and get moved to the next car, which has more robots on it than the last one did. There are twenty-seven places it can send you. The yard, the town, two halls of Head Office, two districts of the pit, two sections of the airship, two stretches of the canal, two rooms of the ice works, two parts of the electric works, two halls of the minster and two parts of the Lodestar count as cars here, so some nights you end up in the rows or at the brine works, some nights you are filed under Records, some nights you are down on the belt road or in the old rooms with a lamp on your head, some nights you are four hundred metres up, in the keel or out on the back in the wind, some nights you are beside the water, on the lower locks of the flight or on the floor of the graving dock, which does not stay a floor, some nights you are in the tank room or the cold store, where the floor is only a floor for as long as nobody salts it, some nights you are in the cell house or the switchyard, where it matters a good deal which piece of floor you are on, some nights you are in the nave or under the bells, where the floor does not last the shift, and some nights you are in a ship's hold or up in her cable tank, where the wall is a floor as well, for six seconds at a time. Every fifth car is an inspection, which is what the company calls sending the heavy machines. It goes on until you die. Your best round and score are kept, and the campaign's progress is not touched.
 
 You go in with one gun. More turn up in crates along the way, up to three. The company pays in scrip, more for a longer run, and scrip buys four more guns at the company store on the title screen. Every gun also keeps count of what it has destroyed: use one long enough and it gets better parts, and in the end a paint job. Those parts work in the campaign too.
 
@@ -149,6 +155,14 @@ A few things worth knowing:
 - A mason wears a coat of salt that takes everything you fire at it. Water takes it off. It also puts back the walls you have opened.
 - The dial beside the objective is how much salt is left under the town. It is not a countdown.
 - The Crown is not gold all the way through. Get it wet, and shoot where the white shows. It cannot resist an awning.
+- On the Lodestar the round amber plate switches a coil on and the square one cuts it dead. A coil that nobody cuts runs for six seconds. The stripes on the deck show where the steel is about to come through. A tick beside the crosshair means somebody is standing there, and a cross means it is you.
+- While a coil is on, shots that pass it curve towards it. The thin line from your gun shows where yours will go. Aim past the corner. A shot that gets too close to the face is gone.
+- Bare steel with a yellow and black edge is a floor for as long as its coil is on. Walk straight at it and keep walking. The coil stutters before it lets go, and the fall does not hurt. There are always rungs somewhere, if you would rather.
+- Light machines near a live coil end up stuck to it and take twice the damage there. Cut the coil and they come down, dazed. What it was holding comes down as well, in a heap that makes good cover for a while.
+- A brass hand is brass. No coil moves it and no shot bends round to it, so you have to hit it the old way. It throws a spike at anybody on a wall.
+- A keeper carries its magnet in front and eats what you fire at it. After twenty it hands them back all at once. Give it a grenade instead, or switch on a coil behind it, and it is turned round with its back to you.
+- The dial beside the objective is a compass that points at the ship instead of north. You know by now what it is not.
+- The Lift wears half a steamer, and nothing gets through that. Switch on a deck coil while it hangs near one, and the coil has a plate off it. Once it walks, wait until it treads on a coil. When it swings two arms, jump the low one and duck under the high one.
 - Reset game, on the title and pause screens, erases your progress and settings after asking once.
 - If it runs badly, lower the quality in the settings. On automatic it adjusts the resolution by itself.
 
@@ -162,16 +176,17 @@ src/world      the layout of the train and how it moves
 src/render     lighting, post-processing, worn-metal materials
 src/environment  salt flats, the Char, the yard, the town, the view from Head Office, the pit, the town
                from four hundred metres up, the way down to the sea, the frozen sea, the pan fields
-               and the thunderstorm over them, the hill of the minster and the flooded flats, sky, weather
+               and the thunderstorm over them, the hill of the minster and the flooded flats, the open sea, sky, weather
 src/convoy     the train itself: tracks, doors, gantry, steam, barrels, slag, hammers, wagons, ropeway,
                and Head Office: hoists, rolling stacks, a floor that moves; and the pit: props and falls,
                belts, lighting mains, the cage; and the airship: gas cells, gusts, ballast, gun
                blisters, the deck of the skiff; and the canal: locks, races, barges, pumps, the sea gate;
                and the ice works: sheets of ice, cold plates, salt hoppers, frost; and the electric works
                (src/convoy/current): pans, bars, breakers, standpipes, motors, pillars of salt; and the minster
-               (src/convoy/rain): stones that melt, spouts, awnings, bells and saints
+               (src/convoy/rain): stones that melt, spouts, awnings, bells and saints; and the Lodestar
+               (src/convoy/magnet): coils, loose steel, plating, the compass
 src/player, src/weapons, src/enemies, src/turrets, src/boss, src/auditor, src/dispatch, src/paymaster,
-src/chairman, src/numberone, src/underwriter, src/receiver, src/trustee, src/charge, src/crown
+src/chairman, src/numberone, src/underwriter, src/receiver, src/trustee, src/charge, src/crown, src/lift
 src/fx, src/audio, src/ui, src/mission
 tools          Blender, texture and sound scripts, screenshot and test tools
 docs           architecture, notes per module, credits

@@ -38,7 +38,7 @@ float wChip, wRust, wDust, wGrime, wRough, wMetal, wAO; vec2 wN; vec3 wGlow = ve
 `;
 const MAP = /* glsl */`
 {
-  vec2 uv = vWearUv * uBase.z; vec4 d1 = texture2D(tDetail, uv * 0.5), d2 = texture2D(tDetail, uv * 0.13 + vec2(0.37, 0.61)); vec3 mic = texture2D(tMicro, uv).xyz; vec4 M = vMasks;
+  vec2 uv = vWearUv * uBase.z; vec4 d1 = texture2D(tDetail, uv * 0.5), d2 = texture2D(tDetail, uv * 0.13 + vec2(0.37, 0.61)); vec3 mic = texture2D(tMicro, uv).xyz; vec4 M = vMasks; M = clamp(M, 0.0, 1.0); /* at the rim of a triangle a sample may lie outside of it, and a mask then below nothing: a power of that is not a number */
   float cav = 1.0 - M.r;
   // Equalised noise: a threshold of (1-x) covers a fraction x of the surface.
   float n = clamp(mix(d1.g, d2.g, 0.35) + (d1.r - 0.5) * 0.25, 0.0, 1.0);

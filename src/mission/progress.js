@@ -18,7 +18,7 @@ export class ShiftBest {
   clear() { this.best = null; this.onClear?.(); try { globalThis.localStorage?.removeItem(this.key); } catch { /* storage blocked */ } }
 }
 /**
- * Two campaigns share one save (version 12): the first ends at `ending`, the second begins at SECOND and is open from the first run. `last` and `run` are the run that is being played, in whichever of the two ("Continue" goes there);
+ * Two campaigns share one save (version 12): the first ends at `ending`, the second begins at SECOND and is open from the first run. `last` and `run` are the run that is being played, in whichever of the two ("Continue" goes there), `kept` {last, run} the one of the other, set aside until it is gone on with or this one is finished;
  * furthest, finished and best are the first one's, `second` has the same three for the second. Neither opens anything of the other.
  */
 /** The first checkpoint of the second campaign. */ export const SECOND = 'afterdeck';
@@ -26,13 +26,15 @@ export class Progress {
   constructor(order) {
     this.order = order; const cut = order.indexOf(SECOND); this._one = cut < 0 ? order : order.slice(0, cut); this._two = cut < 0 ? [] : order.slice(cut); /** The endless mode's record. */ this.shift = new ShiftBest(); const o = migrate(read()), obj = (x) => (x && typeof x === 'object' ? x : null), q = obj(o.second) ?? {}; /** Last checkpoint of the current run, for "Continue". */ this.last = order.includes(o.last) ? o.last : null; /** Furthest checkpoint ever reached. */ this.furthest = this._one.includes(o.furthest) ? o.furthest : null; this.finished = !!o.finished; this.best = obj(o.best); this.run = obj(o.run);
     /** The second campaign: {furthest, finished, best}. */ this.second = { furthest: this._two.includes(q.furthest) ? q.furthest : null, finished: !!q.finished, best: obj(q.best) };
+    /** The run of the other campaign, if there is one. */ const k = obj(o.kept); this.kept = k && order.includes(k.last) && this.last && this.isSecond(k.last) !== this.isSecond(this.last) ? { last: k.last, run: obj(k.run) } : null;
   }
   /** Is this checkpoint one of the second campaign? */ isSecond(id) { return this._two.includes(id); }
-  reach(id, stats) { this.last = id; const two = this.isSecond(id), q = two ? this.second : this, l = two ? this._two : this._one; if (l.indexOf(id) > l.indexOf(q.furthest)) q.furthest = id; this.run = { ...stats }; this.save(); }
+  /** The run that has got to this checkpoint, and is of its campaign, or null. */ runAt(id) { return this.last === id ? this.run : this.kept?.last === id ? this.kept.run : null; }
+  reach(id, stats) { const two = this.isSecond(id); if (this.last && this.isSecond(this.last) !== two) this.kept = { last: this.last, run: this.run }; this.last = id; const q = two ? this.second : this, l = two ? this._two : this._one; if (l.indexOf(id) > l.indexOf(q.furthest)) q.furthest = id; this.run = { ...stats }; this.save(); }
   /** A campaign is through: the second one if `second`. */
-  finish(stats, second = false) { const q = second ? this.second : this, l = second ? this._two : this._one; q.finished = true; this.last = null; this.run = null; q.furthest = l.at(-1); if (!q.best || stats.time < q.best.time) q.best = { ...stats }; this.save(); }
+  finish(stats, second = false) { const q = second ? this.second : this, l = second ? this._two : this._one; q.finished = true; const o = this.kept; this.last = o?.last ?? null; this.run = o?.run ?? null; this.kept = null; q.furthest = l.at(-1); if (!q.best || stats.time < q.best.time) q.best = { ...stats }; this.save(); }
   unlocked(id) { return this.isSecond(id) ? this.second.finished || this._two.indexOf(id) <= Math.max(0, this._two.indexOf(this.second.furthest)) : this.finished || this._one.indexOf(id) <= this._one.indexOf(this.furthest); }
   /** Forget everything, as if the game had never been played. */
-  clear() { this.shift.clear(); this.last = this.furthest = this.best = this.run = null; this.finished = false; this.second = { furthest: null, finished: false, best: null }; try { globalThis.localStorage?.removeItem(KEY); } catch { /* storage blocked */ } }
-  save() { try { globalThis.localStorage?.setItem(KEY, JSON.stringify({ v: 12, last: this.last, furthest: this.furthest, finished: this.finished, best: this.best, run: this.run, second: this.second })); } catch { /* storage blocked */ } }
+  clear() { this.shift.clear(); this.last = this.furthest = this.best = this.run = this.kept = null; this.finished = false; this.second = { furthest: null, finished: false, best: null }; try { globalThis.localStorage?.removeItem(KEY); } catch { /* storage blocked */ } }
+  save() { try { globalThis.localStorage?.setItem(KEY, JSON.stringify({ v: 12, last: this.last, furthest: this.furthest, finished: this.finished, best: this.best, run: this.run, kept: this.kept, second: this.second })); } catch { /* storage blocked */ } }
 }
